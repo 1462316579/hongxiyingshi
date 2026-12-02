@@ -8,3 +8,8 @@
 .externalNativeBuild
 .cxx
 app/build
+
+# Remember to never publicly share your keystore.
+key.properties
+*.keystore
+*.jks

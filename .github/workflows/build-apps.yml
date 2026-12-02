@@ -1,0 +1,163 @@
+name: Build mobile apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_android:
+        description: 'Build signed Android APK and AAB'
+        type: boolean
+        default: true
+      build_tv:
+        description: 'Build signed native Android TV APK and AAB'
+        type: boolean
+        default: true
+      build_ios:
+        description: 'Build unsigned iOS IPA'
+        type: boolean
+        default: true
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/.ci-signing/upload.jks
+  ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+  ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+  ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+jobs:
+  android:
+    name: Android (signed APK + AAB)
+    if: github.event_name != 'workflow_dispatch' || inputs.build_android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Restore shared Android signing key
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-signing
+          printf '%s' '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' | base64 --decode > .ci-signing/upload.jks
+          test -s .ci-signing/upload.jks
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          pub-cache-key: flutter-pub-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Android APK
+        run: flutter build apk --release --no-pub
+      - name: Build Android App Bundle
+        run: flutter build appbundle --release --no-pub
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-${{ github.run_number }}
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+  native-tv:
+    name: Native Android TV (signed APK + AAB)
+    if: github.event_name != 'workflow_dispatch' || inputs.build_tv
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}/lib/tv
+    env:
+      ORG_GRADLE_PROJECT_android.newDsl: 'true'
+      ORG_GRADLE_PROJECT_android.builtInKotlin: 'false'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Restore shared Android signing key
+        run: |
+          set -euo pipefail
+          mkdir -p '${{ github.workspace }}/.ci-signing'
+          printf '%s' '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' | base64 --decode > '${{ github.workspace }}/.ci-signing/upload.jks'
+          test -s '${{ github.workspace }}/.ci-signing/upload.jks'
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Build native TV APK
+        run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Build native TV App Bundle
+        run: ./gradlew --no-daemon :app:bundleRelease
+      - name: Upload native TV artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-tv-${{ github.run_number }}
+          path: |
+            lib/tv/app/build/outputs/apk/release/*.apk
+            lib/tv/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+  ios:
+    name: iOS (unsigned IPA)
+    if: github.event_name != 'workflow_dispatch' || inputs.build_ios
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          pub-cache-key: flutter-pub-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build unsigned iOS application
+        run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          app_path="$(find build/ios/iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app_path"
+          test -d "$app_path"
+          mkdir -p build/ios/unsigned-ipa/Payload dist
+          cp -R "$app_path" build/ios/unsigned-ipa/Payload/
+          app_name="$(basename "$app_path" .app)"
+          (
+            cd build/ios/unsigned-ipa
+            /usr/bin/zip -qry "$GITHUB_WORKSPACE/dist/${app_name}-unsigned.ipa" Payload
+          )
+      - name: Upload unsigned iOS IPA
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-unsigned-${{ github.run_number }}
+          path: dist/*.ipa
+          if-no-files-found: error
+          retention-days: 30
