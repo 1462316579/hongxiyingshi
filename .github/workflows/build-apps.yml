@@ -140,7 +140,18 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Build unsigned iOS application
-        run: flutter build ios --release --no-codesign
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            if flutter build ios --release --no-codesign; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "iOS build failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
