@@ -40,7 +40,6 @@
             android:layout_width="@dimen/sm_160"
             android:layout_height="@dimen/sm_160"
             android:background="#ffffffff"
-            android:background="#ffffffff"
             android:contentDescription="TV 登录二维码"
             android:scaleType="fitCenter" />
 
