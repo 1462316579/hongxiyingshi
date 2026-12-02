@@ -12,11 +12,5 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    IosPipController.shared.configure(
-      channel: FlutterMethodChannel(
-        name: "idsfun/media",
-        binaryMessenger: engineBridge.applicationRegistrar.messenger()
-      )
-    )
   }
 }
