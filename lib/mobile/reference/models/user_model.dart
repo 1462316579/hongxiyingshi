@@ -1,0 +1,432 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
+import 'package:idsfun/mobile/core/session.dart';
+import 'package:idsfun/mobile/core/api/mobile_api.dart';
+import 'package:idsfun/mobile/core/models/app_user.dart';
+
+class User {
+  String userId;
+  String username;
+  String nickname;
+  final String? avatar;
+  final String? qq;
+  int userPoints;
+  String groupId;
+  int userEndTime;
+  String? token;
+  String? refreshToken;
+
+  User({
+    required this.userId,
+    required this.username,
+    required this.nickname,
+    this.avatar,
+    this.qq,
+    this.userPoints = 0,
+    this.groupId = '',
+    this.userEndTime = 0,
+    this.token,
+    this.refreshToken,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'user_id': userId,
+    'username': username,
+    'nickname': nickname,
+    'avatar': avatar,
+    'qq': qq,
+    'user_points': userPoints,
+    'group_id': groupId,
+    'user_end_time': userEndTime,
+    'token': token,
+    'refresh_token': refreshToken,
+  };
+
+  factory User.fromJson(Map<String, dynamic> json) {
+    final avatar = json['avatar'] ?? json['user_portrait'];
+    return User(
+      userId: (json['user_id'] ?? json['userId'])?.toString() ?? '',
+      username: (json['username'] ?? json['user_name'])?.toString() ?? '',
+      nickname: (json['nickname'] ?? json['user_nick_name'])?.toString() ?? '',
+      avatar: avatar is String && avatar.isNotEmpty
+          ? OvoApiManager().resolveServerUrl(avatar)
+          : null,
+      qq: (json['qq'] ?? json['user_qq'])?.toString(),
+      userPoints:
+          int.tryParse(
+            (json['user_points'] ?? json['points'])?.toString() ?? '',
+          ) ??
+          0,
+      groupId: (json['group_id'] ?? json['groupId'])?.toString() ?? '',
+      userEndTime:
+          int.tryParse(
+            (json['user_end_time'] ?? json['userEndTime'])?.toString() ?? '',
+          ) ??
+          0,
+      token: json['token']?.toString(),
+      refreshToken: (json['refreshToken'] ?? json['refresh_token'])?.toString(),
+    );
+  }
+
+  bool get isLogin => userId.isNotEmpty && token != null && token!.isNotEmpty;
+  int get id => int.tryParse(userId) ?? 0;
+  int get points => userPoints;
+  int get groupIdValue => int.tryParse(groupId) ?? 0;
+  int get endTime => userEndTime;
+  bool get isVip =>
+      groupIdValue > 1 ||
+      userEndTime > DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  String get displayName => nickname.trim().isNotEmpty ? nickname : username;
+  String get groupLabel => isVip ? 'VIP 会员' : '普通用户';
+}
+
+class WatchHistoryItem {
+  final String historyId; // 云端 ulog_id，删除历史时后端要求用它
+  final int mid; // 1=视频，13=短剧
+  final String videoId;
+  final int episodeIndex;
+  final int positionSeconds;
+  final int durationSeconds;
+  final String playFrom;
+  final DateTime timestamp;
+  final String videoTitle;
+  final String videoCover;
+
+  WatchHistoryItem({
+    this.historyId = '',
+    this.mid = 1,
+    required this.videoId,
+    required this.episodeIndex,
+    required this.positionSeconds,
+    this.durationSeconds = 0,
+    required this.playFrom,
+    required this.timestamp,
+    required this.videoTitle,
+    required this.videoCover,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'historyId': historyId,
+    'mid': mid,
+    'videoId': videoId,
+    'episodeIndex': episodeIndex,
+    'positionSeconds': positionSeconds,
+    'durationSeconds': durationSeconds,
+    'playFrom': playFrom,
+    'timestamp': timestamp.toIso8601String(),
+    'videoTitle': videoTitle,
+    'videoCover': videoCover,
+  };
+
+  factory WatchHistoryItem.fromJson(Map<String, dynamic> json) =>
+      WatchHistoryItem(
+        historyId: (json['historyId'] ?? json['ulog_id'])?.toString() ?? '',
+        mid: json['mid'] is int
+            ? json['mid'] as int
+            : int.tryParse(json['mid']?.toString() ?? '') ?? 1,
+        videoId: json['videoId'] ?? json['vod_id']?.toString() ?? '',
+        episodeIndex: json['episodeIndex'] is int
+            ? json['episodeIndex'] as int
+            : int.tryParse(json['episodeIndex']?.toString() ?? '') ?? 0,
+        positionSeconds: json['positionSeconds'] is int
+            ? json['positionSeconds'] as int
+            : int.tryParse(json['positionSeconds']?.toString() ?? '') ?? 0,
+        durationSeconds:
+            int.tryParse(json['durationSeconds']?.toString() ?? '') ?? 0,
+        playFrom: (json['playFrom'] ?? json['play_source'])?.toString() ?? '',
+        timestamp:
+            DateTime.tryParse(json['timestamp']?.toString() ?? '') ??
+            DateTime.now(),
+        videoTitle: (json['videoTitle'] ?? json['vod_name'])?.toString() ?? '',
+        videoCover: (json['videoCover'] ?? json['vod_pic'])?.toString() ?? '',
+      );
+}
+
+class UserStore extends ChangeNotifier {
+  static final UserStore _instance = UserStore._internal();
+  factory UserStore() => _instance;
+  UserStore._internal();
+
+  static const _historyKey = "watch_history";
+  static const _extendsKeyPrefix = "vod_extends_";
+
+  final List<WatchHistoryItem> _watchHistory = [];
+  final Set<String> _favorites = {};
+  List<WatchHistoryItem> get watchHistory => List.unmodifiable(_watchHistory);
+  Listenable get revision => this;
+
+  User? get user {
+    final session = Session.instance;
+    if (!session.isLoggedIn) return null;
+    final current = session.user!;
+    return User(
+      userId: current.id.toString(),
+      username: current.username,
+      nickname: current.nickname,
+      avatar: current.avatar.isEmpty ? null : current.avatar,
+      qq: current.qq,
+      userPoints: current.points,
+      groupId: current.groupId.toString(),
+      userEndTime: current.endTime,
+      token: session.token,
+    );
+  }
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_historyKey);
+    if (raw == null) return;
+    try {
+      for (final item in jsonDecode(raw) as List) {
+        if (item is Map<String, dynamic>) {
+          _watchHistory.add(WatchHistoryItem.fromJson(item));
+        }
+      }
+    } on FormatException catch (error) {
+      debugPrint("Invalid playback history: $error");
+    }
+  }
+
+  Future<void> loadUser() async {}
+
+  void onAuthChanged() => notifyListeners();
+
+  @override
+  void notifyListeners() => super.notifyListeners();
+
+  void initFavorites() {}
+
+  Future<void> addWatchHistory(WatchHistoryItem item) async {
+    _watchHistory.removeWhere(
+      (previous) =>
+          previous.videoId == item.videoId &&
+          previous.episodeIndex == item.episodeIndex &&
+          previous.playFrom == item.playFrom,
+    );
+    _watchHistory.insert(0, item);
+    if (_watchHistory.length > 100) {
+      _watchHistory.removeRange(100, _watchHistory.length);
+    }
+    final vodId = int.tryParse(item.videoId);
+    if (Session.instance.isLoggedIn && vodId != null && vodId > 0) {
+      unawaited(
+        MobileApi.instance
+            .addHistory(
+              mid: item.mid,
+              vodId: vodId,
+              episodeIndex: item.episodeIndex,
+              playSource: item.playFrom,
+              progress: item.positionSeconds,
+              duration: item.durationSeconds,
+            )
+            .catchError((Object error) {
+              debugPrint("Could not sync playback history: $error");
+            }),
+      );
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _historyKey,
+      jsonEncode(_watchHistory.map((entry) => entry.toJson()).toList()),
+    );
+    notifyListeners();
+  }
+
+  Future<void> loadWatchHistory() async {
+    if (_watchHistory.isNotEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_historyKey);
+    if (raw == null || raw.isEmpty) return;
+    final entries = jsonDecode(raw);
+    if (entries is! List) return;
+    _watchHistory.addAll(
+      entries.whereType<Map>().map(
+        (entry) => WatchHistoryItem.fromJson(Map<String, dynamic>.from(entry)),
+      ),
+    );
+  }
+
+  Future<void> clearWatchHistory({int? mid}) async {
+    _watchHistory.removeWhere((entry) => mid == null || entry.mid == mid);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _historyKey,
+      jsonEncode(_watchHistory.map((entry) => entry.toJson()).toList()),
+    );
+  }
+
+  Future<void> deleteLocalHistoryItem(WatchHistoryItem item) async {
+    _watchHistory.removeWhere(
+      (entry) =>
+          entry.videoId == item.videoId &&
+          entry.episodeIndex == item.episodeIndex &&
+          entry.playFrom == item.playFrom,
+    );
+    await _saveHistory();
+  }
+
+  Future<void> saveWatchHistoryList(List<WatchHistoryItem> items) async {
+    _watchHistory
+      ..clear()
+      ..addAll(items);
+    await _saveHistory();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchCloudHistory({
+    int page = 1,
+    int limit = 20,
+    int mid = 1,
+  }) async {
+    final history = await MobileApi.instance.fetchHistory(
+      page: page,
+      limit: limit,
+    );
+    return history.items
+        .map(
+          (item) => <String, dynamic>{
+            'ulog_id': item.id,
+            'vod_id': item.vodId,
+            'vod_name': item.name,
+            'vod_pic': item.pic,
+            'episode_index': item.episodeIndex,
+            'play_progress': item.progress,
+            'play_duration': item.duration,
+            'play_source': item.playSource,
+            'mid': item.mid,
+          },
+        )
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> addCloudHistoryRecord({
+    required int vodId,
+    required int episodeIndex,
+    int mid = 1,
+    String? playSource,
+    int? playProgress,
+    int? playDuration,
+  }) async {
+    await MobileApi.instance.addHistory(
+      vodId: vodId,
+      episodeIndex: episodeIndex,
+      playSource: playSource ?? '',
+      progress: playProgress ?? 0,
+      duration: playDuration ?? 0,
+    );
+    return <String, dynamic>{};
+  }
+
+  Future<bool> deleteCloudHistoryItem(String historyId, {String? vodId}) async {
+    final id = int.tryParse(historyId);
+    if (id == null || id <= 0) return false;
+    await MobileApi.instance.deleteHistory(id);
+    _watchHistory.removeWhere(
+      (item) =>
+          item.historyId == historyId ||
+          (vodId != null && item.videoId == vodId),
+    );
+    await _saveHistory();
+    return true;
+  }
+
+  Future<bool> deleteAllCloudHistory({int? mid}) async {
+    final history = await MobileApi.instance.fetchHistory(page: 1, limit: 500);
+    for (final item in history.items.where(
+      (entry) => mid == null || entry.mid == mid,
+    )) {
+      await MobileApi.instance.deleteHistory(item.id);
+    }
+    await clearWatchHistory(mid: mid);
+    return true;
+  }
+
+  Future<void> _saveHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _historyKey,
+      jsonEncode(_watchHistory.map((entry) => entry.toJson()).toList()),
+    );
+  }
+
+  bool isFavorite(String videoId) => _favorites.contains(videoId);
+
+  Future<void> toggleFavorite(String videoId) async {
+    final id = int.tryParse(videoId);
+    if (id == null || id <= 0 || !Session.instance.isLoggedIn) return;
+    final wasFavorite = _favorites.contains(videoId);
+    await MobileApi.instance.toggleFavorite(vodId: id, favorite: !wasFavorite);
+    if (wasFavorite) {
+      _favorites.remove(videoId);
+    } else {
+      _favorites.add(videoId);
+    }
+  }
+
+  Future<bool> uploadAvatar(String path) async {
+    final bytes = await File(path).readAsBytes();
+    final filename = path.split(Platform.pathSeparator).last;
+    await Session.instance.updateAvatar(bytes, filename);
+    return true;
+  }
+
+  Future<bool> updateProfile({String? nickname, String? qq}) async {
+    await Session.instance.updateProfile(nickname: nickname, qq: qq);
+    return true;
+  }
+
+  Future<void> saveUser(User? user) async {
+    if (user == null || user.token == null || user.token!.isEmpty) {
+      await Session.instance.logout();
+      return;
+    }
+    await Session.instance.updateUserFromLegacy(
+      AppUser.fromJson(user.toJson()),
+    );
+  }
+
+  Future<void> logout() => Session.instance.logout();
+
+  // 保存扩展分类信息到本地
+  static Future<void> saveExtends(int typeId, Map<String, dynamic> data) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _extendsKeyPrefix + typeId.toString(),
+      jsonEncode(data),
+    );
+  }
+
+  // 获取本地扩展分类信息
+  static Future<Map<String, dynamic>?> getExtends(int typeId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_extendsKeyPrefix + typeId.toString());
+    if (jsonStr != null) {
+      try {
+        return Map<String, dynamic>.from(jsonDecode(jsonStr));
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  // 异步获取扩展分类并存储
+  static Future<void> fetchAndSaveExtends(int typeId) async {
+    try {
+      final api = OvoApiManager();
+      final res = await api.get(
+        '/v1/vod_extends',
+        queryParameters: {'type_id': typeId},
+      );
+      if (res is Map) {
+        await saveExtends(typeId, Map<String, dynamic>.from(res));
+      }
+    } catch (e) {
+      // ignor
+    }
+  }
+}

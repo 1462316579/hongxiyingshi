@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="@dimen/sm_320"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <include
+            android:id="@+id/tvLoginCredentials"
+            layout="@layout/user_form_bak"
+            android:layout_width="@dimen/sm_320"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/tvLoginSubmit"
+            android:layout_width="@dimen/sm_105"
+            android:layout_height="@dimen/sm_51"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:background="@drawable/wifi_dialog_bt_selector"
+            android:text="@string/log_on"
+            android:textSize="@dimen/sm_23" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="@dimen/sm_210"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="@dimen/sm_20"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/tvLoginQr"
+            android:layout_width="@dimen/sm_160"
+            android:layout_height="@dimen/sm_160"
+            android:background="#ffffffff"
+            android:background="#ffffffff"
+            android:contentDescription="TV 登录二维码"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/tvLoginQrStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/white"
+            android:textSize="@dimen/sm_18" />
+
+        <Button
+            android:id="@+id/tvLoginQrRefresh"
+            android:layout_width="@dimen/sm_130"
+            android:layout_height="@dimen/sm_36"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:background="@drawable/wifi_dialog_bt_selector"
+            android:text="刷新二维码"
+            android:textSize="@dimen/sm_18" />
+    </LinearLayout>
+</LinearLayout>

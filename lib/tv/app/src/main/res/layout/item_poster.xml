@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AbsoluteLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/sm_182"
+    android:layout_height="@dimen/sm_310"
+    android:descendantFocusability="blocksDescendants"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_x="0px"
+        android:layout_y="0px"
+        android:background="@drawable/video_bg_selector"
+        android:descendantFocusability="blocksDescendants"
+        android:duplicateParentState="true">
+
+        <ImageView
+            android:id="@+id/imgPoster"
+            android:layout_width="@dimen/sm_160"
+            android:layout_height="@dimen/sm_224"
+            android:scaleType="fitXY"
+            android:src="@drawable/default_film_img" />
+
+        <TextView
+            android:id="@+id/tvBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="right"
+            android:background="@color/score_bg"
+            android:duplicateParentState="true"
+            android:paddingLeft="@dimen/sm_5"
+            android:paddingRight="@dimen/sm_5"
+            android:textColor="@color/Score"
+            android:textSize="@dimen/sm_20"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvRemark"
+            style="@style/marqueeText"
+            android:layout_width="@dimen/sm_160"
+            android:layout_height="@dimen/sm_30"
+            android:layout_gravity="bottom|center"
+            android:background="@drawable/video_textbg_selector"
+            android:duplicateParentState="true"
+            android:gravity="center_horizontal"
+            android:textColor="@color/detail_point"
+            android:textSize="@dimen/sm_20" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvName"
+        style="@style/marqueeText"
+        android:layout_width="@dimen/sm_160"
+        android:layout_height="@dimen/sm_50"
+        android:layout_x="@dimen/sm_22"
+        android:layout_y="@dimen/sm_260"
+        android:duplicateParentState="true"
+        android:textColor="@drawable/video_textcolor_selector"
+        android:textSize="@dimen/sm_22" />
+</AbsoluteLayout>

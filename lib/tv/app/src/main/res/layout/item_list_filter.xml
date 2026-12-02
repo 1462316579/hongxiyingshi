@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tvTab"
+    android:layout_width="@dimen/sm_180"
+    android:layout_height="@dimen/sm_40"
+    android:background="@drawable/filter_bg_selector"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:gravity="center"
+    android:paddingLeft="@dimen/sm_5"
+    android:paddingRight="@dimen/sm_5"
+    android:singleLine="true"
+    android:textColor="@color/white"
+    android:textSize="@dimen/sm_24" />

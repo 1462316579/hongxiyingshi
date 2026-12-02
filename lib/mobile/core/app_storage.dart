@@ -1,0 +1,75 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app_config.dart';
+
+/// 轻量本地存储：登录态、接口地址、播放偏好。
+class AppStorage {
+  AppStorage._();
+
+  static final AppStorage instance = AppStorage._();
+
+  static const _kToken = 'idsfun.token';
+  static const _kUser = 'idsfun.user';
+  static const _kApiBase = 'idsfun.api_base';
+  static const _kPlayRate = 'idsfun.play_rate';
+
+  SharedPreferences? _prefs;
+
+  Future<void> init() async {
+    _prefs ??= await SharedPreferences.getInstance();
+  }
+
+  SharedPreferences get _store {
+    final prefs = _prefs;
+    if (prefs == null) {
+      throw StateError('AppStorage 尚未初始化，请先调用 AppStorage.instance.init()');
+    }
+    return prefs;
+  }
+
+  String? get token => _store.getString(_kToken);
+
+  Future<void> setToken(String? token) async {
+    if (token == null || token.isEmpty) {
+      await _store.remove(_kToken);
+    } else {
+      await _store.setString(_kToken, token);
+    }
+  }
+
+  String? get userJson => _store.getString(_kUser);
+
+  Future<void> setUserJson(String? json) async {
+    if (json == null || json.isEmpty) {
+      await _store.remove(_kUser);
+    } else {
+      await _store.setString(_kUser, json);
+    }
+  }
+
+  String get apiBase {
+    final value = _store.getString(_kApiBase);
+    if (value == null || value.trim().isEmpty) return AppConfig.defaultApiBase;
+    return value.trim();
+  }
+
+  Future<void> setApiBase(String value) async {
+    final normalized = value.trim().replaceAll(RegExp(r'/+$'), '');
+    if (normalized.isEmpty) {
+      await _store.remove(_kApiBase);
+    } else {
+      await _store.setString(_kApiBase, normalized);
+    }
+  }
+
+  double get playRate => _store.getDouble(_kPlayRate) ?? 1.0;
+
+  Future<void> setPlayRate(double rate) async {
+    await _store.setDouble(_kPlayRate, rate);
+  }
+
+  Future<void> clearSession() async {
+    await _store.remove(_kToken);
+    await _store.remove(_kUser);
+  }
+}

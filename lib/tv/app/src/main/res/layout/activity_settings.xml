@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/setting_play"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/video_details_bg">
+
+    <LinearLayout
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="@dimen/sm_12"
+        android:paddingTop="@dimen/sm_16"
+        android:paddingRight="@dimen/sm_35">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="@dimen/sm_2"
+            android:text="API 接口设置"
+            android:textColor="@color/white"
+            android:textSize="@dimen/sm_46" />
+
+        <ImageView
+            android:layout_width="@dimen/sm_10"
+            android:layout_height="@dimen/sm_70"
+            android:layout_marginLeft="@dimen/sm_10"
+            android:src="@drawable/vod_line35" />
+    </LinearLayout>
+
+    <RelativeLayout
+        android:layout_width="@dimen/sm_850"
+        android:layout_height="@dimen/sm_550"
+        android:layout_centerInParent="true"
+        android:gravity="center"
+        android:paddingTop="@dimen/sm_50">
+
+        <RelativeLayout
+            android:id="@+id/play_setting_top"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <RelativeLayout
+            android:id="@+id/play_setting_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@+id/play_setting_top">
+
+            <RelativeLayout
+                android:id="@+id/play_setting_content_core"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/sm_65"
+                android:layout_marginLeft="@dimen/sm_32"
+                android:layout_marginRight="@dimen/sm_32"
+                android:background="@drawable/selector_seetting_play_item_bg"
+                android:gravity="center_vertical"
+                android:paddingBottom="@dimen/sm_8">
+
+                <TextView
+                    android:id="@+id/apiBaseLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentLeft="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginLeft="@dimen/sm_16"
+                    android:text="API 接口地址"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="@dimen/sm_24" />
+
+                <EditText
+                    android:id="@+id/etApiBase"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/sm_55"
+                    android:layout_alignParentRight="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginLeft="@dimen/sm_16"
+                    android:layout_marginRight="@dimen/sm_16"
+                    android:layout_toRightOf="@id/apiBaseLabel"
+                    android:background="@drawable/edit_bg"
+                    android:gravity="center_vertical"
+                    android:imeOptions="actionDone"
+                    android:inputType="textUri"
+                    android:paddingLeft="@dimen/sm_10"
+                    android:paddingRight="@dimen/sm_10"
+                    android:singleLine="true"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/sm_20" />
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/btnSave"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/sm_65"
+                android:layout_below="@id/play_setting_content_core"
+                android:layout_marginLeft="@dimen/sm_32"
+                android:layout_marginRight="@dimen/sm_32"
+                android:background="@drawable/selector_seetting_play_item_bg"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingBottom="@dimen/sm_8">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:text="保存"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="@dimen/sm_24" />
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/btnReset"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/sm_65"
+                android:layout_below="@id/btnSave"
+                android:layout_marginLeft="@dimen/sm_32"
+                android:layout_marginRight="@dimen/sm_32"
+                android:background="@drawable/selector_seetting_play_item_bg"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingBottom="@dimen/sm_8">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:text="恢复默认"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="@dimen/sm_24" />
+            </RelativeLayout>
+
+            <TextView
+                android:id="@+id/tvInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/btnReset"
+                android:layout_marginLeft="@dimen/sm_32"
+                android:layout_marginTop="@dimen/sm_16"
+                android:layout_marginRight="@dimen/sm_32"
+                android:ellipsize="end"
+                android:lineSpacingExtra="@dimen/sm_3"
+                android:maxLines="4"
+                android:textColor="@color/white"
+                android:textSize="@dimen/sm_18" />
+        </RelativeLayout>
+    </RelativeLayout>
+</RelativeLayout>

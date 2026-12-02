@@ -1,0 +1,615 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+import '../page/download_page.dart';
+
+/// 下载任务支持四类内容：
+/// 1=剧集/视频，13=短剧，12=漫画，2=小说。
+class DownloadManager extends ChangeNotifier {
+  static final DownloadManager _instance = DownloadManager._internal();
+  factory DownloadManager() => _instance;
+  DownloadManager._internal();
+
+  final List<DownloadTask> _tasks = [];
+  final Map<String, CancelToken> _cancelTokens = {};
+
+  List<DownloadTask> get tasks => List.unmodifiable(_tasks);
+
+  String _taskKey(DownloadTask t) => '${t.mid}_${t.vodId}_${t.episode}';
+
+  bool _sameTask(DownloadTask a, DownloadTask b) =>
+      a.mid == b.mid && a.vodId == b.vodId && a.episode == b.episode;
+
+  void addTask(DownloadTask task) {
+    // 避免重复添加，短剧/小说/漫画与剧集 ID 可能相同，必须带上 mid。
+    if (_tasks.any((t) => _sameTask(t, task))) return;
+    task.status = 'downloading';
+    task.error = '';
+    _tasks.add(task);
+    notifyListeners();
+    try {
+      _startDownload(task);
+    } catch (e) {
+      task.status = 'failed';
+      task.error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  void addAndStartTask({
+    required String vodId,
+    required String vodName,
+    required String vodPic,
+    required String url,
+    required String referer,
+    required String episode,
+    required String forceFormat,
+    bool? isM3U8,
+    int mid = 1,
+    String contentType = 'video',
+    Map<String, String>? headers,
+    List<String>? assetUrls,
+  }) {
+    final bool autoM3U8 =
+        isM3U8 ?? url.trim().toLowerCase().split('?').first.endsWith('.m3u8');
+    final task = DownloadTask(
+      vodId: vodId,
+      vodName: vodName,
+      vodPic: vodPic,
+      url: url,
+      referer: referer,
+      episode: episode,
+      forceFormat: forceFormat,
+      progress: 0,
+      status: 'downloading',
+      savePath: '',
+      isM3U8: autoM3U8,
+      totalFileSize: 0,
+      mid: mid,
+      contentType: contentType,
+      headers: headers ?? const <String, String>{},
+      assetUrls: assetUrls ?? const <String>[],
+    );
+    addTask(task);
+  }
+
+  void updateTask(DownloadTask task) {
+    final idx = _tasks.indexWhere((t) => _sameTask(t, task));
+    if (idx != -1) {
+      _tasks[idx] = task;
+      notifyListeners();
+    }
+  }
+
+  void removeTask(DownloadTask task) {
+    final key = _taskKey(task);
+    _cancelTokens[key]?.cancel();
+    _cancelTokens.remove(key);
+    // 删除本地文件或目录
+    if (task.savePath.isNotEmpty) {
+      final fileOrDir = File(task.savePath);
+      final dir = Directory(task.savePath);
+      try {
+        if (task.isDirectoryBundle) {
+          if (dir.existsSync()) {
+            dir.deleteSync(recursive: true);
+          }
+        } else if (fileOrDir.existsSync()) {
+          fileOrDir.deleteSync();
+        }
+      } catch (e) {
+        debugPrint('删除本地文件/目录失败: $e');
+      }
+    }
+    _tasks.removeWhere((t) => _sameTask(t, task));
+    notifyListeners();
+  }
+
+  void clear() {
+    for (var t in _tasks) {
+      final key = _taskKey(t);
+      _cancelTokens[key]?.cancel();
+    }
+    _cancelTokens.clear();
+    _tasks.clear();
+    notifyListeners();
+  }
+
+  void pauseTask(DownloadTask task) {
+    final key = _taskKey(task);
+    _cancelTokens[key]?.cancel();
+    _cancelTokens.remove(key);
+    task.status = 'paused';
+    notifyListeners();
+  }
+
+  void resumeTask(DownloadTask task) {
+    if (task.status == 'paused') {
+      task.status = 'downloading';
+      task.error = '';
+      notifyListeners();
+      _startDownload(task, resume: true);
+    }
+  }
+
+  Future<bool> _ensureAndroidStorageAccess() async {
+    if (!Platform.isAndroid) return true;
+    try {
+      if (await Permission.manageExternalStorage.isGranted) return true;
+      final manage = await Permission.manageExternalStorage.request();
+      if (manage.isGranted) return true;
+    } catch (e) {
+      debugPrint('申请所有文件访问权限失败: $e');
+    }
+    final legacy = await Permission.storage.request();
+    return legacy.isGranted;
+  }
+
+  String _safeFolderName(String name) {
+    final cleaned = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    return cleaned.isEmpty ? 'ovofun' : cleaned;
+  }
+
+  Future<String> _getSaveDir() async {
+    if (Platform.isAndroid) {
+      final granted = await _ensureAndroidStorageAccess();
+      if (!granted) {
+        throw StateError('未获得存储权限，无法写入公共下载目录');
+      }
+      String appName = 'ovofun';
+      try {
+        final info = await PackageInfo.fromPlatform();
+        if (info.appName.trim().isNotEmpty) appName = info.appName;
+      } catch (_) {}
+      var root = Directory('/storage/emulated/0/${_safeFolderName(appName)}');
+      if (!await root.exists()) {
+        try {
+          await root.create(recursive: true);
+        } catch (_) {
+          // 某些设备拒绝应用名目录时退回应用外部目录，仍保证下载可用。
+          final external = await getExternalStorageDirectory();
+          root = Directory('${external?.path ?? '/storage/emulated/0'}/ovofun');
+          if (!await root.exists()) await root.create(recursive: true);
+        }
+      }
+      return root.path;
+    }
+    final d = await getApplicationDocumentsDirectory();
+    final path = '${d.path}/ovofun_downloads';
+    await Directory(path).create(recursive: true);
+    return path;
+  }
+
+  Map<String, String> _headers(DownloadTask task) {
+    final headers = <String, String>{
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+          '(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      ...task.headers,
+    };
+    if (task.referer.isNotEmpty && !headers.containsKey('Referer')) {
+      headers['Referer'] = task.referer;
+    }
+    return headers;
+  }
+
+  void _startDownload(DownloadTask task, {bool resume = false}) async {
+    final key = _taskKey(task);
+    final cancelToken = CancelToken();
+    _cancelTokens[key] = cancelToken;
+    final dio = Dio();
+    try {
+      final saveDir = await _getSaveDir();
+      final vodDir = Directory(
+        '$saveDir/${_safeFolderName(task.mid.toString())}/${_safeFolderName(task.vodId)}',
+      );
+      if (!await vodDir.exists()) {
+        await vodDir.create(recursive: true);
+      }
+      if (task.contentType == 'comic') {
+        await _downloadComic(task, dio, vodDir, cancelToken);
+        return;
+      }
+      if (task.contentType == 'novel') {
+        await _downloadNovel(task, dio, vodDir, cancelToken);
+        return;
+      }
+      // m3u8分片下载
+      if (task.isM3U8) {
+        final episodeDir = Directory(
+          '${vodDir.path}/${_safeFolderName(task.episode)}',
+        );
+        if (!await episodeDir.exists()) {
+          await episodeDir.create(recursive: true);
+        }
+        debugPrint('[M3U8] 下载m3u8内容: ${task.url}');
+        final result = await _resolveTsUrlsWithContent(
+          task.url,
+          headers: _headers(task),
+        );
+        final tsUrls = result['tsUrls'] as List<String>;
+        String finalM3u8Content = result['m3u8Content'] as String;
+        debugPrint('[M3U8] 解析到分片数: ${tsUrls.length}');
+        task.totalSegments = tsUrls.length;
+        task.completedSegments = 0;
+        task.fileSize = 0;
+        task.speed = 0;
+        task.totalFileSize = 0;
+        notifyListeners();
+        if (tsUrls.isEmpty) {
+          throw StateError('未解析到有效的 m3u8 分片');
+        }
+        final int maxConcurrent = 8;
+        int nextIndex = 0;
+        int completed = 0;
+        bool hasError = false;
+        List<Future<void>> futures = [];
+        int lastFileSize = 0;
+        DateTime lastTime = DateTime.now();
+        void updateSpeed() {
+          final now = DateTime.now();
+          final diff = now.difference(lastTime).inMilliseconds;
+          if (diff > 0) {
+            task.speed = ((task.fileSize - lastFileSize) * 1000 / diff).clamp(
+              0,
+              double.infinity,
+            );
+            lastFileSize = task.fileSize;
+            lastTime = now;
+            notifyListeners();
+          }
+        }
+
+        Future<void> startNext() async {
+          if (hasError) return;
+          if (nextIndex >= tsUrls.length) return;
+          final i = nextIndex++;
+          final url = tsUrls[i];
+          final tsName = url.split('?').first.split('/').last;
+          final savePath = '${episodeDir.path}/$tsName';
+          debugPrint('[M3U8] 下载分片: $url -> $savePath');
+          int retry = 0;
+          while (retry < 3) {
+            try {
+              final before = File(savePath).existsSync()
+                  ? File(savePath).lengthSync()
+                  : 0;
+              await dio.download(
+                url,
+                savePath,
+                options: Options(headers: _headers(task)),
+                cancelToken: cancelToken,
+                onReceiveProgress: (received, total) {
+                  final current = File(savePath).existsSync()
+                      ? File(savePath).lengthSync()
+                      : 0;
+                  task.fileSize += (current - before);
+                  updateSpeed();
+                  task.speedSamples.add(task.speed);
+                  if (task.speedSamples.length > 10) {
+                    task.speedSamples.removeAt(0);
+                  }
+                },
+              );
+              break;
+            } catch (e) {
+              retry++;
+              debugPrint('[M3U8] 分片下载失败: $url, 第$retry次, $e');
+              if (retry >= 3) {
+                hasError = true;
+                task.status = 'failed';
+                task.error = '分片下载失败: ${tsUrls[i]}';
+                notifyListeners();
+                return;
+              }
+              await Future.delayed(const Duration(seconds: 1));
+            }
+          }
+          completed++;
+          task.completedSegments = completed;
+          task.progress = completed / tsUrls.length;
+          notifyListeners();
+          await startNext();
+        }
+
+        for (int i = 0; i < maxConcurrent && i < tsUrls.length; i++) {
+          futures.add(startNext());
+        }
+        await Future.wait(futures);
+        if (!hasError && completed == tsUrls.length) {
+          final lines = finalM3u8Content.split('\n');
+          final newLines = lines.map((line) {
+            line = line.trim();
+            if (line.isNotEmpty && line.split('?').first.endsWith('.ts')) {
+              return line.split('?').first.split('/').last;
+            }
+            return line;
+          }).toList();
+          final m3u8Path = '${episodeDir.path}/index.m3u8';
+          await File(m3u8Path).writeAsString(newLines.join('\n'));
+          task.status = 'completed';
+          task.progress = 1.0;
+          task.savePath = episodeDir.path;
+          notifyListeners();
+        } else if (hasError) {
+          task.status = 'failed';
+          notifyListeners();
+        }
+        return;
+      }
+      // 普通视频下载
+      final ext = task.forceFormat.isNotEmpty ? '.${task.forceFormat}' : '';
+      final fileName = '${task.episode}$ext'.replaceAll(
+        RegExp(r'[\\/:*?"<>|]'),
+        '_',
+      );
+      final savePath = '${vodDir.path}/$fileName';
+      task.savePath = savePath;
+      File file = File(savePath);
+      int downloaded = 0;
+      if (resume && await file.exists()) {
+        downloaded = await file.length();
+      }
+      if (task.totalFileSize == 0) {
+        try {
+          final headResp = await dio.head(
+            task.url,
+            options: Options(headers: _headers(task)),
+          );
+          final contentLength = headResp.headers['content-length']?.first;
+          if (contentLength != null) {
+            task.totalFileSize = int.tryParse(contentLength) ?? 0;
+          }
+        } catch (e) {
+          task.totalFileSize = 0;
+        }
+        notifyListeners();
+      }
+      int lastReceived = 0;
+      DateTime lastTime = DateTime.now();
+      final response = await dio.download(
+        task.url,
+        savePath,
+        onReceiveProgress: (received, total) {
+          if (total != -1) {
+            task.progress = (received + downloaded) / (total + downloaded);
+            task.fileSize = received + downloaded;
+            final now = DateTime.now();
+            final diff = now.difference(lastTime).inMilliseconds;
+            if (diff > 0) {
+              task.speed = ((received - lastReceived) * 1000 / diff).clamp(
+                0,
+                double.infinity,
+              );
+              lastReceived = received;
+              lastTime = now;
+              task.speedSamples.add(task.speed);
+              if (task.speedSamples.length > 10) task.speedSamples.removeAt(0);
+            }
+            notifyListeners();
+          }
+        },
+        options: Options(
+          headers: _headers(task),
+          responseType: ResponseType.bytes,
+          followRedirects: true,
+          receiveTimeout: const Duration(minutes: 10),
+        ),
+        cancelToken: cancelToken,
+        deleteOnError: false,
+      );
+      final contentType = response.headers['content-type']?.first ?? '';
+      if (contentType.contains('text/html') && task.forceFormat.isNotEmpty) {
+        throw StateError('下载地址返回网页而非媒体文件');
+      }
+      if (response.statusCode == 200 || response.statusCode == 206) {
+        task.progress = 1.0;
+        task.fileSize = await file.length();
+        task.status = 'completed';
+        notifyListeners();
+      } else {
+        throw StateError('下载失败，HTTP ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e)) {
+        task.status = 'paused';
+      } else {
+        task.status = 'failed';
+        task.error = e.message ?? e.toString();
+      }
+      notifyListeners();
+    } catch (e) {
+      task.status = 'failed';
+      task.error = e.toString();
+      notifyListeners();
+    } finally {
+      _cancelTokens.remove(key);
+    }
+  }
+
+  Future<void> _downloadComic(
+    DownloadTask task,
+    Dio dio,
+    Directory vodDir,
+    CancelToken cancelToken,
+  ) async {
+    final images = task.assetUrls.isNotEmpty ? task.assetUrls : [task.url];
+    if (images.isEmpty || images.every((u) => u.trim().isEmpty)) {
+      throw StateError('漫画章节没有可下载的图片');
+    }
+    final episodeDir = Directory(
+      '${vodDir.path}/${_safeFolderName(task.episode)}',
+    );
+    if (!await episodeDir.exists()) await episodeDir.create(recursive: true);
+    task.totalSegments = images.length;
+    task.completedSegments = 0;
+    task.progress = 0;
+    final seen = <String>{};
+    for (int i = 0; i < images.length; i++) {
+      final url = images[i].trim();
+      if (url.isEmpty || !seen.add(url)) continue;
+      final ext = _imageExtension(url);
+      final savePath = '${episodeDir.path}/${i.toString().padLeft(3, '0')}$ext';
+      final file = File(savePath);
+      if (await file.exists() && file.lengthSync() > 0) {
+        task.completedSegments++;
+        task.progress = task.completedSegments / images.length;
+        notifyListeners();
+        continue;
+      }
+      await dio.download(
+        url,
+        savePath,
+        options: Options(headers: _headers(task)),
+        cancelToken: cancelToken,
+        onReceiveProgress: (received, total) {
+          if (total > 0) {
+            task.progress =
+                (task.completedSegments + received / total) / images.length;
+          }
+          notifyListeners();
+        },
+      );
+      task.completedSegments++;
+      task.progress = task.completedSegments / images.length;
+      notifyListeners();
+    }
+    task.progress = 1;
+    task.status = 'completed';
+    task.savePath = episodeDir.path;
+    notifyListeners();
+  }
+
+  String _imageExtension(String url) {
+    final path = Uri.tryParse(url)?.path ?? url.split('?').first;
+    final name = path.split('/').last.toLowerCase();
+    for (final ext in const [
+      '.jpg',
+      '.jpeg',
+      '.png',
+      '.webp',
+      '.gif',
+      '.bmp',
+    ]) {
+      if (name.endsWith(ext)) return ext;
+    }
+    return '.jpg';
+  }
+
+  Future<void> _downloadNovel(
+    DownloadTask task,
+    Dio dio,
+    Directory vodDir,
+    CancelToken cancelToken,
+  ) async {
+    final response = await dio.get<String>(
+      task.url,
+      options: Options(
+        headers: _headers(task),
+        responseType: ResponseType.plain,
+      ),
+      cancelToken: cancelToken,
+    );
+    final text = _stripHtml(response.data ?? '');
+    final fileName = '${task.episode}.txt'.replaceAll(
+      RegExp(r'[\\/:*?"<>|]'),
+      '_',
+    );
+    final savePath = '${vodDir.path}/$fileName';
+    await File(savePath).writeAsString(text);
+    task.fileSize = File(savePath).lengthSync();
+    task.progress = 1;
+    task.status = 'completed';
+    task.savePath = savePath;
+    notifyListeners();
+  }
+
+  String _stripHtml(String raw) {
+    var text = raw
+        .replaceAll(
+          RegExp(
+            r'<script.*?>.*?</script>',
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(r'<style.*?>.*?</style>', caseSensitive: false, dotAll: true),
+          '',
+        )
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<[^>]+>'), '');
+    const entities = {
+      '&nbsp;': ' ',
+      '&amp;': '&',
+      '&lt;': '<',
+      '&gt;': '>',
+      '&quot;': '"',
+      '&#39;': "'",
+    };
+    entities.forEach((key, value) {
+      text = text.replaceAll(key, value);
+    });
+    return text.trim();
+  }
+
+  // 递归解析m3u8，返回最终ts分片和原始内容
+  Future<Map<String, dynamic>> _resolveTsUrlsWithContent(
+    String m3u8Url, {
+    required Map<String, String> headers,
+  }) async {
+    final dio = Dio();
+    final response = await dio.get<String>(
+      m3u8Url,
+      options: Options(headers: headers, responseType: ResponseType.plain),
+    );
+    final content = response.data ?? '';
+    final lines = content.split('\n').map((l) => l.trim()).toList();
+    final tsList = lines
+        .where(
+          (l) =>
+              l.isNotEmpty &&
+              l.split('?').first.endsWith('.ts') &&
+              !l.contains('/adjump/'),
+        )
+        .toList();
+    if (tsList.isNotEmpty) {
+      final tsUrls = tsList.map((ts) {
+        if (ts.startsWith('http')) return ts;
+        final baseUrl = m3u8Url.substring(0, m3u8Url.lastIndexOf('/') + 1);
+        return '$baseUrl$ts';
+      }).toList();
+      return {'tsUrls': tsUrls, 'm3u8Content': content};
+    }
+    final subM3u8List = lines
+        .where((l) => l.isNotEmpty && l.split('?').first.endsWith('.m3u8'))
+        .toList();
+    if (subM3u8List.isNotEmpty) {
+      String subUrl = subM3u8List.first;
+      if (!subUrl.startsWith('http')) {
+        final baseUrl = m3u8Url.substring(0, m3u8Url.lastIndexOf('/') + 1);
+        subUrl = '$baseUrl$subUrl';
+      }
+      return await _resolveTsUrlsWithContent(subUrl, headers: headers);
+    }
+    return {'tsUrls': <String>[], 'm3u8Content': ''};
+  }
+
+  /// 批量删除某个内容下所有任务及本地文件。
+  void removeTasksByVodId(String vodId, {int? mid}) {
+    final toRemove = _tasks
+        .where((t) => t.vodId == vodId && (mid == null || t.mid == mid))
+        .toList();
+    for (var t in toRemove) {
+      removeTask(t);
+    }
+    notifyListeners();
+  }
+}

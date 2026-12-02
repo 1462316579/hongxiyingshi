@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/vod_histiry"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:background="@drawable/video_details_bg">
+
+    <RelativeLayout
+        android:id="@+id/type_details"
+        android:layout_width="fill_parent"
+        android:layout_height="fill_parent"
+        android:paddingLeft="@dimen/sm_35"
+        android:paddingTop="@dimen/sm_10"
+        android:paddingRight="@dimen/sm_35">
+
+        <LinearLayout
+            android:id="@+id/ll_type_details"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnNoticesBack"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/sm_2"
+                android:clickable="true"
+                android:text="站内公告"
+                android:textColor="@color/white"
+                android:textSize="@dimen/sm_38" />
+
+            <ImageView
+                android:layout_width="@dimen/sm_10"
+                android:layout_height="@dimen/sm_70"
+                android:layout_marginLeft="@dimen/sm_10"
+                android:src="@drawable/vod_line35" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.0"
+                android:gravity="right"
+                android:paddingRight="@dimen/sm_20"
+                android:text="选中查看公告"
+                android:textColor="#ffffffff"
+                android:textSize="@dimen/sm_24" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/iv_line760"
+            android:layout_width="fill_parent"
+            android:layout_height="@dimen/sm_5"
+            android:layout_below="@+id/ll_type_details"
+            android:layout_marginTop="@dimen/sm_5"
+            android:layout_marginBottom="@dimen/sm_5"
+            android:scaleType="fitXY"
+            android:src="@drawable/vod_line761" />
+
+        <LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="fill_parent"
+            android:layout_below="@+id/iv_line760"
+            android:layout_marginTop="@dimen/sm_3"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="@dimen/sm_446"
+                android:layout_height="fill_parent">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvNotices"
+                    android:layout_width="fill_parent"
+                    android:layout_height="fill_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:focusableInTouchMode="true"
+                    android:scrollbars="none" />
+
+                <TextView
+                    android:id="@+id/tvNoticesEmpty"
+                    android:layout_width="@dimen/sm_446"
+                    android:layout_height="@dimen/sm_80"
+                    android:layout_gravity="center"
+                    android:background="@drawable/listview_item_bg_selector"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:text="暂无公告"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/sm_30"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <ImageView
+                android:layout_width="@dimen/sm_1"
+                android:layout_height="fill_parent"
+                android:layout_marginLeft="@dimen/sm_20"
+                android:layout_marginRight="@dimen/sm_20"
+                android:scaleType="fitXY"
+                android:src="@drawable/filter_line_ver" />
+
+            <ScrollView
+                android:id="@+id/noticeScroll"
+                android:layout_width="0dp"
+                android:layout_height="fill_parent"
+                android:layout_weight="1"
+                android:paddingLeft="@dimen/sm_20"
+                android:paddingTop="@dimen/sm_20"
+                android:paddingRight="@dimen/sm_20"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvNoticeTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="公告"
+                        android:textColor="@color/white"
+                        android:textSize="@dimen/sm_30"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvNoticeTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/sm_10"
+                        android:textColor="#ff8c8c8c"
+                        android:textSize="@dimen/sm_20" />
+
+                    <TextView
+                        android:id="@+id/tvNoticeContent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/sm_30"
+                        android:lineSpacingExtra="@dimen/sm_10"
+                        android:textColor="@color/white"
+                        android:textSize="@dimen/sm_24" />
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/noticesProgress"
+            android:layout_width="@dimen/sm_52"
+            android:layout_height="@dimen/sm_52"
+            android:layout_centerInParent="true"
+            android:visibility="gone" />
+    </RelativeLayout>
+</FrameLayout>

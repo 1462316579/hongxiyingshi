@@ -1,0 +1,1072 @@
+import 'package:dio/dio.dart';
+
+import '../app_config.dart';
+import '../models/app_user.dart';
+import '../models/content_models.dart';
+import '../models/json_utils.dart';
+import '../models/paged.dart';
+import '../models/video.dart';
+import 'api_client.dart';
+
+class LoginResult {
+  const LoginResult({required this.token, required this.user});
+
+  final String token;
+  final AppUser user;
+}
+
+/// 面向业务层封装的 maccms-go APP 接口。
+class MobileApi {
+  MobileApi._();
+
+  static final MobileApi instance = MobileApi._();
+
+  ApiClient get _client => ApiClient.instance;
+  String get baseUrl => _client.baseUrl;
+
+  String imageUrl(String? raw) => _client.imageUrl(raw);
+
+  void setToken(String? token) => _client.setToken(token);
+
+  // ---------------------------------------------------------------- 首页
+
+  Future<List<BannerItem>> fetchBanners({int limit = 8}) async {
+    final data = await _client.get('/v1/banners', query: {'limit': limit});
+    return BannerItem.listFrom(data);
+  }
+
+  Future<List<VideoItem>> fetchHot({int limit = 20}) async {
+    final data = await _client.get('/v1/hotvedios', query: {'limit': limit});
+    return VideoItem.listFrom(data);
+  }
+
+  Future<List<VideoItem>> fetchLatest({int limit = 12}) async {
+    final data = await _client.get(
+      '/v1/classify',
+      query: {'type_id': 0, 'page': 1, 'limit': limit},
+    );
+    return VideoItem.listFrom(asMap(data)['list']);
+  }
+
+  // ---------------------------------------------------------------- 分类
+
+  Future<List<CategoryItem>> fetchTypes({int mid = AppConfig.videoMid}) async {
+    final data = await _client.get('/v1/types', query: {'type_mid': mid});
+    return CategoryItem.listFrom(data);
+  }
+
+  Future<String> resolveReaderUrl(
+    String sourceCode,
+    String rawUrl, {
+    int mid = 2,
+  }) async {
+    final code = sourceCode.trim();
+    if (code.isEmpty || code.toLowerCase() == 'direct') return rawUrl;
+    try {
+      final parsed = await _client.get(
+        '/v1/parse',
+        query: {'url': rawUrl, 'from': code, 'mid': mid},
+      );
+      final result = asString(asMap(parsed)['url']);
+      if (result.isNotEmpty) return result;
+    } catch (_) {}
+    return rawUrl;
+  }
+
+  Future<String> resolveNovelChapterUrl(String sourceCode, String rawUrl) =>
+      resolveReaderUrl(sourceCode, rawUrl, mid: AppConfig.novelMid);
+
+  Future<String> resolveComicChapterUrl(String sourceCode, String rawUrl) =>
+      resolveReaderUrl(sourceCode, rawUrl, mid: AppConfig.comicMid);
+
+  String resolveServerUrl(String? raw) => _client.resolveUrl(raw);
+
+  Future<Paged<VideoItem>> fetchClassify({
+    required int typeId,
+    int page = 1,
+    int limit = AppConfig.pageSize,
+  }) async {
+    final data = await _client.get(
+      '/v1/classify',
+      query: {'type_id': typeId, 'page': page, 'limit': limit},
+    );
+    return Paged<VideoItem>.fromJson(data, VideoItem.fromJson);
+  }
+
+  /// 带筛选条件的分类列表（年份 / 地区 / 语言 / 扩展分类 / 排序）。
+  Future<Paged<VideoItem>> fetchClassifyFiltered({
+    required int typeId,
+    int page = 1,
+    int limit = AppConfig.pageSize,
+    String area = '',
+    String year = '',
+    String lang = '',
+    String className = '',
+    String sort = '',
+  }) async {
+    final data = await _client.get(
+      '/v1/vod_extend_list',
+      query: {
+        'type_id': typeId,
+        'page': page,
+        'limit': limit,
+        if (area.isNotEmpty) 'area': area,
+        if (year.isNotEmpty) 'year': year,
+        if (lang.isNotEmpty) 'lang': lang,
+        if (className.isNotEmpty) 'class': className,
+        if (sort.isNotEmpty) 'sort': sort,
+      },
+    );
+    return Paged<VideoItem>.fromJson(data, VideoItem.fromJson);
+  }
+
+  // ---------------------------------------------------------------- 搜索
+
+  Future<Paged<VideoItem>> search(
+    String keyword, {
+    int page = 1,
+    int limit = AppConfig.pageSize,
+  }) async {
+    final data = await _client.get(
+      '/v1/search',
+      query: {'keyword': keyword, 'page': page, 'limit': limit},
+    );
+    return Paged<VideoItem>.fromJson(data, VideoItem.fromJson);
+  }
+
+  // ---------------------------------------------------------------- 详情
+
+  Future<VideoDetail> fetchDetail(int vodId) async {
+    final data = await _client.get('/v1/videos/$vodId');
+    return VideoDetail.fromJson(asMap(data));
+  }
+
+  /// 解析「需要 JSON 解析」的播放地址。
+  ///
+  /// 直链（.m3u8 / .mp4 等）由调用方直接播放；这里仅用于
+  /// `play_list[].type == json` 或 `PLAYER-CODE-xxx` / `section:xxx`。
+  Future<String?> resolvePlayUrl(
+    String rawUrl, {
+    String? customParseUrl,
+  }) async {
+    final url = rawUrl.trim().replaceAll(r'\/', '/');
+    if (url.isEmpty) return null;
+
+    final direct = _looksLikeMedia(url);
+    if (direct) return url;
+
+    try {
+      final data = await _client.get('/v1/parse', query: {'url': url});
+      final value = asString(asMap(data)['url']);
+      if (value.isNotEmpty) return value;
+    } catch (_) {
+      // 后端解析失败时继续尝试播放器自带解析地址。
+    }
+
+    if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
+      try {
+        final endpoint = customParseUrl.trim();
+        final requestUrl = endpoint.contains('{url}')
+            ? endpoint.replaceAll('{url}', Uri.encodeComponent(url))
+            : endpoint + Uri.encodeComponent(url);
+        final data = await _client.get(requestUrl);
+        final value = asString(asMap(data)['url']);
+        if (value.isNotEmpty) return value;
+      } catch (_) {
+        // 忽略，交由上层提示。
+      }
+    }
+
+    // 后端也无法解析时保留原地址，兼容无扩展名直链 / CDN 签名链接。
+    return url;
+  }
+
+  bool _looksLikeMedia(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return false;
+    }
+    final path = uri.path.toLowerCase();
+    const extensions = [
+      '.m3u8',
+      '.mp4',
+      '.m4v',
+      '.mov',
+      '.mkv',
+      '.webm',
+      '.flv',
+      '.f4v',
+      '.ts',
+      '.m2ts',
+      '.mpd',
+      '.avi',
+      '.wmv',
+      '.mpg',
+      '.mpeg',
+      '.3gp',
+    ];
+    return extensions.any(path.endsWith);
+  }
+
+  // ---------------------------------------------------------------- 评论
+
+  Future<Paged<CommentItem>> fetchComments(
+    int vodId, {
+    int page = 1,
+    int limit = 20,
+    int mid = AppConfig.videoMid,
+  }) async {
+    final data = await _client.get(
+      '/v1/comment/getComments',
+      query: {'vod_id': vodId, 'mid': mid, 'page': page, 'limit': limit},
+    );
+    return Paged<CommentItem>.fromJson(data, CommentItem.fromJson);
+  }
+
+  Future<void> addComment(
+    int vodId,
+    String content, {
+    int mid = AppConfig.videoMid,
+  }) async {
+    await _client.post(
+      '/v1/comment/addComment',
+      data: {'vod_id': vodId, 'mid': mid, 'content': content},
+    );
+  }
+
+  Future<void> likeComment(int commentId) async {
+    await _client.post(
+      '/v1/comment/likeComment',
+      data: {'comment_id': commentId},
+    );
+  }
+
+  // ---------------------------------------------------------------- 用户
+
+  Future<LoginResult> login(String username, String password) async {
+    final data = await _client.post(
+      '/v1/user/login',
+      data: {'username': username, 'password': password},
+    );
+    final map = asMap(data);
+    final token = asString(map['token']);
+    if (token.isEmpty) throw ApiException('登录失败：服务端未返回令牌');
+    final user = AppUser.fromJson({
+      ...map,
+      'user_name': map['user_name'] ?? map['username'],
+    });
+    return LoginResult(token: token, user: user);
+  }
+
+  // ---------------------------------------------------------------- 注册 / 重置
+
+  /// 注册配置(是否开启、需要邮箱/手机、邀请码等)
+  Future<Map<String, dynamic>> fetchRegisterConfig() async {
+    final data = await _client.get('/v1/user/register_config');
+    return {'invite_required': false, ...asMap(data)};
+  }
+
+  /// 发送验证码(邮箱/短信)。`ac` 场景:`register` / `reset`。
+  Future<void> sendVerifyCode({required String ac, required String to}) async {
+    await _client.post('/v1/user/send_code', data: {'ac': ac, 'to': to});
+  }
+
+  Future<void> register({
+    required String username,
+    required String password,
+    String? nickname,
+    String? email,
+    String? phone,
+    String? code,
+    String? inviteCode,
+  }) async {
+    await _client.post(
+      '/v1/user/register',
+      data: {
+        'username': username,
+        'password': password,
+        if (nickname != null && nickname.isNotEmpty) 'nickname': nickname,
+        if (email != null && email.isNotEmpty) 'email': email,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (code != null && code.isNotEmpty) 'code': code,
+        if (inviteCode != null && inviteCode.isNotEmpty)
+          'invite_code': inviteCode,
+      },
+    );
+  }
+
+  /// 重置密码:邮箱/手机 + 验证码 + 新密码。
+  Future<void> resetPassword({
+    required String to,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _client.post(
+      '/v1/user/reset_password',
+      data: {'to': to, 'code': code, 'password': newPassword},
+    );
+  }
+
+  // ---------------------------------------------------------------- 头像
+
+  /// 上传头像,返回可访问的头像 URL。
+  Future<String> uploadAvatar(List<int> bytes, String filename) async {
+    final data = await _client.post(
+      '/v1/user/avatar',
+      data: FormData.fromMap({
+        'file': MultipartFile.fromBytes(bytes, filename: filename),
+      }),
+    );
+    final map = asMap(data);
+    return asString(map['url'] ?? map['avatar'] ?? map['path']);
+  }
+
+  /// 修改密码(已登录)
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) async {
+    await _client.post(
+      '/v1/user/password',
+      data: {'old_password': oldPassword, 'new_password': newPassword},
+    );
+  }
+
+  Future<AppUser> fetchProfile() async {
+    final data = await _client.get('/v1/user/info');
+    return AppUser.fromJson(asMap(data));
+  }
+
+  Future<AppUser> updateProfile({String? nickname, String? qq}) async {
+    final data = await _client.post(
+      '/v1/user/profile',
+      data: {
+        if (nickname != null && nickname.trim().isNotEmpty)
+          'nickname': nickname.trim(),
+        if (qq != null && qq.trim().isNotEmpty) 'qq': qq.trim(),
+      },
+    );
+    return AppUser.fromJson(asMap(data));
+  }
+
+  Future<Paged<FavoriteItem>> fetchFavorites({
+    int page = 1,
+    int limit = 20,
+    int mid = AppConfig.videoMid,
+  }) async {
+    final data = await _client.get(
+      '/v1/user/favorites',
+      query: {'page': page, 'limit': limit, 'mid': mid},
+    );
+    return Paged<FavoriteItem>.fromJson(data, FavoriteItem.fromJson);
+  }
+
+  Future<bool> isFavorite(int vodId, {int mid = AppConfig.videoMid}) async {
+    final data = await _client.get(
+      '/v1/user/isfavorite',
+      query: {'vod_id': vodId, 'mid': mid},
+    );
+    return asBool(asMap(data)['favorites']);
+  }
+
+  /// 收藏或取消收藏。取消收藏需要 favorite_id，返回 null 表示未知。
+  Future<int?> toggleFavorite({
+    required int vodId,
+    required bool favorite,
+    int mid = AppConfig.videoMid,
+    int? favoriteId,
+  }) async {
+    if (!favorite) {
+      if (favoriteId == null || favoriteId <= 0) {
+        final list = await fetchFavorites(page: 1, limit: 100, mid: mid);
+        final match = list.items
+            .where((item) => item.vodId == vodId && item.mid == mid)
+            .toList(growable: false);
+        favoriteId = match.isEmpty ? null : match.first.favoriteId;
+      }
+      if (favoriteId != null && favoriteId > 0) {
+        await _client.delete('/v1/user/favorites/$favoriteId');
+      }
+      return null;
+    }
+
+    final data = await _client.post(
+      '/v1/user/favorites',
+      data: {'vod_id': vodId, 'mid': mid},
+    );
+    return asInt(asMap(data)['favorite_id']);
+  }
+
+  Future<Paged<HistoryItem>> fetchHistory({
+    int page = 1,
+    int limit = 20,
+    int mid = AppConfig.videoMid,
+  }) async {
+    final data = await _client.get(
+      '/v1/user/history',
+      query: {'page': page, 'limit': limit, 'mid': mid},
+    );
+    return Paged<HistoryItem>.fromJson(data, HistoryItem.fromJson);
+  }
+
+  Future<Paged<HistoryItem>> fetchHistoryForModule({
+    required int mid,
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final data = await _client.get(
+      '/v1/user/history',
+      query: {'page': page, 'limit': limit, 'mid': mid},
+    );
+    return Paged<HistoryItem>.fromJson(data, HistoryItem.fromJson);
+  }
+
+  Future<void> addHistory({
+    required int vodId,
+    int mid = AppConfig.videoMid,
+    int episodeIndex = 0,
+    int progress = 0,
+    int duration = 0,
+    String playSource = '',
+  }) async {
+    await _client.post(
+      '/v1/user/history',
+      data: {
+        'vod_id': vodId,
+        'mid': mid,
+        'episode_index': episodeIndex,
+        'play_progress': progress,
+        'play_duration': duration,
+        'play_source': playSource,
+      },
+    );
+  }
+
+  Future<void> deleteHistory(int historyId) async {
+    await _client.delete('/v1/user/history/$historyId');
+  }
+
+  Future<bool> isLiked(int vodId, {int mid = AppConfig.videoMid}) async {
+    final data = await _client.get(
+      '/v1/user/isliked',
+      query: {'vod_id': vodId, 'mid': mid},
+    );
+    return asBool(asMap(data)['liked']);
+  }
+
+  Future<bool> toggleLike({
+    required int vodId,
+    required bool like,
+    int mid = AppConfig.videoMid,
+  }) async {
+    final data = await _client.post(
+      '/v1/user/like',
+      data: {'vod_id': vodId, 'mid': mid, 'dianzan': like},
+    );
+    return asBool(asMap(data)['zan'], like);
+  }
+
+  // ---------------------------------------------------------------- 其他
+
+  Future<Map<String, bool>> fetchModuleConfig() async {
+    final data = await _client.get('/v1/module_config');
+    final map = asMap(data);
+    final nested = asMap(map['data']);
+    final modules = asMap(map['modules']);
+    final source = modules.isNotEmpty
+        ? modules
+        : nested.isNotEmpty
+        ? nested
+        : map;
+    return source.map((key, value) => MapEntry(key, asBool(value)));
+  }
+
+  Future<Paged<NoticeItem>> fetchNotices({int page = 1, int limit = 20}) async {
+    final data = await _client.get(
+      '/v1/notice/list',
+      query: {'page': page, 'limit': limit},
+    );
+    return Paged<NoticeItem>.fromJson(data, NoticeItem.fromJson);
+  }
+
+  Future<Map<String, dynamic>> fetchNoticeDetail(int id) async {
+    final data = await _client.get('/v1/notice/detail', query: {'id': id});
+    return asMap(data);
+  }
+
+  /// 消息中心：`type` 为 reply / like / system。
+  Future<Paged<Map<String, dynamic>>> fetchMessages({
+    required String type,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final data = await _client.get(
+      '/v1/user/messages',
+      query: {'type': type, 'page': page, 'limit': limit},
+    );
+    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+  }
+
+  Future<Paged<Map<String, dynamic>>> fetchUserFeedback({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final data = await _client.get(
+      '/v1/user/feedback',
+      query: {'page': page, 'limit': limit},
+    );
+    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+  }
+
+  /// 删除自己的评论。
+  Future<void> deleteComment(int commentId) async {
+    await _client.post(
+      '/v1/comment/deleteComment',
+      data: {'comment_id': commentId},
+    );
+  }
+
+  /// 给影评 / 评分点赞。
+  Future<bool> likeReview({required int reviewId, required bool like}) async {
+    final data = await _client.post(
+      '/v1/score/like',
+      data: {'comment_id': reviewId, 'dianzan': like},
+    );
+    return asBool(asMap(data)['zan'], like);
+  }
+
+  /// 举报影评 / 评分。
+  Future<void> reportReview(int reviewId) async {
+    await _client.post('/v1/score/report', data: {'review_id': reviewId});
+  }
+
+  /// 分类扩展筛选条（年份 / 地区 / 类型等）。
+  Future<Map<String, dynamic>> fetchVodExtends({int typeId = 0}) async {
+    final data = await _client.get(
+      '/v1/vod_extends',
+      query: {if (typeId > 0) 'type_id': typeId},
+    );
+    final map = asMap(data);
+    final nested = asMap(map['data']);
+    return nested.isNotEmpty ? nested : map;
+  }
+
+  /// 把接口返回的相对地址补成绝对 URL。
+  String resolveUrl(String? raw) => _client.resolveUrl(raw);
+
+  /// 拉取小说正文等纯文本 / HTML。
+  Future<String> fetchText(String url) => _client.fetchText(url);
+
+  Future<dynamic> getLegacy(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) => _client.get(path, query: queryParameters);
+
+  Future<dynamic> postLegacy(String path, {dynamic data}) =>
+      _client.post(path, data: data);
+
+  // ---------------------------------------------------------------- 弹幕
+
+  /// 拉取指定视频+剧集的弹幕。返回 `{time:sec, text:string, color:string?, mode:int?}` 列表。
+  Future<List<Map<String, dynamic>>> fetchDanmaku(
+    int vodId, {
+    int episodeIndex = 0,
+  }) async {
+    final data = await _client.get(
+      '/v1/user/danmaku',
+      query: {
+        'vod_id': vodId,
+        'mid': AppConfig.videoMid,
+        'episode_index': episodeIndex,
+      },
+    );
+    final list = data is List ? data : asMap(data)['list'];
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
+        .toList(growable: false);
+  }
+
+  /// 发送弹幕。`time` 视频播放位置(秒),`mode` 0滚动 1顶部 2底部。
+  Future<void> sendDanmaku({
+    required int vodId,
+    required int episodeIndex,
+    required int time,
+    required String text,
+    String? color,
+    int mode = 0,
+  }) async {
+    await _client.post(
+      '/v1/user/danmaku',
+      data: {
+        'vod_id': vodId,
+        'mid': AppConfig.videoMid,
+        'episode_index': episodeIndex,
+        'time': time,
+        'text': text,
+        if (color != null && color.isNotEmpty) 'color': color,
+        'mode': mode,
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------- 评分 / 影评
+
+  Future<Map<String, dynamic>> fetchScoreAverage(int vodId) async {
+    final data = await _client.get(
+      '/v1/score/average',
+      query: {'vod_id': vodId, 'mid': AppConfig.videoMid},
+    );
+    return asMap(data);
+  }
+
+  Future<Map<String, dynamic>> fetchScoreDetails(int vodId) async {
+    final data = await _client.get(
+      '/v1/score/details',
+      query: {'vod_id': vodId, 'mid': AppConfig.videoMid},
+    );
+    return asMap(data);
+  }
+
+  Future<void> submitScore({
+    required int vodId,
+    required double score,
+    String? content,
+  }) async {
+    await _client.post(
+      '/v1/score/add',
+      data: {
+        'vod_id': vodId,
+        'mid': AppConfig.videoMid,
+        'score': score,
+        if (content != null && content.isNotEmpty) 'content': content,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> submitScoreResult({
+    required int vodId,
+    required double score,
+    String? content,
+  }) async {
+    final data = await _client.post(
+      '/v1/score/add',
+      data: {
+        'vod_id': vodId,
+        'mid': AppConfig.videoMid,
+        'score': score,
+        if (content != null && content.isNotEmpty) 'content': content,
+      },
+    );
+    final map = asMap(data);
+    final nested = asMap(map['data']);
+    return nested.isNotEmpty ? nested : map;
+  }
+
+  Future<Paged<Map<String, dynamic>>> fetchReviews(
+    int vodId, {
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final data = await _client.get(
+      '/v1/score/list',
+      query: {
+        'vod_id': vodId,
+        'mid': AppConfig.videoMid,
+        'page': page,
+        'limit': limit,
+      },
+    );
+    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+  }
+
+  // ---------------------------------------------------------------- 排行榜 / 排期
+
+  /// 今日排行榜。
+  Future<List<VideoItem>> fetchTopDay({int limit = 50}) async {
+    final data = await _client.get('/v1/top_day', query: {'limit': limit});
+    return VideoItem.listFrom(data);
+  }
+
+  /// 通用排行(可按类型)。
+  Future<Paged<VideoItem>> fetchTop({
+    int typeId = 0,
+    int page = 1,
+    int limit = 30,
+  }) async {
+    final data = await _client.get(
+      '/v1/top',
+      query: {'type_id': typeId, 'page': page, 'limit': limit},
+    );
+    return Paged<VideoItem>.fromJson(data, VideoItem.fromJson);
+  }
+
+  /// 更新排期(按周一~周日分组)。
+  Future<Map<String, List<VideoItem>>> fetchSchedule({
+    int weekOffset = 0,
+  }) async {
+    final data = await _client.get(
+      '/v1/schedule',
+      query: {'week_offset': weekOffset},
+    );
+    final map = asMap(data);
+    final schedule = map['schedule'] is Map ? asMap(map['schedule']) : map;
+    final groups = schedule.map<String, List<VideoItem>>(
+      (key, value) => MapEntry(key, VideoItem.listFrom(value)),
+    );
+    if (map['banner'] is List) {
+      groups['banner'] = VideoItem.listFrom(map['banner']);
+    }
+    return groups;
+  }
+
+  Future<Map<String, dynamic>> checkUpdate({
+    required String platform,
+    required String version,
+  }) async {
+    final data = await _client.get(
+      '/v1/check_update',
+      query: {'platform': platform, 'version': version},
+    );
+    return asMap(data);
+  }
+
+  // ---------------------------------------------------------------- 直播
+
+  Future<List<Map<String, dynamic>>> fetchLiveCategories() async {
+    final data = await _client.get('/v1/live/category');
+    final list = data is List ? data : asMap(data)['list'];
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
+        .toList(growable: false);
+  }
+
+  Future<Paged<Map<String, dynamic>>> fetchLiveList({
+    int categoryId = 0,
+    String keyword = '',
+    int page = 1,
+    int limit = 30,
+  }) async {
+    final data = await _client.get(
+      '/v1/live/list',
+      query: {
+        'cate_id': categoryId,
+        if (keyword.trim().isNotEmpty) 'name': keyword.trim(),
+        'page': page,
+        'limit': limit,
+      },
+    );
+    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+  }
+
+  /// 直播详情，`info.live_url_list` 为多线路 `{name, url}` 列表。
+  Future<Map<String, dynamic>> fetchLiveDetail(int liveId) async {
+    final data = await _client.get(
+      '/v1/live/detail',
+      query: {'live_id': liveId},
+    );
+    final map = asMap(data);
+    final info = asMap(map['info']);
+    return info.isEmpty ? map : info;
+  }
+
+  // ---------------------------------------------------------------- 小说 / 漫画 / 短剧
+
+  Future<Paged<Map<String, dynamic>>> fetchNovelList({
+    int typeId = 0,
+    String keyword = '',
+    int page = 1,
+    int limit = 30,
+  }) async {
+    final data = await _client.get(
+      '/v1/novel/list',
+      query: {
+        'type_id': typeId,
+        if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
+        'page': page,
+        'limit': limit,
+      },
+    );
+    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+  }
+
+  Future<Map<String, dynamic>> fetchNovelDetail(int artId) async {
+    final data = await _client.get(
+      '/v1/novel/detail',
+      query: {'art_id': artId},
+    );
+    return asMap(data);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchNovelChapters(int artId) async {
+    final data = await _client.get(
+      '/v1/novel/chapters',
+      query: {'art_id': artId},
+    );
+    final list = data is List ? data : asMap(data)['list'];
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
+        .toList(growable: false);
+  }
+
+  Future<Paged<Map<String, dynamic>>> fetchComicList({
+    int typeId = 0,
+    String keyword = '',
+    int page = 1,
+    int limit = 30,
+  }) async {
+    final data = await _client.get(
+      '/v1/comic/list',
+      query: {
+        'type_id': typeId,
+        if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
+        'page': page,
+        'limit': limit,
+      },
+    );
+    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+  }
+
+  Future<Map<String, dynamic>> fetchComicDetail(int mangaId) async {
+    final data = await _client.get(
+      '/v1/comic/detail',
+      query: {'manga_id': mangaId},
+    );
+    return asMap(data);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchComicChapters(int mangaId) async {
+    final data = await _client.get(
+      '/v1/comic/chapters',
+      query: {'manga_id': mangaId},
+    );
+    final list = data is List ? data : asMap(data)['list'];
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
+        .toList(growable: false);
+  }
+
+  Future<Paged<Map<String, dynamic>>> fetchDramaList({
+    int typeId = 0,
+    String keyword = '',
+    int page = 1,
+    int limit = 30,
+  }) async {
+    final data = await _client.get(
+      '/v1/drama/list',
+      query: {
+        'type_id': typeId,
+        if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
+        'page': page,
+        'limit': limit,
+      },
+    );
+    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+  }
+
+  Future<Map<String, dynamic>> fetchDramaDetail(int vodId) async {
+    final data = await _client.get(
+      '/v1/drama/detail',
+      query: {'vod_id': vodId},
+    );
+    return asMap(data);
+  }
+
+  /// 短剧详情（结构与视频详情一致，可直接交给播放器）。
+  Future<VideoDetail> fetchDramaVideoDetail(int vodId) async {
+    final data = await fetchDramaDetail(vodId);
+    return VideoDetail.fromJson(data);
+  }
+
+  // ---------------------------------------------------------------- 会员 / 支付
+
+  Future<Map<String, dynamic>> fetchMemberInfo() async {
+    final data = await _client.get('/v1/user/member');
+    return asMap(data);
+  }
+
+  Future<Map<String, dynamic>> fetchPaymentConfig() async {
+    final data = await _client.get('/v1/payment/config');
+    return asMap(data);
+  }
+
+  Future<Map<String, dynamic>> createPaymentOrder({
+    required num price,
+    String payType = '',
+  }) async {
+    final data = await _client.post(
+      '/v1/payment/create',
+      data: {'price': price, if (payType.isNotEmpty) 'pay_type': payType},
+    );
+    return asMap(data);
+  }
+
+  Future<Map<String, dynamic>> goPay({
+    required String orderCode,
+    String payType = '',
+    String? payment,
+  }) async {
+    final data = await _client.post(
+      '/v1/payment/gopay',
+      data: {
+        'order_code': orderCode,
+        if (payType.isNotEmpty) 'pay_type': payType,
+        if (payment != null && payment.isNotEmpty) 'payment': payment,
+      },
+    );
+    return asMap(data);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchPaymentOrders() async {
+    final data = await _client.get('/v1/payment/orders');
+    return asList(asMap(data)['list'])
+        .map(asMap)
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> queryPaymentOrder(String orderId) async {
+    final data = await _client.get(
+      '/v1/payment/order_status',
+      query: {'order_code': orderId},
+    );
+    return asMap(data);
+  }
+
+  // ---------------------------------------------------------------- 任务
+
+  Future<Map<String, dynamic>> fetchTaskList() async {
+    final data = await _client.get('/v1/task/list');
+    return asMap(data);
+  }
+
+  Future<Map<String, dynamic>> signIn() async {
+    final data = await _client.post('/v1/task/sign', data: const {});
+    return asMap(data);
+  }
+
+  Future<Map<String, dynamic>> claimTask(int taskId) async {
+    final data = await _client.post(
+      '/v1/task/claim',
+      data: {'task_id': taskId},
+    );
+    return asMap(data);
+  }
+
+  Future<Map<String, dynamic>> claimMilestone(int milestoneId) async {
+    final data = await _client.post(
+      '/v1/task/claim_milestone',
+      data: {'milestone_id': milestoneId},
+    );
+    return asMap(data);
+  }
+
+  // ---------------------------------------------------------------- 一起看
+
+  Future<Map<String, dynamic>> createWatchRoom({
+    required String roomName,
+    required int vodId,
+    required String vodName,
+    required String userName,
+    int maxUsers = 10,
+    String? password,
+  }) async {
+    final data = await _client.post(
+      '/v1/watch/create',
+      data: {
+        'room_name': roomName,
+        'vod_id': vodId,
+        'vod_name': vodName,
+        'user_name': userName,
+        'max_users': maxUsers,
+        if (password != null && password.isNotEmpty) 'password': password,
+      },
+    );
+    final map = asMap(data);
+    final nested = asMap(map['data']);
+    return nested.isNotEmpty ? nested : map;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchWatchRooms({
+    int? vodId,
+    String? keyword,
+  }) async {
+    final data = await _client.get(
+      '/v1/watch/list',
+      query: {
+        'page': 1,
+        'limit': 50,
+        if (vodId != null && vodId > 0) 'vod_id': vodId,
+        if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
+      },
+    );
+    final raw = data is List
+        ? data
+        : asMap(data)['list'] ?? asMap(data)['data'];
+    return asList(raw)
+        .map(asMap)
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> joinWatchRoom({
+    required int roomId,
+    String? password,
+  }) async {
+    final data = await _client.post(
+      '/v1/watch/join',
+      data: {
+        'room_id': roomId,
+        if (password != null && password.isNotEmpty) 'password': password,
+      },
+    );
+    final map = asMap(data);
+    final nested = asMap(map['data']);
+    return nested.isNotEmpty ? nested : map;
+  }
+
+  Future<void> closeWatchRoom(int roomId) async {
+    await _client.post('/v1/watch/close', data: {'room_id': roomId});
+  }
+
+  // ---------------------------------------------------------------- TV 扫码登录
+
+  Future<Map<String, dynamic>> queryTvTicket(String ticket) async {
+    final data = await _client.get(
+      '/v1/tv/ticket/detail',
+      query: {'ticket': ticket},
+    );
+    return asMap(data);
+  }
+
+  Future<void> confirmTvTicket(String ticket) async {
+    await _client.post('/v1/tv/ticket/confirm', data: {'ticket': ticket});
+  }
+
+  // ---------------------------------------------------------------- 反馈 / 广告
+
+  Future<void> submitFeedback({
+    required String content,
+    String? contact,
+  }) async {
+    await _client.post(
+      '/v1/feedback',
+      data: {
+        'content': content,
+        if (contact != null && contact.isNotEmpty) 'contact': contact,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchAdvertConfig() async {
+    final data = await _client.get('/v1/advert/config');
+    return asMap(data);
+  }
+}

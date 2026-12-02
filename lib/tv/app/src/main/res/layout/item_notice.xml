@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/sm_446"
+    android:layout_height="@dimen/sm_80"
+    android:background="@drawable/listview_item_bg_selector"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:paddingLeft="@dimen/sm_10"
+    android:paddingTop="@dimen/sm_8"
+    android:paddingRight="@dimen/sm_10"
+    android:paddingBottom="@dimen/sm_8">
+
+    <TextView
+        android:id="@+id/tvNoticeItemTitle"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/sm_30"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:paddingRight="@dimen/sm_60"
+        android:singleLine="true"
+        android:textColor="@color/white"
+        android:textSize="@dimen/sm_24" />
+
+    <TextView
+        android:id="@+id/tvNoticeItemTop"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/sm_30"
+        android:layout_gravity="right"
+        android:gravity="center_vertical"
+        android:text="置顶"
+        android:textColor="@color/detail_point"
+        android:textSize="@dimen/sm_18"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvNoticeItemIntro"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/sm_30"
+        android:layout_gravity="bottom"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:singleLine="true"
+        android:textColor="#ff8c8c8c"
+        android:textSize="@dimen/sm_20" />
+</FrameLayout>

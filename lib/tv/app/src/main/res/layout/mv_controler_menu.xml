@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:background="@drawable/media_controler_background"
+    android:gravity="bottom"
+    android:orientation="vertical">
+
+    <!-- 播放器菜单：选集 / 清晰度 / 倍数 / 更多 -->
+    <ListView
+        android:id="@+id/media_controler_menu"
+        android:layout_width="fill_parent"
+        android:layout_height="fill_parent"
+        android:layout_marginTop="@dimen/sm_50"
+        android:layout_marginBottom="@dimen/sm_60"
+        android:divider="#22ffffff"
+        android:dividerHeight="@dimen/sm_1"
+        android:focusableInTouchMode="true"
+        android:gravity="center"
+        android:scrollbars="none"
+        android:listSelector="@drawable/menu_list_selector" />
+</LinearLayout>

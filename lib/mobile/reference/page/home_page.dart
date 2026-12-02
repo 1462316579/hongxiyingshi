@@ -1,0 +1,651 @@
+import 'package:flutter/material.dart';
+import 'package:idsfun/mobile/reference/page/models/banner.dart';
+import 'package:idsfun/mobile/reference/models/banner_model.dart';
+import 'package:idsfun/mobile/reference/page/models/hotvedio.dart';
+import 'package:idsfun/mobile/reference/models/hotvedio_model.dart';
+import 'package:idsfun/mobile/reference/page/models/classify.dart'; // 导入分类模块
+import 'package:idsfun/mobile/reference/services/api/ssl_management.dart'; // 引入OvoApiManager
+import 'package:idsfun/mobile/reference/models/ads_model.dart'; // 广告位
+
+import 'package:idsfun/mobile/reference/models/user_model.dart';
+import 'package:idsfun/mobile/reference/page/models/color_models.dart';
+import 'package:idsfun/mobile/reference/utils/platform_support.dart';
+import 'package:idsfun/mobile/reference/widgets/fade_in.dart';
+import 'package:idsfun/mobile/reference/widgets/glass_style.dart';
+import 'package:idsfun/mobile/reference/widgets/scroll_away_header.dart';
+import 'package:idsfun/mobile/core/navigation.dart';
+import 'package:idsfun/mobile/pages/search_page.dart' as mobile_search;
+import 'package:idsfun/mobile/pages/live_page.dart' as mobile_live;
+import 'package:idsfun/mobile/pages/schedule_page.dart' as mobile_schedule;
+import 'package:idsfun/mobile/pages/login_page.dart' as mobile_login;
+import 'package:idsfun/mobile/pages/detail_page.dart' as mobile_detail;
+
+// 自定义 TabBar 指示器，实现圆角效果
+class RoundedRectIndicator extends Decoration {
+  final BoxPainter _painter;
+
+  RoundedRectIndicator({
+    required Color color,
+    required double radius,
+    double thickness = 3.0, // 指示器厚度默认
+  }) : _painter = _RoundedRectPainter(color, radius, thickness);
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _painter;
+}
+
+class _RoundedRectPainter extends BoxPainter {
+  final Paint _paint;
+  final double radius;
+  final double thickness;
+
+  _RoundedRectPainter(Color color, this.radius, this.thickness)
+    : _paint = Paint()
+        ..color = color
+        ..isAntiAlias = true;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final Rect rect = offset & configuration.size!;
+    final RRect rrect = RRect.fromRectAndCorners(
+      Rect.fromLTWH(rect.left, rect.bottom - thickness, rect.width, thickness),
+      topLeft: Radius.circular(radius),
+      topRight: Radius.circular(radius),
+      bottomLeft: Radius.circular(radius), // 如果也想要底部圆角，可以设置这里
+      bottomRight: Radius.circular(radius), // 如果也想要底部圆角，可以设置这里1
+    );
+    canvas.drawRRect(rrect, _paint);
+  }
+}
+
+class HomePage extends StatefulWidget {
+  /// 头像点击后切换到“我的”页；具体索引由底部导航动态计算。
+  final VoidCallback? onNavigateToProfile;
+
+  const HomePage({super.key, this.onNavigateToProfile});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
+  // 修改为TickerProviderStateMixin
+  final OvoApiManager _apiManager = OvoApiManager();
+  final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
+      GlobalKey<RefreshIndicatorState>();
+
+  // 用户信息
+  User? _user;
+
+  // Banner数据
+  List<BannerModel> _banners = [];
+  bool _loadingBanners = true;
+
+  // 热门视频数据
+  List<HotVedioModel> _hotVedios = [];
+  bool _loadingHotVedios = true;
+
+  // 分类数据
+  List<dynamic> _categories = [];
+  bool _loadingCategories = true;
+
+  // 当前选中的分类索引
+  int _selectedCategoryIndex = 0;
+
+  // Tab控制器
+  TabController? _tabController; // 修改为可空类型
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserInfo();
+    _fetchData();
+    // 个人资料更新后自动刷新首页头像/昵称。
+    UserStore().revision.addListener(_onUserChanged);
+  }
+
+  void _onUserChanged() {
+    if (mounted) _loadUserInfo();
+  }
+
+  @override
+  void dispose() {
+    UserStore().revision.removeListener(_onUserChanged);
+    _disposeTabController(); // 添加释放TabController的方法
+    super.dispose();
+  }
+
+  // 释放TabController的方法
+  void _disposeTabController() {
+    _tabController?.removeListener(_handleTabSelection); // 移除监听器
+    _tabController?.dispose();
+    _tabController = null;
+  }
+
+  // Tab选择监听器
+  void _handleTabSelection() {
+    if (_tabController != null && !_tabController!.indexIsChanging) {
+      setState(() {
+        _selectedCategoryIndex = _tabController!.index;
+      });
+    }
+  }
+
+  // 加载用户信息（从UserStore）
+  Future<void> _loadUserInfo() async {
+    if (!mounted) return;
+    setState(() {
+      _user = UserStore().user;
+    });
+  }
+
+  // 获取所有数据
+  Future<void> _fetchData() async {
+    await Future.wait([_fetchCategories(), _fetchBanners(), _fetchHotVedios()]);
+  }
+
+  // 获取分类数据
+  Future<void> _fetchCategories() async {
+    if (!mounted) return;
+    try {
+      setState(() {
+        _loadingCategories = true;
+      });
+
+      // 添加"精选"作为第一个分类
+      final List<dynamic> categories = [
+        {'type_id': 0, 'type_name': '精选', 'type_en': 'featured'},
+      ];
+
+      // 获取API分类数据
+      final apiCategories = await _apiManager.getAllTypes();
+      categories.addAll(apiCategories);
+
+      setState(() {
+        _categories = categories;
+        _loadingCategories = false;
+
+        // 先释放旧的TabController
+        _disposeTabController();
+
+        // 初始化新的Tab控制器
+        _tabController = TabController(
+          length: _categories.length,
+          vsync: this,
+          initialIndex: _selectedCategoryIndex < _categories.length
+              ? _selectedCategoryIndex
+              : 0,
+        );
+
+        // 监听Tab切换
+        _tabController!.addListener(_handleTabSelection);
+      });
+    } catch (e) {
+      debugPrint('获取分类数据失败: $e');
+      setState(() {
+        _loadingCategories = false;
+        _categories = [
+          {'type_id': 0, 'type_name': '精选', 'type_en': 'featured'},
+        ];
+
+        // 先释放旧的TabController
+        _disposeTabController();
+
+        // 初始化新的Tab控制器
+        _tabController = TabController(
+          length: _categories.length,
+          vsync: this,
+          initialIndex: _selectedCategoryIndex < _categories.length
+              ? _selectedCategoryIndex
+              : 0,
+        );
+
+        // 监听Tab切换
+        _tabController!.addListener(_handleTabSelection);
+      });
+    }
+  }
+
+  // 获取Banner数据
+  Future<void> _fetchBanners() async {
+    if (!mounted) return;
+    try {
+      setState(() {
+        _loadingBanners = true;
+      });
+
+      final bannerData = await _apiManager.getBanners();
+      if (!mounted) return;
+      final List<BannerModel> banners = [];
+
+      for (var item in bannerData) {
+        try {
+          // 后端 vod_pic 可能是相对路径，统一拼成可访问的绝对 URL。
+          final raw = Map<String, dynamic>.from(item as Map);
+          raw['image_url'] = _apiManager.resolveServerUrl(
+            (raw['image_url'] ?? raw['vod_pic'] ?? raw['pic'] ?? '').toString(),
+          );
+          banners.add(BannerModel.fromJson(raw));
+        } catch (e) {
+          debugPrint('解析Banner数据失败: $e');
+        }
+      }
+
+      setState(() {
+        _banners = banners;
+        _loadingBanners = false;
+      });
+    } catch (e) {
+      debugPrint('获取Banner数据失败: $e');
+      setState(() {
+        _loadingBanners = false;
+      });
+    }
+  }
+
+  // 获取热门视频数据
+  Future<void> _fetchHotVedios() async {
+    if (!mounted) return;
+    try {
+      setState(() {
+        _loadingHotVedios = true;
+      });
+
+      final hotVedioData = await _apiManager.getHotVedios();
+      if (!mounted) return;
+      final List<HotVedioModel> hotVedios = [];
+
+      for (var item in hotVedioData) {
+        try {
+          hotVedios.add(HotVedioModel.fromJson(item));
+        } catch (e) {
+          debugPrint('解析热门视频数据失败: $e');
+        }
+      }
+
+      setState(() {
+        _hotVedios = hotVedios;
+        _loadingHotVedios = false;
+      });
+    } catch (e) {
+      debugPrint('获取热门视频数据失败: $e');
+      setState(() {
+        _loadingHotVedios = false;
+      });
+    }
+  }
+
+  // 刷新数据
+  Future<void> _refreshData() async {
+    await _loadUserInfo();
+    if (!mounted) return;
+    await _fetchData();
+  }
+
+  // 导航到视频详情页
+  void _navigateToVideoDetail(int vodId) {
+    openGlassPage(context, mobile_detail.DetailPage(vodId: vodId));
+  }
+
+  // 导航到搜索页面
+  void _navigateToSearch() {
+    openGlassPage(context, const mobile_search.SearchPage(standalone: true));
+  }
+
+  // 导航到直播页面
+  void _navigateToLive() {
+    openGlassPage(context, const mobile_live.LivePage());
+  }
+
+  // 导航到排期表页面
+  void _navigateToSchedule() {
+    openGlassPage(context, const mobile_schedule.SchedulePage());
+  }
+
+  // 导航到登录页面
+  void _navigateToLogin() {
+    openGlassPage(context, const mobile_login.LoginPage()).then((value) {
+      // 登录页返回后刷新用户信息
+      _loadUserInfo();
+    });
+  }
+
+  // 修改头像点击事件处理
+  void _handleAvatarTap() {
+    if (_user == null) {
+      _navigateToLogin();
+    } else {
+      // 切换到"我的"页面
+      widget.onNavigateToProfile?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          key: _refreshIndicatorKey,
+          onRefresh: _refreshData,
+          child: Column(
+            children: [
+              // 手机端筛选栏必须常驻，避免滚动列表后分类入口消失。
+              () {
+                final header = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 顶部导航栏 - 减小高度
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: _buildTopBar(),
+                    ),
+
+                    // 分类Tab栏
+                    if (_loadingCategories)
+                      const SizedBox(
+                        height: 40,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.0,
+                            color: Colors.blue,
+                          ),
+                        ),
+                      )
+                    else
+                      _buildCategoryTabs(),
+                  ],
+                );
+                return isMobilePlatform
+                    ? header
+                    : ScrollAwayHeader(child: header);
+              }(),
+
+              // 内容区域
+              Expanded(child: _buildContent()),
+
+              // 横幅广告位（后台配置启用时才展示）
+              ValueListenableBuilder<int>(
+                valueListenable: AdsManager.instance.revision,
+                builder: (context, _, _) =>
+                    AdsManager.instance.bannerAdWidget(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopBar() {
+    // 头像在左，搜索居中，直播和排期表在右。
+    return Row(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: _buildAvatar(onTap: _handleAvatarTap),
+        ),
+        Expanded(child: _buildSearchField()),
+        const SizedBox(width: 12),
+
+        // 直播按钮（搜索框右侧）
+        GestureDetector(
+          onTap: _navigateToLive,
+          child: Padding(
+            padding: const EdgeInsets.all(4.0),
+            child: Icon(
+              Icons.live_tv_outlined,
+              size: 26,
+              color: Theme.of(context).iconTheme.color ?? Colors.black87,
+            ),
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        // 排期表按钮
+        GestureDetector(
+          onTap: _navigateToSchedule,
+          child: Padding(
+            padding: const EdgeInsets.all(4.0),
+            child: Icon(
+              Icons.calendar_month,
+              size: 26,
+              color: Theme.of(context).iconTheme.color ?? Colors.black87,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSearchField() {
+    return GestureDetector(
+      onTap: _navigateToSearch,
+      child: GlassContainer(
+        borderRadius: 20,
+        blur: true,
+        blurSigma: 12,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          children: [
+            Icon(
+              Icons.search,
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.45),
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '今天你想看些什么？',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.45),
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatar({double size = 32, VoidCallback? onTap}) {
+    final radius = size / 2;
+    Widget avatar = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFEEEEEE), width: 1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child:
+            (_user != null &&
+                _user!.avatar != null &&
+                _user!.avatar!.isNotEmpty)
+            ? Image.network(
+                _user!.avatar!,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+              )
+            : (_user != null &&
+                  (_user!.avatar == null || _user!.avatar!.isEmpty) &&
+                  _user!.qq != null &&
+                  _user!.qq!.isNotEmpty)
+            ? Image.network(
+                'https://q1.qlogo.cn/g?b=qq&nk=${_user!.qq}&s=100',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+              )
+            : Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+      ),
+    );
+    if (onTap == null) return avatar;
+    return GestureDetector(onTap: onTap, child: avatar);
+  }
+
+  // 构建分类Tab栏 - 靠左对齐，无底部灰线，减小高度
+  Widget _buildCategoryTabs() {
+    if (_tabController == null) {
+      return const SizedBox(height: 40); // 减小高度
+    }
+
+    // 直接返回TabBar，不使用任何包装容器
+    return TabBar(
+      controller: _tabController,
+      isScrollable: true,
+      labelColor: kPrimaryColor, // 蓝色
+      unselectedLabelColor: Theme.of(context).colorScheme.onSurface
+          .withValues(alpha: 0.72),
+      labelStyle: const TextStyle(
+        fontSize: 15, // 减小字体大小
+        fontWeight: FontWeight.bold,
+      ),
+      unselectedLabelStyle: const TextStyle(
+        fontSize: 15, // 减小字体大小
+        fontWeight: FontWeight.normal,
+      ),
+      indicatorColor: kPrimaryColor, // 蓝色指示器
+      indicatorWeight: 3,
+      indicatorSize: TabBarIndicatorSize.label,
+      indicatorPadding: const EdgeInsets.only(bottom: 0), // 调整指示器位置
+      padding: const EdgeInsets.only(left: 16.0), // 修改：为TabBar整体添加左边距，您可以调整这个值
+      labelPadding: const EdgeInsets.only(
+        right: 24.0,
+      ), // 修改：调整标签内边距，确保第一个标签与其他标签间隔一致
+      tabAlignment: TabAlignment.start, // 确保Tab从左边开始排列
+      // 移除点击时的灰色高亮效果
+      overlayColor: WidgetStateProperty.all(Colors.transparent),
+      splashFactory: NoSplash.splashFactory,
+      tabs: _categories.map((category) {
+        return Tab(
+          height: 32, // 减小Tab高度
+          text: category['type_name'],
+        );
+      }).toList(),
+      // 移除底部分割线
+      dividerColor: Colors.transparent, // 设置线为透明
+      // 使用自定义的圆角指示器
+      indicator: RoundedRectIndicator(
+        color: const Color(0xFF00B0F0),
+        radius: 8.0, // 圆角半径可以根据需要调整
+        thickness: 3.0, // 指示器厚度
+      ),
+    );
+  }
+
+  // 构建内容区域
+  Widget _buildContent() {
+    if (_tabController == null) {
+      return const SizedBox(); // 减小高度
+    }
+    return TabBarView(
+      controller: _tabController,
+      children: List.generate(_categories.length, (index) {
+        if (index == 0) {
+          // 精选Tab内容
+          return FadeInScope(
+            itemExtent: 260,
+            initialCount: 4,
+            child: RefreshIndicator(
+              onRefresh: _refreshData,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Banner区域
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: _loadingBanners
+                          ? const SizedBox(
+                              height: 200,
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.0,
+                                  color: Colors.blue,
+                                ),
+                              ),
+                            )
+                          : _banners.isEmpty
+                          ? const SizedBox(
+                              height: 200,
+                              child: Center(child: Text('暂无Banner数据')),
+                            )
+                          : FadeInItem(
+                              index: 0,
+                              child: BannerWidget(
+                                banners: _banners,
+                                height: 200,
+                                onBannerTap: _navigateToVideoDetail,
+                              ),
+                            ),
+                    ),
+                    // 热门新番区域
+                    _loadingHotVedios
+                        ? const SizedBox(
+                            height: 200,
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.0,
+                                color: Colors.blue,
+                              ),
+                            ),
+                          )
+                        : _hotVedios.isEmpty
+                        ? const SizedBox(
+                            height: 200,
+                            child: Center(child: Text('暂无热门视频数据')),
+                          )
+                        : FadeInItem(
+                            index: 1,
+                            child: HotVedioModule(
+                              hotVedios: _hotVedios,
+                              onTapItem: _navigateToVideoDetail,
+                            ),
+                          ),
+                    const SizedBox(height: 1),
+                    // 分类内容区域
+                    for (int i = 1; i < _categories.length; i++)
+                      FadeInItem(
+                        index: i + 1,
+                        child: ClassifyModule(
+                          title: _categories[i]['type_name'],
+                          typeId: _categories[i]['type_id'],
+                          onItemTap: _navigateToVideoDetail,
+                          onMoreTap: () {
+                            // 切换到对应TabBar分类
+                            _tabController?.animateTo(i);
+                          },
+                        ),
+                      ),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+          );
+        } else {
+          // 其它分类内容区：顶部扩展筛选+视频列表
+          final category = _categories[index];
+          return Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: ClassifyWithFilterModule(
+              typeId: category['type_id'],
+              title: category['type_name'],
+            ),
+          );
+        }
+      }),
+    );
+  }
+}
