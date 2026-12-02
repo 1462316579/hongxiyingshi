@@ -20,7 +20,7 @@
                 android:layout_height="@dimen/sm_70"
                 android:layout_centerInParent="true"
                 android:layout_marginTop="@dimen/sm_24"
-                android:src="@drawable/icon" />
+                android:src="@mipmap/ic_launcher" />
 
             <ImageView
                 android:id="@+id/myapp_gridview_item_love_iv"
