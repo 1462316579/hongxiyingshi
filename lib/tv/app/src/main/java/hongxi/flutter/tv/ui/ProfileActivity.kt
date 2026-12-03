@@ -46,22 +46,16 @@ class ProfileActivity : FragmentActivity() {
         findViewById<View>(R.id.btnProfileHistory).setOnClickListener {
             startActivity(Intent(this, HistoryActivity::class.java))
         }
-        findViewById<View>(R.id.btnProfileRanking).setOnClickListener {
-            startActivity(Intent(this, RankingActivity::class.java))
-        }
         findViewById<View>(R.id.btnProfileNotices).setOnClickListener {
             startActivity(Intent(this, NoticesActivity::class.java))
         }
-        findViewById<View>(R.id.btnProfileSettings).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
+        // 不需要“接口与设置”入口
     }
 
     override fun onResume() {
         super.onResume()
-        if (ApiClient.getToken(this).isBlank() || findViewById<View>(R.id.tvLoginForm).visibility != View.VISIBLE) {
-            loadProfile()
-        }
+        // 返回/重新进入“我的”时始终按本地持久化的登录态重载，避免误显示“未登录”。
+        loadProfile()
     }
 
     private fun loadProfile() {
@@ -103,16 +97,17 @@ class ProfileActivity : FragmentActivity() {
     }
 
     private fun renderLoggedOut() {
-        findViewById<View>(R.id.tvLoginForm).visibility = View.VISIBLE
+        // 个人中心不强制登录；保留“登录”按钮供可选登录，不自动拉起登录/授权。
+        findViewById<View>(R.id.tvLoginForm).visibility = View.GONE
         findViewById<View>(R.id.btnProfileLogin).visibility = View.VISIBLE
         findViewById<View>(R.id.btnProfileLogout).visibility = View.GONE
-        loginForm?.start()
+        loginForm?.stop()
         findViewById<TextView>(R.id.tvProfileName).text = "未登录"
         findViewById<TextView>(R.id.tvProfileAccount).text = "登录后同步收藏与观看历史"
         findViewById<TextView>(R.id.tvProfilePoints).text = "积分：-"
         findViewById<TextView>(R.id.tvProfileEmail).text = "邮箱：-"
         findViewById<TextView>(R.id.tvProfileStatus).text = "可使用手机端扫码或账号密码登录"
-        findViewById<ImageView>(R.id.imgProfileAvatar).setImageResource(R.drawable.user_icon)
+        findViewById<ImageView>(R.id.imgProfileAvatar).setImageResource(R.drawable.ic_user)
     }
 
     override fun onStop() {

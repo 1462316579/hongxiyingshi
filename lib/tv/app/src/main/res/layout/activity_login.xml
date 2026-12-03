@@ -2,19 +2,9 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/video_details_bg">
+    android:background="@color/glass_bg">
 
-    <include
-        layout="@layout/activity_member"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#88000000"
-        android:clickable="true" />
-
+    <!-- 登录页布局修复；不使用 SMTVCESHI 图标/背景 -->
     <FrameLayout
         android:layout_width="@dimen/sm_600"
         android:layout_height="wrap_content"
@@ -24,38 +14,31 @@
             android:id="@+id/tvLoginForm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/wlan_dialog_bg"
-            android:orientation="vertical">
+            android:background="@drawable/tv_card_bg"
+            android:orientation="vertical"
+            android:padding="@dimen/sm_30">
 
             <LinearLayout
                 android:id="@+id/wifi_dialog_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/sm_10">
-
-                <include
-                    layout="@layout/tv_login_form"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                android:orientation="vertical">
+                <include layout="@layout/tv_login_form" android:layout_width="match_parent" android:layout_height="wrap_content" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/wifi_dialog_btns_ll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:paddingBottom="@dimen/sm_20"
+                android:layout_marginTop="@dimen/sm_20"
+                android:gravity="end"
                 android:orientation="horizontal">
-
                 <Button
                     android:id="@+id/btnCancel"
-                    android:layout_width="@dimen/sm_105"
-                    android:layout_height="@dimen/sm_51"
-                    android:background="@drawable/wifi_dialog_bt_selector"
-                    android:text="取消"
-                    android:textSize="@dimen/sm_23" />
+                    style="@style/TvButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="取消" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

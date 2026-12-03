@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class HistoryActivity : VideoGridActivity() {
+    override val requireLogin: Boolean = false
     override val screenTitle: String = "观看历史"
     override val contentLayout: Int = R.layout.activity_history
     override val gridColumns: Int = 5

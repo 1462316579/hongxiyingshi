@@ -26,6 +26,7 @@ import 'package:idsfun/mobile/reference/models/user_model.dart';
 import 'package:idsfun/mobile/reference/page/models/color_models.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:idsfun/mobile/reference/page/download_page.dart';
+import '../../pages/download_page.dart' as mobile_download;
 import 'package:idsfun/mobile/pages/player_page.dart' as mobile_player;
 import 'package:idsfun/mobile/pages/login_page.dart';
 import 'package:idsfun/mobile/core/navigation.dart';
@@ -6963,9 +6964,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                   child: GestureDetector(
                     onTap: () {
                       final navigator = Navigator.of(context);
-                      navigator.pop();
                       navigator.pushSafe(
-                        GlassPageRoute(page: const DownloadPage()),
+                        GlassPageRoute(
+                          page: const mobile_download.DownloadPage(),
+                        ),
                       );
                     },
                     child: Container(

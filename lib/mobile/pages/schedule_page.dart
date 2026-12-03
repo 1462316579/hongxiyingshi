@@ -166,7 +166,7 @@ class _SchedulePageState extends State<SchedulePage>
                       padding: const EdgeInsets.all(10),
                       color: Colors.black54,
                       child: Text(video.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white)),
+                        style: TextStyle(color: Colors.white)),
                     ),
                   ),
                 ],
@@ -211,12 +211,12 @@ class _SchedulePageState extends State<SchedulePage>
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
-                const Text(
+                Text(
                   '更新排期',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -231,7 +231,7 @@ class _SchedulePageState extends State<SchedulePage>
               tabAlignment: TabAlignment.start,
               labelPadding: EdgeInsets.zero,
               labelColor: GlassPalette.accent,
-              unselectedLabelColor: GlassPalette.inkSoft,
+              unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
               indicatorColor: GlassPalette.accent,
               tabs: [
                 for (var i = 0; i < 7; i++)
@@ -239,7 +239,7 @@ class _SchedulePageState extends State<SchedulePage>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(_weekdayNames[i]),
-                      Text('${_dates[i].month}/${_dates[i].day}', style: const TextStyle(fontSize: 11)),
+                      Text('${_dates[i].month}/${_dates[i].day}', style: TextStyle(fontSize: 11)),
                     ],
                   )),
               ],

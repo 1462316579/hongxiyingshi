@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- TV 完全重构样式：不使用 SMTVCESHI 图标/资源 -->
+    <style name="TvNavButton">
+        <item name="android:textSize">@dimen/sm_28</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:background">@drawable/tv_focus_bg</item>
+        <item name="android:focusable">true</item>
+        <item name="android:focusableInTouchMode">true</item>
+    </style>
+
+    <style name="TvTitle">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">@dimen/sm_38</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TvSubtitle">
+        <item name="android:textColor">@color/glass_text_soft</item>
+        <item name="android:textSize">@dimen/sm_24</item>
+    </style>
+
+    <style name="TvButton">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">@dimen/sm_26</item>
+        <item name="android:background">@drawable/tv_focus_bg</item>
+        <item name="android:focusable">true</item>
+        <item name="android:focusableInTouchMode">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">@dimen/sm_15</item>
+        <item name="android:paddingBottom">@dimen/sm_15</item>
+        <item name="android:paddingStart">@dimen/sm_25</item>
+        <item name="android:paddingEnd">@dimen/sm_25</item>
+    </style>
+
+</resources>

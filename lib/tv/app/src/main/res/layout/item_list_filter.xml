@@ -3,7 +3,7 @@
     android:id="@+id/tvTab"
     android:layout_width="@dimen/sm_180"
     android:layout_height="@dimen/sm_40"
-    android:background="@drawable/filter_bg_selector"
+    android:background="@drawable/tv_focus_bg"
     android:focusable="true"
     android:focusableInTouchMode="true"
     android:gravity="center"

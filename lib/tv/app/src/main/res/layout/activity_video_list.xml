@@ -3,83 +3,51 @@
     android:id="@+id/vod"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:background="@drawable/video_details_bg">
+    android:background="@color/glass_bg">
 
-    <RelativeLayout
+    <LinearLayout
         android:id="@+id/type_details"
         android:layout_width="fill_parent"
         android:layout_height="fill_parent"
         android:orientation="vertical"
-        android:paddingLeft="@dimen/sm_35"
-        android:paddingTop="@dimen/sm_10"
-        android:paddingRight="@dimen/sm_35">
+        android:padding="@dimen/sm_25">
 
         <LinearLayout
             android:id="@+id/ll_type_details"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/tvListTitle"
-                android:layout_width="wrap_content"
+                style="@style/TvTitle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="@dimen/sm_2"
-                android:textColor="@color/white"
-                android:textSize="@dimen/sm_38" />
+                android:layout_weight="1" />
+
+            <TextView android:id="@+id/type_details_sum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <TextView android:id="@+id/type_details_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
 
             <ImageView
-                android:layout_width="@dimen/sm_10"
-                android:layout_height="@dimen/sm_70"
-                android:layout_marginLeft="@dimen/sm_10"
-                android:src="@drawable/vod_line35" />
-
-            <TextView
-                android:id="@+id/type_details_sum"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="@dimen/sm_2"
-                android:layout_marginTop="@dimen/sm_5"
-                android:text="@string/type_details_sum"
-                android:textColor="@color/white"
-                android:textSize="@dimen/sm_32"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/type_details_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="@dimen/sm_60"
-                android:singleLine="true"
-                android:textColor="@color/vip_item_price"
-                android:textSize="@dimen/sm_26"
-                android:visibility="gone" />
+                android:id="@+id/btnListBack"
+                android:layout_width="@dimen/sm_46"
+                android:layout_height="@dimen/sm_46"
+                android:background="@drawable/tv_focus_bg"
+                android:contentDescription="返回/筛选"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:padding="@dimen/sm_8"
+                android:src="@drawable/ic_filter" />
         </LinearLayout>
 
-        <ImageView
-            android:id="@+id/btnListBack"
-            android:layout_width="@dimen/sm_140"
-            android:layout_height="@dimen/sm_70"
-            android:layout_above="@+id/iv_line760"
-            android:layout_alignParentRight="true"
-            android:background="@drawable/video_details_menu_selector"
-            android:contentDescription="筛选"
-            android:focusable="true" />
-
-        <ImageView
-            android:id="@+id/iv_line760"
-            android:layout_width="fill_parent"
-            android:layout_height="@dimen/sm_5"
-            android:layout_below="@+id/ll_type_details"
-            android:layout_marginBottom="@dimen/sm_5"
-            android:scaleType="fitXY"
-            android:src="@drawable/vod_line761" />
+        <View android:id="@+id/iv_line760" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="@dimen/sm_10" android:layout_marginBottom="@dimen/sm_10" android:background="@drawable/tv_line" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvVideoList"
             android:layout_width="fill_parent"
-            android:layout_height="fill_parent"
-            android:layout_below="@+id/iv_line760"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:focusableInTouchMode="true"
@@ -88,86 +56,33 @@
         <TextView
             android:id="@+id/tvListEmpty"
             android:layout_width="fill_parent"
-            android:layout_height="fill_parent"
-            android:layout_below="@+id/iv_line760"
-            android:layout_centerInParent="true"
+            android:layout_height="wrap_content"
             android:gravity="center"
+            android:layout_margin="@dimen/sm_30"
             android:text="暂无内容"
             android:textColor="@color/white"
-            android:textSize="@dimen/sm_40"
+            android:textSize="@dimen/sm_30"
             android:visibility="gone" />
 
         <ProgressBar
             android:id="@+id/listProgress"
             android:layout_width="@dimen/sm_52"
             android:layout_height="@dimen/sm_52"
-            android:layout_centerInParent="true"
+            android:layout_gravity="center"
             android:visibility="gone" />
-    </RelativeLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/listFilterPanel"
         android:layout_width="fill_parent"
-        android:layout_height="fill_parent"
-        android:descendantFocusability="beforeDescendants"
-        android:gravity="bottom"
-        android:orientation="vertical"
+        android:layout_height="@dimen/sm_300"
+        android:layout_gravity="bottom"
+        android:background="@drawable/tv_filter_bg"
         android:visibility="gone">
-
-        <ImageView
-            android:layout_width="fill_parent"
-            android:layout_height="@dimen/sm_2"
-            android:focusable="false"
-            android:src="@drawable/fliter_line_hor" />
-
-        <LinearLayout
-            android:layout_width="fill_parent"
-            android:layout_height="@dimen/sm_300"
-            android:background="@drawable/fliter_bg"
-            android:descendantFocusability="beforeDescendants"
-            android:gravity="center_horizontal"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="@dimen/sm_181"
-                android:layout_height="fill_parent"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="@dimen/sm_180"
-                    android:layout_height="fill_parent"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="@dimen/sm_180"
-                        android:layout_height="@dimen/sm_60"
-                        android:gravity="center"
-                        android:text="类型"
-                        android:textColor="@color/white"
-                        android:textSize="@dimen/sm_30" />
-
-                    <ImageView
-                        android:layout_width="@dimen/sm_180"
-                        android:layout_height="@dimen/sm_1"
-                        android:focusable="false"
-                        android:src="@drawable/fliter_line_hor" />
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rvListFilters"
-                        android:layout_width="fill_parent"
-                        android:layout_height="fill_parent"
-                        android:clipChildren="false"
-                        android:clipToPadding="false"
-                        android:scrollbars="none" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="@dimen/sm_1"
-                    android:layout_height="fill_parent"
-                    android:focusable="false"
-                    android:scaleType="fitXY"
-                    android:src="@drawable/filter_line_ver" />
-            </LinearLayout>
-        </LinearLayout>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvListFilters"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="@dimen/sm_10" />
     </LinearLayout>
 </FrameLayout>

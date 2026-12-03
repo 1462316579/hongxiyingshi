@@ -134,8 +134,8 @@ class GlassTheme {
         surface: Colors.white,
         onSurface: const Color(0xFF152033),
       ),
-      scaffoldBackgroundColor: Colors.white,
-      canvasColor: Colors.white,
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: Colors.transparent,
     );
     return base.copyWith(
       textTheme: base.textTheme.apply(

@@ -3,7 +3,7 @@
     android:id="@+id/vod_histiry"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:background="@drawable/video_details_bg">
+    android:background="@color/glass_bg">
 
     <View
         android:id="@+id/btnListBack"

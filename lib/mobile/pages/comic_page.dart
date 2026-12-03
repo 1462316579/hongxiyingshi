@@ -35,6 +35,7 @@ class _ComicPageState extends State<ComicPage> {
       title: '漫画',
       mid: 12,
       asTab: widget.asTab,
+      showFeatured: false,
       onItemTap: (item) {
         final id = asInt(item['manga_id'] ?? item['id']);
         if (id <= 0) return;

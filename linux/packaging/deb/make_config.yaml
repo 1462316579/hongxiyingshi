@@ -1,0 +1,45 @@
+# fastforge deb 打包配置
+# 文档: https://fastforge.dev/makers/deb
+display_name: 宏曦影视
+package_name: idsfun
+
+# TODO: 替换为真实的维护者信息
+maintainer:
+  name: idsfun
+  email: noreply@idsfun.local
+
+priority: optional
+section: video
+installed_size: 50000
+
+generic_name: 宏曦影视
+
+categories:
+  - AudioVideo
+  - Video
+  - Player
+
+keywords:
+  - video
+  - movie
+  - tv
+
+startup_notify: true
+startup_wm_class: com.idsfun.idsfun
+icon: assets/image/app_icon.png
+
+# 图形桌面不继承终端 PATH，安装后将启动项固定到实际二进制。
+postinstall_scripts:
+  - "ln -sf /opt/idsfun/idsfun /usr/bin/idsfun"
+  - "sed -i 's|^Exec=.*|Exec=/opt/idsfun/idsfun %U|' /usr/share/applications/idsfun.desktop"
+  - "chmod 644 /usr/share/applications/idsfun.desktop"
+
+# 运行时依赖: 应用链接了 libmpv (media_kit) 与 ALSA (volume_controller)。
+# 用 `sudo apt-get install ./idsfun-*.deb` 安装可自动拉取这些依赖;
+# `dpkg -i` 安装后若缺依赖, 运行 `sudo apt-get install -f` 补齐。
+# libmpv2 会连带安装 libmujs3/libsndio7.0/libsixel1/libxpresent1/libva-wayland2/ffmpeg 等。
+dependencies:
+  - libmpv2 | libmpv1
+  - libgtk-3-0
+  - libasound2t64 | libasound2
+  - libepoxy0

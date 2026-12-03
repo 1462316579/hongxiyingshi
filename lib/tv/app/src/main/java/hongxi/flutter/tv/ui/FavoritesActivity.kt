@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class FavoritesActivity : VideoGridActivity() {
+    override val requireLogin: Boolean = false
     override val screenTitle: String = "我的收藏"
     override val contentLayout: Int = R.layout.activity_history
     override val gridColumns: Int = 5

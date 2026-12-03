@@ -65,9 +65,13 @@ class ApiClient {
     _dio.options.baseUrl = normalized;
   }
 
-  /// 把服务端相对路径补成绝对 URL；外链图片走 maccms-go 的图片代理，
-  /// 避免图床防盗链导致封面加载失败。
-  String imageUrl(String? raw, {bool proxy = true}) {
+  /// 把服务端相对路径补成绝对 URL。
+  ///
+  /// 默认不走后端图片代理：maccms-go 的 `/v1/image` 默认只允许请求 host，
+  /// 直接代理外链会导致封面被拒绝。外链图片直接返回绝对 URL；同 host 的
+  /// 相对路径补成绝对 URL。需要绕过防盗链时可显式传 `proxy: true`（要求
+  /// 后端配置允许该 host）。
+  String imageUrl(String? raw, {bool proxy = false}) {
     final value = (raw ?? '').trim().replaceAll(r'\/', '/');
     if (value.isEmpty) return '';
     if (value.startsWith('data:') || value.startsWith('file:')) return value;

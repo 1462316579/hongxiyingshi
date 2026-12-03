@@ -705,7 +705,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
             fontSize: 12,
             color: selected
                 ? Colors.white
-                : (isDark ? Colors.white : kTextColor),
+                : Theme.of(context).colorScheme.onSurface,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
           ),
         ),
@@ -1332,7 +1332,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
             fontSize: 12,
             color: selected
                 ? Colors.white
-                : (isDark ? Colors.white : kTextColor),
+                : Theme.of(context).colorScheme.onSurface,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
           ),
         ),

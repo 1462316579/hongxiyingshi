@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/vod"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:background="@color/glass_bg">
+
+    <LinearLayout
+        android:id="@+id/type_details"
+        android:layout_width="fill_parent"
+        android:layout_height="fill_parent"
+        android:orientation="vertical"
+        android:padding="@dimen/sm_25">
+
+        <LinearLayout
+            android:id="@+id/ll_type_details"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvListTitle"
+                style="@style/TvTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+
+            <TextView android:id="@+id/type_details_sum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <TextView android:id="@+id/type_details_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+
+            <!--筛选-->
+            <ImageView
+                android:id="@+id/btnListBack"
+                android:layout_width="@dimen/sm_46"
+                android:layout_height="@dimen/sm_46"
+                android:background="@drawable/tv_focus_bg"
+                android:contentDescription="筛选"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:padding="@dimen/sm_8"
+                android:src="@drawable/ic_filter" />
+        </LinearLayout>
+
+        <View android:id="@+id/iv_line760" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="@dimen/sm_10" android:layout_marginBottom="@dimen/sm_10" android:background="@drawable/tv_line" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvVideoList"
+            android:layout_width="fill_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:focusableInTouchMode="true"
+            android:scrollbars="none" />
+
+        <TextView
+            android:id="@+id/tvListEmpty"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_margin="@dimen/sm_30"
+            android:text="暂无内容"
+            android:textColor="@color/white"
+            android:textSize="@dimen/sm_30"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/listProgress"
+            android:layout_width="@dimen/sm_52"
+            android:layout_height="@dimen/sm_52"
+            android:layout_gravity="center"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <!--SMTVCESHI 同名筛选面板结构，自有样式/图标：搜索 / 类型 / 年份 / 地区 / 排序-->
+    <include
+        android:id="@+id/filter"
+        layout="@layout/mv_type_details_filter"
+        android:layout_width="fill_parent"
+        android:layout_height="@dimen/sm_300"
+        android:layout_gravity="bottom"
+        android:visibility="gone" />
+
+</FrameLayout>

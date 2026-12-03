@@ -24,7 +24,8 @@ class MobileApi {
   ApiClient get _client => ApiClient.instance;
   String get baseUrl => _client.baseUrl;
 
-  String imageUrl(String? raw) => _client.imageUrl(raw);
+  String imageUrl(String? raw, {bool proxy = false}) =>
+      _client.imageUrl(raw, proxy: proxy);
 
   void setToken(String? token) => _client.setToken(token);
 

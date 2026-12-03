@@ -67,30 +67,13 @@ class MainActivity : FragmentActivity() {
         findViewById<View>(R.id.home_top_record).setOnClickListener {
             startActivity(Intent(this, HistoryActivity::class.java))
         }
-        findViewById<View>(R.id.rb_video_type)?.setOnClickListener {
-            startActivity(Intent(this, RankingActivity::class.java))
-        }
         findViewById<View>(R.id.home_user)?.setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
         }
         findViewById<View>(R.id.home_top_search).nextFocusDownId = R.id.rb_recommend
 
-        val titleGroup = findViewById<RadioGroup>(R.id.title_group)
         val recommend = findViewById<RadioButton>(R.id.rb_recommend)
-        val settings = findViewById<RadioButton>(R.id.rb_settings)
-        findViewById<RadioButton>(R.id.rb_video_type).setOnClickListener {
-            startActivity(Intent(this, RankingActivity::class.java))
-        }
-        titleGroup.setOnCheckedChangeListener { _, checkedId ->
-            val targetPage = when (checkedId) {
-                R.id.rb_recommend -> 0
-                R.id.rb_settings -> 1
-                else -> return@setOnCheckedChangeListener
-            }
-            if (pager.currentItem != targetPage) pager.currentItem = targetPage
-        }
         recommend.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) recommend.isChecked = true }
-        settings.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) settings.isChecked = true }
         recommend.isChecked = true
     }
 
@@ -98,18 +81,13 @@ class MainActivity : FragmentActivity() {
         pager = findViewById(R.id.pager)
         pager.offscreenPageLimit = 1
         pager.adapter = object : PagerAdapter() {
-            override fun getCount(): Int = 2
+            override fun getCount(): Int = 1
 
             override fun instantiateItem(container: ViewGroup, position: Int): Any {
-                val layout = if (position == 0) R.layout.layout_recommend else R.layout.layout_setting
-                val view = layoutInflater.inflate(layout, container, false)
+                val view = layoutInflater.inflate(R.layout.layout_recommend, container, false)
                 container.addView(view)
-                if (position == 0) {
-                    homeView = view
-                    renderRecommendations()
-                } else {
-                    setupSettings(view)
-                }
+                homeView = view
+                renderRecommendations()
                 return view
             }
 
@@ -122,32 +100,12 @@ class MainActivity : FragmentActivity() {
         }
         pager.addOnPageChangeListener(object : ViewPager.SimpleOnPageChangeListener() {
             override fun onPageSelected(position: Int) {
-                val button = findViewById<RadioButton>(if (position == 0) R.id.rb_recommend else R.id.rb_settings)
-                button.isChecked = true
+                findViewById<RadioButton>(R.id.rb_recommend).isChecked = true
                 val indicator = findViewById<View>(R.id.iv_titile)
-                indicator.post {
-                    indicator.translationX = button.left.toFloat()
-                }
+                val recommend = findViewById<RadioButton>(R.id.rb_recommend)
+                indicator.post { indicator.translationX = recommend.left.toFloat() }
             }
         })
-    }
-
-    private fun setupSettings(view: View) {
-        view.findViewById<View>(R.id.setting_iv_act).setOnClickListener {
-            startActivity(Intent(this, ProfileActivity::class.java))
-        }
-        view.findViewById<View>(R.id.setting_iv_remote).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-        view.findViewById<View>(R.id.setting_iv_play).setOnClickListener {
-            startActivity(Intent(this, HistoryActivity::class.java))
-        }
-        view.findViewById<View>(R.id.setting_iv_clean).setOnClickListener {
-            startActivity(Intent(this, FavoritesActivity::class.java))
-        }
-        view.findViewById<View>(R.id.setting_iv_wallpaper).setOnClickListener {
-            startActivity(Intent(this, NoticesActivity::class.java))
-        }
     }
 
     private fun loadHome() {
@@ -228,7 +186,7 @@ class MainActivity : FragmentActivity() {
                 ellipsize = TextUtils.TruncateAt.MARQUEE
                 marqueeRepeatLimit = Integer.MAX_VALUE
                 setSingleLine(true)
-                setBackgroundDrawable(resources.getDrawable(R.drawable.home_top_item_bgs))
+                setBackgroundDrawable(resources.getDrawable(R.drawable.tv_focus_bg))
                 gravity = Gravity.CENTER
                 isFocusable = true
                 isFocusableInTouchMode = true
@@ -276,11 +234,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onBackPressed() {
-        if (::pager.isInitialized && pager.currentItem != 0) {
-            pager.currentItem = 0
-        } else {
-            super.onBackPressed()
-        }
+        super.onBackPressed()
     }
 
     override fun onDestroy() {

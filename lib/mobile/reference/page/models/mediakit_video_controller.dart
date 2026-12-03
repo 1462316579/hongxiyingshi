@@ -16,6 +16,8 @@ class PlayerValue {
   final String? errorDescription;
   final double aspectRatio;
   final double playbackSpeed;
+  final double volume;
+  final bool isBuffering;
 
   const PlayerValue({
     this.isInitialized = false,
@@ -26,6 +28,8 @@ class PlayerValue {
     this.errorDescription,
     this.aspectRatio = 16 / 9,
     this.playbackSpeed = 1.0,
+    this.volume = 100.0,
+    this.isBuffering = false,
   });
 
   PlayerValue copyWith({
@@ -35,8 +39,11 @@ class PlayerValue {
     bool? isPlaying,
     bool? hasError,
     String? errorDescription,
+    bool clearErrorDescription = false,
     double? aspectRatio,
     double? playbackSpeed,
+    double? volume,
+    bool? isBuffering,
   }) {
     return PlayerValue(
       isInitialized: isInitialized ?? this.isInitialized,
@@ -44,10 +51,13 @@ class PlayerValue {
       duration: duration ?? this.duration,
       isPlaying: isPlaying ?? this.isPlaying,
       hasError: hasError ?? this.hasError,
-      // 允许显式传 null 清除错误描述。
-      errorDescription: errorDescription ?? this.errorDescription,
+      errorDescription: clearErrorDescription
+          ? null
+          : (errorDescription ?? this.errorDescription),
       aspectRatio: aspectRatio ?? this.aspectRatio,
       playbackSpeed: playbackSpeed ?? this.playbackSpeed,
+      volume: volume ?? this.volume,
+      isBuffering: isBuffering ?? this.isBuffering,
     );
   }
 }
@@ -57,20 +67,24 @@ class PlayerValue {
 /// 对外暴露与 video_player 控制器一致的方法，视频画面通过 [buildView] 返回，
 /// 页面原有的自定义播放控件和布局保持不变。
 class MediaKitVideoController extends ValueNotifier<PlayerValue> {
-  MediaKitVideoController({bool tvMode = false}) : super(const PlayerValue()) {
+  MediaKitVideoController({
+    bool tvMode = false,
+    VideoControllerConfiguration? configuration,
+  }) : super(const PlayerValue()) {
     _player = Player();
     // Android TV 的部分芯片与默认 gpu 输出不兼容，使用 mediacodec_embed
     // 直接走 MediaCodec 嵌入式路径；手机仍保持 media_kit 默认配置。
     _videoController = VideoController(
       _player,
-      configuration: tvMode
-          ? const VideoControllerConfiguration(
-              vo: 'mediacodec_embed',
-              hwdec: 'auto-safe',
-              enableHardwareAcceleration: true,
-              androidAttachSurfaceAfterVideoParameters: false,
-            )
-          : const VideoControllerConfiguration(),
+      configuration: configuration ??
+          (tvMode
+              ? const VideoControllerConfiguration(
+                  vo: 'mediacodec_embed',
+                  hwdec: 'auto-safe',
+                  enableHardwareAcceleration: true,
+                  androidAttachSurfaceAfterVideoParameters: false,
+                )
+              : const VideoControllerConfiguration()),
     );
     _subscribe();
   }
@@ -83,6 +97,13 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
   String? _lastError;
   bool _disposed = false;
   Future<void>? _disposeFuture;
+
+  final StreamController<bool> _completedController =
+      StreamController<bool>.broadcast();
+
+  Stream<bool> get completedStream => _completedController.stream;
+  Player get player => _player;
+  VideoController get videoController => _videoController;
 
   void _subscribe() {
     _subscriptions.add(
@@ -103,6 +124,23 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     _subscriptions.add(
       _player.stream.rate.listen((rate) {
         _update(playbackSpeed: rate);
+      }),
+    );
+    _subscriptions.add(
+      _player.stream.volume.listen((volume) {
+        _update(volume: volume);
+      }),
+    );
+    _subscriptions.add(
+      _player.stream.buffering.listen((buffering) {
+        _update(isBuffering: buffering);
+      }),
+    );
+    _subscriptions.add(
+      _player.stream.completed.listen((completed) {
+        if (!_completedController.isClosed) {
+          _completedController.add(completed);
+        }
       }),
     );
     _subscriptions.add(
@@ -143,8 +181,11 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     bool? isPlaying,
     bool? hasError,
     String? errorDescription,
+    bool clearErrorDescription = false,
     double? aspectRatio,
     double? playbackSpeed,
+    double? volume,
+    bool? isBuffering,
   }) {
     if (_disposed) return;
     value = value.copyWith(
@@ -154,8 +195,11 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
       isPlaying: isPlaying,
       hasError: hasError,
       errorDescription: errorDescription,
+      clearErrorDescription: clearErrorDescription,
       aspectRatio: aspectRatio,
       playbackSpeed: playbackSpeed,
+      volume: volume,
+      isBuffering: isBuffering,
     );
   }
 
@@ -199,11 +243,13 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     String url, {
     Map<String, String>? headers,
     String? forcedFormat,
+    bool play = false,
   }) async {
     if (_disposed) return;
     _currentUrl = url;
     _lastError = null;
-    value = const PlayerValue();
+    final previousVolume = value.volume;
+    value = PlayerValue(volume: previousVolume);
 
     await _applyDemuxerOptions(forcedFormat: forcedFormat);
 
@@ -214,15 +260,15 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
 
     try {
       await _player
-          .open(media, play: false)
+          .open(media, play: play)
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw Exception('打开媒体超时 ($_currentUrl)');
     }
 
     // 与 video_player.initialize() 行为对齐：等待拿到时长或视频轨后再认为初始化完成。
-    // media_kit 的错误通过 stream 异步回调，这里一并捕获。
-    for (var i = 0; i < 40; i++) {
+    // media_kit 的错误通过 stream 异步回调，这里一并捕获。HLS/慢源给更长探测时间。
+    for (var i = 0; i < 120; i++) {
       if (_disposed) return;
       if (_lastError != null && !_hasUsableMediaTrack()) {
         throw Exception('$_lastError ($_currentUrl)');
@@ -232,6 +278,24 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     }
 
     if (!_hasUsableMediaTrack()) {
+      // 最后再给一次机会：无致命错误时尝试以当前状态初始化，避免误判。
+      if (_lastError == null) {
+        final state = _player.state;
+        final params = state.videoParams;
+        final w = params.dw ?? params.w ?? 0;
+        final h = params.dh ?? params.h ?? 0;
+        value = PlayerValue(
+          isInitialized: true,
+          duration: state.duration,
+          position: state.position,
+          isPlaying: state.playing,
+          aspectRatio: w > 0 && h > 0 ? w / h : 16 / 9,
+          playbackSpeed: state.rate,
+          volume: state.volume,
+          isBuffering: state.buffering,
+        );
+        return;
+      }
       final error = _lastError ?? '媒体无有效视频轨道或时长';
       throw Exception('$error ($_currentUrl)');
     }
@@ -249,6 +313,8 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
       isPlaying: state.playing,
       aspectRatio: w > 0 && h > 0 ? w / h : 16 / 9,
       playbackSpeed: state.rate,
+      volume: state.volume,
+      isBuffering: state.buffering,
     );
   }
 
@@ -262,6 +328,11 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     await _player.pause();
   }
 
+  Future<void> playOrPause() async {
+    if (_disposed) return;
+    await _player.playOrPause();
+  }
+
   Future<void> seekTo(Duration position) async {
     if (!value.isInitialized || _disposed) return;
     await _player.seek(position);
@@ -272,6 +343,13 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     if (!value.isInitialized || _disposed) return;
     await _player.setRate(speed);
     _update(playbackSpeed: speed);
+  }
+
+  Future<void> setVolume(double volume) async {
+    if (_disposed) return;
+    final clamped = volume.clamp(0, 100).toDouble();
+    await _player.setVolume(clamped);
+    _update(volume: clamped);
   }
 
   /// 渲染视频画面。样式与原来的 Chewie(showControls: false) 保持一致：
@@ -306,6 +384,9 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     final cancellations = _subscriptions.map((s) => s.cancel()).toList();
     _subscriptions.clear();
     await Future.wait(cancellations, eagerError: false);
+    if (!_completedController.isClosed) {
+      await _completedController.close();
+    }
 
     try {
       await _player.stop().timeout(const Duration(milliseconds: 300));

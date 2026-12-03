@@ -45,7 +45,7 @@ class _NavEntry {
   });
 }
 
-class _MobileShellState extends State<MobileShell> {
+class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   String _selectedTab = '剧集';
   Map<String, bool> _modules = const {};
   bool _modulesLoaded = false;
@@ -53,7 +53,7 @@ class _MobileShellState extends State<MobileShell> {
   Timer? _continueWatchTimer;
   bool _continueWatchSlideOut = false;
   bool _continueWatchTimerHasFired = false;
-  late final Widget _homePage;
+  late Widget _homePage;
   late final Widget _novelPage;
   late final Widget _comicPage;
   late final Widget _dramaPage;
@@ -64,13 +64,17 @@ class _MobileShellState extends State<MobileShell> {
   @override
   void initState() {
     super.initState();
-    _homePage = HomePage(onNavigateToProfile: _navigateToProfile);
+    _homePage = HomePage(
+      onNavigateToProfile: _navigateToProfile,
+      showLive: false,
+    );
     _novelPage = const NovelPage(asTab: true);
     _comicPage = const ComicPage(asTab: true);
     _dramaPage = const DramaPage(asTab: true);
     _livePage = const LivePage();
     _watchTogetherPage = const WatchTogetherPage();
     _profilePage = const ProfilePage();
+    WidgetsBinding.instance.addObserver(this);
     _loadModules();
     UserStore().revision.addListener(_onHistoryChanged);
     _startContinueWatchTimerIfNeeded();
@@ -83,6 +87,10 @@ class _MobileShellState extends State<MobileShell> {
       setState(() {
         _modules = modules;
         _modulesLoaded = true;
+        _homePage = HomePage(
+          onNavigateToProfile: _navigateToProfile,
+          showLive: modules['live'] == true,
+        );
       });
     } catch (error) {
       debugPrint('加载模块配置失败: $error');
@@ -124,9 +132,17 @@ class _MobileShellState extends State<MobileShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     UserStore().revision.removeListener(_onHistoryChanged);
     _continueWatchTimer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadModules();
+    }
   }
 
   List<_NavEntry> _buildNavEntries() {
@@ -174,14 +190,17 @@ class _MobileShellState extends State<MobileShell> {
         ),
       ];
     }
-    final entries = <_NavEntry>[
-      _NavEntry(
-        label: '剧集',
-        page: _homePage,
-        icon: AppIcons.series,
-        activeIcon: AppIcons.seriesSelected,
-      ),
-    ];
+    final entries = <_NavEntry>[];
+    if (_modules['vod'] != false) {
+      entries.add(
+        _NavEntry(
+          label: '剧集',
+          page: _homePage,
+          icon: AppIcons.series,
+          activeIcon: AppIcons.seriesSelected,
+        ),
+      );
+    }
     if (_modules['novel'] == true) {
       entries.add(
         _NavEntry(
@@ -268,7 +287,8 @@ class _MobileShellState extends State<MobileShell> {
   @override
   Widget build(BuildContext context) {
     final entries = _buildNavEntries();
-    final selectedIndex = entries.indexWhere((e) => e.label == _selectedTab);
+    var selectedIndex = entries.indexWhere((e) => e.label == _selectedTab);
+    if (selectedIndex < 0) selectedIndex = entries.isEmpty ? 0 : 0;
     final pages = entries
         .map(
           (entry) =>
@@ -317,6 +337,7 @@ class _MobileShellState extends State<MobileShell> {
     }
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: content,
       bottomNavigationBar: GlassContainer(
         borderRadius: 20,

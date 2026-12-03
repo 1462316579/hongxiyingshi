@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:idsfun/mobile/reference/page/models/banner.dart';
 import 'package:idsfun/mobile/reference/models/banner_model.dart';
-import 'package:idsfun/mobile/reference/page/models/hotvedio.dart';
-import 'package:idsfun/mobile/reference/models/hotvedio_model.dart';
 import 'package:idsfun/mobile/reference/page/models/classify.dart'; // 导入分类模块
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart'; // 引入OvoApiManager
 import 'package:idsfun/mobile/reference/models/ads_model.dart'; // 广告位
@@ -61,8 +59,9 @@ class _RoundedRectPainter extends BoxPainter {
 class HomePage extends StatefulWidget {
   /// 头像点击后切换到“我的”页；具体索引由底部导航动态计算。
   final VoidCallback? onNavigateToProfile;
+  final bool showLive;
 
-  const HomePage({super.key, this.onNavigateToProfile});
+  const HomePage({super.key, this.onNavigateToProfile, this.showLive = false});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -80,10 +79,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   // Banner数据
   List<BannerModel> _banners = [];
   bool _loadingBanners = true;
-
-  // 热门视频数据
-  List<HotVedioModel> _hotVedios = [];
-  bool _loadingHotVedios = true;
 
   // 分类数据
   List<dynamic> _categories = [];
@@ -141,7 +136,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   // 获取所有数据
   Future<void> _fetchData() async {
-    await Future.wait([_fetchCategories(), _fetchBanners(), _fetchHotVedios()]);
+    await Future.wait([_fetchCategories(), _fetchBanners()]);
   }
 
   // 获取分类数据
@@ -239,38 +234,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       debugPrint('获取Banner数据失败: $e');
       setState(() {
         _loadingBanners = false;
-      });
-    }
-  }
-
-  // 获取热门视频数据
-  Future<void> _fetchHotVedios() async {
-    if (!mounted) return;
-    try {
-      setState(() {
-        _loadingHotVedios = true;
-      });
-
-      final hotVedioData = await _apiManager.getHotVedios();
-      if (!mounted) return;
-      final List<HotVedioModel> hotVedios = [];
-
-      for (var item in hotVedioData) {
-        try {
-          hotVedios.add(HotVedioModel.fromJson(item));
-        } catch (e) {
-          debugPrint('解析热门视频数据失败: $e');
-        }
-      }
-
-      setState(() {
-        _hotVedios = hotVedios;
-        _loadingHotVedios = false;
-      });
-    } catch (e) {
-      debugPrint('获取热门视频数据失败: $e');
-      setState(() {
-        _loadingHotVedios = false;
       });
     }
   }
@@ -390,20 +353,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         Expanded(child: _buildSearchField()),
         const SizedBox(width: 12),
 
-        // 直播按钮（搜索框右侧）
-        GestureDetector(
-          onTap: _navigateToLive,
-          child: Padding(
-            padding: const EdgeInsets.all(4.0),
-            child: Icon(
-              Icons.live_tv_outlined,
-              size: 26,
-              color: Theme.of(context).iconTheme.color ?? Colors.black87,
+        // 直播入口与底部导航共用后台模块开关。
+        if (widget.showLive) ...[
+          GestureDetector(
+            onTap: _navigateToLive,
+            child: Padding(
+              padding: const EdgeInsets.all(4.0),
+              child: Icon(
+                Icons.live_tv_outlined,
+                size: 26,
+                color: Theme.of(context).iconTheme.color ?? Colors.black87,
+              ),
             ),
           ),
-        ),
-
-        const SizedBox(width: 12),
+          const SizedBox(width: 12),
+        ],
 
         // 排期表按钮
         GestureDetector(
@@ -563,57 +527,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Banner区域
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: _loadingBanners
-                          ? const SizedBox(
-                              height: 200,
-                              child: Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.0,
-                                  color: Colors.blue,
+                    // Banner区域：后端未配置轮播图/轮播图广告时不显示
+                    if (_loadingBanners || _banners.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: _loadingBanners
+                            ? const SizedBox(
+                                height: 200,
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.0,
+                                    color: Colors.blue,
+                                  ),
+                                ),
+                              )
+                            : FadeInItem(
+                                index: 0,
+                                child: BannerWidget(
+                                  banners: _banners,
+                                  height: 200,
+                                  onBannerTap: _navigateToVideoDetail,
                                 ),
                               ),
-                            )
-                          : _banners.isEmpty
-                          ? const SizedBox(
-                              height: 200,
-                              child: Center(child: Text('暂无Banner数据')),
-                            )
-                          : FadeInItem(
-                              index: 0,
-                              child: BannerWidget(
-                                banners: _banners,
-                                height: 200,
-                                onBannerTap: _navigateToVideoDetail,
-                              ),
-                            ),
-                    ),
-                    // 热门新番区域
-                    _loadingHotVedios
-                        ? const SizedBox(
-                            height: 200,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.0,
-                                color: Colors.blue,
-                              ),
-                            ),
-                          )
-                        : _hotVedios.isEmpty
-                        ? const SizedBox(
-                            height: 200,
-                            child: Center(child: Text('暂无热门视频数据')),
-                          )
-                        : FadeInItem(
-                            index: 1,
-                            child: HotVedioModule(
-                              hotVedios: _hotVedios,
-                              onTapItem: _navigateToVideoDetail,
-                            ),
-                          ),
-                    const SizedBox(height: 1),
+                      ),
                     // 分类内容区域
                     for (int i = 1; i < _categories.length; i++)
                       FadeInItem(

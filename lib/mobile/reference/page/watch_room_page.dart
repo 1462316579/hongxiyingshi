@@ -206,6 +206,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   void _scheduleReconnect() {
     if (_disposed || _reconnectTimer != null) return;
     _reconnectAttempts++;
+    if (_reconnectAttempts > 8) {
+      if (mounted) setState(() => _status = '连接已断开，请检查网络或重新进入房间');
+      return;
+    }
     final seconds = (_reconnectAttempts > 5 ? 10 : 2 * _reconnectAttempts)
         .clamp(2, 10);
     if (mounted) {

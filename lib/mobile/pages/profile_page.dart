@@ -368,13 +368,21 @@ class _ProfilePageState extends State<ProfilePage> {
                     ],
                   ),
                 ),
-                // 右侧箭头
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    icon: Icon(Icons.chevron_right, color: Colors.grey),
-                    onPressed: _goProfileEdit,
-                  ),
+                // 右侧：编辑资料；已登录显示退出登录
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_user != null)
+                      IconButton(
+                        tooltip: '退出登录',
+                        icon: const Icon(Icons.logout_rounded),
+                        onPressed: () => Session.instance.logout(),
+                      ),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right, color: Colors.grey),
+                      onPressed: _goProfileEdit,
+                    ),
+                  ],
                 ),
               ],
             ),

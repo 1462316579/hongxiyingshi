@@ -16,12 +16,14 @@ class ModuleContentList extends StatefulWidget {
     required this.asTab,
     required this.onItemTap,
     this.grid = true,
+    this.showFeatured = true,
   });
 
   final String title;
   final int mid;
   final bool asTab;
   final bool grid;
+  final bool showFeatured;
   final ValueChanged<Map<String, dynamic>> onItemTap;
 
   @override
@@ -138,71 +140,111 @@ class _ModuleContentListState extends State<ModuleContentList> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassScaffold(
-    child: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Row(
-            children: [
-              if (!widget.asTab) ...[
-                GlassIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: TextField(
-                  controller: _search,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: _searchFor,
-                  decoration: InputDecoration(
-                    hintText: '搜索${widget.title}',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 19),
-                    suffixIcon: _search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            onPressed: () {
-                              _search.clear();
-                              _searchFor('');
-                            },
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                          ),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Row(
+                children: [
+                  if (!widget.asTab) ...[
+                    GlassIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      size: 40,
+                      iconSize: 18,
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: TextField(
+                      controller: _search,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: _searchFor,
+                      style: TextStyle(color: theme.colorScheme.onSurface),
+                      decoration: InputDecoration(
+                        hintText: '搜索${widget.title}',
+                        prefixIcon: const Icon(Icons.search_rounded, size: 19),
+                        filled: true,
+                        fillColor: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : const Color(0xFFF2F3F5),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: () {
+                                  _search.clear();
+                                  _searchFor('');
+                                },
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                              ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
                   ),
-                  onChanged: (_) => setState(() {}),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  _categoryChip(0, widget.showFeatured ? '精选' : '全部'),
+                  for (final category in _categories)
+                    _categoryChip(category.id, category.name),
+                ],
+              ),
+            ),
+            Expanded(child: _body()),
+          ],
         ),
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              _categoryChip(0, '精选'),
-              for (final category in _categories)
-                _categoryChip(category.id, category.name),
-            ],
-          ),
-        ),
-        Expanded(child: _body()),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
-  Widget _categoryChip(int id, String name) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: ChoiceChip(
-      label: Text(name),
-      selected: _category == id,
-      onSelected: (_) => _selectCategory(id),
-    ),
-  );
+  Widget _categoryChip(int id, String name) {
+    final selected = _category == id;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(name),
+        selected: selected,
+        onSelected: (_) => _selectCategory(id),
+        labelStyle: TextStyle(
+          color: selected
+              ? Colors.white
+              : theme.colorScheme.onSurface.withValues(alpha: 0.85),
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        ),
+        selectedColor: GlassPalette.accent,
+        backgroundColor: isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : const Color(0xFFF2F3F5),
+        side: BorderSide(
+          color: selected
+              ? GlassPalette.accent
+              : (isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : const Color(0xFFE5E7EB)),
+        ),
+        showCheckmark: false,
+      ),
+    );
+  }
 
   Widget _body() {
     if (_loading && _items.isEmpty) return const GlassLoading();
@@ -291,8 +333,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: GlassPalette.ink,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -302,8 +344,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: GlassPalette.inkFaint,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                         fontSize: 10,
                       ),
                     ),
@@ -325,8 +367,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
                             name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: GlassPalette.ink,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -337,8 +379,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
                                 subtitle,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: GlassPalette.inkSoft,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                                   fontSize: 11,
                                 ),
                               ),
@@ -353,25 +395,26 @@ class _ModuleContentListState extends State<ModuleContentList> {
     );
   }
 
-  Widget _cover(String image) => ClipRRect(
-    borderRadius: BorderRadius.circular(10),
-    child: image.isEmpty
-        ? const ColoredBox(
-            color: GlassPalette.glassFillStrong,
-            child: Center(
-              child: Icon(
-                Icons.auto_stories_rounded,
-                color: GlassPalette.inkFaint,
+  Widget _cover(String image) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? GlassPalette.glassFillStrong : const Color(0xFFF2F3F5);
+    final iconColor = isDark ? GlassPalette.inkFaint : const Color(0xFFB0B8C4);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: image.isEmpty
+          ? ColoredBox(
+              color: bg,
+              child: Center(
+                child: Icon(Icons.auto_stories_rounded, color: iconColor),
               ),
+            )
+          : CachedNetworkImage(
+              imageUrl: image,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.cover,
+              errorWidget: (_, _, _) => ColoredBox(color: bg),
             ),
-          )
-        : CachedNetworkImage(
-            imageUrl: image,
-            width: double.infinity,
-            height: double.infinity,
-            fit: BoxFit.cover,
-            errorWidget: (_, _, _) =>
-                const ColoredBox(color: GlassPalette.glassFillStrong),
-          ),
-  );
+    );
+  }
 }

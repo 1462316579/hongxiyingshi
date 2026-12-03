@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../core/api/mobile_api.dart';
@@ -138,6 +139,37 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
     }
   }
 
+  Future<void> _pickImageAndScan() async {
+    if (_handling) return;
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 100,
+      );
+      if (image == null) return;
+      _handling = true;
+      try {
+        await _controller.stop();
+      } catch (_) {}
+      final capture = await _controller.analyzeImage(image.path);
+      if (capture == null || capture.barcodes.isEmpty) {
+        if (mounted) showGlassMessage(context, '未识别到二维码');
+        await _resetScanner();
+        return;
+      }
+      _handling = false;
+      _onDetect(capture);
+    } catch (error) {
+      if (mounted) {
+        showGlassMessage(
+          context,
+          '图片扫码失败：${error.toString().replaceFirst('Exception: ', '')}',
+        );
+      }
+      await _resetScanner();
+    }
+  }
+
   Future<void> _resetScanner() async {
     _handling = false;
     try {
@@ -150,55 +182,14 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
   @override
   Widget build(BuildContext context) {
     final supported = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
-    return GlassScaffold(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 18, 8),
-            child: Row(
-              children: [
-                GlassIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'TV 扫码登录',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: GlassPalette.ink,
-                    ),
-                  ),
-                ),
-                if (supported)
-                  GlassIconButton(
-                    icon: Icons.flashlight_on_rounded,
-                    size: 40,
-                    iconSize: 19,
-                    onTap: _controller.toggleTorch,
-                  ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
-              child: supported ? _buildScanner() : _buildUnsupported(),
-            ),
-          ),
-        ],
-      ),
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: supported ? _buildScanner() : _buildUnsupported(),
     );
   }
 
   Widget _buildScanner() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(GlassPalette.radiusLg),
-      child: Stack(
+    return Stack(
         fit: StackFit.expand,
         children: [
           MobileScanner(
@@ -216,6 +207,51 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
                   Color(0x00000000),
                   Color(0x99000000),
                 ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                child: Row(
+                  children: [
+                    GlassIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      size: 40,
+                      iconSize: 18,
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'TV 扫码登录',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    GlassIconButton(
+                      icon: Icons.photo_library_outlined,
+                      size: 40,
+                      iconSize: 19,
+                      onTap: _pickImageAndScan,
+                    ),
+                    const SizedBox(width: 8),
+                    GlassIconButton(
+                      icon: Icons.flashlight_on_rounded,
+                      size: 40,
+                      iconSize: 19,
+                      onTap: _controller.toggleTorch,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -279,7 +315,6 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
               ),
             ),
         ],
-      ),
     );
   }
 

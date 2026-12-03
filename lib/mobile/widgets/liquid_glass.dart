@@ -107,11 +107,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
 }
 
 class _Glow extends StatelessWidget {
-  const _Glow({
-    required this.size,
-    required this.color,
-    required this.opacity,
-  });
+  const _Glow({required this.size, required this.color, required this.opacity});
 
   final double size;
   final Color color;
@@ -138,12 +134,16 @@ class _NoiseOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: RadialGradient(
           center: Alignment(0.0, -0.2),
           radius: 1.2,
-          colors: [Color(0x00000000), Color(0x33000000)],
+          colors: [
+            const Color(0x00000000),
+            (isLight ? Colors.white : Colors.black).withValues(alpha: 0.12),
+          ],
         ),
       ),
     );
@@ -201,7 +201,9 @@ class LiquidGlass extends StatelessWidget {
               colors: [
                 surfaceTint,
                 Color.alphaBlend(
-                  (isLight ? Colors.black : Colors.white).withValues(alpha: 0.035),
+                  (isLight ? Colors.black : Colors.white).withValues(
+                    alpha: 0.035,
+                  ),
                   surfaceTint,
                 ),
               ],
@@ -234,10 +236,7 @@ class LiquidGlass extends StatelessWidget {
                     ),
                   ),
                 ),
-              Padding(
-                padding: padding ?? EdgeInsets.zero,
-                child: child,
-              ),
+              Padding(padding: padding ?? EdgeInsets.zero, child: child),
             ],
           ),
         ),
@@ -338,6 +337,12 @@ class GlassPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = selectedColor ?? GlassPalette.accent;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final unselectedColor = isLight
+        ? onSurface.withValues(alpha: 0.72)
+        : GlassPalette.inkSoft;
+    final selectedTextColor = isLight ? onSurface : GlassPalette.ink;
     final child = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
@@ -357,11 +362,17 @@ class GlassPill extends StatelessWidget {
                 ],
               )
             : null,
-        color: selected ? null : Colors.white.withValues(alpha: 0.07),
+        color: selected
+            ? null
+            : (isLight
+                  ? Colors.black.withValues(alpha: 0.045)
+                  : Colors.white.withValues(alpha: 0.07)),
         border: Border.all(
           color: selected
               ? accent.withValues(alpha: 0.65)
-              : Colors.white.withValues(alpha: 0.12),
+              : (isLight
+                    ? Colors.black.withValues(alpha: 0.14)
+                    : Colors.white.withValues(alpha: 0.12)),
         ),
         boxShadow: selected
             ? [
@@ -380,7 +391,7 @@ class GlassPill extends StatelessWidget {
             Icon(
               icon,
               size: compact ? 14 : 16,
-              color: selected ? accent : GlassPalette.inkSoft,
+              color: selected ? accent : unselectedColor,
             ),
             const SizedBox(width: 6),
           ],
@@ -389,7 +400,7 @@ class GlassPill extends StatelessWidget {
             style: TextStyle(
               fontSize: compact ? 12 : 13,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? GlassPalette.ink : GlassPalette.inkSoft,
+              color: selected ? selectedTextColor : unselectedColor,
             ),
           ),
         ],
@@ -422,11 +433,16 @@ class GlassIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
     final button = LiquidGlass(
       radius: size / 2,
       blur: 18,
-      tint: Colors.black.withValues(alpha: 0.18),
-      borderColor: Colors.white.withValues(alpha: 0.22),
+      tint: isLight
+          ? Colors.white.withValues(alpha: 0.55)
+          : Colors.black.withValues(alpha: 0.18),
+      borderColor: isLight
+          ? Colors.black.withValues(alpha: 0.14)
+          : Colors.white.withValues(alpha: 0.22),
       child: Material(
         color: Colors.transparent,
         shape: const CircleBorder(),
@@ -436,7 +452,11 @@ class GlassIconButton extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(icon, size: iconSize, color: color ?? GlassPalette.ink),
+            child: Icon(
+              icon,
+              size: iconSize,
+              color: color ?? Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         ),
       ),
@@ -519,10 +539,7 @@ class GradientButton extends StatelessWidget {
       ),
     );
 
-    return GestureDetector(
-      onTap: loading ? null : onTap,
-      child: content,
-    );
+    return GestureDetector(onTap: loading ? null : onTap, child: content);
   }
 }
 
@@ -555,11 +572,17 @@ class GlassTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return LiquidGlass(
       radius: GlassPalette.radiusMd,
       blur: 12,
-      tint: Colors.white.withValues(alpha: 0.07),
-      borderColor: Colors.white.withValues(alpha: 0.16),
+      tint: isLight
+          ? Colors.white.withValues(alpha: 0.62)
+          : Colors.white.withValues(alpha: 0.07),
+      borderColor: isLight
+          ? Colors.black.withValues(alpha: 0.14)
+          : Colors.white.withValues(alpha: 0.16),
       shadow: false,
       child: TextField(
         controller: controller,
@@ -569,14 +592,16 @@ class GlassTextField extends StatelessWidget {
         onSubmitted: onSubmitted,
         maxLines: maxLines,
         autofocus: autofocus,
-        style: const TextStyle(color: GlassPalette.ink, fontSize: 15),
+        style: TextStyle(color: onSurface, fontSize: 15),
         cursorColor: GlassPalette.accent,
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle: const TextStyle(color: GlassPalette.inkFaint),
+          hintStyle: TextStyle(
+            color: onSurface.withValues(alpha: isLight ? 0.55 : 0.45),
+          ),
           prefixIcon: icon == null
               ? null
-              : Icon(icon, size: 20, color: GlassPalette.inkSoft),
+              : Icon(icon, size: 20, color: onSurface.withValues(alpha: 0.70)),
           suffixIcon: suffix,
           filled: false,
           border: InputBorder.none,

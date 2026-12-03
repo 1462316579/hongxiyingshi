@@ -2,16 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/session.dart';
 import '../reference/utils/navigation_guard.dart';
 import '../reference/models/user_model.dart';
 import 'settings_page.dart';
 import 'theme_settings_page.dart';
 import 'user_page.dart';
 import 'version_manage_page.dart';
-import '../core/navigation.dart';
 import '../widgets/liquid_glass.dart';
-import 'login_page.dart';
 
 class ProfileSettingsPage extends StatefulWidget {
   const ProfileSettingsPage({super.key});
@@ -57,37 +54,6 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
     }
   }
 
-  void _logout() async {
-    if (!Session.instance.isLoggedIn) {
-      await openGlassPage(context, const LoginPage());
-      return;
-    }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('退出登录'),
-        content: Text('确定要退出登录吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text('确定', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      await Session.instance.logout();
-      if (mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return GlassScaffold(
@@ -96,7 +62,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
           children: [
             // 顶部栏
             Container(
-              color: Colors.white,
+              color: Colors.transparent,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
                 child: Row(
@@ -132,7 +98,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
             SizedBox(height: 12),
             // 设置项列表
             Container(
-              color: Colors.white,
+              color: Colors.transparent,
               child: Column(
                 children: [
                   _buildSettingsItem(
@@ -169,7 +135,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
             SizedBox(height: 12),
             // 版本管理（对接 GitHub Releases）
             Container(
-              color: Colors.white,
+              color: Colors.transparent,
               child: _buildSettingsItem(
                 title: '版本管理',
                 onTap: () {
@@ -196,31 +162,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                 ),
               ),
             ),
-            Spacer(),
-            // 登录或退出登录
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _logout,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Session.instance.isLoggedIn
-                        ? Colors.red
-                        : const Color(0xFF00B0F0),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: Text(
-                    Session.instance.isLoggedIn ? '退出登录' : '登录 / 注册',
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ),
-              ),
-            ),
+            const Spacer(),
           ],
         ),
       ),

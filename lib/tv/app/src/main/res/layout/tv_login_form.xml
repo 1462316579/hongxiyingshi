@@ -6,32 +6,31 @@
     android:orientation="horizontal">
 
     <LinearLayout
-        android:layout_width="@dimen/sm_320"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:gravity="center"
         android:orientation="vertical">
 
         <include
             android:id="@+id/tvLoginCredentials"
             layout="@layout/user_form_bak"
-            android:layout_width="@dimen/sm_320"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
         <Button
             android:id="@+id/tvLoginSubmit"
-            android:layout_width="@dimen/sm_105"
-            android:layout_height="@dimen/sm_51"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:background="@drawable/wifi_dialog_bt_selector"
-            android:text="@string/log_on"
-            android:textSize="@dimen/sm_23" />
+            style="@style/TvButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/sm_20"
+            android:text="@string/log_on" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="@dimen/sm_210"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="@dimen/sm_20"
+        android:layout_marginStart="@dimen/sm_25"
         android:gravity="center"
         android:orientation="vertical">
 
@@ -53,12 +52,10 @@
 
         <Button
             android:id="@+id/tvLoginQrRefresh"
-            android:layout_width="@dimen/sm_130"
-            android:layout_height="@dimen/sm_36"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:background="@drawable/wifi_dialog_bt_selector"
-            android:text="刷新二维码"
-            android:textSize="@dimen/sm_18" />
+            style="@style/TvButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/sm_10"
+            android:text="@string/refresh" />
     </LinearLayout>
 </LinearLayout>

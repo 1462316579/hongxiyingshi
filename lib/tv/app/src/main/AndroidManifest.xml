@@ -18,7 +18,7 @@
         android:theme="@style/Theme.IdsfunTv"
         android:usesCleartextTraffic="true">
         <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.SplashActivity"
             android:exported="true"
             android:screenOrientation="landscape"
             android:theme="@style/Theme.IdsfunTv.Launch">
@@ -28,6 +28,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.IdsfunTv" />
         <activity android:name=".ui.PlayerActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".ui.SearchActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" android:screenOrientation="landscape" />
@@ -38,5 +43,6 @@
         <activity android:name=".ui.CategoryActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".ui.ProfileActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".ui.NoticesActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".ui.DetailActivity" android:exported="false" android:screenOrientation="landscape" />
     </application>
 </manifest>

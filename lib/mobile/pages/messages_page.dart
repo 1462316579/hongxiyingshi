@@ -96,7 +96,7 @@ class _MessagesPageState extends State<MessagesPage>
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
                 labelColor: Colors.white,
-                unselectedLabelColor: GlassPalette.inkFaint,
+                unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.70),
                 labelStyle: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,

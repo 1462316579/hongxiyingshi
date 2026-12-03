@@ -299,10 +299,10 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
           padding: const EdgeInsets.only(top: 14, bottom: 8),
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: GlassPalette.inkSoft,
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
         ),
@@ -352,7 +352,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                         widget.typeName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: GlassPalette.ink,
@@ -361,7 +361,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                       const SizedBox(height: 2),
                       Text(
                         _items.isEmpty ? '片单加载中' : '共 ${_items.length} 部已加载',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           color: GlassPalette.inkFaint,
                         ),

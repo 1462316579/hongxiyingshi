@@ -118,12 +118,12 @@ class _LivePageState extends State<LivePage> {
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
-                const Text(
+                Text(
                   '直播',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -307,7 +307,7 @@ class _ChannelCard extends StatelessWidget {
                           viewers >= 10000
                               ? '${(viewers / 10000).toStringAsFixed(1)}w'
                               : '$viewers',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10,
                             color: Colors.white70,
                           ),
@@ -319,7 +319,7 @@ class _ChannelCard extends StatelessWidget {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -480,7 +480,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     Text(
                       '直播流加载失败: $_error',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70),
+                      style: TextStyle(color: Colors.white70),
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
@@ -510,7 +510,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     widget.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -550,7 +550,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                           const SizedBox(width: 4),
                           Text(
                             _line.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: Colors.white,
                             ),

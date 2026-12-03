@@ -323,6 +323,43 @@ class OvoApiManager {
     return res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
   }
 
+  static const Set<String> _imageKeys = {
+    'vod_pic',
+    'vod_pic_thumb',
+    'vod_pic_slide',
+    'vod_pic_screenshot',
+    'image_url',
+    'imageUrl',
+    'pic',
+    'img',
+    'cover',
+    'poster',
+    'avatar',
+    'logo',
+    'thumb',
+    'screenshot',
+  };
+
+  dynamic _resolveMediaUrls(dynamic value) {
+    if (value is Map) {
+      final map = <String, dynamic>{};
+      for (final entry in value.entries) {
+        final key = entry.key.toString();
+        final v = entry.value;
+        if (_imageKeys.contains(key) && v is String) {
+          map[key] = MobileApi.instance.imageUrl(v);
+        } else {
+          map[key] = _resolveMediaUrls(v);
+        }
+      }
+      return map;
+    }
+    if (value is List) {
+      return value.map(_resolveMediaUrls).toList();
+    }
+    return value;
+  }
+
   /// 发送GET请求
   Future<dynamic> get(
     String path, {
@@ -330,7 +367,8 @@ class OvoApiManager {
   }) async {
     try {
       _syncApiClient();
-      return await ApiClient.instance.get(path, query: queryParameters);
+      final result = await ApiClient.instance.get(path, query: queryParameters);
+      return _resolveMediaUrls(result);
     } catch (e) {
       debugPrint('GET请求失败: $e');
       rethrow;
@@ -341,7 +379,8 @@ class OvoApiManager {
   Future<dynamic> post(String path, {dynamic data}) async {
     try {
       _syncApiClient();
-      return await ApiClient.instance.post(path, data: data);
+      final result = await ApiClient.instance.post(path, data: data);
+      return _resolveMediaUrls(result);
     } catch (e) {
       debugPrint('POST请求失败: $e');
       rethrow;

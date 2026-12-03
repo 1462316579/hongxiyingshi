@@ -23,7 +23,12 @@ void openWatchHistoryDetail(BuildContext context, WatchHistoryItem item) {
               initialPlayFrom: item.playFrom,
             );
           case 2:
-            return NovelDetailPage(artId: id, title: item.videoTitle);
+            return NovelReaderPage(
+              artId: id,
+              title: item.videoTitle,
+              pic: item.videoCover,
+              initialIndex: item.episodeIndex,
+            );
           case 12:
             return ComicDetailPage(mangaId: id, title: item.videoTitle);
           default:

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="@dimen/sm_180"
-    android:layout_height="40.0px"
-    android:background="@drawable/filter_bg_selector">
+    android:layout_height="40dp"
+    android:background="@drawable/tv_focus_bg">
 
     <TextView
         android:id="@+id/filter_name"
@@ -14,10 +14,12 @@
 
     <ImageView
         android:id="@+id/filter_gou"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
-        android:layout_marginLeft="@dimen/sm_5"
-        android:src="@drawable/fliter_gou"
+        android:layout_width="@dimen/sm_24"
+        android:layout_height="@dimen/sm_24"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginStart="@dimen/sm_5"
+        android:layout_marginEnd="@dimen/sm_10"
+        android:src="@drawable/ic_check"
+        android:tint="@color/glass_accent"
         android:visibility="invisible" />
 </FrameLayout>

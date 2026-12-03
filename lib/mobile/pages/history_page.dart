@@ -5,11 +5,9 @@ import '../core/api/mobile_api.dart';
 import '../core/app_config.dart';
 import '../core/format.dart';
 import '../core/models/content_models.dart';
-import '../core/navigation.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
-import 'detail_page.dart';
 import '../reference/models/user_model.dart' as legacy_user;
 import '../reference/utils/history_navigation.dart';
 import '../core/session.dart';
@@ -58,13 +56,7 @@ class _HistoryPageState extends State<HistoryPage> {
     setState(() => _allHistory = legacy_user.UserStore().watchHistory);
     if (!Session.instance.isLoggedIn) return;
     try {
-      final mids = _modules
-          .map(
-            (module) => module.$1 == AppConfig.dramaMid
-                ? AppConfig.videoMid
-                : module.$1,
-          )
-          .toSet();
+      final mids = _modules.map((module) => module.$1).toSet();
       final groups = await Future.wait(
         mids.map((mid) => _api.fetchHistoryForModule(mid: mid)),
       );
@@ -73,33 +65,23 @@ class _HistoryPageState extends State<HistoryPage> {
       for (var i = 0; i < groups.length; i++) {
         final requestedMid = mids.elementAt(i);
         for (final item in groups[i].items) {
-          final canonicalMid =
-              requestedMid == AppConfig.videoMid &&
-                  _modules.any((module) => module.$1 == AppConfig.dramaMid) &&
-                  item.mid == AppConfig.dramaMid
-              ? AppConfig.dramaMid
-              : requestedMid;
-          final local = legacy_user.WatchHistoryItem(
-            historyId: item.id.toString(),
-            mid: canonicalMid,
-            videoId: item.vodId.toString(),
-            episodeIndex: item.episodeIndex,
-            positionSeconds: item.progress,
-            durationSeconds: item.duration,
-            playFrom: item.playSource,
-            timestamp: item.time > 0
-                ? DateTime.fromMillisecondsSinceEpoch(item.time * 1000)
-                : DateTime.now(),
-            videoTitle: item.name,
-            videoCover: _api.imageUrl(item.pic),
-          );
           final duplicate = merged.indexWhere(
             (row) =>
-                row.mid == local.mid &&
-                row.videoId == local.videoId &&
-                row.episodeIndex == local.episodeIndex,
+                row.mid == requestedMid &&
+                row.videoId == item.vodId.toString() &&
+                row.episodeIndex == item.episodeIndex,
           );
-          if (duplicate < 0) merged.add(local);
+          final fallback = duplicate < 0 ? null : merged[duplicate];
+          final local = _historyFromServer(
+            item,
+            requestedMid,
+            fallback: fallback,
+          );
+          if (duplicate < 0) {
+            merged.add(local);
+          } else if (!local.timestamp.isBefore(fallback!.timestamp)) {
+            merged[duplicate] = local;
+          }
         }
       }
       merged.sort((a, b) => b.timestamp.compareTo(a.timestamp));
@@ -108,6 +90,31 @@ class _HistoryPageState extends State<HistoryPage> {
         setState(() => _allHistory = merged);
       }
     } catch (_) {}
+  }
+
+  legacy_user.WatchHistoryItem _historyFromServer(
+    HistoryItem item,
+    int mid, {
+    legacy_user.WatchHistoryItem? fallback,
+  }) {
+    final hasServerName = item.name.trim().isNotEmpty && item.name != '未命名影片';
+    final cover = item.pic.trim().isNotEmpty
+        ? item.pic
+        : fallback?.videoCover ?? '';
+    return legacy_user.WatchHistoryItem(
+      historyId: item.id.toString(),
+      mid: mid,
+      videoId: item.vodId.toString(),
+      episodeIndex: item.episodeIndex,
+      positionSeconds: item.progress,
+      durationSeconds: item.duration,
+      playFrom: item.playSource,
+      timestamp: item.time > 0
+          ? DateTime.fromMillisecondsSinceEpoch(item.time * 1000)
+          : fallback?.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0),
+      videoTitle: hasServerName ? item.name : fallback?.videoTitle ?? item.name,
+      videoCover: _api.imageUrl(cover),
+    );
   }
 
   List<legacy_user.WatchHistoryItem> get _selectedHistory =>
@@ -147,8 +154,9 @@ class _HistoryPageState extends State<HistoryPage> {
       );
       if (generation != _loadGeneration) return;
       if (!mounted) return;
+      final filtered = result.items.where((i) => i.mid == _selectedMid).toList(growable: false);
       setState(() {
-        _items = page == 1 ? result.items : [..._items, ...result.items];
+        _items = page == 1 ? filtered : [..._items, ...filtered];
         _page = result.page;
         _pages = result.pages;
         _loading = false;
@@ -209,18 +217,22 @@ class _HistoryPageState extends State<HistoryPage> {
       builder: (sheetContext) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
+          Text(
             '清空观看历史',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
+              color: Theme.of(sheetContext).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             '将删除所有观看历史记录。',
-            style: TextStyle(fontSize: 12.5, color: GlassPalette.inkFaint),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Theme.of(sheetContext).colorScheme.onSurface
+                  .withValues(alpha: 0.6),
+            ),
           ),
           const SizedBox(height: 22),
           SizedBox(
@@ -306,9 +318,43 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
     return GlassScaffold(
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 18, 8),
+            child: Row(
+              children: [
+                GlassIconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  size: 40,
+                  iconSize: 18,
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '观看历史',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+                GlassPill(
+                  label: '清空',
+                  icon: Icons.delete_outline_rounded,
+                  compact: true,
+                  onTap:
+                      _items.isEmpty && _selectedHistory.isEmpty && _pages == 0
+                      ? null
+                      : _clearAll,
+                ),
+              ],
+            ),
+          ),
           SizedBox(
             height: 42,
             child: ListView(
@@ -324,39 +370,6 @@ class _HistoryPageState extends State<HistoryPage> {
                       onSelected: (_) => _selectModule(module.$1),
                     ),
                   ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 18, 8),
-            child: Row(
-              children: [
-                GlassIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    '观看历史',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: GlassPalette.ink,
-                    ),
-                  ),
-                ),
-                GlassPill(
-                  label: '清空',
-                  icon: Icons.delete_outline_rounded,
-                  compact: true,
-                  onTap:
-                      _items.isEmpty && _selectedHistory.isEmpty && _pages == 0
-                      ? null
-                      : _clearAll,
-                ),
               ],
             ),
           ),
@@ -383,9 +396,15 @@ class _HistoryPageState extends State<HistoryPage> {
             return ListTile(
               leading: SizedBox(
                 width: 56,
+                height: 76,
                 child: image.isEmpty
                     ? const Icon(Icons.movie_outlined)
-                    : CachedNetworkImage(imageUrl: image, fit: BoxFit.cover),
+                    : CachedNetworkImage(
+                        imageUrl: image,
+                        fit: BoxFit.cover,
+                        errorWidget: (context, url, error) =>
+                            const Icon(Icons.broken_image_outlined),
+                      ),
               ),
               title: Text(item.videoTitle),
               subtitle: Text('第 ${item.episodeIndex + 1} 集'),
@@ -402,7 +421,7 @@ class _HistoryPageState extends State<HistoryPage> {
     return RefreshIndicator(
       onRefresh: () => _fetch(1),
       color: GlassPalette.accent,
-      backgroundColor: const Color(0xFF0B1224),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       child: ListView.separated(
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
@@ -425,20 +444,31 @@ class _HistoryPageState extends State<HistoryPage> {
             );
           }
           final item = _items[index];
+          final matches = _selectedHistory.where(
+            (row) =>
+                row.mid == _selectedMid &&
+                row.videoId == item.vodId.toString() &&
+                row.episodeIndex == item.episodeIndex,
+          );
+          final localRecord = matches.isEmpty ? null : matches.first;
+          final serverRecord = _historyFromServer(
+            item,
+            _selectedMid,
+            fallback: localRecord,
+          );
+          final useServerRecord =
+              localRecord == null ||
+              (item.time > 0 &&
+                  item.time * 1000 >=
+                      localRecord.timestamp.millisecondsSinceEpoch);
           return _HistoryCard(
             item: item,
+            local: localRecord,
             removing: _removingIds.contains(item.id),
-            onTap: () {
-              final matches = _selectedHistory.where(
-                (row) => row.videoId == item.vodId.toString(),
-              );
-              final record = matches.isEmpty ? null : matches.first;
-              if (record != null) {
-                openWatchHistoryDetail(context, record);
-              } else {
-                openGlassPage(context, DetailPage(vodId: item.vodId));
-              }
-            },
+            onTap: () => openWatchHistoryDetail(
+              context,
+              useServerRecord ? serverRecord : localRecord,
+            ),
             onRemove: () => _remove(item),
           );
         },
@@ -450,22 +480,53 @@ class _HistoryPageState extends State<HistoryPage> {
 class _HistoryCard extends StatelessWidget {
   const _HistoryCard({
     required this.item,
+    this.local,
     required this.removing,
     required this.onTap,
     required this.onRemove,
   });
 
   final HistoryItem item;
+  final legacy_user.WatchHistoryItem? local;
   final bool removing;
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
-    final image = MobileApi.instance.imageUrl(item.pic);
-    final progressText = item.duration > 0
-        ? '${formatDuration(Duration(seconds: item.progress))} / ${formatDuration(Duration(seconds: item.duration))}'
-        : '已观看 ${formatDuration(Duration(seconds: item.progress))}';
+    final colorScheme = Theme.of(context).colorScheme;
+    final localRecord = local;
+    final localTime = localRecord == null
+        ? 0
+        : localRecord.timestamp.millisecondsSinceEpoch ~/ 1000;
+    final useLocalRecord = localRecord != null && localTime > item.time;
+    var imageSource = item.pic;
+    var title = item.name;
+    var episodeIndex = item.episodeIndex;
+    var progress = item.progress;
+    var duration = item.duration;
+    var timestamp = item.time;
+    if (localRecord != null) {
+      if ((useLocalRecord || imageSource.trim().isEmpty) &&
+          localRecord.videoCover.trim().isNotEmpty) {
+        imageSource = localRecord.videoCover;
+      }
+      if ((useLocalRecord || title.trim().isEmpty || title == '未命名影片') &&
+          localRecord.videoTitle.trim().isNotEmpty) {
+        title = localRecord.videoTitle;
+      }
+      if (useLocalRecord) {
+        episodeIndex = localRecord.episodeIndex;
+        progress = localRecord.positionSeconds;
+        duration = localRecord.durationSeconds;
+        timestamp = localTime;
+      }
+    }
+    final image = MobileApi.instance.imageUrl(imageSource);
+    final percent = duration > 0 ? (progress / duration).clamp(0.0, 1.0) : 0.0;
+    final progressText = duration > 0
+        ? '${formatDuration(Duration(seconds: progress))} / ${formatDuration(Duration(seconds: duration))}'
+        : '已观看 ${formatDuration(Duration(seconds: progress))}';
     return GestureDetector(
       onTap: onTap,
       child: LiquidGlass(
@@ -496,7 +557,7 @@ class _HistoryCard extends StatelessWidget {
                       right: 0,
                       bottom: 0,
                       child: LinearProgressIndicator(
-                        value: item.percent.clamp(0.0, 1.0),
+                        value: percent,
                         minHeight: 3,
                         backgroundColor: Colors.black.withValues(alpha: 0.25),
                         valueColor: const AlwaysStoppedAnimation<Color>(
@@ -514,31 +575,31 @@ class _HistoryCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.name,
+                    title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: GlassPalette.ink,
+                      color: colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '第 ${item.episodeIndex + 1} 集 · $progressText',
+                    '第 ${episodeIndex + 1} 集 · $progressText',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: GlassPalette.accent,
+                      color: colorScheme.primary,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    formatRelativeTime(item.time),
-                    style: const TextStyle(
+                    formatRelativeTime(timestamp),
+                    style: TextStyle(
                       fontSize: 10.5,
-                      color: GlassPalette.inkFaint,
+                      color: colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
                   ),
                 ],

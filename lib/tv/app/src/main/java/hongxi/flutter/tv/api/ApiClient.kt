@@ -43,7 +43,7 @@ object ApiClient {
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_TOKEN, "") ?: ""
 
     fun setToken(ctx: Context, token: String?) {
-        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_TOKEN, token ?: "").apply()
+        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_TOKEN, token ?: "").commit()
     }
 
     fun imageUrl(ctx: Context, raw: String?): String {

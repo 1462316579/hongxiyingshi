@@ -14,23 +14,19 @@ class UserPage extends StatefulWidget {
 class _UserPageState extends State<UserPage> {
   Future<void> _edit(
     BuildContext context, {
-    required bool nickname,
     required String value,
   }) async {
-    final label = nickname ? '昵称' : 'QQ';
-    final pattern = nickname
-        ? RegExp(r'^[\u4e00-\u9fa5a-zA-Z0-9]{1,20}$')
-        : RegExp(r'^[0-9]{5,15}$');
+    final pattern = RegExp(r'^[一-龥a-zA-Z0-9]{1,20}$');
     var input = value;
     final result = await showDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: Text('修改$label'),
+          title: const Text('修改昵称'),
           content: TextFormField(
             autofocus: true,
             initialValue: value,
-            keyboardType: nickname ? TextInputType.text : TextInputType.number,
+            keyboardType: TextInputType.text,
             onChanged: (text) => setState(() => input = text.trim()),
           ),
           actions: [
@@ -50,10 +46,7 @@ class _UserPageState extends State<UserPage> {
     );
     if (result == null || !context.mounted) return;
     try {
-      await Session.instance.updateProfile(
-        nickname: nickname ? result : null,
-        qq: nickname ? null : result,
-      );
+      await Session.instance.updateProfile(nickname: result);
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
@@ -87,10 +80,7 @@ class _UserPageState extends State<UserPage> {
           final user = UserStore().user;
           if (user == null) return const Center(child: Text('请先登录'));
           final avatar = user.avatar ?? '';
-          final qq = user.qq ?? '';
-          final url = avatar.isNotEmpty
-              ? avatar
-              : (qq.isEmpty ? '' : 'https://q1.qlogo.cn/g?b=qq&nk=$qq&s=100');
+          final url = avatar;
           const fallback = AssetImage('assets/image/touxiang.jpg');
           return ListView(
             children: [
@@ -118,13 +108,7 @@ class _UserPageState extends State<UserPage> {
                 title: const Text('用户昵称'),
                 trailing: Text(user.nickname),
                 onTap: () =>
-                    _edit(context, nickname: true, value: user.nickname),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                title: const Text('QQ'),
-                trailing: Text(qq),
-                onTap: () => _edit(context, nickname: false, value: qq),
+                    _edit(context, value: user.nickname),
               ),
               const Divider(height: 1),
               ListTile(title: const Text('用户ID'), trailing: Text(user.userId)),

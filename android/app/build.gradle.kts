@@ -50,6 +50,11 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
+            // 正式版：R8 代码/资源收缩 + 混淆，降低 APK 体积并提高反编译难度。
+            // 不使用 native `.so` 压缩后安装时解压的 useLegacyPackaging。
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

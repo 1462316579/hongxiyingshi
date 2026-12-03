@@ -1,0 +1,70 @@
+# fastforge 多端打包配置
+# 文档: https://fastforge.dev/getting-started
+#
+# 用法:
+#   fastforge release --name multi --no-version-check
+#   fastforge release --name multi --jobs linux-deb
+#
+# 注意: 各平台打包需在对应宿主系统上运行:
+#   - linux   -> Linux
+#   - android -> 需要 Android SDK
+#   - windows -> Windows + Visual Studio
+#   - macos/ios -> macOS + Xcode
+#   - web     -> 需要应用本身支持 Web 编译
+
+output: dist/
+
+releases:
+  - name: multi
+    jobs:
+      # ---- Linux 桌面端 ----
+      - name: linux-deb
+        package:
+          platform: linux
+          target: deb
+      - name: linux-zip
+        package:
+          platform: linux
+          target: zip
+      - name: linux-tar.gz
+        package:
+          platform: linux
+          target: tar.gz
+      # 可选: 需要系统安装 appimagetool
+      # - name: linux-appimage
+      #   package:
+      #     platform: linux
+      #     target: appimage
+      # 可选: 需要系统安装 rpmbuild
+      # - name: linux-rpm
+      #   package:
+      #     platform: linux
+      #     target: rpm
+
+      # ---- Android 端 (需要 Android SDK) ----
+      # - name: android-apk
+      #   package:
+      #     platform: android
+      #     target: apk
+      # - name: android-aab
+      #   package:
+      #     platform: android
+      #     target: aab
+
+      # ---- Windows 端 (需在 Windows 上运行) ----
+      # - name: windows-zip
+      #   package:
+      #     platform: windows
+      #     target: zip
+
+      # ---- macOS / iOS 端 (需在 macOS 上运行) ----
+      # - name: macos-dmg
+      #   package:
+      #     platform: macos
+      #     target: dmg
+
+      # ---- Web 端 ----
+      # - name: web-zip
+      #   package:
+      #     platform: web
+      #     target: zip
