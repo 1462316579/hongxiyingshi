@@ -351,6 +351,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   double _danmakuDurationOrigin = 10.0; // 记录原始弹幕速度
 
   bool _isFavorited = false;
+  bool _showIntro = false;
 
   OverlayEntry? _downloadOverlayEntry;
   Timer? _downloadOverlayTimer;
@@ -3023,29 +3024,301 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               body: SafeArea(child: _buildStackedVideoPlayer()),
             )
           : Scaffold(
-              backgroundColor: Colors.transparent,
+              backgroundColor: const Color(0xFF101418),
               resizeToAvoidBottomInset: false,
-              body: SafeArea(
-                child: Column(
+              body: SafeArea(child: _buildDetailOverview()),
+            ),
+    );
+  }
+
+  Widget _buildDetailOverview() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(color: Colors.white70));
+    }
+    if (_errorMessage != null && _videoDetail == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_errorMessage!, style: const TextStyle(color: Colors.white70), textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              ElevatedButton(onPressed: _fetchVideoDetail, child: const Text('重试')),
+            ],
+          ),
+        ),
+      );
+    }
+    final detail = _videoDetail ?? const <String, dynamic>{};
+    final title = (detail['vod_name'] ?? '').toString();
+    final remarks = (detail['vod_remarks'] ?? '').toString();
+    final year = (detail['vod_year'] ?? '').toString();
+    final area = (detail['vod_area'] ?? '').toString();
+    final typeName = (detail['type_name'] ?? '').toString();
+    final director = (detail['vod_director'] ?? '').toString();
+    final actor = (detail['vod_actor'] ?? '').toString();
+    final blurb = (detail['vod_blurb'] ?? detail['vod_content'] ?? '').toString();
+    final cover = _apiManager.resolveServerUrl((detail['vod_pic'] ?? '').toString());
+    final currentSourceName = (_currentPlayFromIndex >= 0 && _currentPlayFromIndex < _playFromList.length)
+        ? _playFromList[_currentPlayFromIndex]
+        : '';
+    final episodes = (_currentPlayFromIndex >= 0 && _currentPlayFromIndex < _playUrlsList.length)
+        ? _playUrlsList[_currentPlayFromIndex]
+        : const <Map<String, String>>[];
+    final currentEpisodeName = (episodes.isNotEmpty && _currentEpisodeIndex >= 0 && _currentEpisodeIndex < episodes.length)
+        ? (episodes[_currentEpisodeIndex]['name'] ?? '第${_currentEpisodeIndex + 1}集')
+        : '';
+
+    final metaStyle = TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14, height: 1.5);
+    final labelStyle = TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14, height: 1.5);
+
+    Widget tag(String text, {bool selected = false, VoidCallback? onTap}) {
+      final child = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? Colors.white.withValues(alpha: 0.35) : Colors.white.withValues(alpha: 0.12)),
+        ),
+        child: Text(text, style: TextStyle(color: Colors.white.withValues(alpha: 0.95), fontSize: 13)),
+      );
+      if (onTap == null) return child;
+      return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(12), child: child);
+    }
+
+    Widget actionBtn(IconData icon, String text, VoidCallback onTap, {bool active = false}) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF3D4A45).withValues(alpha: 0.75),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: active ? const Color(0xFFFFD54F) : Colors.white),
+              const SizedBox(width: 8),
+              Text(text, style: const TextStyle(color: Colors.white, fontSize: 14)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final isWide = MediaQuery.of(context).size.width >= 900;
+
+    final leftPane = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: GestureDetector(
+            onTap: () {
+              if (_currentPlayUrl.isNotEmpty || episodes.isNotEmpty) {
+                if (!_isFullScreen) _toggleFullScreen();
+              }
+            },
+            child: Focus(
+              autofocus: true,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 2),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    SizedBox(
-                      key: _pipVideoKey,
-                      height: _playerHeight,
-                      width: double.infinity,
-                      child: _buildStackedVideoPlayer(),
-                    ),
-                    Expanded(
-                      child: GlassContainer(
-                        margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                        padding: const EdgeInsets.only(top: 2),
-                        borderRadius: 22,
-                        child: _buildContent(),
+                    if (cover.isNotEmpty)
+                      Opacity(
+                        opacity: 0.25,
+                        child: Image.network(cover, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox()),
+                      ),
+                    const ColoredBox(color: Color(0x99000000)),
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('FINE FILM', style: TextStyle(color: Colors.white.withValues(alpha: 0.16), fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 3)),
+                          const SizedBox(height: 14),
+                          Icon(Icons.play_circle_outline, color: Colors.white.withValues(alpha: 0.85), size: 64),
+                          const SizedBox(height: 10),
+                          Text('点击播放器进入全屏', style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13)),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
             ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (int i = 0; i < _playFromList.length; i++)
+              tag(_playFromList[i], selected: i == _currentPlayFromIndex, onTap: () async {
+                if (i == _currentPlayFromIndex) return;
+                setState(() { _currentPlayFromIndex = i; _currentEpisodeIndex = 0; });
+                if (_playUrlsList.length > i && _playUrlsList[i].isNotEmpty) {
+                  final ep = _playUrlsList[i][0];
+                  final rawUrl = ep['url'] ?? '';
+                  if (rawUrl.isNotEmpty) {
+                    try {
+                      final result = await _resolvePlayUrl(rawUrl, _playFromList[i]);
+                      await _initializePlayer(result['url'] as String, rawUrl: result['rawUrl'] ?? rawUrl, episodeIndex: 0, playFromIndex: i, headers: (result['headers'] as Map<String, String>?) ?? {});
+                    } catch (_) {}
+                  }
+                }
+              }),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          if (remarks.isNotEmpty) tag(remarks, selected: true),
+          if (currentEpisodeName.isNotEmpty) tag(currentEpisodeName, selected: true),
+        ]),
+        if (episodes.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text('选集', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14)),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 42,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: episodes.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, idx) {
+                final selected = idx == _currentEpisodeIndex;
+                final name = episodes[idx]['name'] ?? '第${idx + 1}集';
+                return InkWell(
+                  onTap: () { if (!selected) _switchEpisode(idx); },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? Colors.white.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: selected ? Colors.white.withValues(alpha: 0.35) : Colors.white.withValues(alpha: 0.1)),
+                    ),
+                    child: Text(name, style: const TextStyle(color: Colors.white, fontSize: 13)),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final rightPane = SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold, height: 1.2)),
+          if (remarks.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(remarks, style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 18)),
+          ],
+          const SizedBox(height: 22),
+          _detailMetaLine('站源', currentSourceName.isNotEmpty ? currentSourceName : '未知', labelStyle, metaStyle),
+          _detailMetaLine('年份', year.isNotEmpty ? year : '未知', labelStyle, metaStyle),
+          _detailMetaLine('地区', area.isNotEmpty ? area : '未知', labelStyle, metaStyle),
+          _detailMetaLine('类型', typeName.isNotEmpty ? typeName : '未知', labelStyle, metaStyle),
+          const SizedBox(height: 14),
+          _detailMetaLine('导演', director.isNotEmpty ? director : '未知', labelStyle, metaStyle),
+          _detailMetaLine('演员', actor.isNotEmpty ? actor : '未知', labelStyle, metaStyle),
+          const SizedBox(height: 24),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              actionBtn(Icons.description_outlined, '简介', () {
+                setState(() => _showIntro = !_showIntro);
+              }, active: _showIntro),
+              actionBtn(_isFavorited ? Icons.star : Icons.star_border, _isFavorited ? '已收藏' : '收藏', _toggleFavorite, active: _isFavorited),
+              actionBtn(Icons.swap_horiz, '换源', () async {
+                if (_playFromList.length <= 1) return;
+                final next = (_currentPlayFromIndex + 1) % _playFromList.length;
+                setState(() { _currentPlayFromIndex = next; _currentEpisodeIndex = 0; });
+                if (_playUrlsList.length > next && _playUrlsList[next].isNotEmpty) {
+                  final ep = _playUrlsList[next][0];
+                  final rawUrl = ep['url'] ?? '';
+                  if (rawUrl.isNotEmpty) {
+                    try {
+                      final result = await _resolvePlayUrl(rawUrl, _playFromList[next]);
+                      await _initializePlayer(result['url'] as String, rawUrl: result['rawUrl'] ?? rawUrl, episodeIndex: 0, playFromIndex: next, headers: (result['headers'] as Map<String, String>?) ?? {});
+                    } catch (_) {}
+                  }
+                }
+              }),
+            ],
+          ),
+          if (_showIntro && blurb.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(blurb, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14, height: 1.6)),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [const Color(0xFF1A2A22), const Color(0xFF101418)],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: isWide
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 11, child: leftPane),
+                  const SizedBox(width: 28),
+                  Expanded(flex: 10, child: rightPane),
+                ],
+              )
+            : Column(
+                children: [
+                  SizedBox(height: 240, child: leftPane),
+                  const SizedBox(height: 16),
+                  Expanded(child: rightPane),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _detailMetaLine(String label, String value, TextStyle labelStyle, TextStyle valueStyle) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: RichText(
+        text: TextSpan(
+          children: [
+            TextSpan(text: '$label：', style: labelStyle),
+            TextSpan(text: value, style: valueStyle),
+          ],
+        ),
+      ),
     );
   }
 

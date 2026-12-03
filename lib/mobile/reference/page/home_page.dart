@@ -80,6 +80,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   List<BannerModel> _banners = [];
   bool _loadingBanners = true;
 
+  // 顶部公告（默认空，后端配置后显示）
+  String _noticeText = '';
+
   // 分类数据
   List<dynamic> _categories = [];
   bool _loadingCategories = true;
@@ -136,7 +139,33 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   // 获取所有数据
   Future<void> _fetchData() async {
-    await Future.wait([_fetchCategories(), _fetchBanners()]);
+    await Future.wait([_fetchCategories(), _fetchBanners(), _fetchNotice()]);
+  }
+
+  // 获取顶部公告
+  Future<void> _fetchNotice() async {
+    try {
+      final result = await _apiManager.getNotices(page: 1, limit: 1);
+      if (!mounted) return;
+      final list = result['list'] is List ? result['list'] as List : const [];
+      String text = '';
+      if (list.isNotEmpty && list.first is Map) {
+        final m = Map<String, dynamic>.from(list.first as Map);
+        final title = (m['title'] ?? '').toString().trim();
+        final intro = (m['intro'] ?? '').toString().trim();
+        text = title.isNotEmpty ? title : intro;
+      }
+      setState(() {
+        _noticeText = text;
+      });
+    } catch (e) {
+      debugPrint('获取公告失败: $e');
+      if (mounted) {
+        setState(() {
+          _noticeText = '';
+        });
+      }
+    }
   }
 
   // 获取分类数据
@@ -147,13 +176,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         _loadingCategories = true;
       });
 
-      // 添加"精选"作为第一个分类
+      // 添加"推荐"作为第一个分类
       final List<dynamic> categories = [
-        {'type_id': 0, 'type_name': '精选', 'type_en': 'featured'},
+        {'type_id': 0, 'type_name': '推荐', 'type_en': 'featured'},
       ];
 
       // 获取API分类数据
-      final apiCategories = await _apiManager.getAllTypes();
+      var apiCategories = await _apiManager.getAllTypes();
+      if (apiCategories.isEmpty) {
+        try {
+          apiCategories = await _apiManager.getAllTypes(typeMid: 0);
+        } catch (_) {}
+      }
       categories.addAll(apiCategories);
 
       setState(() {
@@ -180,7 +214,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       setState(() {
         _loadingCategories = false;
         _categories = [
-          {'type_id': 0, 'type_name': '精选', 'type_en': 'featured'},
+          {'type_id': 0, 'type_name': '推荐', 'type_en': 'featured'},
         ];
 
         // 先释放旧的TabController
@@ -297,6 +331,33 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 final header = Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (_noticeText.trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                        child: GlassContainer(
+                          borderRadius: 12,
+                          blur: true,
+                          blurSigma: 10,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          child: Row(
+                            children: [
+                              Icon(Icons.campaign_outlined, size: 16, color: Theme.of(context).colorScheme.primary),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _noticeText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.85),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     // 顶部导航栏 - 减小高度
                     Padding(
                       padding: const EdgeInsets.symmetric(

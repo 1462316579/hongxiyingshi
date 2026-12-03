@@ -248,8 +248,8 @@ class _ClassifyModuleState extends State<ClassifyModule> {
         itemCount: itemsToShow,
         itemBuilder: (context, index) {
           final video = _videos[index];
-          final String imageUrl = Uri.decodeFull(
-            video['vod_pic'].toString().replaceAll(r'\/', '/'),
+          final String imageUrl = _apiManager.resolveServerUrl(
+            Uri.decodeFull(video['vod_pic'].toString().replaceAll(r'\/', '/')),
           );
 
           return FadeInItem(
@@ -917,8 +917,8 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
             }
 
             final video = _videos[index];
-            final String imageUrl = Uri.decodeFull(
-              video['vod_pic'].toString().replaceAll(r'\/', '/'),
+            final String imageUrl = _apiManager.resolveServerUrl(
+              Uri.decodeFull(video['vod_pic'].toString().replaceAll(r'\/', '/')),
             );
 
             return FadeInItem(
@@ -1544,8 +1544,8 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
             }
 
             final video = _videos[index];
-            final String imageUrl = Uri.decodeFull(
-              video['vod_pic'].toString().replaceAll(r'\/', '/'),
+            final String imageUrl = _apiManager.resolveServerUrl(
+              Uri.decodeFull(video['vod_pic'].toString().replaceAll(r'\/', '/')),
             );
 
             return FadeInItem(
