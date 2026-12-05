@@ -8,6 +8,8 @@ import 'package:video_player/video_player.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/download_service.dart';
+import '../reference/services/download_manager.dart';
+import '../reference/page/download_page.dart' show DownloadTask;
 import '../reference/models/user_model.dart' as legacy_user;
 import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
@@ -862,12 +864,16 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       if (resolved == null || resolved.isEmpty) {
         throw Exception('无法获取下载地址');
       }
-      await DownloadService.instance.enqueue(
-        vodId: widget.item.id,
-        episodeIndex: ei,
-        name: '${widget.item.name} ${ep.name.isNotEmpty ? ep.name : '第${ei + 1}集'}',
+      DownloadManager().addAndStartTask(
+        vodId: widget.item.id.toString(),
+        vodName: widget.item.name,
+        vodPic: widget.item.pic,
         url: resolved,
-        poster: widget.item.pic,
+        referer: '',
+        episode: ep.name.isNotEmpty ? ep.name : '第${ei + 1}集',
+        forceFormat: resolved.toLowerCase().split('?').first.endsWith('.m3u8') ? 'hls' : 'mp4',
+        mid: AppConfig.dramaMid,
+        contentType: 'drama',
       );
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已加入下载队列')));
     } catch (e) {
@@ -1890,12 +1896,16 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       final needsParse = source.needsParse || lower.contains('player-code-') || lower.startsWith('section:') || lower.startsWith('cycani_section:');
       final resolved = await widget.api.resolvePlayUrl(rawUrl, customParseUrl: source.needsParse ? source.parseUrl : null, needsParse: needsParse);
       if (resolved == null || resolved.isEmpty) throw Exception('无法获取下载地址');
-      await DownloadService.instance.enqueue(
-        vodId: widget.detail.item.id,
-        episodeIndex: widget.episodeIndex,
-        name: '${widget.detail.item.name} ${ep.name.isNotEmpty ? ep.name : '第${widget.episodeIndex + 1}集'}',
+      DownloadManager().addAndStartTask(
+        vodId: widget.detail.item.id.toString(),
+        vodName: widget.detail.item.name,
+        vodPic: widget.detail.item.pic,
         url: resolved,
-        poster: widget.detail.item.pic,
+        referer: '',
+        episode: ep.name.isNotEmpty ? ep.name : '第${widget.episodeIndex + 1}集',
+        forceFormat: resolved.toLowerCase().split('?').first.endsWith('.m3u8') ? 'hls' : 'mp4',
+        mid: AppConfig.dramaMid,
+        contentType: 'drama',
       );
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已加入下载队列')));
     } catch (e) {

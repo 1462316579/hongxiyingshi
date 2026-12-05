@@ -53,11 +53,6 @@ class SplashActivity : FragmentActivity() {
     private fun showBlocked() {
         handler.removeCallbacksAndMessages(null)
         setContentView(R.layout.activity_vpn_blocked)
-        findViewById<Button>(R.id.btn_retry_vpn)?.setOnClickListener {
-            if (!VpnDetector.isVpnActive(this)) {
-                showSplashAndProceed()
-            }
-        }
         handler.postDelayed(vpnRecheck, 3000L)
     }
 

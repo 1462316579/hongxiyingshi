@@ -52,8 +52,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   final ScrollController _msgScroll = ScrollController();
   final List<Map<String, dynamic>> _messages = [];
 
-  Socket? _socket;
-  StreamSubscription<List<int>>? _sub;
+  WebSocket? _socket;
+  StreamSubscription<dynamic>? _sub;
   Timer? _pingTimer;
   Timer? _reconnectTimer;
   Timer? _hideControlsTimer;
@@ -73,6 +73,14 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   DateTime? _remoteUntil;
   Duration _lastPos = Duration.zero;
   bool _lastPlaying = false;
+  bool _isHost = false;
+  bool _danmakuOn = true;
+  final List<Map<String, dynamic>> _danmakuQueue = [];
+  final TextEditingController _fullscreenChatCtrl = TextEditingController();
+  late int _vodId = widget.vodId ?? 0;
+  late String _vodName = widget.vodName;
+  late int _episodeIndex = widget.initialEpisodeIndex;
+  late int _sourceIndex = widget.initialSourceIndex;
 
 
   @override
@@ -90,12 +98,13 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     _reconnectTimer?.cancel();
     _hideControlsTimer?.cancel();
     _syncTimer?.cancel();
-    try { _socket?.destroy(); } catch (_) {}
+    try { _socket?.close(); } catch (_) {}
     _socket = null;
     _player?.removeListener(_onPlayerUpdate);
     _player?.disposeSafely();
     _msgCtrl.dispose();
     _msgScroll.dispose();
+    _fullscreenChatCtrl.dispose();
     if (_fullscreen) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
@@ -103,17 +112,18 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     super.dispose();
   }
 
-  String get _host => widget.tcpHost.isNotEmpty ? widget.tcpHost : Uri.parse(_api.baseUrl).host;
-  int get _port {
-    if (widget.tcpPort > 0) return widget.tcpPort;
-    final u = Uri.parse(_api.baseUrl);
-    return u.hasPort ? u.port : (u.scheme == 'https' ? 443 : 80);
+  String _wsUrl() {
+    final base = Uri.parse(_api.baseUrl);
+    final scheme = base.scheme == 'https' ? 'wss' : 'ws';
+    final port = base.hasPort ? ':${base.port}' : '';
+    final path = base.path.endsWith('/') ? base.path.substring(0, base.path.length - 1) : base.path;
+    return '$scheme://${base.host}$port$path/v1/watch/ws';
   }
 
   Future<void> _connect() async {
     if (_disposed) return;
     _sub?.cancel();
-    try { _socket?.destroy(); } catch (_) {}
+    try { _socket?.close(); } catch (_) {}
     _socket = null;
     _pingTimer?.cancel();
     final token = Session.instance.token;
@@ -123,28 +133,24 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     }
     if (mounted) setState(() => _status = _reconnectAttempts > 0 ? '正在重连…' : '连接中…');
     try {
-      final socket = await Socket.connect(_host, _port, timeout: const Duration(seconds: 8));
-      if (_disposed) { socket.destroy(); return; }
-      _socket = socket;
-      var buf = '';
-      _sub = socket.listen((data) {
-        buf += utf8.decode(data, allowMalformed: true);
-        while (true) {
-          final i = buf.indexOf('\n');
-          if (i < 0) break;
-          final line = buf.substring(0, i).trim();
-          buf = buf.substring(i + 1);
-          if (line.isNotEmpty) _onMsg(line);
+      final ws = await WebSocket.connect(_wsUrl()).timeout(const Duration(seconds: 8));
+      if (_disposed) { ws.close(); return; }
+      _socket = ws;
+      _sub = ws.listen((data) {
+        final text = data is List<int> ? utf8.decode(data, allowMalformed: true) : data.toString();
+        for (final line in text.split('\n')) {
+          final t = line.trim();
+          if (t.isNotEmpty) _onMsg(t);
         }
       }, onError: (_) { if (!_disposed && mounted) { setState(() => _status = '连接失败'); _scheduleReconnect(); } },
          onDone: () { if (!_disposed) _scheduleReconnect(); }, cancelOnError: true);
-      socket.write('${jsonEncode({
+      ws.add(jsonEncode({
         'type': 'auth',
         'room_id': widget.roomId,
         'token': token,
         'user_name': Session.instance.user?.displayName ?? '',
         'password': widget.password,
-      })}\n');
+      }));
     } catch (_) {
       if (mounted) setState(() => _status = '连接失败');
       _scheduleReconnect();
@@ -175,7 +181,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   void _send(String type, Map<String, dynamic> payload) {
     final s = _socket;
     if (s == null) return;
-    try { s.write('${jsonEncode({'type': type, ...payload})}\n'); } catch (_) {}
+    // 非房主不发送播放同步/换剧指令，仅房主进度为准
+    if (!_isHost && (type == 'sync' || type == 'change')) return;
+    try { s.add(jsonEncode({'type': type, ...payload})); } catch (_) {}
   }
 
   void _onMsg(String raw) {
@@ -187,25 +195,37 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         final reconnecting = _reconnectAttempts > 0;
         _reconnectAttempts = 0;
         _welcomeReceived = true;
+        _isHost = data['is_creator'] == true || asInt(data['is_creator']) == 1;
         _pingTimer?.cancel();
         _pingTimer = Timer.periodic(const Duration(seconds: 20), (_) => _send('ping', const {}));
         _syncTimer?.cancel();
-        _syncTimer = Timer.periodic(const Duration(seconds: 5), (_) => _syncNow());
+        if (_isHost) {
+          _syncTimer = Timer.periodic(const Duration(seconds: 5), (_) => _syncNow());
+        }
         setState(() => _status = '已连接');
         _sys(reconnecting ? '已重新连接房间' : '已进入房间 ${widget.roomName}');
+        if (!_isHost) _sys('当前为观看模式，播放进度将跟随房主');
       case 'online_count':
         setState(() => _onlineCount = asInt(data['online_count']));
       case 'chat':
+        final uid = asInt(data['user_id']);
+        final mine = uid == (Session.instance.user?.id ?? -999999);
+        if (mine) break; // 本地已展示
         final msg = {
           'user': asString(data['user_name'], '匿名'),
           'text': asString(data['message']),
-          'mine': asInt(data['user_id']) == (Session.instance.user?.id ?? -1),
+          'mine': false,
           'system': false,
         };
-        setState(() => _messages.add(msg));
+        setState(() {
+          _messages.add(msg);
+          if (_danmakuOn) {
+            _danmakuQueue.add(msg);
+            if (_danmakuQueue.length > 30) _danmakuQueue.removeRange(0, _danmakuQueue.length - 30);
+          }
+        });
         _scrollBottom();
       case 'sync':
-        _sys('${asString(data['user_name'], '成员')} 同步了播放');
         _applyRemote(asString(data['action']), asDouble(data['time']));
       case 'snapshot':
         final a = asString(data['action']);
@@ -214,6 +234,21 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         _sys('${asString(data['user_name'], '成员')} 加入了房间');
       case 'user_leave':
         _sys('${asString(data['user_name'], '成员')} 离开了房间');
+      case 'change':
+        final name = asString(data['vod_name']);
+        final playUrl = asString(data['play_url']);
+        final vid = asInt(data['vod_id']);
+        final ei = asInt(data['episode_index']);
+        _sys('${asString(data['user_name'], '成员')} 切换了影片${name.isNotEmpty ? '：$name' : ''}');
+        if (vid > 0) {
+          setState(() {
+            _vodId = vid;
+            _vodName = name.isNotEmpty ? name : _vodName;
+            _episodeIndex = ei;
+            _playerError = null;
+          });
+          _initPlayerFor(vodId: vid, vodName: name, playUrl: playUrl, episodeIndex: ei, sourceIndex: 0);
+        }
       case 'ping':
         _send('pong', const {});
       case 'error':
@@ -221,7 +256,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         if (_closedErr(msg)) {
           if (mounted) setState(() => _status = msg);
           _reconnectAttempts = 99;
-          try { _socket?.destroy(); } catch (_) {}
+          try { _socket?.close(); } catch (_) {}
         } else if (_welcomeReceived) {
           showGlassMessage(context, msg);
         } else {
@@ -250,33 +285,70 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     if (text.isEmpty) return;
     if (text.length > 500) { showGlassMessage(context, '消息不能超过 500 个字符'); return; }
     if (_hasLink(text)) { showGlassMessage(context, '聊天消息不允许发送网页链接'); return; }
+    setState(() => _messages.add({
+      'user': Session.instance.user?.displayName ?? '我',
+      'text': text,
+      'mine': true,
+      'system': false,
+    }));
+    _scrollBottom();
     _send('chat', {'message': text});
     _msgCtrl.clear();
   }
 
-  Future<void> _initPlayer() async {
+  void _sendFullscreenChat() {
+    final text = _fullscreenChatCtrl.text.trim();
+    if (text.isEmpty) return;
+    if (text.length > 500) { showGlassMessage(context, '消息不能超过 500 个字符'); return; }
+    if (_hasLink(text)) { showGlassMessage(context, '聊天消息不允许发送网页链接'); return; }
+    final msg = {
+      'user': Session.instance.user?.displayName ?? '我',
+      'text': text,
+      'mine': true,
+      'system': false,
+    };
+    setState(() {
+      _messages.add(msg);
+      // 本地发送也上弹幕，方便反馈
+      _danmakuQueue.add(msg);
+      if (_danmakuQueue.length > 30) _danmakuQueue.removeRange(0, _danmakuQueue.length - 30);
+    });
+    _scrollBottom();
+    _send('chat', {'message': text});
+    _fullscreenChatCtrl.clear();
+  }
+
+  Future<void> _initPlayerFor({required int vodId, String vodName = '', String? playUrl, int episodeIndex = 0, int sourceIndex = 0}) async {
+    _vodId = vodId;
+    if (vodName.isNotEmpty) _vodName = vodName;
+    _episodeIndex = episodeIndex;
+    _sourceIndex = sourceIndex;
+    await _initPlayer(directPlayUrl: playUrl);
+  }
+
+  Future<void> _initPlayer({String? directPlayUrl}) async {
     setState(() { _playerLoading = true; _playerError = null; });
     try {
-      String? playUrl = widget.playUrl?.trim();
+      String? playUrl = (directPlayUrl ?? widget.playUrl)?.trim();
       final headers = <String, String>{'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'};
       if (widget.headers != null) headers.addAll(widget.headers!);
 
-      if ((playUrl == null || playUrl.isEmpty) && (widget.vodId ?? 0) > 0) {
-        final d = await _api.fetchDetail(widget.vodId!);
+      if ((playUrl == null || playUrl.isEmpty) && _vodId > 0) {
+        final d = await _api.fetchDetail(_vodId);
         if (d.playSources.isEmpty) throw Exception('该影片暂无播放源');
-        final si = widget.initialSourceIndex.clamp(0, d.playSources.length - 1);
+        final si = _sourceIndex.clamp(0, d.playSources.length - 1);
         final source = d.playSources[si];
         if (source.episodes.isEmpty) throw Exception('该线路暂无剧集');
-        final ei = widget.initialEpisodeIndex.clamp(0, source.episodes.length - 1);
+        final ei = _episodeIndex.clamp(0, source.episodes.length - 1);
         final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
         if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
-        playUrl = await _api.getWatchResolvedPlayCache(vodId: widget.vodId!, sourceIndex: si, episodeIndex: ei, rawUrl: raw);
+        playUrl = await _api.getWatchResolvedPlayCache(vodId: _vodId, sourceIndex: si, episodeIndex: ei, rawUrl: raw);
         if (playUrl == null || playUrl.isEmpty) {
           final lower = raw.toLowerCase();
           final needsParse = source.needsParse || lower.contains('player-code-') || lower.startsWith('section:') || lower.startsWith('cycani_section:');
           playUrl = await _api.resolvePlayUrl(raw, customParseUrl: source.needsParse ? source.parseUrl : null, needsParse: needsParse);
           if (playUrl != null && playUrl.isNotEmpty) {
-            _api.setWatchResolvedPlayCache(vodId: widget.vodId!, sourceIndex: si, episodeIndex: ei, rawUrl: raw, url: playUrl);
+            _api.setWatchResolvedPlayCache(vodId: _vodId, sourceIndex: si, episodeIndex: ei, rawUrl: raw, url: playUrl);
           }
         }
       }
@@ -435,8 +507,42 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             ),
           ),
         Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: () => _showControls ? setState(() => _showControls = false) : _showControlsTemp(), onDoubleTap: _togglePlay)),
+        if (_fullscreen && _danmakuOn && _danmakuQueue.isNotEmpty) _buildDanmakuOverlay(),
         if (showVideo) _buildOverlay(c),
       ],
+    );
+  }
+
+  Widget _buildDanmakuOverlay() {
+    final items = _danmakuQueue.length > 6 ? _danmakuQueue.sublist(_danmakuQueue.length - 6) : _danmakuQueue;
+    return Positioned(
+      left: 12,
+      right: 90,
+      top: 48,
+      child: IgnorePointer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (int i = 0; i < items.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    '${asString(items[i]['user'], '影迷')}：${asString(items[i]['text'])}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.2, shadows: [Shadow(color: Colors.black54, blurRadius: 4)]),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -484,17 +590,56 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black.withValues(alpha: 0.7), Colors.transparent])),
-          child: Row(children: [
-            IconButton(icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 28), splashRadius: 22, onPressed: _togglePlay),
-            Text(_fmt(pos.inMilliseconds), style: const TextStyle(color: Colors.white, fontSize: 12)),
-            Expanded(
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(trackHeight: 2, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6), overlayShape: const RoundSliderOverlayShape(overlayRadius: 12)),
-                child: Slider(value: prog, onChanged: dur.inMilliseconds > 0 ? (x) => c.seekTo(Duration(milliseconds: (dur.inMilliseconds * x).toInt())) : null, activeColor: const Color(0xFF39C5BB), inactiveColor: Colors.white24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              IconButton(icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 28), splashRadius: 22, onPressed: _togglePlay),
+              Text(_fmt(pos.inMilliseconds), style: const TextStyle(color: Colors.white, fontSize: 12)),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(trackHeight: 2, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6), overlayShape: const RoundSliderOverlayShape(overlayRadius: 12)),
+                  child: Slider(value: prog, onChanged: dur.inMilliseconds > 0 ? (x) => c.seekTo(Duration(milliseconds: (dur.inMilliseconds * x).toInt())) : null, activeColor: const Color(0xFF39C5BB), inactiveColor: Colors.white24),
+                ),
               ),
-            ),
-            Text(_fmt(dur.inMilliseconds), style: const TextStyle(color: Colors.white, fontSize: 12)),
-            IconButton(icon: Icon(_fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white), splashRadius: 22, onPressed: _toggleFullscreen),
+              Text(_fmt(dur.inMilliseconds), style: const TextStyle(color: Colors.white, fontSize: 12)),
+              if (_fullscreen)
+                IconButton(icon: Icon(_danmakuOn ? Icons.subtitles_rounded : Icons.subtitles_off_rounded, color: _danmakuOn ? const Color(0xFF39C5BB) : Colors.white70), splashRadius: 22, tooltip: '聊天弹幕', onPressed: () => setState(() => _danmakuOn = !_danmakuOn)),
+              IconButton(icon: Icon(_fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white), splashRadius: 22, onPressed: _toggleFullscreen),
+            ]),
+            if (_fullscreen && _danmakuOn)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                child: Row(children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 36,
+                      child: TextField(
+                        controller: _fullscreenChatCtrl,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: '发条聊天弹幕…',
+                          hintStyle: const TextStyle(color: Colors.white54, fontSize: 13),
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: 0.16),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                        ),
+                        onSubmitted: (_) => _sendFullscreenChat(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: _sendFullscreenChat,
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: const Color(0xFF39C5BB), borderRadius: BorderRadius.circular(18)),
+                      child: const Text('发送', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ]),
+              ),
           ]),
         );
       },
@@ -520,9 +665,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             ]),
           ),
           const Spacer(),
-          _actionBtn(icon: Icons.movie_filter_rounded, label: '换剧', onTap: () {
-            showGlassMessage(context, '请从视频详情页选择影片后创建房间');
-          }),
+          _actionBtn(icon: Icons.movie_filter_rounded, label: '换剧', onTap: _changeDrama),
           const SizedBox(width: 10),
           _actionBtn(icon: Icons.playlist_play_rounded, label: '选集', onTap: _showEpisodePicker),
           const SizedBox(width: 10),
@@ -564,6 +707,107 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         ]),
       ),
     );
+  }
+
+  Future<void> _changeDrama() async {
+    final ctrl = TextEditingController();
+    List<dynamic> results = [];
+    bool loading = false;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setS) {
+          Future<void> doSearch() async {
+            final kw = ctrl.text.trim();
+            if (kw.isEmpty) return;
+            setS(() => loading = true);
+            try {
+              final r = await _api.search(kw, page: 1, limit: 20);
+              results = r.items.map((e) => {'vod_id': e.id, 'vod_name': e.name, 'vod_pic': e.pic, 'vod_remarks': e.remarks}).toList();
+            } catch (_) {
+              results = [];
+            }
+            if (ctx.mounted) setS(() => loading = false);
+          }
+          return Padding(
+            padding: EdgeInsets.only(left: 16, right: 16, top: 14, bottom: MediaQuery.of(ctx).viewInsets.bottom + 16),
+            child: SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.62,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('换剧', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: TextField(controller: ctrl, decoration: InputDecoration(hintText: '搜索影片名称', filled: true, fillColor: const Color(0xFFF5F6F8), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)), onSubmitted: (_) => doSearch())),
+                  const SizedBox(width: 8),
+                  ElevatedButton(onPressed: doSearch, child: const Text('搜索')),
+                ]),
+                const SizedBox(height: 10),
+                if (loading) const LinearProgressIndicator(minHeight: 2),
+                Expanded(
+                  child: results.isEmpty
+                      ? Center(child: Text(loading ? '搜索中…' : '输入关键词搜索影片', style: const TextStyle(color: Colors.grey)))
+                      : ListView.separated(
+                          itemCount: results.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (_, i) {
+                            final it = asMap(results[i]);
+                            final name = asString(it['vod_name']);
+                            final remark = asString(it['vod_remarks']);
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              subtitle: remark.isEmpty ? null : Text(remark, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              trailing: const Icon(Icons.play_circle_outline_rounded),
+                              onTap: () async {
+                                Navigator.of(ctx).pop();
+                                await _selectDrama(asInt(it['vod_id']), name);
+                              },
+                            );
+                          },
+                        ),
+                ),
+              ]),
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  Future<void> _selectDrama(int vodId, String vodName) async {
+    if (vodId <= 0) return;
+    try {
+      final d = await _api.fetchDetail(vodId);
+      if (d.playSources.isEmpty) throw Exception('该影片暂无播放源');
+      final source = d.playSources[0];
+      if (source.episodes.isEmpty) throw Exception('该线路暂无剧集');
+      final raw = source.episodes[0].url.trim().replaceAll(r'\/', '/');
+      final headers = <String, String>{'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'};
+      if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
+      final lower = raw.toLowerCase();
+      final needsParse = source.needsParse || lower.contains('player-code-') || lower.startsWith('section:') || lower.startsWith('cycani_section:');
+      String? playUrl = await _api.getWatchResolvedPlayCache(vodId: vodId, sourceIndex: 0, episodeIndex: 0, rawUrl: raw);
+      playUrl ??= await _api.resolvePlayUrl(raw, customParseUrl: source.needsParse ? source.parseUrl : null, needsParse: needsParse);
+      if (playUrl != null && playUrl.isNotEmpty) {
+        _api.setWatchResolvedPlayCache(vodId: vodId, sourceIndex: 0, episodeIndex: 0, rawUrl: raw, url: playUrl);
+      }
+      _send('change', {
+        'vod_id': vodId,
+        'vod_name': vodName.isNotEmpty ? vodName : d.item.name,
+        'play_url': playUrl ?? '',
+        'episode_index': 0,
+      });
+      if (mounted) {
+        setState(() { _vodId = vodId; _vodName = vodName.isNotEmpty ? vodName : d.item.name; _episodeIndex = 0; _sourceIndex = 0; });
+      }
+      await _initPlayerFor(vodId: vodId, vodName: vodName.isNotEmpty ? vodName : d.item.name, playUrl: playUrl, episodeIndex: 0, sourceIndex: 0);
+      _send('sync', {'action': 'pause', 'time': 0});
+    } catch (e) {
+      if (mounted) showGlassMessage(context, '换剧失败: $e');
+    }
   }
 
   Future<void> _showEpisodePicker() async {

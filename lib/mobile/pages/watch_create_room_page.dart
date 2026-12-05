@@ -6,7 +6,8 @@ import '../core/models/video.dart';
 import '../core/session.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
-import 'watch_room_page.dart';
+import '../reference/page/watch_room_page.dart';
+import 'search_page.dart';
 
 class WatchCreateRoomPage extends StatefulWidget {
   const WatchCreateRoomPage({super.key, this.initialVodId, this.initialVodName = ''});
@@ -49,7 +50,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
 
   Future<void> _pickVideo() async {
     final picked = await Navigator.of(context).push<VideoItem>(
-      MaterialPageRoute(builder: (_) => _WatchVideoSearchPage(api: _api)),
+      MaterialPageRoute(builder: (_) => const SearchPage(standalone: true, pickMode: true)),
     );
     if (picked == null || !mounted) return;
     setState(() {

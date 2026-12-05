@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app.dart';
 import '../core/session.dart';
@@ -10,7 +11,7 @@ import 'history_page.dart';
 import 'profile_settings_page.dart';
 import 'user_page.dart';
 import 'favorites_page.dart';
-import 'download_page.dart';
+import '../reference/page/download_page.dart';
 import 'messages_page.dart';
 import 'task_center_page.dart';
 import 'recharge_page.dart';
@@ -34,6 +35,7 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  List<Map<String, String>> _customMenus = const [];
   User? get _user => UserStore().user;
   List<WatchHistoryItem> get _history => UserStore().watchHistory;
   bool _isLoading = true;
@@ -44,9 +46,18 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _loadUserData();
+    _loadCustomMenus();
     UserStore().revision.addListener(_onUserChanged);
     Session.instance.addListener(_onUserChanged);
     _ads.revision.addListener(_onUserChanged);
+  }
+
+  Future<void> _loadCustomMenus() async {
+    try {
+      final list = await MobileApi.instance.fetchCustomMenus();
+      if (!mounted) return;
+      setState(() => _customMenus = list);
+    } catch (_) {}
   }
 
   void _onUserChanged() {
@@ -539,6 +550,49 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Widget _buildCustomMenus() {
+    if (_customMenus.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 0, bottom: 12),
+      child: Wrap(
+        alignment: WrapAlignment.start,
+        runSpacing: 14,
+        children: _customMenus.map((menu) {
+          final name = (menu['name'] ?? '').trim();
+          final icon = (menu['icon'] ?? '').trim();
+          final url = (menu['url'] ?? '').trim();
+          return SizedBox(
+            width: (MediaQuery.of(context).size.width) / 4,
+            child: GestureDetector(
+              onTap: () async {
+                if (url.isEmpty) return;
+                final uri = Uri.tryParse(url);
+                if (uri != null) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon.startsWith('http'))
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Image.network(icon, width: 28, height: 28, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(Icons.apps_rounded, color: Color(0xFF666666), size: 28)),
+                    )
+                  else
+                    const Icon(Icons.apps_rounded, color: Color(0xFF666666), size: 28),
+                  const SizedBox(height: 8),
+                  Text(name, style: const TextStyle(fontSize: 13, color: Color(0xFF222222)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   Widget _buildQuickActions() {
     final List<Map<String, dynamic>> actions = [
       {'icon': AppIcons.favorite, 'label': '收藏', 'key': 'ui_play_1'},
@@ -767,6 +821,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     _buildSponsorCard(),
                     _buildHistoryBlock(),
                     _buildQuickActions(),
+                    _buildCustomMenus(),
                     if (!isDesktopPlatform) const SizedBox(height: 4),
                   ],
                 ),

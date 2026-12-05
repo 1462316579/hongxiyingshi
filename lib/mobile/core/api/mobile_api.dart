@@ -538,6 +538,23 @@ class MobileApi {
 
   // ---------------------------------------------------------------- 其他
 
+  Future<List<Map<String, String>>> fetchCustomMenus() async {
+    try {
+      final data = await _client.get('/v1/custom_menus');
+      final list = asList(data);
+      return list.map((e) {
+        final m = asMap(e);
+        return {
+          'name': asString(m['name']),
+          'icon': asString(m['icon']),
+          'url': asString(m['url']),
+        };
+      }).where((m) => (m['name'] ?? '').isNotEmpty).toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<Map<String, bool>> fetchModuleConfig() async {
     final data = await _client.get('/v1/module_config');
     final map = asMap(data);

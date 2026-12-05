@@ -5,6 +5,7 @@ import '../core/api/mobile_api.dart';
 import '../core/app_config.dart';
 import '../core/format.dart';
 import '../core/models/content_models.dart';
+import '../core/models/paged.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
@@ -37,7 +38,7 @@ class _HistoryPageState extends State<HistoryPage> {
     (12, '漫画'),
     (13, '短剧'),
   ];
-  int _selectedMid = 1;
+  int _selectedMid = 0; // 0=全部
   int _loadGeneration = 0;
   int _localLoadGeneration = 0;
 
@@ -120,7 +121,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   List<legacy_user.WatchHistoryItem> get _selectedHistory =>
-      _allHistory.where((item) => item.mid == _selectedMid).toList();
+      _selectedMid == 0 ? List<legacy_user.WatchHistoryItem>.from(_allHistory) : _allHistory.where((item) => item.mid == _selectedMid).toList();
 
   @override
   void dispose() {
@@ -149,19 +150,26 @@ class _HistoryPageState extends State<HistoryPage> {
       setState(() => _loadingMore = true);
     }
     try {
-      final result = await _api.fetchHistoryForModule(
-        mid: _selectedMid,
-        page: page,
-        limit: 20,
-      );
+      Paged<HistoryItem> result;
+      List<HistoryItem> incoming;
+      if (_selectedMid == 0) {
+        final groups = await Future.wait(_modules.map((m) => _api.fetchHistoryForModule(mid: m.$1, page: page, limit: 20)));
+        final merged = <HistoryItem>[];
+        for (final g in groups) { merged.addAll(g.items); }
+        merged.sort((a, b) => b.time.compareTo(a.time));
+        incoming = merged;
+        result = Paged<HistoryItem>(items: merged, page: page, limit: 20, total: merged.length, pages: 1);
+      } else {
+        result = await _api.fetchHistoryForModule(mid: _selectedMid, page: page, limit: 20);
+        incoming = result.items.where((i) => i.mid == _selectedMid).toList(growable: false);
+      }
       if (generation != _loadGeneration) return;
       if (!mounted) return;
-      final incoming = result.items.where((i) => i.mid == _selectedMid).toList(growable: false);
       final base = page == 1 ? <HistoryItem>[] : [..._items];
-      final seen = base.map((e) => e.vodId).toSet();
+      final seen = base.map((e) => '${e.mid}-${e.vodId}').toSet();
       final deduped = <HistoryItem>[];
       for (final it in incoming) {
-        if (seen.add(it.vodId)) deduped.add(it);
+        if (seen.add('${it.mid}-${it.vodId}')) deduped.add(it);
       }
       setState(() {
         _items = [...base, ...deduped];
@@ -369,29 +377,7 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             ),
           ),
-          SizedBox(
-            height: 42,
-            child: Center(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final module in _modules)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: ChoiceChip(
-                          label: Text(module.$2),
-                          selected: _selectedMid == module.$1,
-                          onSelected: (_) => _selectModule(module.$1),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+
           Expanded(child: _buildBody()),
         ],
       ),

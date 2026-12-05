@@ -34,7 +34,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
     (12, '漫画'),
     (13, '短剧'),
   ];
-  int _selectedMid = 1;
+  int _selectedMid = 0; // 0=全部
   int _loadGeneration = 0;
 
   @override
@@ -71,20 +71,34 @@ class _FavoritesPageState extends State<FavoritesPage> {
       setState(() => _loadingMore = true);
     }
     try {
-      final result = await _api.fetchFavorites(
-        page: page,
-        limit: 20,
-        mid: _selectedMid,
-      );
-      if (generation != _loadGeneration) return;
-      if (!mounted) return;
-      setState(() {
-        _items = page == 1 ? result.items : [..._items, ...result.items];
-        _page = result.page;
-        _pages = result.pages;
-        _loading = false;
-        _loadingMore = false;
-      });
+      if (_selectedMid == 0) {
+        final groups = await Future.wait(_modules.map((m) => _api.fetchFavorites(page: page, limit: 20, mid: m.$1)));
+        if (generation != _loadGeneration) return;
+        if (!mounted) return;
+        final merged = <FavoriteItem>[];
+        for (final g in groups) { merged.addAll(g.items); }
+        final seen = <String>{};
+        final deduped = <FavoriteItem>[];
+        for (final it in merged) { if (seen.add('${it.mid}-${it.vodId}-${it.favoriteId}')) deduped.add(it); }
+        setState(() {
+          _items = page == 1 ? deduped : [..._items, ...deduped.where((it) => !_items.any((x) => x.favoriteId == it.favoriteId))];
+          _page = page;
+          _pages = 1;
+          _loading = false;
+          _loadingMore = false;
+        });
+      } else {
+        final result = await _api.fetchFavorites(page: page, limit: 20, mid: _selectedMid);
+        if (generation != _loadGeneration) return;
+        if (!mounted) return;
+        setState(() {
+          _items = page == 1 ? result.items : [..._items, ...result.items];
+          _page = result.page;
+          _pages = result.pages;
+          _loading = false;
+          _loadingMore = false;
+        });
+      }
     } catch (error) {
       if (generation != _loadGeneration) return;
       if (!mounted) return;
@@ -109,7 +123,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
       await _api.toggleFavorite(
         vodId: item.vodId,
         favorite: false,
-        mid: _selectedMid,
+        mid: item.mid > 0 ? item.mid : (_selectedMid == 0 ? 1 : _selectedMid),
         favoriteId: item.favoriteId,
       );
       if (!mounted) return;
@@ -176,29 +190,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
               ),
             ),
           ),
-          SizedBox(
-            height: 42,
-            child: Center(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final module in _modules)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: ChoiceChip(
-                          label: Text(module.$2),
-                          selected: _selectedMid == module.$1,
-                          onSelected: (_) => _selectModule(module.$1),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+
           Expanded(child: _buildBody()),
         ],
       ),

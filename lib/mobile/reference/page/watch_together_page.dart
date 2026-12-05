@@ -89,7 +89,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
     if (password == null) return;
     try {
       final api = OvoApiManager();
-      final res = await api.post('/v1/watch/room/${room['room_id']}/join', data: {'password': password});
+      final res = await api.post('/v1/watch/join', data: {'room_id': room['room_id'], 'password': password});
       final data = res is Map ? (res['data'] ?? res) : res;
       if (data is! Map) throw Exception('加入失败');
       if (!mounted) return;

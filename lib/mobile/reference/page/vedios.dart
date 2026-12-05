@@ -2494,8 +2494,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   child: Text(
                                     episode['name'] ?? '第${actualIndex + 1}集',
                                     style: TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 12,
+                                      color: isSelected ? Colors.white : Colors.black87,
+                                      fontSize: 13,
+                                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -4035,55 +4036,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
                     color: _textColor,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              // 收藏按钮
-              Padding(
-                padding: const EdgeInsets.only(left: 8.0),
-                child: GestureDetector(
-                  onTap: _toggleFavorite,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                    constraints: BoxConstraints(minHeight: 24),
-                    decoration: BoxDecoration(
-                      color: _isFavorited ? Color(0xFFF2F3F5) : _primaryColor,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: _primaryColor, width: 1.0),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CustomIcons.icon(
-                          _isFavorited ? 'ui_play_1' : 'ui_play_0',
-                          _isFavorited
-                              ? AppIcons.favoriteOn
-                              : AppIcons.favoriteOff,
-                          size: 15,
-                          color: _isFavorited
-                              ? Color(0xFF94999F)
-                              : Colors.white,
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          _isFavorited ? '已收藏' : '收藏',
-                          style: TextStyle(
-                            color: _isFavorited
-                                ? Color(0xFF94999F)
-                                : Colors.white,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 13,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -4429,9 +4387,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                           child: Text(
                             episode['name'] ?? '第${idx + 1}集',
                             style: TextStyle(
-                              color: selected ? Colors.white : Colors.black87,
-                              fontWeight: FontWeight.w500,
-                              fontSize: 15,
+                              color: selected ? Colors.white : Colors.black,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

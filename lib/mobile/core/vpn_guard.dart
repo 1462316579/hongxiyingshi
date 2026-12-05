@@ -117,39 +117,18 @@ class _VpnGuardState extends State<VpnGuard> with WidgetsBindingObserver {
       children: [
         widget.child,
         if (_blocked)
-          Positioned.fill(
+          const Positioned.fill(
             child: Material(
-              color: const Color(0xF2111118),
-              child: SafeArea(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.vpn_lock_rounded, color: Color(0xFFFF6B6B), size: 72),
-                          const SizedBox(height: 20),
-                          const Text(
-                            '检测到 VPN/代理连接',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            '为保障服务安全，请关闭 VPN、代理或加速器后再使用本应用。',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 14, height: 1.6),
-                          ),
-                          const SizedBox(height: 24),
-                          FilledButton(
-                            onPressed: _check,
-                            child: const Text('我已关闭，重新检测'),
-                          ),
-                        ],
-                      ),
-                    ),
+              color: Colors.black,
+              child: Center(
+                child: Text(
+                  '检测到VPN',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1,
                   ),
                 ),
               ),

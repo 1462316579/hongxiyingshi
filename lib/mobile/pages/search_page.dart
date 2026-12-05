@@ -10,9 +10,11 @@ import '../widgets/state_views.dart';
 import 'detail_page.dart';
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key, this.standalone = false});
+  const SearchPage({super.key, this.standalone = false, this.pickMode = false});
 
   final bool standalone;
+  /// 选片模式：点击结果返回 VideoItem，不进入详情页（用于一起看选视频等场景）。
+  final bool pickMode;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -126,92 +128,52 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   void _openDetail(VideoItem video) {
+    if (widget.pickMode) {
+      Navigator.of(context).pop(video);
+      return;
+    }
     FocusScope.of(context).unfocus();
     openGlassPage(context, DetailPage(vodId: video.id));
   }
 
   @override
   Widget build(BuildContext context) {
-    final content = Column(
+    final body = Column(
       children: [
         _buildHeader(),
         Expanded(child: _buildBody()),
       ],
     );
-    if (!widget.standalone) return content;
+    if (!widget.standalone) return body;
     return GlassScaffold(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-            child: Row(
-              children: [
-                GlassIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 10),
-                const Text(
-                  '搜索',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(child: content),
-        ],
-      ),
+      child: SafeArea(bottom: false, child: body),
     );
   }
 
   Widget _buildHeader() {
     return Padding(
-      padding: EdgeInsets.fromLTRB(18, widget.standalone ? 14 : 16, 18, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.fromLTRB(8, widget.standalone ? 14 : 16, 12, 12),
+      child: Row(
         children: [
-          if (!widget.standalone) ...[
-            const Text(
-              '搜索',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: GlassPalette.ink,
-                letterSpacing: 0.3,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              '输入片名、演员或关键词',
-              style: TextStyle(fontSize: 12, color: GlassPalette.inkFaint),
-            ),
-            const SizedBox(height: 16),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: GlassTextField(
-                  controller: _controller,
-                  hintText: '搜索你想看的影片',
-                  icon: Icons.search_rounded,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: _submit,
-                  suffix: IconButton(
-                    icon: const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: GlassPalette.accent,
-                    ),
-                    onPressed: _submit,
-                  ),
+          IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          Expanded(
+            child: GlassTextField(
+              controller: _controller,
+              hintText: '搜索你想看的影片',
+              icon: Icons.search_rounded,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (v) => _submit(v),
+              suffix: IconButton(
+                icon: const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: GlassPalette.accent,
                 ),
+                onPressed: () => _submit(),
               ),
-            ],
+            ),
           ),
         ],
       ),

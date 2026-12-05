@@ -48,8 +48,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   final ScrollController _msgScroll = ScrollController();
   final List<Map<String, dynamic>> _messages = [];
 
-  Socket? _socket;
-  StreamSubscription<List<int>>? _sub;
+  WebSocket? _socket;
+  StreamSubscription<dynamic>? _sub;
   Timer? _pingTimer;
   Timer? _reconnectTimer;
   Timer? _hideControlsTimer;
@@ -69,6 +69,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   DateTime? _remoteUntil;
   Duration _lastPos = Duration.zero;
   bool _lastPlaying = false;
+  bool _isHost = false;
 
   bool _danmakuOn = true;
   final List<Map<String, dynamic>> _danmakuQueue = [];
@@ -89,7 +90,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     _reconnectTimer?.cancel();
     _hideControlsTimer?.cancel();
     _syncTimer?.cancel();
-    try { _socket?.destroy(); } catch (_) {}
+    try { _socket?.close(); } catch (_) {}
     _socket = null;
     _player?.removeListener(_onPlayerUpdate);
     _player?.disposeSafely();
@@ -102,17 +103,18 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     super.dispose();
   }
 
-  String get _host => widget.tcpHost.isNotEmpty ? widget.tcpHost : Uri.parse(_api.baseUrl).host;
-  int get _port {
-    if (widget.tcpPort > 0) return widget.tcpPort;
-    final u = Uri.parse(_api.baseUrl);
-    return u.hasPort ? u.port : (u.scheme == 'https' ? 443 : 80);
+  String _wsUrl() {
+    final base = Uri.parse(_api.baseUrl);
+    final scheme = base.scheme == 'https' ? 'wss' : 'ws';
+    final port = base.hasPort ? ':${base.port}' : '';
+    final path = base.path.endsWith('/') ? base.path.substring(0, base.path.length - 1) : base.path;
+    return '$scheme://${base.host}$port$path/v1/watch/ws';
   }
 
   Future<void> _connect() async {
     if (_disposed) return;
     _sub?.cancel();
-    try { _socket?.destroy(); } catch (_) {}
+    try { _socket?.close(); } catch (_) {}
     _socket = null;
     _pingTimer?.cancel();
     final token = Session.instance.token;
@@ -122,28 +124,24 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     }
     if (mounted) setState(() => _status = _reconnectAttempts > 0 ? '正在重连…' : '连接中…');
     try {
-      final socket = await Socket.connect(_host, _port, timeout: const Duration(seconds: 8));
-      if (_disposed) { socket.destroy(); return; }
-      _socket = socket;
-      var buf = '';
-      _sub = socket.listen((data) {
-        buf += utf8.decode(data, allowMalformed: true);
-        while (true) {
-          final i = buf.indexOf('\n');
-          if (i < 0) break;
-          final line = buf.substring(0, i).trim();
-          buf = buf.substring(i + 1);
-          if (line.isNotEmpty) _onMsg(line);
+      final ws = await WebSocket.connect(_wsUrl()).timeout(const Duration(seconds: 8));
+      if (_disposed) { ws.close(); return; }
+      _socket = ws;
+      _sub = ws.listen((data) {
+        final text = data is List<int> ? utf8.decode(data, allowMalformed: true) : data.toString();
+        for (final line in text.split('\n')) {
+          final t = line.trim();
+          if (t.isNotEmpty) _onMsg(t);
         }
       }, onError: (_) { if (!_disposed && mounted) { setState(() => _status = '连接失败'); _scheduleReconnect(); } },
          onDone: () { if (!_disposed) _scheduleReconnect(); }, cancelOnError: true);
-      socket.write('${jsonEncode({
+      ws.add(jsonEncode({
         'type': 'auth',
         'room_id': widget.roomId,
         'token': token,
         'user_name': Session.instance.user?.displayName ?? '',
         'password': widget.password,
-      })}\n');
+      }));
     } catch (_) {
       if (mounted) setState(() => _status = '连接失败');
       _scheduleReconnect();
@@ -174,7 +172,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   void _send(String type, Map<String, dynamic> payload) {
     final s = _socket;
     if (s == null) return;
-    try { s.write('${jsonEncode({'type': type, ...payload})}\n'); } catch (_) {}
+    if (!_isHost && (type == 'sync' || type == 'change')) return;
+    try { s.add(jsonEncode({'type': type, ...payload})); } catch (_) {}
   }
 
   void _onMsg(String raw) {
@@ -186,31 +185,37 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         final reconnecting = _reconnectAttempts > 0;
         _reconnectAttempts = 0;
         _welcomeReceived = true;
+        _isHost = data['is_creator'] == true || asInt(data['is_creator']) == 1;
         _pingTimer?.cancel();
         _pingTimer = Timer.periodic(const Duration(seconds: 20), (_) => _send('ping', const {}));
         _syncTimer?.cancel();
-        _syncTimer = Timer.periodic(const Duration(seconds: 5), (_) => _syncNow());
+        if (_isHost) {
+          _syncTimer = Timer.periodic(const Duration(seconds: 5), (_) => _syncNow());
+        }
         setState(() => _status = '已连接');
         _sys(reconnecting ? '已重新连接房间' : '已进入房间 ${widget.roomName}');
+        if (!_isHost) _sys('当前为观看模式，播放进度将跟随房主');
       case 'online_count':
         setState(() => _onlineCount = asInt(data['online_count']));
       case 'chat':
+        final uid = asInt(data['user_id']);
+        final mine = uid == (Session.instance.user?.id ?? -999999);
+        if (mine) break;
         final msg = {
           'user': asString(data['user_name'], '匿名'),
           'text': asString(data['message']),
-          'mine': asInt(data['user_id']) == (Session.instance.user?.id ?? -1),
+          'mine': false,
           'system': false,
         };
         setState(() {
           _messages.add(msg);
-          if (_danmakuOn && msg['mine'] != true) {
+          if (_danmakuOn) {
             _danmakuQueue.add(msg);
             if (_danmakuQueue.length > 30) _danmakuQueue.removeRange(0, _danmakuQueue.length - 30);
           }
         });
         _scrollBottom();
       case 'sync':
-        _sys('${asString(data['user_name'], '成员')} 同步了播放');
         _applyRemote(asString(data['action']), asDouble(data['time']));
       case 'snapshot':
         final a = asString(data['action']);
@@ -226,7 +231,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         if (_closedErr(msg)) {
           if (mounted) setState(() => _status = msg);
           _reconnectAttempts = 99;
-          try { _socket?.destroy(); } catch (_) {}
+          try { _socket?.close(); } catch (_) {}
         } else if (_welcomeReceived) {
           showGlassMessage(context, msg);
         } else {
@@ -255,6 +260,13 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     if (text.isEmpty) return;
     if (text.length > 500) { showGlassMessage(context, '消息不能超过 500 个字符'); return; }
     if (_hasLink(text)) { showGlassMessage(context, '聊天消息不允许发送网页链接'); return; }
+    setState(() => _messages.add({
+      'user': Session.instance.user?.displayName ?? '我',
+      'text': text,
+      'mine': true,
+      'system': false,
+    }));
+    _scrollBottom();
     _send('chat', {'message': text});
     _msgCtrl.clear();
     _replyToName = null;
@@ -594,9 +606,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             ]),
           ),
           const Spacer(),
-          _actionBtn(icon: Icons.movie_filter_rounded, label: '换剧', onTap: () {
-            showGlassMessage(context, '请从视频详情页选择影片后创建房间');
-          }),
+          _actionBtn(icon: Icons.movie_filter_rounded, label: '换剧', onTap: _changeDrama),
           const SizedBox(width: 10),
           _actionBtn(icon: Icons.playlist_play_rounded, label: '选集', onTap: _showEpisodePicker),
           const SizedBox(width: 10),
