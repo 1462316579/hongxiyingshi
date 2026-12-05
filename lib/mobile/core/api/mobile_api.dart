@@ -197,10 +197,30 @@ class MobileApi {
         }
         if (value.isNotEmpty) return value;
       } catch (_) {}
+      // 后端失败时回退播放器解析接口（移动端同类源依赖此路径）
+      if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
+        try {
+          final endpoint = customParseUrl.trim();
+          final requestUrl = endpoint.contains('{url}')
+              ? endpoint.replaceAll('{url}', Uri.encodeComponent(url))
+              : endpoint + Uri.encodeComponent(url);
+          final data = await _client.get(requestUrl);
+          String value = '';
+          if (data is String) {
+            value = data.trim();
+          } else {
+            final map = asMap(data);
+            value = asString(map['url']);
+            if (value.isEmpty) value = asString(map['play_url']);
+            if (value.isEmpty) value = asString(map['data']);
+          }
+          if (value.isNotEmpty) return value;
+        } catch (_) {}
+      }
       return null;
     }
 
-    // 解析统一走后端接口（不使用播放器自带解析地址）。
+    // 优先走后端解析接口。
     try {
       final data = await _client.get('/v1/parse', query: query);
       String value = '';
@@ -214,7 +234,28 @@ class MobileApi {
       }
       if (value.isNotEmpty) return value;
     } catch (_) {
-      // 继续回退原始地址。
+      // 继续尝试播放器解析接口。
+    }
+
+    // 后端解析失败时，对需要解析的源回退播放器自带解析接口（兼容移动端行为）。
+    if (needsParse && customParseUrl != null && customParseUrl.trim().isNotEmpty) {
+      try {
+        final endpoint = customParseUrl.trim();
+        final requestUrl = endpoint.contains('{url}')
+            ? endpoint.replaceAll('{url}', Uri.encodeComponent(url))
+            : endpoint + Uri.encodeComponent(url);
+        final data = await _client.get(requestUrl);
+        String value = '';
+        if (data is String) {
+          value = data.trim();
+        } else {
+          final map = asMap(data);
+          value = asString(map['url']);
+          if (value.isEmpty) value = asString(map['play_url']);
+          if (value.isEmpty) value = asString(map['data']);
+        }
+        if (value.isNotEmpty) return value;
+      } catch (_) {}
     }
 
     // 解析失败时回退原始 http(s) 地址（部分源可直放）

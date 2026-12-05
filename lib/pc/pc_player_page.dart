@@ -1,17 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 import 'package:window_manager/legacy.dart';
 
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/video.dart';
+import '../mobile/reference/page/models/mediakit_video_controller.dart';
 import 'pc_theme.dart';
 
-/// PC 播放页：media_kit 内核 + 自定义控制条 + 键盘快捷键 + 全屏。
+/// PC 播放页：与移动端同款 media_kit 播放内核（MediaKitVideoController）。
 class PcPlayerPage extends StatefulWidget {
   const PcPlayerPage({
     super.key,
@@ -32,105 +30,64 @@ class PcPlayerPage extends StatefulWidget {
 
 class _PcPlayerPageState extends State<PcPlayerPage> {
   final MobileApi _api = MobileApi.instance;
-  late final Player _player;
-  late final VideoController _controller;
-
-  final List<StreamSubscription<dynamic>> _subs = [];
+  late final MediaKitVideoController _controller;
+  StreamSubscription<bool>? _completedSub;
 
   int _sourceIndex = 0;
   int _episodeIndex = 0;
 
   bool _resolving = true;
-  bool _error = false;
   String? _errorMessage;
-
-  bool _playing = false;
-  bool _buffering = false;
-  Duration _position = Duration.zero;
-  Duration _duration = Duration.zero;
-  double _volume = 80;
   double? _dragValue;
   bool _isFullscreen = false;
 
   @override
   void initState() {
     super.initState();
-    _sourceIndex = widget.sourceIndex.clamp(0, _sources.length - 1);
+    _sourceIndex = widget.sourceIndex.clamp(0, _safeSources.length - 1);
     _episodeIndex = widget.episodeIndex.clamp(0, _episodes.length - 1);
-    _player = Player();
-    _controller = VideoController(
-      _player,
-      configuration: const VideoControllerConfiguration(
-        enableHardwareAcceleration: false,
-      ),
-    );
-    _subs.addAll([
-      _player.stream.playing.listen((v) {
-        if (mounted) setState(() => _playing = v);
-      }),
-      _player.stream.position.listen((v) {
-        if (mounted) setState(() => _position = v);
-      }),
-      _player.stream.duration.listen((v) {
-        if (mounted) setState(() => _duration = v);
-      }),
-      _player.stream.volume.listen((v) {
-        if (mounted) setState(() => _volume = v);
-      }),
-      _player.stream.buffering.listen((v) {
-        if (mounted) setState(() => _buffering = v);
-      }),
-      _player.stream.completed.listen((completed) {
-        if (completed && _canNext) _nextEpisode();
-      }),
-    ]);
+    _controller = MediaKitVideoController();
+    _controller.addListener(_onValue);
+    _completedSub = _controller.completedStream.listen((completed) {
+      if (completed && _canNext) _nextEpisode();
+    });
     _openCurrent();
   }
 
-  @override
-  void dispose() {
-    if (_isFullscreen) {
-      windowManager.setFullScreen(false).catchError((_) {});
-    }
-    for (final s in _subs) {
-      s.cancel();
-    }
-    _player.dispose();
-    super.dispose();
+  void _onValue() {
+    if (mounted) setState(() {});
   }
 
-  List<PlaySource> get _sources => widget.detail.playSources;
+  List<PlaySource> get _safeSources =>
+      widget.detail.playSources.isEmpty ? const [] : widget.detail.playSources;
 
-  PlaySource? get _currentSource {
-    if (_sources.isEmpty) return null;
-    return _sources[_sourceIndex.clamp(0, _sources.length - 1)];
-  }
+  PlaySource? get _source =>
+      _safeSources.isEmpty ? null : _safeSources[_sourceIndex];
 
-  List<PlayEpisode> get _episodes => _currentSource?.episodes ?? const [];
+  List<PlayEpisode> get _episodes => _source?.episodes ?? const [];
 
-  bool get _canNext => _episodeIndex < _episodes.length - 1;
+  PlayEpisode? get _episode =>
+      _episodes.isEmpty ? null : _episodes[_episodeIndex];
+
   bool get _canPrev => _episodeIndex > 0;
+  bool get _canNext => _episodeIndex < _episodes.length - 1;
 
   Future<void> _openCurrent() async {
-    setState(() {
-      _resolving = true;
-      _error = false;
-      _errorMessage = null;
-      _position = Duration.zero;
-      _duration = Duration.zero;
-    });
-
-    final source = _currentSource;
-    final episode = _episodes.isNotEmpty ? _episodes[_episodeIndex] : null;
+    final source = _source;
+    final episode = _episode;
     if (source == null || episode == null) {
       setState(() {
         _resolving = false;
-        _error = true;
-        _errorMessage = '没有可用的播放地址';
+        _errorMessage = '没有可播放的剧集';
       });
-      _reportPlayFail(source, episode);
       return;
     }
+
+    setState(() {
+      _resolving = true;
+      _errorMessage = null;
+      _dragValue = null;
+    });
 
     try {
       final raw = episode.url;
@@ -141,8 +98,9 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
           lower.startsWith('cycani_section:');
       final url = await _api.resolvePlayUrl(
         raw,
-        customParseUrl: source.needsParse ? source.parseUrl : null,
+        customParseUrl: source.parseUrl,
         needsParse: needsParse,
+        from: source.code,
       );
       if (!mounted) return;
       if (url == null || url.trim().isEmpty) {
@@ -155,49 +113,38 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
       final headers = <String, String>{
         if (source.referer.isNotEmpty) 'Referer': source.referer,
       };
-      await _player.open(
-        Media(url, httpHeaders: headers.isEmpty ? null : headers),
+      await _controller.open(
+        url.trim(),
+        headers: headers.isEmpty ? null : headers,
         play: false,
       );
-      await _player.setVolume(_volume);
-      _reportHistory();
-    } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = true;
-        _errorMessage = error.toString();
+        _resolving = false;
+        _errorMessage = null;
       });
-      _reportPlayFail(source, episode);
-    } finally {
-      if (mounted) setState(() => _resolving = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _resolving = false;
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
-  Future<void> _reportHistory() async {
-    try {
-      await _api.addHistory(
-        vodId: widget.detail.item.id,
-        mid: widget.drama ? 13 : 1,
-        episodeIndex: _episodeIndex,
-        playSource: _currentSource?.code ?? '',
-      );
-    } catch (_) {}
+  void _prevEpisode() {
+    if (!_canPrev) return;
+    setState(() => _episodeIndex -= 1);
+    _openCurrent();
   }
 
-  void _reportPlayFail(PlaySource? source, PlayEpisode? episode) {
-    final id = widget.detail.item.id;
-    if (id <= 0) return;
-    _api.reportPlayFail(
-      vodId: id,
-      vodName: widget.detail.item.name,
-      vodSid: _sourceIndex + 1,
-      vodNid: _episodeIndex + 1,
-      playFrom: source?.code ?? '',
-      mid: widget.drama ? 13 : 1,
-    );
+  void _nextEpisode() {
+    if (!_canNext) return;
+    setState(() => _episodeIndex += 1);
+    _openCurrent();
   }
 
-  void _setSource(int index) {
+  void _switchSource(int index) {
     if (index == _sourceIndex) return;
     setState(() {
       _sourceIndex = index;
@@ -206,97 +153,57 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
     _openCurrent();
   }
 
-  void _setEpisode(int index) {
-    if (index == _episodeIndex || index < 0 || index >= _episodes.length) {
-      return;
-    }
+  void _selectEpisode(int index) {
+    if (index == _episodeIndex) return;
     setState(() => _episodeIndex = index);
     _openCurrent();
   }
 
-  void _nextEpisode() {
-    if (_canNext) _setEpisode(_episodeIndex + 1);
-  }
-
-  void _prevEpisode() {
-    if (_canPrev) _setEpisode(_episodeIndex - 1);
-  }
-
-  Future<void> _togglePlay() async {
-    await _player.playOrPause();
-  }
-
-  Future<void> _seekBy(Duration delta) async {
-    final target = _position + delta;
-    final maxMs = _duration.inMilliseconds;
-    final clamped = target.inMilliseconds.clamp(
-      0,
-      maxMs <= 0 ? 1 << 62 : maxMs,
-    );
-    await _player.seek(Duration(milliseconds: clamped));
-  }
-
-  Future<void> _setVolume(double v) async {
-    final clamped = v.clamp(0, 100).toDouble();
-    setState(() => _volume = clamped);
-    await _player.setVolume(clamped);
-  }
-
   Future<void> _toggleFullscreen() async {
-    try {
-      final next = !_isFullscreen;
-      await windowManager.setFullScreen(next);
-      if (mounted) setState(() => _isFullscreen = next);
-    } catch (_) {}
+    final next = !_isFullscreen;
+    await windowManager.setFullScreen(next);
+    if (mounted) setState(() => _isFullscreen = next);
   }
 
-  void _onScrollVolume(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent) return;
-    final dy = event.scrollDelta.dy;
-    if (dy == 0) return;
-    // 滚轮向上 = 音量加大；向下 = 音量减小。
-    _setVolume(_volume + (dy < 0 ? 5 : -5));
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
+  String _format(Duration d) {
+    final total = d.inSeconds;
+    final h = total ~/ 3600;
+    final m = (total % 3600) ~/ 60;
+    final s = total % 60;
+    if (h > 0) {
+      return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
     }
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
-    final isKeyDown = event is KeyDownEvent;
-    if (key == LogicalKeyboardKey.space ||
-        key == LogicalKeyboardKey.mediaPlayPause) {
-      if (!isKeyDown) return KeyEventResult.ignored;
-      _togglePlay();
+    if (key == LogicalKeyboardKey.space) {
+      _controller.playOrPause();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowLeft) {
-      _seekBy(const Duration(seconds: -10));
+      final target = _controller.value.position - const Duration(seconds: 10);
+      _controller.seekTo(target < Duration.zero ? Duration.zero : target);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowRight) {
-      _seekBy(const Duration(seconds: 10));
+      final dur = _controller.value.duration;
+      final target = _controller.value.position + const Duration(seconds: 10);
+      _controller.seekTo(target > dur ? dur : target);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowUp) {
-      _setVolume(_volume + 5);
+      _controller.setVolume((_controller.value.volume + 5).clamp(0, 100));
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowDown) {
-      _setVolume(_volume - 5);
+      _controller.setVolume((_controller.value.volume - 5).clamp(0, 100));
       return KeyEventResult.handled;
     }
-    if (!isKeyDown) return KeyEventResult.ignored;
-    if (key == LogicalKeyboardKey.keyF) {
+    if (key == LogicalKeyboardKey.keyF || key == LogicalKeyboardKey.enter) {
       _toggleFullscreen();
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.keyN) {
-      _nextEpisode();
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.keyP) {
-      _prevEpisode();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.escape && _isFullscreen) {
@@ -306,473 +213,274 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
     return KeyEventResult.ignored;
   }
 
-  String _fmt(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    if (h > 0) return '$h:$m:$s';
-    return '$m:$s';
+  @override
+  void dispose() {
+    _completedSub?.cancel();
+    _controller.removeListener(_onValue);
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.detail.item.name;
-    final sourceLabel = _currentSource?.show ?? '';
-    final epLabel = _episodes.isNotEmpty
-        ? (_episodes[_episodeIndex].name.isNotEmpty
-              ? _episodes[_episodeIndex].name
-              : '第${_episodeIndex + 1}集')
-        : '';
+    final source = _source;
+    final episode = _episode;
+    final value = _controller.value;
+    final durationMs = value.duration.inMilliseconds.toDouble();
+    final positionMs = (_dragValue ?? value.position.inMilliseconds.toDouble())
+        .clamp(0.0, durationMs > 0 ? durationMs : 0.0)
+        .toDouble();
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Focus(
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: Column(
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _handleKey,
+      child: Container(
+        color: PcColors.bg,
+        padding: const EdgeInsets.all(24),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _PlayerTopBar(
-              title: title,
-              subtitle: [
-                if (sourceLabel.isNotEmpty) sourceLabel,
-                if (epLabel.isNotEmpty) epLabel,
-              ].join(' · '),
-              episodes: _episodes,
-              episodeIndex: _episodeIndex,
-              onBack: () => Navigator.of(context).maybePop(),
-              onSelectEpisode: _setEpisode,
-              onToggleFullscreen: _toggleFullscreen,
-              isFullscreen: _isFullscreen,
-              sources: _sources,
-              sourceIndex: _sourceIndex,
-              onSelectSource: _setSource,
-            ),
             Expanded(
-              child: Listener(
-                onPointerSignal: _onScrollVolume,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _togglePlay,
-                  child: Stack(
-                    fit: StackFit.expand,
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Video(
-                        controller: _controller,
-                        controls: NoVideoControls,
-                        fill: Colors.black,
-                        fit: BoxFit.contain,
+                      IconButton(
+                        onPressed: () async {
+                          if (_isFullscreen) await _toggleFullscreen();
+                          if (context.mounted) Navigator.of(context).maybePop();
+                        },
+                        icon: const Icon(Icons.arrow_back_rounded),
                       ),
-                      if (_buffering || _resolving)
-                        const Center(child: CircularProgressIndicator()),
-                      if (_error)
-                        _ErrorOverlay(
-                          message: _errorMessage ?? '播放失败',
-                          onRetry: _openCurrent,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${widget.detail.item.name} · ${episode?.name ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: PcColors.text,
+                          ),
                         ),
+                      ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        color: Colors.black,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: _controller.buildView(
+                                fit: BoxFit.contain,
+                                aspectRatio: value.aspectRatio,
+                              ),
+                            ),
+                            if (_resolving || (value.isBuffering && !_resolving))
+                              const CircularProgressIndicator(color: Colors.white),
+                            if (_errorMessage != null)
+                              Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.error_outline_rounded,
+                                        color: Colors.white70, size: 40),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      _errorMessage!,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(color: Colors.white),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    FilledButton(
+                                      onPressed: _openCurrent,
+                                      child: const Text('重试'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildControls(value, positionMs, durationMs),
+                ],
               ),
             ),
-            _PlayerControls(
-              playing: _playing,
-              canPrev: _canPrev,
-              canNext: _canNext,
-              position: _position,
-              duration: _duration,
-              dragValue: _dragValue,
-              volume: _volume,
-              onTogglePlay: _togglePlay,
-              onPrev: _prevEpisode,
-              onNext: _nextEpisode,
-              onSeek: (v) => _player.seek(Duration(milliseconds: v.round())),
-              onDragChanged: (v) => setState(() => _dragValue = v),
-              onDragEnd: (v) {
-                _player.seek(Duration(milliseconds: v.round()));
-                setState(() => _dragValue = null);
-              },
-              onSeekBy: _seekBy,
-              onVolumeChanged: _setVolume,
-              onToggleFullscreen: _toggleFullscreen,
-              isFullscreen: _isFullscreen,
-              fmt: _fmt,
-            ),
+            const SizedBox(width: 20),
+            SizedBox(width: 360, child: _buildSidePanel(source)),
           ],
         ),
       ),
     );
   }
-}
 
-class _PlayerTopBar extends StatelessWidget {
-  const _PlayerTopBar({
-    required this.title,
-    required this.subtitle,
-    required this.episodes,
-    required this.episodeIndex,
-    required this.onBack,
-    required this.onSelectEpisode,
-    required this.onToggleFullscreen,
-    required this.isFullscreen,
-    required this.sources,
-    required this.sourceIndex,
-    required this.onSelectSource,
-  });
-
-  final String title;
-  final String subtitle;
-  final List<PlayEpisode> episodes;
-  final int episodeIndex;
-  final VoidCallback onBack;
-  final ValueChanged<int> onSelectEpisode;
-  final VoidCallback onToggleFullscreen;
-  final bool isFullscreen;
-  final List<PlaySource> sources;
-  final int sourceIndex;
-  final ValueChanged<int> onSelectSource;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildControls(dynamic value, double positionMs, double durationMs) {
+    final duration = value.duration as Duration;
+    final position = value.position as Duration;
+    final playing = value.isPlaying as bool;
+    final volume = (value.volume as double).clamp(0.0, 100.0);
     return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.black.withValues(alpha: 0.85), Colors.transparent],
-        ),
+        color: PcColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: PcColors.line),
       ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: '返回',
-            onPressed: onBack,
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (subtitle.isNotEmpty)
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-              ],
-            ),
-          ),
-          if (sources.length > 1)
-            PopupMenuButton<int>(
-              tooltip: '切换线路',
-              color: PcColors.surface,
-              onSelected: onSelectSource,
-              itemBuilder: (context) => [
-                for (int i = 0; i < sources.length; i++)
-                  PopupMenuItem<int>(
-                    value: i,
-                    child: Text(
-                      sources[i].show.isNotEmpty
-                          ? sources[i].show
-                          : '线路${i + 1}',
-                      style: TextStyle(
-                        color: i == sourceIndex
-                            ? PcColors.accent
-                            : PcColors.text,
-                      ),
-                    ),
-                  ),
-              ],
-              child: _BarChip(
-                text: sources[sourceIndex].show.isNotEmpty
-                    ? sources[sourceIndex].show
-                    : '线路${sourceIndex + 1}',
-                icon: Icons.route_rounded,
-              ),
-            ),
-          if (episodes.length > 1) ...[
-            const SizedBox(width: 8),
-            PopupMenuButton<int>(
-              tooltip: '选集',
-              color: PcColors.surface,
-              onSelected: onSelectEpisode,
-              itemBuilder: (context) => [
-                for (int i = 0; i < episodes.length; i++)
-                  PopupMenuItem<int>(
-                    value: i,
-                    child: Text(
-                      episodes[i].name.isNotEmpty
-                          ? episodes[i].name
-                          : '第${i + 1}集',
-                      style: TextStyle(
-                        color: i == episodeIndex
-                            ? PcColors.accent
-                            : PcColors.text,
-                      ),
-                    ),
-                  ),
-              ],
-              child: _BarChip(
-                text: episodes[episodeIndex].name.isNotEmpty
-                    ? episodes[episodeIndex].name
-                    : '第${episodeIndex + 1}集',
-                icon: Icons.list_rounded,
-              ),
-            ),
-          ],
-          IconButton(
-            tooltip: isFullscreen ? '退出全屏' : '全屏',
-            onPressed: onToggleFullscreen,
-            icon: Icon(
-              isFullscreen
-                  ? Icons.fullscreen_exit_rounded
-                  : Icons.fullscreen_rounded,
-              color: Colors.white,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BarChip extends StatelessWidget {
-  const _BarChip({required this.text, required this.icon});
-
-  final String text;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 6),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 140),
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlayerControls extends StatelessWidget {
-  const _PlayerControls({
-    required this.playing,
-    required this.canPrev,
-    required this.canNext,
-    required this.position,
-    required this.duration,
-    required this.dragValue,
-    required this.volume,
-    required this.onTogglePlay,
-    required this.onPrev,
-    required this.onNext,
-    required this.onSeek,
-    required this.onDragChanged,
-    required this.onDragEnd,
-    required this.onSeekBy,
-    required this.onVolumeChanged,
-    required this.onToggleFullscreen,
-    required this.isFullscreen,
-    required this.fmt,
-  });
-
-  final bool playing;
-  final bool canPrev;
-  final bool canNext;
-  final Duration position;
-  final Duration duration;
-  final double? dragValue;
-  final double volume;
-  final VoidCallback onTogglePlay;
-  final VoidCallback onPrev;
-  final VoidCallback onNext;
-  final ValueChanged<double> onSeek;
-  final ValueChanged<double> onDragChanged;
-  final ValueChanged<double> onDragEnd;
-  final ValueChanged<Duration> onSeekBy;
-  final ValueChanged<double> onVolumeChanged;
-  final VoidCallback onToggleFullscreen;
-  final bool isFullscreen;
-  final String Function(Duration) fmt;
-
-  @override
-  Widget build(BuildContext context) {
-    final maxMs = duration.inMilliseconds.toDouble();
-    final posMs = ((dragValue ?? position.inMilliseconds.toDouble()).clamp(
-      0,
-      maxMs <= 0 ? 0 : maxMs,
-    )).toDouble();
-    final canSeek = maxMs > 0;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      color: Colors.black,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              Text(
-                fmt(Duration(milliseconds: posMs.round())),
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
+              Text(_format(position), style: const TextStyle(color: PcColors.textSoft, fontSize: 12)),
               Expanded(
                 child: Slider(
-                  value: canSeek ? posMs : 0,
-                  max: canSeek ? maxMs : 1,
-                  onChanged: canSeek ? onDragChanged : null,
-                  onChangeEnd: canSeek ? onDragEnd : null,
+                  value: positionMs,
+                  min: 0,
+                  max: durationMs > 0 ? durationMs : 1,
+                  onChanged: durationMs <= 0
+                      ? null
+                      : (v) => setState(() => _dragValue = v),
+                  onChangeEnd: durationMs <= 0
+                      ? null
+                      : (v) {
+                          setState(() => _dragValue = null);
+                          _controller.seekTo(Duration(milliseconds: v.round()));
+                        },
                 ),
               ),
-              Text(
-                fmt(duration),
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
+              Text(_format(duration), style: const TextStyle(color: PcColors.textSoft, fontSize: 12)),
             ],
           ),
           Row(
             children: [
               IconButton(
+                onPressed: _canPrev ? _prevEpisode : null,
+                icon: const Icon(Icons.skip_previous_rounded),
                 tooltip: '上一集',
-                onPressed: canPrev ? onPrev : null,
-                icon: const Icon(
-                  Icons.skip_previous_rounded,
-                  color: Colors.white,
-                ),
               ),
               IconButton(
-                tooltip: '快退 10 秒',
-                onPressed: () => onSeekBy(const Duration(seconds: -10)),
-                icon: const Icon(Icons.replay_10_rounded, color: Colors.white),
-              ),
-              IconButton(
+                onPressed: () => _controller.playOrPause(),
+                icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded),
+                iconSize: 36,
+                color: PcColors.accent,
                 tooltip: playing ? '暂停' : '播放',
-                onPressed: onTogglePlay,
-                icon: Icon(
-                  playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  color: Colors.white,
-                  size: 30,
-                ),
               ),
               IconButton(
-                tooltip: '快进 10 秒',
-                onPressed: () => onSeekBy(const Duration(seconds: 10)),
-                icon: const Icon(Icons.forward_10_rounded, color: Colors.white),
-              ),
-              IconButton(
+                onPressed: _canNext ? _nextEpisode : null,
+                icon: const Icon(Icons.skip_next_rounded),
                 tooltip: '下一集',
-                onPressed: canNext ? onNext : null,
-                icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.volume_up_rounded, size: 20, color: PcColors.textSoft),
+              SizedBox(
+                width: 140,
+                child: Slider(
+                  value: volume,
+                  min: 0,
+                  max: 100,
+                  onChanged: (v) => _controller.setVolume(v),
+                ),
               ),
               const Spacer(),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    volume <= 0
-                        ? Icons.volume_off_rounded
-                        : (volume < 50
-                              ? Icons.volume_down_rounded
-                              : Icons.volume_up_rounded),
-                    color: Colors.white70,
-                    size: 18,
-                  ),
-                  SizedBox(
-                    width: 110,
-                    child: Slider(
-                      value: volume.clamp(0, 100).toDouble(),
-                      max: 100,
-                      onChanged: onVolumeChanged,
-                    ),
-                  ),
-                ],
-              ),
               IconButton(
-                tooltip: isFullscreen ? '退出全屏' : '全屏',
-                onPressed: onToggleFullscreen,
-                icon: Icon(
-                  isFullscreen
-                      ? Icons.fullscreen_exit_rounded
-                      : Icons.fullscreen_rounded,
-                  color: Colors.white,
-                ),
+                onPressed: _toggleFullscreen,
+                icon: Icon(_isFullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
+                tooltip: _isFullscreen ? '退出全屏' : '全屏',
               ),
             ],
           ),
           const SizedBox(height: 4),
           const Text(
-            '空格 播放/暂停 · ←/→ 快退/快进 · ↑/↓ 音量 · N/P 下一集/上一集 · F 全屏',
-            style: TextStyle(color: Colors.white38, fontSize: 11),
+            '快捷键：空格 播放/暂停 · 左右 快退/快进10秒 · 上下 音量 · F/Enter 全屏 · Esc 退出全屏',
+            style: TextStyle(fontSize: 11, color: PcColors.textSoft),
           ),
         ],
       ),
     );
   }
-}
 
-class _ErrorOverlay extends StatelessWidget {
-  const _ErrorOverlay({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Colors.black87,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              color: PcColors.danger,
-              size: 44,
+  Widget _buildSidePanel(PlaySource? source) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: PcColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: PcColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '播放源',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: PcColors.text),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < _safeSources.length; i++)
+                ChoiceChip(
+                  label: Text(_safeSources[i].show),
+                  selected: i == _sourceIndex,
+                  onSelected: (_) => _switchSource(i),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            '选集（${_episodes.length}）',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: PcColors.text),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: GridView.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 1.8,
+              ),
+              itemCount: _episodes.length,
+              itemBuilder: (context, index) {
+                final selected = index == _episodeIndex;
+                return InkWell(
+                  onTap: () => _selectEpisode(index),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? PcColors.accentDeep : PcColors.surfaceHover,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: selected ? PcColors.accentDeep : PcColors.line),
+                    ),
+                    child: Text(
+                      _episodes[index].name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? Colors.white : PcColors.text,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-            const SizedBox(height: 14),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-            ),
-            const SizedBox(height: 18),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('重试'),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

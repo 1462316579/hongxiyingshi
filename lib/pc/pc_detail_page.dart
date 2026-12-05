@@ -152,6 +152,8 @@ class _PcDetailPageState extends State<PcDetailPage> {
     super.dispose();
   }
 
+  bool _started = false;
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -170,7 +172,10 @@ class _PcDetailPageState extends State<PcDetailPage> {
       });
       _loadFavorite();
       _loadComments();
-      _openCurrent();
+      if (widget.autoPlay) {
+        _started = true;
+        _openCurrent();
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -209,8 +214,9 @@ class _PcDetailPageState extends State<PcDetailPage> {
           lower.startsWith('cycani_section:');
       final url = await _api.resolvePlayUrl(
         raw,
-        customParseUrl: source.needsParse ? source.parseUrl : null,
+        customParseUrl: source.parseUrl,
         needsParse: needsParse,
+        from: source.code,
       );
       if (!mounted) return;
       if (url == null || url.trim().isEmpty) {
@@ -222,7 +228,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
       await _playerController.open(
         url,
         headers: headers.isEmpty ? null : headers,
-        play: widget.autoPlay || _playing,
+        play: _started || widget.autoPlay,
       );
       await _playerController.setVolume(_volume);
       _reportHistory();
@@ -255,6 +261,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
     setState(() {
       _sourceIndex = index;
       _episodeIndex = 0;
+      _started = true;
     });
     _openCurrent();
     _danmakuKey.currentState?.clear();
@@ -264,7 +271,10 @@ class _PcDetailPageState extends State<PcDetailPage> {
     if (index == _episodeIndex || index < 0 || index >= _episodes.length) {
       return;
     }
-    setState(() => _episodeIndex = index);
+    setState(() {
+      _episodeIndex = index;
+      _started = true;
+    });
     _openCurrent();
     _danmakuKey.currentState?.clear();
   }
@@ -278,6 +288,15 @@ class _PcDetailPageState extends State<PcDetailPage> {
   }
 
   Future<void> _togglePlay() async {
+    if (!_started) {
+      setState(() => _started = true);
+      await _openCurrent();
+      return;
+    }
+    if (!_playerController.value.isInitialized && !_resolving) {
+      await _openCurrent();
+      return;
+    }
     await _playerController.playOrPause();
   }
 
@@ -481,6 +500,16 @@ class _PcDetailPageState extends State<PcDetailPage> {
                       playerError: _playerError,
                       playerErrorMessage: _playerErrorMessage,
                       onRetry: _openCurrent,
+                      started: _started,
+                      poster: _api.imageUrl(_detail?.item.pic),
+                      onStart: () {
+                        if (_started) {
+                          _togglePlay();
+                        } else {
+                          setState(() => _started = true);
+                          _openCurrent();
+                        }
+                      },
                     ),
                   ),
                 ),
@@ -652,6 +681,9 @@ class _VideoPane extends StatelessWidget {
     required this.playerError,
     required this.playerErrorMessage,
     required this.onRetry,
+    required this.started,
+    required this.poster,
+    required this.onStart,
   });
 
   final VideoController controller;
@@ -666,6 +698,9 @@ class _VideoPane extends StatelessWidget {
   final bool playerError;
   final String? playerErrorMessage;
   final VoidCallback onRetry;
+  final bool started;
+  final String poster;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -675,28 +710,53 @@ class _VideoPane extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Video(
-              controller: controller,
-              controls: NoVideoControls,
-              fill: Colors.black,
-              fit: BoxFit.contain,
-            ),
-            PlayerDanmaku(
-              key: danmakuKey,
-              vodId: vodId,
-              episodeIndex: episodeIndex,
-              position: position,
-              isPlaying: isPlaying,
-              enabled: danmakuEnabled,
-              opacity: 0.92,
-              fontSize: 18,
-            ),
-            if (buffering || resolving)
+            if (started)
+              Video(
+                controller: controller,
+                controls: NoVideoControls,
+                fill: Colors.black,
+                fit: BoxFit.contain,
+              )
+            else if (poster.isNotEmpty)
+              Image.network(
+                poster,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              )
+            else
+              const SizedBox.shrink(),
+            if (started)
+              PlayerDanmaku(
+                key: danmakuKey,
+                vodId: vodId,
+                episodeIndex: episodeIndex,
+                position: position,
+                isPlaying: isPlaying,
+                enabled: danmakuEnabled,
+                opacity: 0.92,
+                fontSize: 18,
+              ),
+            if (started && (buffering || resolving))
               const Center(child: CircularProgressIndicator()),
-            if (playerError)
+            if (started && playerError)
               _PlayerError(
                 message: playerErrorMessage ?? '播放失败',
                 onRetry: onRetry,
+              ),
+            if (!started)
+              Center(
+                child: Material(
+                  color: Colors.black45,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onStart,
+                    child: const Padding(
+                      padding: EdgeInsets.all(18),
+                      child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 44),
+                    ),
+                  ),
+                ),
               ),
           ],
         ),
