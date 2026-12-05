@@ -266,20 +266,22 @@ class AdsManager {
     if (isDesktopPlatform || !enabled) return const SizedBox.shrink();
     final yfId = AdsConfig.slot(AdsConfig.yfBannerId);
     if (_yfInitialized && yfId.isNotEmpty) {
-      return Center(
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          width: 360,
-          height: 120,
-          alignment: Alignment.center,
-          child: _yfPlugin.bannerView(
-            viewWidth: 360,
-            viewHeight: 120,
-            adId: yfId,
-            callBack: YFBannerCallBack(
-              onError: (code, message) =>
-                  debugPrint('雨枫banner错误: $code $message'),
-            ),
+      return _CollapsibleAd(
+        width: 360,
+        height: 120,
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        builder: (onShow, onHide) => _yfPlugin.bannerView(
+          viewWidth: 360,
+          viewHeight: 120,
+          adId: yfId,
+          callBack: YFBannerCallBack(
+            onLoad: onShow,
+            onExposure: onShow,
+            onClose: onHide,
+            onError: (code, message) {
+              debugPrint('雨枫banner错误: $code $message');
+              onHide();
+            },
           ),
         ),
       );
@@ -288,36 +290,38 @@ class AdsManager {
     if (_adMillInitialized && adMillBannerId.isNotEmpty) {
       final channelName =
           'flutter_ads_plugin/bannerview_callback_${DateTime.now().millisecondsSinceEpoch}';
-      return Center(
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          width: 350,
-          height: 55,
-          alignment: Alignment.center,
-          child: AndroidView(
-            viewType: 'flutter_ads_plugin/bannerview',
-            creationParams: {
-              'codeId': adMillBannerId,
-              'channelName': channelName,
-            },
-            creationParamsCodec: const StandardMessageCodec(),
-          ),
+      return _CollapsibleAd(
+        width: 350,
+        height: 55,
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        builder: (onShow, onHide) => AndroidView(
+          viewType: 'flutter_ads_plugin/bannerview',
+          creationParams: {
+            'codeId': adMillBannerId,
+            'channelName': channelName,
+          },
+          creationParamsCodec: const StandardMessageCodec(),
+          onPlatformViewCreated: (_) => onShow(),
         ),
       );
     }
     final pangleId = AdsConfig.slot(AdsConfig.pangleBannerId);
     if (_initialized && pangleId.isNotEmpty) {
-      return Center(
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          child: FlutterUnionad.bannerAdView(
-            androidCodeId: pangleId,
-            iosCodeId: pangleId,
-            expressViewWidth: 600,
-            expressViewHeight: 200,
-            callBack: FlutterUnionadBannerCallBack(
-              onFail: (error) => debugPrint('banner广告加载失败: $error'),
-            ),
+      return _CollapsibleAd(
+        width: 360,
+        height: 120,
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        builder: (onShow, onHide) => FlutterUnionad.bannerAdView(
+          androidCodeId: pangleId,
+          iosCodeId: pangleId,
+          expressViewWidth: 360,
+          expressViewHeight: 120,
+          callBack: FlutterUnionadBannerCallBack(
+            onShow: () => onShow(),
+            onFail: (error) {
+              debugPrint('banner广告加载失败: $error');
+              onHide();
+            },
           ),
         ),
       );
@@ -327,8 +331,9 @@ class AdsManager {
 
   /// 开屏广告。未配置或后端关闭时返回空。
   Widget splashAdWidget({YFSplashCallBack? callBack}) {
-    if (isDesktopPlatform || !AdsConfig.adSplashEnabled)
+    if (isDesktopPlatform || !AdsConfig.adSplashEnabled) {
       return const SizedBox.shrink();
+    }
     final yfId = AdsConfig.slot(AdsConfig.yfSplashId);
     if (_yfInitialized && yfId.isNotEmpty) {
       return _yfPlugin.splashAdView(adId: yfId, callBack: callBack);
@@ -439,6 +444,7 @@ class AdsManager {
 
   /// 展示插屏广告。优先 interstitialId，失败/未配置时尝试 interstitialId2。
   Future<void> showInterstitialAd() async {
+    if (!AdsConfig.loaded) await init();
     for (final yfId in [
       AdsConfig.slot(AdsConfig.yfInterstitialId),
       AdsConfig.slot(AdsConfig.yfInterstitialId2),
@@ -468,7 +474,21 @@ class AdsManager {
             return;
           }
         } catch (e) {
-          debugPrint('穿山甲插屏广告展示失败: $e');
+          debugPrint('穿山甲全屏视频插屏展示失败: $e');
+        }
+        try {
+          final loaded = await FlutterUnionad.loadNewInterstitialAdInteraction(
+            androidCodeId: pangleId,
+            iosCodeId: pangleId,
+            expressViewWidth: 0,
+            expressViewHeight: 0,
+          );
+          if (loaded == true) {
+            await FlutterUnionad.showNewInterstitialAdInteraction();
+            return;
+          }
+        } catch (e) {
+          debugPrint('穿山甲新插屏展示失败: $e');
         }
       }
     }
@@ -658,4 +678,61 @@ class AdsManager {
   }
 
   YFPlugin get yfPlugin => _yfPlugin;
+}
+
+class _CollapsibleAd extends StatefulWidget {
+  const _CollapsibleAd({
+    required this.builder,
+    required this.width,
+    required this.height,
+    this.margin = EdgeInsets.zero,
+  });
+
+  final Widget Function(VoidCallback onShow, VoidCallback onHide) builder;
+  final double width;
+  final double height;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  State<_CollapsibleAd> createState() => _CollapsibleAdState();
+}
+
+class _CollapsibleAdState extends State<_CollapsibleAd> {
+  bool _visible = false;
+  bool _hidden = false;
+
+  void _show() {
+    if (!mounted || _visible || _hidden) return;
+    setState(() => _visible = true);
+  }
+
+  void _hide() {
+    if (!mounted || _hidden) return;
+    setState(() {
+      _hidden = true;
+      _visible = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hidden) return const SizedBox.shrink();
+    return Center(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        margin: _visible ? widget.margin : EdgeInsets.zero,
+        width: _visible ? widget.width : 0,
+        height: _visible ? widget.height : 0,
+        alignment: Alignment.center,
+        child: Offstage(
+          offstage: false,
+          child: SizedBox(
+            width: widget.width,
+            height: widget.height,
+            child: widget.builder(_show, _hide),
+          ),
+        ),
+      ),
+    );
+  }
 }

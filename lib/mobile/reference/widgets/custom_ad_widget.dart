@@ -61,9 +61,8 @@ class CustomAdWidget extends StatelessWidget {
             height: height,
             width: double.infinity,
             fit: BoxFit.cover,
-            errorWidget: (_, __, ___) => const SizedBox.shrink(),
-            placeholder: (_, __) =>
-                Container(height: height, color: Colors.black12),
+            errorWidget: (_, _, _) => const SizedBox.shrink(),
+            placeholder: (_, _) => const SizedBox.shrink(),
           ),
         ),
       ),
