@@ -864,13 +864,13 @@ class _PcNoticeBarState extends State<_PcNoticeBar> {
         decoration: BoxDecoration(
           color: PcColors.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: PcColors.border),
+          border: Border.all(color: PcColors.line),
         ),
         child: Row(
           children: [
             const Icon(Icons.campaign_rounded, color: PcColors.accent, size: 18),
             const SizedBox(width: 8),
-            Expanded(child: Text(_text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: PcColors.textSub, fontSize: 13))),
+            Expanded(child: Text(_text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: PcColors.textSoft, fontSize: 13))),
           ],
         ),
       ),
