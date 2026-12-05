@@ -2,6 +2,7 @@ import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:idsfun/mobile/reference/utils/watch_room_events.dart';
 import 'package:flutter/material.dart';
 
+import '../ads/ads_config.dart';
 import '../models/ads_model.dart';
 import '../widgets/custom_ad_widget.dart';
 
@@ -2997,6 +2998,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         userName: displayName.isNotEmpty ? displayName : '用户$resolvedUserId',
         password: password,
         userId: resolvedUserId,
+        // 复用详情页已解析的直链，其他人进房无需再次解析
+        playUrl: _currentPlayUrl.isNotEmpty ? _currentPlayUrl : null,
+        episodeIndex: _currentEpisodeIndex,
+        sourceIndex: _currentPlayFromIndex,
       );
       if (!mounted) return;
 
@@ -3011,27 +3016,31 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         if (referer.isNotEmpty) headers['Referer'] = referer;
       }
       // 房间页有自己的播放器，先暂停详情页播放器避免双音轨。
-      if (_videoPlayerController?.value.isPlaying ?? false) {
+      final wasPlaying = _videoPlayerController?.value.isPlaying ?? false;
+      if (wasPlaying) {
         _videoPlayerController?.pause();
         if (mounted) setState(() => _isPlaying = false);
       }
-      await context.pushSafe(
-        MaterialPageRoute(
-          builder: (_) => WatchRoomPage(
-            roomId: int.tryParse(info['room_id']?.toString() ?? '') ?? 0,
-            roomName: info['room_name']?.toString() ?? roomName,
-            wsUrl: info['ws_url']?.toString(),
-            tcpPort: int.tryParse(info['tcp_port']?.toString() ?? '') ?? 0,
-            password: password,
-            vodId: widget.vodId,
-            vodName: vodName,
-            playUrl: _currentPlayUrl.isNotEmpty ? _currentPlayUrl : null,
-            headers: headers.isNotEmpty ? headers : null,
-            initialSourceIndex: _currentPlayFromIndex,
-            initialEpisodeIndex: _currentEpisodeIndex,
-          ),
+      final route = MaterialPageRoute<void>(
+        builder: (_) => WatchRoomPage(
+          roomId: int.tryParse(info['room_id']?.toString() ?? '') ?? 0,
+          roomName: info['room_name']?.toString() ?? roomName,
+          wsUrl: info['ws_url']?.toString(),
+          tcpPort: int.tryParse(info['tcp_port']?.toString() ?? '') ?? 0,
+          password: password,
+          vodId: widget.vodId,
+          vodName: vodName,
+          // 播放中创建房间时直接复用已解析地址，不重复解析
+          playUrl: _currentPlayUrl.isNotEmpty ? _currentPlayUrl : null,
+          headers: headers.isNotEmpty ? headers : null,
+          initialSourceIndex: _currentPlayFromIndex,
+          initialEpisodeIndex: _currentEpisodeIndex,
         ),
       );
+      if (mounted) {
+        // 直接 push：避免导航防抖误拦截导致“创建成功但不进房间”
+        await Navigator.of(context).push(route);
+      }
       // 从房间返回后通知列表页刷新，保证刚创建的房间可见。
       notifyWatchRoomChanged();
     } catch (e) {
@@ -4022,7 +4031,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AdsManager.instance.bannerAdWidget(), // 播放器下面SDK广告位
+                    AdsManager.instance.bannerAdWidget(enabled: AdsConfig.adDetailBannerEnabled), // 播放器下面SDK广告位
                     _buildVideoInfo(),
                     _buildRelatedVideos(),
                   ],
@@ -4035,13 +4044,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     height: 80,
                     margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   ),
-                  AdsManager.instance.bannerAdWidget(),
+                  AdsManager.instance.bannerAdWidget(enabled: AdsConfig.adDetailBannerEnabled),
                   Expanded(child: _buildComments()),
                 ],
               ),
               Column(
                 children: [
-                  AdsManager.instance.bannerAdWidget(),
+                  AdsManager.instance.bannerAdWidget(enabled: AdsConfig.adDetailBannerEnabled),
                   Expanded(child: _buildReviews()),
                 ],
               ),

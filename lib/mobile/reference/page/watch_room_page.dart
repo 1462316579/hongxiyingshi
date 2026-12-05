@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/api/mobile_api.dart';
 import '../../core/models/json_utils.dart';
+import '../../core/models/video.dart';
 import '../../core/session.dart';
 import 'models/mediakit_video_controller.dart';
 import '../../theme/glass_theme.dart';
@@ -430,41 +431,54 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       };
       if (widget.headers != null) headers.addAll(widget.headers!);
 
-      if ((playUrl == null || playUrl.isEmpty) && _vodId > 0) {
-        final d = await _api.fetchDetail(_vodId);
-        if (d.playSources.isEmpty) throw Exception('该影片暂无播放源');
-        final si = _sourceIndex.clamp(0, d.playSources.length - 1);
-        final source = d.playSources[si];
-        if (source.episodes.isEmpty) throw Exception('该线路暂无剧集');
-        final ei = _episodeIndex.clamp(0, source.episodes.length - 1);
-        final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
-        if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
-        playUrl = await _api.getWatchResolvedPlayCache(
-          vodId: _vodId,
-          sourceIndex: si,
-          episodeIndex: ei,
-          rawUrl: raw,
-        );
-        if (playUrl == null || playUrl.isEmpty) {
-          final lower = raw.toLowerCase();
-          final needsParse =
-              source.needsParse ||
-              lower.contains('player-code-') ||
-              lower.startsWith('section:') ||
-              lower.startsWith('cycani_section:');
-          playUrl = await _api.resolvePlayUrl(
-            raw,
-            customParseUrl: source.needsParse ? source.parseUrl : null,
-            needsParse: needsParse,
-          );
-          if (playUrl != null && playUrl.isNotEmpty) {
-            _api.setWatchResolvedPlayCache(
-              vodId: _vodId,
-              sourceIndex: si,
-              episodeIndex: ei,
-              rawUrl: raw,
-              url: playUrl,
-            );
+      if (_vodId > 0) {
+        // 已传入直链时仍拉取详情仅为补 Referer，不重复解析
+        final hasDirect = playUrl != null && playUrl.isNotEmpty;
+        VideoDetail? d;
+        try {
+          d = await _api.fetchDetail(_vodId);
+        } catch (e) {
+          if (!hasDirect) rethrow;
+        }
+        if (d != null && d.playSources.isNotEmpty) {
+          final si = _sourceIndex.clamp(0, d.playSources.length - 1);
+          final source = d.playSources[si];
+          if (source.episodes.isEmpty) {
+            if (!hasDirect) throw Exception('该线路暂无剧集');
+          } else {
+            final ei = _episodeIndex.clamp(0, source.episodes.length - 1);
+            final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
+            if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
+            if (playUrl == null || playUrl.isEmpty) {
+              playUrl = await _api.getWatchResolvedPlayCache(
+                vodId: _vodId,
+                sourceIndex: si,
+                episodeIndex: ei,
+                rawUrl: raw,
+              );
+            }
+            if (playUrl == null || playUrl.isEmpty) {
+              final lower = raw.toLowerCase();
+              final needsParse =
+                  source.needsParse ||
+                  lower.contains('player-code-') ||
+                  lower.startsWith('section:') ||
+                  lower.startsWith('cycani_section:');
+              playUrl = await _api.resolvePlayUrl(
+                raw,
+                customParseUrl: source.needsParse ? source.parseUrl : null,
+                needsParse: needsParse,
+              );
+              if (playUrl != null && playUrl.isNotEmpty) {
+                _api.setWatchResolvedPlayCache(
+                  vodId: _vodId,
+                  sourceIndex: si,
+                  episodeIndex: ei,
+                  rawUrl: raw,
+                  url: playUrl,
+                );
+              }
+            }
           }
         }
       }

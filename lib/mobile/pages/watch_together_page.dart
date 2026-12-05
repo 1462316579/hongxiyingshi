@@ -279,7 +279,9 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
         vodId: asInt(r['vod_id'], asInt(room['vod_id'])),
         vodName: asString(r['vod_name'], asString(room['vod_name'])),
         sourceIndex: asInt(room['source_index']),
-        episodeIndex: asInt(room['episode_index']),
+        episodeIndex: asInt(r['episode_index'], asInt(room['episode_index'])),
+        // 复用房间记录里的已解析直链，进房不再重复解析
+        playUrl: asString(res['play_url'], asString(room['play_url'])),
       );
       _loadRooms();
     } catch (e) {
@@ -300,6 +302,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
     required String vodName,
     required int sourceIndex,
     required int episodeIndex,
+    String playUrl = '',
   }) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -312,6 +315,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
           password: password,
           vodId: vodId,
           vodName: vodName,
+          playUrl: playUrl.isNotEmpty ? playUrl : null,
           initialSourceIndex: sourceIndex,
           initialEpisodeIndex: episodeIndex,
         ),

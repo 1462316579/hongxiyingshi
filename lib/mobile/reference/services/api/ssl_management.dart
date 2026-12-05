@@ -196,6 +196,9 @@ class OvoApiManager {
     required String userName,
     String password = '',
     int userId = 0,
+    String? playUrl,
+    int? episodeIndex,
+    int? sourceIndex,
   }) async {
     final created = await post(
       '/v1/watch/create',
@@ -206,6 +209,10 @@ class OvoApiManager {
         'user_name': userName,
         'password': password,
         if (userId > 0) 'user_id': userId,
+        // 房主解析一次后缓存直链，其他人进房直接复用，不再二次解析
+        if (playUrl != null && playUrl.isNotEmpty) 'play_url': playUrl,
+        if (episodeIndex != null) 'episode_index': episodeIndex,
+        if (sourceIndex != null) 'source_index': sourceIndex,
       },
     );
     final info = created is Map

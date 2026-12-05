@@ -25,6 +25,7 @@ class WatchRoomPage extends StatefulWidget {
     this.tcpHost = '',
     this.tcpPort = 0,
     this.password = '',
+    this.playUrl,
     this.initialSourceIndex = 0,
     this.initialEpisodeIndex = 0,
   });
@@ -37,6 +38,7 @@ class WatchRoomPage extends StatefulWidget {
   final String tcpHost;
   final int tcpPort;
   final String password;
+  final String? playUrl;
   final int initialSourceIndex;
   final int initialEpisodeIndex;
 
@@ -390,7 +392,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       _playerError = null;
     });
     try {
-      String? playUrl;
+      // 优先复用房间内已解析直链，避免重复解析
+      String? playUrl = (widget.playUrl ?? '').trim();
+      if (playUrl.isEmpty) playUrl = null;
       final headers = <String, String>{
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
@@ -407,12 +411,14 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         );
         final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
         if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
-        playUrl = await _api.getWatchResolvedPlayCache(
-          vodId: widget.vodId,
-          sourceIndex: si,
-          episodeIndex: ei,
-          rawUrl: raw,
-        );
+        if (playUrl == null || playUrl.isEmpty) {
+          playUrl = await _api.getWatchResolvedPlayCache(
+            vodId: widget.vodId,
+            sourceIndex: si,
+            episodeIndex: ei,
+            rawUrl: raw,
+          );
+        }
         if (playUrl == null || playUrl.isEmpty) {
           final lower = raw.toLowerCase();
           final needsParse =

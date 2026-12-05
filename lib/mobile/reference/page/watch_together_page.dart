@@ -129,6 +129,9 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
       if (data is! Map) throw Exception('加入失败');
       if (!mounted) return;
       final r = data['room'] is Map ? data['room'] as Map : room;
+      final joinedPlayUrl = (data['play_url'] ?? r['play_url'] ?? '')
+          .toString()
+          .trim();
       await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => WatchRoomPage(
@@ -142,6 +145,8 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
             password: password,
             vodId: r['vod_id'] is num ? (r['vod_id'] as num).toInt() : null,
             vodName: (r['vod_name'] ?? '').toString(),
+            // 复用房间记录里的已解析直链，进房不再重复解析
+            playUrl: joinedPlayUrl.isEmpty ? null : joinedPlayUrl,
             initialSourceIndex: r['source_index'] is num
                 ? (r['source_index'] as num).toInt()
                 : 0,
