@@ -356,11 +356,8 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
   Future<void> _initPlayer(String url, Map<String, String>? headers) async {
     final requestHeaders = <String, String>{};
     if (headers != null) requestHeaders.addAll(headers);
-    final controller = MediaKitVideoController(
-      configuration: const VideoControllerConfiguration(
-        enableHardwareAcceleration: false,
-      ),
-    );
+    // PC 端使用默认配置（Linux/桌面不应强制 Android mediacodec 参数）。
+    final controller = MediaKitVideoController();
     try {
       await controller.open(url, headers: requestHeaders);
     } catch (e) {

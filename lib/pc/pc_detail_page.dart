@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../mobile/core/api/mobile_api.dart';
@@ -34,7 +33,6 @@ class _PcDetailPageState extends State<PcDetailPage> {
   final _api = MobileApi.instance;
   late final PcPlayResolver _resolver = PcPlayResolver(_api);
   final MediaKitVideoController _player = MediaKitVideoController();
-  late final VideoController _videoController = VideoController(_player.player);
   final TextEditingController _commentCtrl = TextEditingController();
   final TextEditingController _danmakuCtrl = TextEditingController();
   final GlobalKey<PlayerDanmakuState> _danmakuKey =
@@ -352,6 +350,10 @@ class _PcDetailPageState extends State<PcDetailPage> {
       );
     }
 
+    if (!_loading && _error == null && _detail != null) {
+      return Scaffold(backgroundColor: Colors.black, body: body);
+    }
+
     return Scaffold(
       backgroundColor: PcColors.bg,
       body: Column(
@@ -418,27 +420,18 @@ class _PcDetailPageState extends State<PcDetailPage> {
   }
 
   Widget _buildContent(VideoDetail detail) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(flex: 2, child: _buildLeftPlayer()),
-          const SizedBox(width: 16),
-          Expanded(flex: 1, child: _buildRightPanel(detail)),
-        ],
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: 173, child: _buildLeftPlayer()),
+        Expanded(flex: 100, child: _buildRightPanel(detail)),
+      ],
     );
   }
 
   Widget _buildLeftPlayer() {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: PcColors.line),
-      ),
-      clipBehavior: Clip.antiAlias,
+      color: Colors.black,
       child: Column(
         children: [
           Container(height: 28, color: Colors.black), // 顶部黑色留白
@@ -459,24 +452,16 @@ class _PcDetailPageState extends State<PcDetailPage> {
             behavior: HitTestBehavior.opaque,
             onTap: _player.playOrPause,
             onDoubleTap: () => setState(() => _fullscreen = !_fullscreen),
-            child: Video(
-              controller: _videoController,
-              controls: NoVideoControls,
-              fill: Colors.black,
-            ),
+            child: _player.buildView(fit: BoxFit.contain),
           ),
           if (_danmakuEnabled)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: PlayerDanmaku(
-                  key: _danmakuKey,
-                  vodId: widget.vodId,
-                  episodeIndex: _episodeIndex,
-                  position: _position,
-                  isPlaying: _playing,
-                  enabled: _danmakuEnabled,
-                ),
-              ),
+            PlayerDanmaku(
+              key: _danmakuKey,
+              vodId: widget.vodId,
+              episodeIndex: _episodeIndex,
+              position: _position,
+              isPlaying: _playing,
+              enabled: _danmakuEnabled,
             ),
           if (_resolving || _buffering)
             const Center(child: CircularProgressIndicator(color: Colors.white)),
@@ -647,129 +632,192 @@ class _PcDetailPageState extends State<PcDetailPage> {
     final cover = item.pic;
     final typeName = (detail.raw['type_name'] ?? '').toString();
     final intro = detail.blurb.isNotEmpty ? detail.blurb : detail.content;
-    final source = _source;
     final ep = _episode;
-    final total = source?.episodes.length ?? 0;
-    final updateText = item.remarks.isNotEmpty
-        ? item.remarks
-        : (total > 0 ? '更新至$total集' : '');
+    final metadata = [
+      detail.year.isNotEmpty ? detail.year : item.year,
+      typeName,
+      detail.lang.isNotEmpty ? detail.lang : item.lang,
+      detail.area.isNotEmpty ? detail.area : item.area,
+    ].where((value) => value.trim().isNotEmpty).join(' · ');
+    final credits = [
+      detail.actor,
+      detail.director,
+    ].where((value) => value.trim().isNotEmpty).join(' · ');
 
     return Container(
-      decoration: BoxDecoration(
-        color: PcColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: PcColors.line),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.all(14),
+      color: Colors.black,
+      child: Column(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  width: 96,
-                  height: 136,
-                  child: cover.isNotEmpty
-                      ? Image.network(
-                          _api.imageUrl(cover),
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _coverFallback(),
-                        )
-                      : _coverFallback(),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          SizedBox(
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
+              child: PcDragRegion(
+                child: Row(
                   children: [
-                    Text(
-                      item.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: PcColors.text,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE8E8E8),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          size: 15,
+                          color: Colors.black54,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        if ((detail.year.isNotEmpty ? detail.year : item.year)
-                            .isNotEmpty)
-                          _tag(
-                            detail.year.isNotEmpty ? detail.year : item.year,
-                          ),
-                        if ((detail.area.isNotEmpty ? detail.area : item.area)
-                            .isNotEmpty)
-                          _tag(
-                            detail.area.isNotEmpty ? detail.area : item.area,
-                          ),
-                        if (typeName.isNotEmpty) _tag(typeName),
-                      ],
+                    const SizedBox(width: 22),
+                    const PcWindowControls(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 62,
+                      height: 92,
+                      child: cover.isNotEmpty
+                          ? Image.network(
+                              _api.imageUrl(cover),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _coverFallback(),
+                            )
+                          : _coverFallback(),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      updateText,
-                      style: const TextStyle(
-                        color: PcColors.textSoft,
-                        fontSize: 12,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: 92,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 3),
+                            Text(
+                              item.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            if (metadata.isNotEmpty)
+                              Text(
+                                metadata,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0x99FFFFFF),
+                                  fontSize: 11,
+                                  height: 1.35,
+                                ),
+                              ),
+                            if (credits.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                credits,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0x99FFFFFF),
+                                  fontSize: 11,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            intro.isNotEmpty ? intro : '暂无简介',
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: PcColors.textSoft,
-              fontSize: 13,
-              height: 1.6,
+                const SizedBox(height: 7),
+                const Text(
+                  '简介',
+                  style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 12),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  intro.isNotEmpty ? intro : '暂无简介',
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xB3FFFFFF),
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF242222),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF684226),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          size: 14,
+                          color: Color(0xFFFFAD42),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          ep != null
+                              ? '正在播放：${item.name} ${ep.name}'
+                              : '正在播放：${item.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xE6FFFFFF),
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    _tabBtn('详情', 0),
+                    const SizedBox(width: 7),
+                    _tabBtn('讨论', 1),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (_rightTab == 0)
+                  _buildEpisodePanel(detail)
+                else
+                  _buildDiscussionPanel(),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: PcColors.surfaceHover,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              ep != null
-                  ? '当前播放：${ep.name} · ${source?.show ?? ""}'
-                  : '当前播放：暂无',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: PcColors.accent,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _tabBtn('详情', 0),
-              const SizedBox(width: 8),
-              _tabBtn('讨论', 1),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (_rightTab == 0)
-            _buildEpisodePanel(detail)
-          else
-            _buildDiscussionPanel(),
         ],
       ),
     );
@@ -777,87 +825,173 @@ class _PcDetailPageState extends State<PcDetailPage> {
 
   Widget _coverFallback() {
     return Container(
-      color: PcColors.surfaceHover,
+      color: const Color(0xFF151918),
       alignment: Alignment.center,
-      child: const Icon(
-        Icons.movie_rounded,
-        color: PcColors.textSoft,
-        size: 28,
-      ),
+      child: const Icon(Icons.movie_rounded, color: Colors.white38, size: 25),
     );
   }
 
   Widget _tabBtn(String label, int index) {
     final selected = _rightTab == index;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => setState(() => _rightTab = index),
+    return GestureDetector(
+      onTap: () => setState(() => _rightTab = index),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFF2E3B5) : Colors.transparent,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? Colors.black87 : Colors.white,
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildEpisodePanel(VideoDetail detail) {
     final sources = detail.playSources;
     final source = _source;
+    final total = source?.episodes.length ?? 0;
+    final updateText = detail.item.remarks.isNotEmpty
+        ? detail.item.remarks
+        : (total > 0 ? '更新至$total集' : '暂无剧集');
+
+    if (sources.isEmpty) {
+      return const Text('暂无播放源', style: TextStyle(color: Colors.white54));
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Text(
-              '选集',
-              style: TextStyle(
-                color: PcColors.text,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              source == null ? '' : '更新至${source.episodes.length}集',
-              style: const TextStyle(color: PcColors.textSoft, fontSize: 12),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (sources.isEmpty)
-          const Text('暂无播放源', style: TextStyle(color: PcColors.textSoft))
-        else ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+        SizedBox(
+          height: 24,
+          child: Row(
             children: [
-              for (int i = 0; i < sources.length; i++)
-                ChoiceChip(
-                  label: Text(
-                    sources[i].show.isEmpty ? '播放源${i + 1}' : sources[i].show,
-                  ),
-                  selected: i == _sourceIndex,
-                  onSelected: (_) => _selectSource(i),
+              const Text(
+                '选集',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '$updateText · 此源共$total条数据',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0x80FFFFFF),
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+              PopupMenuButton<int>(
+                tooltip: '切换播放源',
+                padding: EdgeInsets.zero,
+                color: const Color(0xFF151918),
+                onSelected: _selectSource,
+                itemBuilder: (_) => [
+                  for (int i = 0; i < sources.length; i++)
+                    PopupMenuItem<int>(
+                      value: i,
+                      child: Text(
+                        sources[i].show.isEmpty
+                            ? '播放源${i + 1}'
+                            : sources[i].show,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.play_circle_filled_rounded,
+                      size: 17,
+                      color: Color(0xFF82D5A4),
+                    ),
+                    const SizedBox(width: 3),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 76),
+                      child: Text(
+                        source?.show ?? '播放源',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xCCFFFFFF),
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          if (source == null || source.episodes.isEmpty)
-            const Text('暂无剧集', style: TextStyle(color: PcColors.textSoft))
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (int i = 0; i < source.episodes.length; i++)
-                  ChoiceChip(
-                    label: Text(
-                      source.episodes[i].name.isEmpty
-                          ? '第${i + 1}集'
-                          : source.episodes[i].name,
-                    ),
-                    selected: i == _episodeIndex,
-                    onSelected: (_) => _selectEpisode(i),
-                  ),
-              ],
+        ),
+        const SizedBox(height: 6),
+        if (source == null || source.episodes.isEmpty)
+          const Text('暂无剧集', style: TextStyle(color: Colors.white54))
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: source.episodes.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 8,
+              crossAxisSpacing: 6,
+              mainAxisSpacing: 6,
+              childAspectRatio: 1,
             ),
-        ],
+            itemBuilder: (context, index) {
+              final episode = source.episodes[index];
+              var label = episode.name.trim();
+              final number = RegExp(r'^(?:第)?\s*(\d+)\s*(?:集|话|期)?$')
+                  .firstMatch(label);
+              if (number != null) label = number.group(1)!;
+              if (label.isEmpty) label = '${index + 1}';
+              final selected = index == _episodeIndex;
+              return InkWell(
+                onTap: () => _selectEpisode(index),
+                borderRadius: BorderRadius.circular(4),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? const Color(0xFF74788F)
+                        : const Color(0xFF111817),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFF858AA3)
+                          : const Color(0xFF26332F),
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
       ],
     );
   }
@@ -963,21 +1097,6 @@ class _PcDetailPageState extends State<PcDetailPage> {
             ),
           ),
       ],
-    );
-  }
-
-  Widget _tag(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: PcColors.surfaceHover,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: PcColors.line),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(color: PcColors.textSoft, fontSize: 12),
-      ),
     );
   }
 }
