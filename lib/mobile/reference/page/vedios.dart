@@ -95,7 +95,7 @@ class VideoBlurbDetailPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black87),
+          icon: const Icon(AppIcons.back, color: Colors.black87, size: 22),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -2346,7 +2346,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             ),
                           ),
                           IconButton(
-                            icon: Icon(Icons.close, color: Colors.white),
+                            icon: const Icon(AppIcons.close, color: Colors.white, size: 20),
                             onPressed: () => Navigator.pop(context),
                           ),
                         ],
@@ -2464,8 +2464,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                     ),
                                     Icon(
                                       _isReverseSort
-                                          ? Icons.arrow_downward
-                                          : Icons.arrow_upward,
+                                          ? AppIcons.arrowDown
+                                          : AppIcons.arrowUp,
                                       color: Colors.black,
                                       size: 14,
                                     ),
@@ -3146,7 +3146,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                   border: Border.all(color: Colors.white, width: 2),
                 ),
                 child: const Icon(
-                  Icons.play_arrow_rounded,
+                  AppIcons.playCircle,
                   color: Colors.white,
                   size: 40,
                 ),
@@ -3202,7 +3202,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.error_outline, color: Colors.red, size: 42),
+                const Icon(AppIcons.error, color: Colors.red, size: 42),
                 SizedBox(height: 8),
                 Text(_errorMessage!, style: TextStyle(color: Colors.white)),
                 SizedBox(height: 8),
@@ -3370,8 +3370,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 children: [
                   Icon(
                     _seekOffsetSeconds > 0
-                        ? Icons.fast_forward
-                        : Icons.fast_rewind,
+                        ? AppIcons.fastForward
+                        : AppIcons.fastRewind,
                     color: Colors.white,
                     size: 32,
                   ),
@@ -3397,7 +3397,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               ),
               child: Column(
                 children: [
-                  const Icon(Icons.brightness_6, color: Colors.white),
+                  const Icon(AppIcons.brightness, color: Colors.white, size: 22),
                   const SizedBox(height: 5),
                   Text(
                     '${(_brightnessValue * 100).toInt()}%',
@@ -3420,7 +3420,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               ),
               child: Column(
                 children: [
-                  const Icon(Icons.volume_up, color: Colors.white),
+                  const Icon(AppIcons.volume, color: Colors.white, size: 22),
                   const SizedBox(height: 5),
                   Text(
                     '${(_volumeValue * 100).toInt()}%',
@@ -3560,7 +3560,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       child: Row(
         children: [
           IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white),
+            icon: const Icon(AppIcons.back, color: Colors.white, size: 22),
             onPressed: () {
               if (_isFullScreen) {
                 _toggleFullScreen();
@@ -3928,7 +3928,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                           ),
                           suffixIcon: IconButton(
                             icon: Icon(
-                              Icons.send,
+                              AppIcons.sendHorizontal,
                               color: Colors.white,
                               size: 18,
                             ),
@@ -4097,7 +4097,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       required VoidCallback onTap,
       VoidCallback? onLongPress,
       Color? iconColor,
+      Color? bgColor,
     }) {
+      final ic = iconColor ?? const Color(0xFF374151);
       return Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
@@ -4106,11 +4108,24 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 24, color: iconColor ?? const Color(0xFF4B5563)),
-              const SizedBox(height: 6),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: bgColor ?? const Color(0xFFF3F5F8),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 21, color: ic),
+              ),
+              const SizedBox(height: 8),
               Text(
                 label,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF6B7280),
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -4153,15 +4168,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                 errorBuilder: (_, __, ___) => Container(
                                   color: const Color(0xFFF0F2F5),
                                   alignment: Alignment.center,
-                                  child: const Icon(Icons.movie_creation_outlined,
-                                      color: Color(0xFFBFC5CE)),
+                                  child: const Icon(AppIcons.poster,
+                                      color: Color(0xFFBFC5CE), size: 30),
                                 ),
                               )
                             : Container(
                                 color: const Color(0xFFF0F2F5),
                                 alignment: Alignment.center,
-                                child: const Icon(Icons.movie_creation_outlined,
-                                    color: Color(0xFFBFC5CE)),
+                                child: const Icon(AppIcons.poster,
+                                    color: Color(0xFFBFC5CE), size: 30),
                               ),
                       ),
                     ),
@@ -4203,7 +4218,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                     Text('简介',
                                         style: TextStyle(
                                             fontSize: 13, color: textSub)),
-                                    Icon(Icons.chevron_right,
+                                    Icon(AppIcons.next,
                                         size: 18, color: textSub),
                                   ],
                                 ),
@@ -4278,26 +4293,28 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 Row(
                   children: [
                     actionItem(
-                      icon: _isFavorited
-                          ? Icons.star_rounded
-                          : Icons.star_border_rounded,
+                      icon: _isFavorited ? AppIcons.favoriteOn : AppIcons.favoriteOff,
                       label: _isFavorited ? '已收藏' : '收藏',
-                      iconColor:
-                          _isFavorited ? const Color(0xFFF59E0B) : const Color(0xFF4B5563),
+                      iconColor: _isFavorited
+                          ? const Color(0xFFF59E0B)
+                          : const Color(0xFF374151),
+                      bgColor: _isFavorited
+                          ? const Color(0xFFFFF8E8)
+                          : const Color(0xFFF3F5F8),
                       onTap: _toggleFavorite,
                     ),
                     actionItem(
-                      icon: Icons.ios_share_rounded,
+                      icon: AppIcons.share,
                       label: '分享',
                       onTap: _shareVideo,
                     ),
                     actionItem(
-                      icon: Icons.download_rounded,
+                      icon: AppIcons.download,
                       label: '下载',
                       onTap: _showDownloadSheet,
                     ),
                     actionItem(
-                      icon: Icons.groups_outlined,
+                      icon: AppIcons.watchTogether,
                       label: '建房间',
                       onTap: _showCreateWatchRoomDialog,
                       onLongPress: _browseWatchRooms,
@@ -4326,7 +4343,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         color: accentSoft,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Icon(Icons.play_arrow_rounded,
+                      child: const Icon(AppIcons.playCircle,
                           size: 16, color: accent),
                     ),
                     const SizedBox(width: 8),
@@ -4434,7 +4451,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         color: accentSoft,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Icon(Icons.format_list_bulleted_rounded,
+                      child: const Icon(AppIcons.playlist,
                           size: 14, color: accent),
                     ),
                     const SizedBox(width: 8),
@@ -4450,7 +4467,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         children: [
                           Text('展开',
                               style: TextStyle(fontSize: 13, color: Colors.grey[600])),
-                          Icon(Icons.chevron_right,
+                          Icon(AppIcons.next,
                               size: 18, color: Colors.grey[500]),
                         ],
                       ),
@@ -4551,7 +4568,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       child: Row(
                         children: [
                           Icon(
-                            Icons.playlist_play_rounded,
+                            AppIcons.playlist,
                             color: Colors.grey[500],
                             size: 22,
                           ),
@@ -4589,7 +4606,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
-                                Icons.close,
+                                AppIcons.close,
                                 color: Colors.grey[500],
                                 size: 18,
                               ),
@@ -4705,8 +4722,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   children: [
                                     Icon(
                                       asc
-                                          ? Icons.arrow_upward_rounded
-                                          : Icons.arrow_downward_rounded,
+                                          ? AppIcons.arrowUp
+                                          : AppIcons.arrowDown,
                                       size: 14,
                                       color: Colors.grey[700],
                                     ),
@@ -4882,7 +4899,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             ),
                             padding: EdgeInsets.all(6),
                             child: Icon(
-                              Icons.close,
+                              AppIcons.close,
                               color: Colors.white,
                               size: 20,
                             ),
@@ -4906,7 +4923,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             fontSize: 15,
                           ),
                         ),
-                        Icon(Icons.star, color: Color(0xFFF2C6B4), size: 18),
+                        Icon(AppIcons.star, color: Color(0xFFF2C6B4), size: 18),
                         SizedBox(width: 4),
                         Text(
                           score != null ? score.toStringAsFixed(1) : '-',
@@ -5080,7 +5097,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       imageUrl: portraitUrl,
                       placeholder: (context, url) =>
                           CircularProgressIndicator(),
-                      errorWidget: (context, url, error) => Icon(Icons.person),
+                      errorWidget: (context, url, error) => const Icon(AppIcons.person, color: Color(0xFF9CA3AF)),
                       fit: BoxFit.cover,
                     )
                   : Icon(Icons.person),
