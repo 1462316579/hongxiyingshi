@@ -174,15 +174,34 @@ class MainActivity : FragmentActivity() {
 
     private fun loadCategories() {
         lifecycleScope.launch {
-            val list = withContext(Dispatchers.IO) {
-                runCatching {
-                    TvApi.categories(this@MainActivity).ifEmpty {
-                        ApiClient.get(this@MainActivity, "v1/types?type_mid=1")
+            val categories = withContext(Dispatchers.IO) {
+                runCatching { TvApi.categories(this@MainActivity) }
+                    .getOrElse {
+                        runCatching {
+                            val raw = ApiClient.getRaw(this@MainActivity, "v1/types", mapOf("type_mid" to 1))
+                            val data = raw.asJsonObject.get("data")
+                            if (data != null && data.isJsonArray) {
+                                data.asJsonArray.mapNotNull { el ->
+                                    runCatching { ApiClient.gson.fromJson(el, Category::class.java) }.getOrNull()
+                                }
+                            } else emptyList()
+                        }.getOrDefault(emptyList())
                     }
-                }.getOrDefault(emptyList())
+                    .filter { it.typeId > 0 && it.typeName.isNotBlank() }
             }
-            val categories = list.filter { it.typeId > 0 }
-            renderCategories(categories)
+            if (categories.isNotEmpty()) {
+                renderCategories(categories)
+            } else {
+                // 兜底：至少显示常用分类入口，避免首页推荐后无分类
+                renderCategories(
+                    listOf(
+                        Category(typeId = 1, typeName = "电影"),
+                        Category(typeId = 2, typeName = "电视剧"),
+                        Category(typeId = 3, typeName = "综艺"),
+                        Category(typeId = 4, typeName = "动漫"),
+                    )
+                )
+            }
         }
     }
 

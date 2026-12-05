@@ -7,10 +7,11 @@
 
     <ImageView
         android:id="@+id/splash"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:scaleType="centerCrop"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/tv_launch_image" />
+        android:src="@drawable/tv_launch_image"
+        android:contentDescription="@null" />
 
 
     <!--跳过广告-->

@@ -17,15 +17,6 @@
             android:gravity="center_horizontal"
             android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content">
-                <Button
-                    android:id="@+id/search_keybord_sj2"
-                    style="@style/search_keybord_fulls"
-                    android:tag="qr"
-                    android:text="扫码搜索" />
-            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -245,6 +236,12 @@
                     style="@style/search_keybord_full"
                     android:tag="9"
                     android:text="9" />
+
+                <Button
+                    android:id="@+id/search_keybord_sj2"
+                    style="@style/search_keybord_full"
+                    android:tag="qr"
+                    android:text="扫码" />
 
                 <ImageButton
                     android:id="@+id/search_keybord_sj"

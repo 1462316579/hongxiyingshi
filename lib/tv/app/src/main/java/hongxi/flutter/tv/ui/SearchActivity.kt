@@ -154,7 +154,7 @@ class SearchActivity : FragmentActivity() {
             val words = withContext(Dispatchers.IO) {
                 runCatching {
                     val base = ApiClient.getBaseUrl(this@SearchActivity).trimEnd('/')
-                    val conn = java.net.URL("$base/api/v1/search_hot").openConnection() as java.net.HttpURLConnection
+                    val conn = java.net.URL("$base/v1/search_hot").openConnection() as java.net.HttpURLConnection
                     conn.connectTimeout = 8000
                     conn.readTimeout = 8000
                     conn.requestMethod = "GET"
@@ -263,7 +263,7 @@ class SearchActivity : FragmentActivity() {
 
     private fun createQrSearchSession(): JSONObject {
         val base = ApiClient.getBaseUrl(this).trimEnd('/')
-        val conn = java.net.URL("$base/api/v1/tv/qrsearch/create").openConnection() as java.net.HttpURLConnection
+        val conn = java.net.URL("$base/v1/tv/qrsearch/create").openConnection() as java.net.HttpURLConnection
         conn.connectTimeout = 10000
         conn.readTimeout = 10000
         conn.requestMethod = "GET"
@@ -273,7 +273,7 @@ class SearchActivity : FragmentActivity() {
 
     private fun pollQrSearchSession(id: String): JSONObject {
         val base = ApiClient.getBaseUrl(this).trimEnd('/')
-        val conn = java.net.URL("$base/api/v1/tv/qrsearch/poll?id=" + URLEncoder.encode(id, "UTF-8")).openConnection() as java.net.HttpURLConnection
+        val conn = java.net.URL("$base/v1/tv/qrsearch/poll?id=" + URLEncoder.encode(id, "UTF-8")).openConnection() as java.net.HttpURLConnection
         conn.connectTimeout = 10000
         conn.readTimeout = 10000
         conn.requestMethod = "GET"
