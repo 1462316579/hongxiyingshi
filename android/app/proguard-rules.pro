@@ -60,3 +60,26 @@
 # Suppress missing annotation warnings from third-party libraries.
 -dontwarn org.jetbrains.annotations.**
 -dontwarn javax.annotation.**
+
+# Adarea/YuFeng Flutter plugin and SDK (ads not showing in release without keep rules).
+-keep class com.yufeng.** { *; }
+-keep class com.yufeng.flutter_plugin.** { *; }
+-keep class net.adarea.** { *; }
+-dontwarn com.yufeng.**
+-dontwarn net.adarea.**
+
+# Ad-Mill / flutter_ads_plugin
+-keep class com.hjad.ads.** { *; }
+-keep class com.hj.ads.** { *; }
+-keep class com.flutter.ads.** { *; }
+-dontwarn com.hjad.**
+-dontwarn com.hj.**
+
+# OkHttp/Gson/RxJava used by ad SDKs
+-keep class okhttp3.** { *; }
+-keep class okio.** { *; }
+-keep class com.google.gson.** { *; }
+-keep class io.reactivex.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn javax.annotation.**
