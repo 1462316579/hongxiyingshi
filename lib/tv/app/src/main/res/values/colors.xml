@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="glass_bg">#0B1224</color>
-    <color name="glass_bg_2">#141C35</color>
-    <color name="glass_card">#26FFFFFF</color>
-    <color name="glass_card_strong">#33FFFFFF</color>
-    <color name="glass_border">#40FFFFFF</color>
-    <color name="glass_accent">#67E8F9</color>
-    <color name="glass_accent_2">#A78BFA</color>
-    <color name="glass_text">#F8FAFC</color>
-    <color name="glass_text_soft">#CCF8FAFC</color>
-    <color name="glass_text_faint">#99F8FAFC</color>
-    <color name="glass_focus">#80A78BFA</color>
+    <color name="tv_bg">#0B0F17</color>
+    <color name="tv_bg_soft">#121826</color>
+    <color name="tv_panel">#182032</color>
+    <color name="tv_panel_2">#1E2940</color>
+    <color name="tv_accent">#5B8CFF</color>
+    <color name="tv_accent_2">#7C5CFF</color>
+    <color name="tv_text">#F2F5FA</color>
+    <color name="tv_text_muted">#9AA7BD</color>
+    <color name="tv_line">#26324A</color>
+    <color name="tv_focus">#7DD3FC</color>
+    <color name="tv_danger">#FF6B6B</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
     <color name="transparent">#00000000</color>
-    <color name="ic_launcher_background">#21152E</color>
 </resources>

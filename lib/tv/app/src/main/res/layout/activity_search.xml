@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="fill_parent"
-    android:layout_height="fill_parent">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/tv_bg" android:orientation="horizontal" android:padding="24dp">
 
-    <include
-        layout="@layout/mv_search_new"
-        android:layout_width="fill_parent"
-        android:layout_height="fill_parent" />
+    <LinearLayout android:layout_width="420dp" android:layout_height="match_parent" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="搜索" android:textColor="@color/tv_text" android:textSize="30sp" android:textStyle="bold"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="16dp" android:background="@drawable/tv_card_bg" android:gravity="center_vertical" android:paddingLeft="14dp" android:paddingRight="14dp">
+            <EditText android:id="@+id/search_keybord_input" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:hint="输入片名/演员" android:imeOptions="actionSearch" android:singleLine="true" android:textColor="@color/tv_text" android:textColorHint="@color/tv_text_muted" android:textSize="20sp"/>
+        </LinearLayout>
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:scrollbars="none">
+            <LinearLayout android:id="@+id/search_hot_words" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>
+        </HorizontalScrollView>
+        <include layout="@layout/mv_search_keybord_full" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="12dp"/>
+    </LinearLayout>
 
-    <ProgressBar
-        android:id="@+id/progress"
-        style="@style/CustomProgressStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:visibility="gone" />
-</FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="搜索结果" android:textColor="@color/tv_text" android:textSize="24sp" android:textStyle="bold"/>
+            <GridView android:id="@+id/search_result" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="14dp" android:horizontalSpacing="14dp" android:numColumns="4" android:verticalSpacing="14dp"/>
+        </LinearLayout>
+        <TextView android:id="@+id/search_empty_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="输入关键词开始搜索" android:textColor="@color/tv_text_muted" android:textSize="20sp"/>
+        <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:visibility="gone"/>
+    </FrameLayout>
+</LinearLayout>

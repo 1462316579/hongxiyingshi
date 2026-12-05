@@ -1,7 +1,6 @@
 package hongxi.flutter.tv.ui
 
 import android.os.Bundle
-import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -15,27 +14,21 @@ class SettingsActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         val et = findViewById<EditText>(R.id.etApiBase)
+        val info = findViewById<TextView>(R.id.tvInfo)
+        info.text = "默认地址：${BuildConfig.DEFAULT_API_BASE}\n可输入 2026.homes 或完整 /api 地址。"
         et.setText(ApiClient.getBaseUrl(this))
-        findViewById<TextView>(R.id.tvInfo).text = "默认: ${BuildConfig.DEFAULT_API_BASE}\n输入服务根地址或 /api 接口地址。TV 端使用 maccms-go /api/v1 接口。"
-
-        findViewById<View>(R.id.btnSave).setOnClickListener {
-            val input = et.text.toString().trim().trimEnd('/')
-            if (input.isEmpty()) { Toast.makeText(this, "请输入地址", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
-            val v = when {
-                input.endsWith("/api", ignoreCase = true) -> input
-                input.endsWith("/index.php/api", ignoreCase = true) -> input
-                else -> "$input/api"
-            }
+        findViewById<TextView>(R.id.btnSave).setOnClickListener {
+            val v = et.text.toString().trim()
+            if (v.isBlank()) { Toast.makeText(this, "地址不能为空", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
             ApiClient.setBaseUrl(this, v)
+            et.setText(ApiClient.getBaseUrl(this))
             Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show()
+            finish()
         }
-        findViewById<View>(R.id.btnReset).setOnClickListener {
+        findViewById<TextView>(R.id.btnReset).setOnClickListener {
             ApiClient.setBaseUrl(this, BuildConfig.DEFAULT_API_BASE)
-            et.setText(BuildConfig.DEFAULT_API_BASE)
+            et.setText(ApiClient.getBaseUrl(this))
             Toast.makeText(this, "已恢复默认", Toast.LENGTH_SHORT).show()
-        }
-        et.setOnFocusChangeListener { _, _ ->
-            findViewById<View>(R.id.apiBaseLabel).visibility = View.GONE
         }
     }
 }

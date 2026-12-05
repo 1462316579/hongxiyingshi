@@ -1,89 +1,50 @@
 package hongxi.flutter.tv.ui
 
-import android.app.AlertDialog
-import android.view.ViewGroup
-import android.widget.Toast
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.GridView
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import hongxi.flutter.tv.R
 import hongxi.flutter.tv.api.TvApi
-import hongxi.flutter.tv.data.HistoryItem
-import hongxi.flutter.tv.data.Paged
 import hongxi.flutter.tv.data.Video
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class HistoryActivity : VideoGridActivity() {
-    override val requireLogin: Boolean = false
-    override val screenTitle: String = "观看历史"
-    override val contentLayout: Int = R.layout.activity_history
-    override val gridColumns: Int = 5
+class HistoryActivity : FragmentActivity() {
+    private val items = mutableListOf<Video>()
+    private lateinit var adapter: VideoGridAdapter
 
-    override suspend fun loadPage(page: Int): Paged<Video> =
-        TvApi.history(this, page, 30).mapItems { it.toVideo() }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_history)
+        val grid = findViewById<GridView>(R.id.grid)
+        adapter = VideoGridAdapter(this, items) { open(it) }
+        grid.adapter = adapter
+        grid.setOnItemClickListener { _, _, position, _ -> items.getOrNull(position)?.let { open(it) } }
+        load()
+    }
 
-    override fun onResume() {
-        super.onResume()
-        findViewById<android.view.View>(R.id.btnListBack)?.setOnLongClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("清空观看历史")
-                .setMessage("确定清空账号的全部影视播放历史吗？")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("清空") { _, _ ->
-                    lifecycleScope.launch {
-                        try {
-                            withContext(Dispatchers.IO) { TvApi.clearHistory(this@HistoryActivity) }
-                            refresh()
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (error: Exception) {
-                            android.widget.Toast.makeText(this@HistoryActivity, "清空失败：${error.message}", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-                .show()
-                .window?.setLayout(
-                    resources.getDimensionPixelSize(R.dimen.sm_480),
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            true
+    private fun load() {
+        val progress = findViewById<ProgressBar>(R.id.progress)
+        val empty = findViewById<TextView>(R.id.empty_text)
+        progress.visibility = View.VISIBLE
+        lifecycleScope.launch {
+            try {
+                val list = withContext(Dispatchers.IO) { TvApi.history(this@HistoryActivity).list }
+                items.clear()
+                items.addAll(list.map { Video(vodId = it.vodId, vodName = it.vodName, vodPic = it.vodPic, vodRemarks = it.playSource.ifBlank { it.vodRemarks }) })
+                adapter.notifyDataSetChanged()
+                empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+            } catch (_: Exception) {
+                empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+            } finally { progress.visibility = View.GONE }
         }
     }
 
-    private fun HistoryItem.toVideo(): Video {
-        val episode = "第 ${episodeIndex + 1} 集"
-        val progress = if (playDuration > 0) {
-            " · 已看 ${((playProgress * 100) / playDuration).coerceIn(0, 100)}%"
-        } else ""
-        return Video(
-            vodId = vodId,
-            vodName = vodName,
-            vodPic = vodPic,
-            vodRemarks = episode + progress,
-            historyItem = this
-        )
-    }
-
-    override fun onVideoLongPress(video: Video): Boolean {
-        val historyId = video.historyItem?.recordId?.takeIf { it > 0 } ?: return false
-        AlertDialog.Builder(this)
-            .setTitle("删除观看记录")
-            .setMessage("确定删除《${video.vodName}》的这条观看记录吗？")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("删除") { _, _ ->
-                lifecycleScope.launch {
-                    try {
-                        withContext(Dispatchers.IO) { TvApi.deleteHistory(this@HistoryActivity, historyId) }
-                        refresh()
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Toast.makeText(this@HistoryActivity, "删除失败：${error.message}", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            .show()
-        return true
-    }
+    private fun open(v: Video) { startActivity(Intent(this, DetailActivity::class.java).putExtra("vod_id", v.vodId)) }
 }

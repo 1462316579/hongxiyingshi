@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="tv_space_xs">6dp</dimen>
+    <dimen name="tv_space_sm">10dp</dimen>
+    <dimen name="tv_space_md">16dp</dimen>
+    <dimen name="tv_space_lg">24dp</dimen>
+    <dimen name="tv_space_xl">36dp</dimen>
+    <dimen name="tv_radius">14dp</dimen>
+    <dimen name="tv_text_title">30sp</dimen>
+    <dimen name="tv_text_body">20sp</dimen>
+    <dimen name="tv_text_small">16sp</dimen>
+    <dimen name="sm_1">1dp</dimen>
+    <dimen name="sm_10">10dp</dimen>
+    <dimen name="sm_15">15dp</dimen>
+    <dimen name="sm_20">20dp</dimen>
+    <dimen name="sm_25">25dp</dimen>
+    <dimen name="sm_28">28dp</dimen>
+    <dimen name="sm_35">35dp</dimen>
+    <dimen name="sm_50">50dp</dimen>
+    <dimen name="sm_60">60dp</dimen>
+    <dimen name="sm_120">120dp</dimen>
+    <dimen name="sm_140">140dp</dimen>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="260dp"
+    android:background="@drawable/tv_card_bg" android:focusable="true" android:focusableInTouchMode="true"
+    android:orientation="vertical" android:padding="10dp">
+    <ImageView android:id="@+id/item_image" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerCrop" android:src="@drawable/ic_placeholder"/>
+    <TextView android:id="@+id/item_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:ellipsize="end" android:maxLines="1" android:textColor="@color/tv_text" android:textSize="16sp"/>
+    <TextView android:id="@+id/item_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="@color/tv_text_muted" android:textSize="13sp"/>
+</LinearLayout>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.IdsfunTv" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/tv_bg</item>
+        <item name="android:colorBackground">@color/tv_bg</item>
+        <item name="android:textColor">@color/tv_text</item>
+    </style>
+
+    <style name="Theme.IdsfunTv.Launch" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@drawable/tv_launch_bg</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+    <style name="TvNavButton">
+        <item name="android:background">@drawable/tv_focus_bg</item>
+        <item name="android:textColor">@color/tv_text</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:focusable">true</item>
+        <item name="android:focusableInTouchMode">true</item>
+    </style>
+
+    <style name="TvPrimaryButton">
+        <item name="android:background">@drawable/tv_btn_primary</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:paddingLeft">24dp</item>
+        <item name="android:paddingRight">24dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="search_keybord_full">
+        <item name="android:layout_width">72dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_margin">4dp</item>
+        <item name="android:background">@drawable/tv_focus_bg</item>
+        <item name="android:textColor">@color/tv_text</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="search_keybord_fulls" parent="search_keybord_full">
+        <item name="android:layout_width">220dp</item>
+    </style>
+
+    <style name="search_keybord_t9" parent="search_keybord_full">
+        <item name="android:layout_width">72dp</item>
+    </style>
+</resources>

@@ -1,32 +1,115 @@
 package hongxi.flutter.tv.ui
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 import hongxi.flutter.tv.R
+import hongxi.flutter.tv.api.ApiClient
+import hongxi.flutter.tv.api.TvApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LoginActivity : FragmentActivity() {
-    private var loginForm: TvLoginForm? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var poll: Runnable? = null
+    private var ticket = ""
+    private var secret = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
-        findViewById<View>(R.id.btnCancel).setOnClickListener { finish() }
-        loginForm = TvLoginForm(this, findViewById(R.id.tvLoginForm)) {
-            setResult(RESULT_OK)
-            finish()
+        val user = findViewById<EditText>(R.id.etUsername)
+        val pass = findViewById<EditText>(R.id.etPassword)
+        val progress = findViewById<ProgressBar>(R.id.progress)
+        findViewById<View>(R.id.btnLogin).setOnClickListener {
+            val u = user.text.toString().trim(); val p = pass.text.toString().trim()
+            if (u.isBlank() || p.isBlank()) { Toast.makeText(this, "请输入用户名和密码", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+            progress.visibility = View.VISIBLE
+            lifecycleScope.launch {
+                try {
+                    val res = withContext(Dispatchers.IO) { TvApi.login(this@LoginActivity, u, p) }
+                    if (!res.token.isNullOrBlank()) ApiClient.setToken(this@LoginActivity, res.token)
+                    Toast.makeText(this@LoginActivity, "登录成功", Toast.LENGTH_SHORT).show()
+                    finish()
+                } catch (e: Exception) {
+                    Toast.makeText(this@LoginActivity, "登录失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                } finally { progress.visibility = View.GONE }
+            }
         }
-        findViewById<ViewGroup>(R.id.tvLoginForm).descendantFocusability =
-            ViewGroup.FOCUS_AFTER_DESCENDANTS
+        findViewById<View>(R.id.btnQrLogin).setOnClickListener { startQrLogin() }
     }
 
-    override fun onStart() {
-        super.onStart()
-        loginForm?.start()
+    private fun startQrLogin() {
+        val progress = findViewById<ProgressBar>(R.id.progress)
+        progress.visibility = View.VISIBLE
+        lifecycleScope.launch {
+            try {
+                val obj = withContext(Dispatchers.IO) { TvApi.createLoginTicket(this@LoginActivity, android.os.Build.MODEL ?: "Android TV") }
+                val data = obj.getAsJsonObject("data") ?: obj
+                ticket = data.get("ticket")?.asString.orEmpty()
+                secret = data.get("secret")?.asString.orEmpty()
+                val url = data.get("url")?.asString.orEmpty().ifBlank {
+                    val base = ApiClient.getBaseUrl(this@LoginActivity).trimEnd('/')
+                    "$base/tv/qrlogin?ticket=${java.net.URLEncoder.encode(ticket, "UTF-8")}"
+                }
+                if (ticket.isBlank()) throw IllegalStateException("ticket为空")
+                val iv = findViewById<ImageView>(R.id.ivQr)
+                iv.setImageBitmap(createQr(url, 500))
+                iv.visibility = View.VISIBLE
+                val hint = findViewById<TextView>(R.id.tvQrHint)
+                hint.text = "请使用手机扫码登录"
+                hint.visibility = View.VISIBLE
+                startPolling()
+            } catch (e: Exception) {
+                Toast.makeText(this@LoginActivity, "扫码登录失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            } finally { progress.visibility = View.GONE }
+        }
     }
 
-    override fun onStop() {
-        loginForm?.stop()
-        super.onStop()
+    private fun startPolling() {
+        stopPolling()
+        val r = object : Runnable {
+            override fun run() {
+                lifecycleScope.launch {
+                    val obj = withContext(Dispatchers.IO) { runCatching { TvApi.pollLoginTicket(this@LoginActivity, ticket, secret) }.getOrNull() } ?: return@launch
+                    val data = obj.getAsJsonObject("data") ?: obj
+                    val status = data.get("status")?.asString.orEmpty()
+                    val token = data.get("token")?.asString.orEmpty()
+                    when {
+                        token.isNotBlank() || status == "confirmed" -> {
+                            if (token.isNotBlank()) ApiClient.setToken(this@LoginActivity, token)
+                            Toast.makeText(this@LoginActivity, "登录成功", Toast.LENGTH_SHORT).show()
+                            finish()
+                        }
+                        status == "expired" -> { Toast.makeText(this@LoginActivity, "二维码已过期", Toast.LENGTH_SHORT).show(); stopPolling() }
+                        else -> { val next = poll ?: return@launch; handler.postDelayed(next, 2000) }
+                    }
+                }
+            }
+        }
+        poll = r
+        handler.postDelayed(r, 2000)
     }
+
+    private fun stopPolling() { poll?.let { handler.removeCallbacks(it) }; poll = null }
+    private fun createQr(content: String, size: Int): Bitmap {
+        val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size)
+        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bmp ->
+            for (x in 0 until size) for (y in 0 until size) bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+        }
+    }
+    override fun onDestroy() { stopPolling(); super.onDestroy() }
 }
