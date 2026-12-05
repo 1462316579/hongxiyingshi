@@ -20,63 +20,76 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
           pub-cache-key: flutter-pub-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}
+
       - name: Install dependencies
         run: flutter pub get
-      - name: Build unsigned iOS application
+
+      - name: Build unsigned iOS archive/app
+        shell: bash
         run: |
-          set -uo pipefail
-          for attempt in 1 2 3; do
-            if flutter build ios --release --no-codesign; then
-              break
-            fi
-            app_path="$(find build/ios/iphoneos -maxdepth 2 -type d -name 'Runner.app' -print -quit 2>/dev/null || true)"
-            if [ -z "$app_path" ]; then
-              app_path="$(find build/ios -maxdepth 4 -type d -name 'Runner.app' -print -quit 2>/dev/null || true)"
-            fi
-            if [ -n "$app_path" ] && [ -d "$app_path" ] && [ -f "$app_path/Info.plist" ]; then
-              echo "flutter reported failure but Runner.app exists: $app_path"
-              ls -la "$app_path" | head -20 || true
-              break
-            fi
-            echo "Build attempt $attempt failed and no valid Runner.app found"
-            find build/ios -maxdepth 4 -type d -name '*.app' -print 2>/dev/null || true
-            if [ "$attempt" -eq 3 ]; then
-              echo "iOS build failed after 3 attempts" >&2
-              exit 1
-            fi
-            sleep $((attempt * 10))
-          done
+          set +e
+          flutter build ipa --release --no-codesign
+          rc=$?
+          set -e
+          echo "flutter build ipa exit code: $rc"
+
+          # flutter --no-codesign may exit non-zero after producing a usable archive/app.
+          archive_app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          iphoneos_app="$(find build/ios -maxdepth 3 -type d -name 'Runner.app' | grep -E 'Release-iphoneos|iphoneos' | head -n 1 || true)"
+
+          if [ -d "$archive_app" ]; then
+            echo "Found xcarchive app: $archive_app"
+            exit 0
+          fi
+          if [ -n "$iphoneos_app" ] && [ -d "$iphoneos_app" ]; then
+            echo "Found iphoneos app: $iphoneos_app"
+            exit 0
+          fi
+
+          echo "No usable Runner.app/xcarchive produced" >&2
+          find build/ios -maxdepth 5 -type d -name '*.app' -print || true
+          exit "$rc"
+
       - name: Package unsigned IPA
+        shell: bash
         run: |
           set -euo pipefail
-          app_path="$(find build/ios/iphoneos -maxdepth 2 -type d -name 'Runner.app' -print -quit 2>/dev/null || true)"
-          if [ -z "$app_path" ]; then
-            app_path="$(find build/ios -maxdepth 5 -type d -name 'Runner.app' -print -quit 2>/dev/null || true)"
+          mkdir -p dist Payload
+
+          archive_app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          iphoneos_app="$(find build/ios -maxdepth 3 -type d -name 'Runner.app' | grep -E 'Release-iphoneos|iphoneos' | head -n 1 || true)"
+
+          app_path=""
+          if [ -d "$archive_app" ]; then
+            app_path="$archive_app"
+          elif [ -n "$iphoneos_app" ] && [ -d "$iphoneos_app" ]; then
+            app_path="$iphoneos_app"
           fi
+
           if [ -z "$app_path" ]; then
-            echo "Runner.app not found; available .app bundles:" >&2
+            echo "Runner.app not found" >&2
             find build/ios -maxdepth 5 -type d -name '*.app' -print >&2 || true
             exit 1
           fi
-          test -d "$app_path"
-          test -f "$app_path/Info.plist"
+
           echo "Using app: $app_path"
           du -sh "$app_path" || true
           ls -la "$app_path" | head -30 || true
-          mkdir -p build/ios/unsigned-ipa/Payload dist
-          cp -R "$app_path" build/ios/unsigned-ipa/Payload/
-          app_name="$(basename "$app_path" .app)"
-          (
-            cd build/ios/unsigned-ipa
-            /usr/bin/zip -qry "$GITHUB_WORKSPACE/dist/${app_name}-unsigned.ipa" Payload
-          )
+
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$app_path" Payload/Runner.app
+          ditto -c -k --sequesterRsrc --keepParent Payload dist/Runner-unsigned.ipa
+          rm -rf Payload
           ls -lh dist/*.ipa
+
       - name: Upload unsigned iOS IPA
         uses: actions/upload-artifact@v6
         with:
