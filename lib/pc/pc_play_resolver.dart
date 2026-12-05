@@ -164,21 +164,18 @@ class PcPlayResolver {
       return null;
     }
 
+    // 解析开关开启：走后端解析接口
     if (sourceNeedsParse) {
       final byBackend = await tryBackendParse();
       if (byBackend != null) {
         return byBackend;
       }
-      // 解析失败时回退原地址
-      final playable = await _tryCandidate(normalized, headers);
-      return PcResolvedPlay(url: playable ?? normalized, headers: headers);
+      // 解析失败时回退原地址，避免空白
+      return PcResolvedPlay(url: normalized, headers: headers);
     }
 
-    // 非强制解析：先探测/提取直链，失败再尝试后端解析，最后回退原地址
+    // 解析开关关闭：直连模式（仅做可播探测/提取，不走解析接口）
     final playable = await _tryCandidate(normalized, headers);
-    if (playable != null) return PcResolvedPlay(url: playable, headers: headers);
-    final byBackend = await tryBackendParse();
-    if (byBackend != null) return byBackend;
-    return PcResolvedPlay(url: normalized, headers: headers);
+    return PcResolvedPlay(url: playable ?? normalized, headers: headers);
   }
 }
