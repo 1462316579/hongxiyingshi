@@ -21,6 +21,7 @@ import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
 import com.shenma.tvlauncher.view.AlwaysMarqueeTextView
 import hongxi.flutter.tv.R
+import hongxi.flutter.tv.VpnDetector
 import hongxi.flutter.tv.api.ApiClient
 import hongxi.flutter.tv.api.TvApi
 import hongxi.flutter.tv.data.Category
@@ -50,6 +51,11 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (VpnDetector.isVpnActive(this)) {
+            startActivity(Intent(this, SplashActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_main)
         progress = findViewById(R.id.progress)
         setupPager()
@@ -58,6 +64,14 @@ class MainActivity : FragmentActivity() {
         loadHome()
         loadCategories()
         loadNotice()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (VpnDetector.isVpnActive(this)) {
+            startActivity(Intent(this, SplashActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish()
+        }
     }
 
     private fun setupTopBar() {
@@ -153,7 +167,7 @@ class MainActivity : FragmentActivity() {
             } else {
                 image.loadUrl(ApiClient.imageUrl(this, video.vodPic))
                 title?.text = "${video.vodName}  ${video.vodRemarks}".trim()
-                image.setOnClickListener { openPlayer(video) }
+                image.setOnClickListener { openVideo(video) }
             }
         }
     }
@@ -222,15 +236,8 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun openPlayer(video: Video) {
-        lifecycleScope.launch {
-            try {
-                val detail = withContext(Dispatchers.IO) { TvApi.detail(this@MainActivity, video.vodId) }
-                PlayerActivity.play(this@MainActivity, detail, 0, 0L, "")
-            } catch (error: Exception) {
-                android.widget.Toast.makeText(this@MainActivity, "无法播放：${error.message}", android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
+    private fun openVideo(video: Video) {
+        startActivity(Intent(this, DetailActivity::class.java).putExtra("vod_id", video.vodId))
     }
 
     override fun onBackPressed() {

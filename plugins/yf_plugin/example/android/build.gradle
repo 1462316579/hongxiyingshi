@@ -1,0 +1,41 @@
+allprojects {
+    repositories {
+        maven {
+            url "https://dl-maven-android.mintegral.com/repository/mbridge_android_sdk_support/"
+        }
+        maven {
+            url "https://artifact.bytedance.com/repository/pangle"
+        }
+        jcenter()
+        google()
+        mavenCentral()
+        maven {
+            url 'https://maven.aliyun.com/repository/public'
+        }
+        maven {
+            credentials {
+                username '6b0448e88cddda95c4b75fdd'
+                password 'u9U6Gr[C-U)a'
+            }
+            url 'https://packages.aliyun.com/6235de0baf0e54de5e6673ef/maven/yufeng'
+        }
+    }
+}
+
+// 插件模块声明了 buildToolsVersion 35.0.1；让示例里没有自行声明的模块也用同一个版本，只需要装一个构建工具版本。
+subprojects {
+    plugins.withId("com.android.application") { android.buildToolsVersion = "35.0.1" }
+    plugins.withId("com.android.library") { android.buildToolsVersion = "35.0.1" }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

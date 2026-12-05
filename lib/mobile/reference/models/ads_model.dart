@@ -1,5 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_unionad/flutter_unionad.dart';
+import 'package:yf_plugin/callback/ad_callback.dart';
+import 'package:yf_plugin/callback/flutter_ad_stream.dart';
+import 'package:yf_plugin/yf_plugin.dart';
+import 'package:flutter_ads_plugin/flutter_ads_plugin.dart';
 import 'package:idsfun/mobile/reference/ads/ads_config.dart';
 import 'package:idsfun/mobile/reference/utils/platform_support.dart';
 import 'package:idsfun/mobile/core/api/mobile_api.dart';
@@ -8,6 +15,7 @@ import 'package:idsfun/mobile/core/api/mobile_api.dart';
 ///
 /// 广告位 ID 不再硬编码，统一来自后台「第三方广告」配置：
 /// `/v1/advert/config` -> AdsConfig。未配置或未开启时不展示任何广告。
+/// 支持穿山甲(flutter_unionad, sdk_id=2) 和 雨枫/Adarea(yf_plugin, sdk_id=4)。
 class AdsManager {
   static final AdsManager _instance = AdsManager._internal();
   factory AdsManager() => instance;
@@ -15,35 +23,59 @@ class AdsManager {
   AdsManager._internal();
 
   bool _initialized = false;
-  bool get initialized => _initialized;
+  bool _yfInitialized = false;
+  bool _adMillInitialized = false;
+  bool get initialized => _initialized || _yfInitialized || _adMillInitialized;
+  bool get yfInitialized => _yfInitialized;
+  bool get adMillInitialized => _adMillInitialized;
+  bool get pangleInitialized => _initialized;
+
+  final YFPlugin _yfPlugin = YFPlugin();
+  StreamSubscription? _yfAdStream;
+  final FlutterAdsPlugin _adMillPlugin = FlutterAdsPlugin();
 
   /// 配置加载/SDK 注册完成后翻转，驱动广告位重建。
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  bool get enableBanner => !isDesktopPlatform && AdsConfig.pangleEnabled;
-  bool get enableReward => !isDesktopPlatform && AdsConfig.pangleEnabled;
-  bool get enableSplash => !isDesktopPlatform && AdsConfig.pangleEnabled;
+  bool get enableBanner => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
+  bool get enableReward => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
+  bool get enableSplash => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
 
-  /// 拉取广告配置并注册穿山甲 SDK。任何失败都不影响 APP 启动。
+  /// 拉取广告配置并注册广告 SDK。任何失败都不影响 APP 启动。
   Future<void> init() async {
     if (isDesktopPlatform) {
-      debugPrint('桌面端跳过穿山甲广告 SDK');
+      debugPrint('桌面端跳过广告 SDK');
       return;
+    }
+    if (AdsConfig.loaded && (_initialized || _yfInitialized || _adMillInitialized)) {
+      // 已初始化过，仍允许后续重试未初始化的 SDK
     }
     try {
       final data = await MobileApi.instance.getLegacy('/v1/advert/config');
-      final configs = data is Map && data['list'] is List ? data['list'] : data;
-      AdsConfig.apply(configs);
+      if (data is Map) {
+        final cfg = data['config'];
+        if (cfg is Map) AdsConfig.applyConfig(cfg);
+        final configs = data['list'] is List ? data['list'] : data;
+        if (configs is List) AdsConfig.apply(configs);
+      } else if (data is List) {
+        AdsConfig.apply(data);
+      }
     } catch (e) {
       debugPrint('加载广告配置失败: $e');
     }
     revision.value++;
 
+    await _initPangle();
+    await _initYf();
+    await _initAdMill();
+  }
+
+  Future<void> _initPangle() async {
+    if (_initialized) return;
     if (!AdsConfig.pangleEnabled || AdsConfig.pangleAppId.isEmpty) {
       debugPrint('穿山甲广告未开启或未配置 appId，跳过 SDK 注册');
       return;
     }
-
     try {
       final result = await FlutterUnionad.register(
         androidAppId: AdsConfig.pangleAppId,
@@ -86,46 +118,297 @@ class AdsManager {
     }
   }
 
-  /// 首页/详情页横幅广告位。未配置时返回空组件，不影响布局。
-  Widget bannerAdWidget() {
-    final id = AdsConfig.slot(AdsConfig.pangleBannerId);
-    if (!_initialized || id.isEmpty) return const SizedBox.shrink();
-    return FlutterUnionad.bannerAdView(
-      androidCodeId: id,
-      iosCodeId: id,
-      expressViewWidth: 600,
-      expressViewHeight: 200,
-      callBack: FlutterUnionadBannerCallBack(
-        onFail: (error) => debugPrint('banner广告加载失败: $error'),
-      ),
-    );
+  Future<void> _initYf() async {
+    if (_yfInitialized) return;
+    if (!AdsConfig.yfEnabled || AdsConfig.yfAppId.isEmpty) {
+      debugPrint('雨枫广告未开启或未配置 appId，跳过 SDK 注册');
+      return;
+    }
+    try {
+      _yfAdStream?.cancel();
+      _yfAdStream = FlutterAdStream.initAdStream(
+        flutterRewardCallback: YFRewardCallBack(
+          onLoad: () => debugPrint('雨枫激励广告加载'),
+          onExposure: () => debugPrint('雨枫激励广告曝光'),
+          onClick: () => debugPrint('雨枫激励广告点击'),
+          onClose: () => debugPrint('雨枫激励广告关闭'),
+          onError: (code, message) => debugPrint('雨枫激励广告错误: $code $message'),
+          onVideoComplete: () => debugPrint('雨枫激励视频播放完成'),
+          onReward: () => debugPrint('雨枫激励回调'),
+        ),
+        interstitialCallBack: YFInterstitialCallBack(
+          onLoad: () => debugPrint('雨枫插屏广告加载'),
+          onExposure: () => debugPrint('雨枫插屏广告曝光'),
+          onClick: () => debugPrint('雨枫插屏广告点击'),
+          onClose: () => debugPrint('雨枫插屏广告关闭'),
+          onError: (code, msg) => debugPrint('雨枫插屏广告错误: $code $msg'),
+        ),
+      );
+      final ok = await _yfPlugin.initSdk(AdsConfig.yfAppId);
+      _yfInitialized = ok == true;
+      revision.value++;
+      debugPrint('雨枫 SDK 初始化结果: $_yfInitialized');
+    } catch (e) {
+      debugPrint('雨枫 SDK 初始化失败: $e');
+    }
+  }
+
+  Future<void> _initAdMill() async {
+    if (_adMillInitialized) return;
+    if (!AdsConfig.adMillEnabled || AdsConfig.adMillAppId.isEmpty) {
+      debugPrint('Ad-Mill广告未开启或未配置 appId，跳过 SDK 注册');
+      return;
+    }
+    try {
+      _adMillPlugin.initAd(AdsConfig.adMillAppId, 1);
+      _adMillInitialized = true;
+      revision.value++;
+      debugPrint('Ad-Mill SDK 初始化完成');
+    } catch (e) {
+      debugPrint('Ad-Mill SDK 初始化失败: $e');
+    }
+  }
+
+  /// 横幅广告位。未配置或未启用时返回空组件，不影响布局。
+  Widget bannerAdWidget({bool enabled = true}) {
+    if (isDesktopPlatform || !enabled) return const SizedBox.shrink();
+    final yfId = AdsConfig.slot(AdsConfig.yfBannerId);
+    if (_yfInitialized && yfId.isNotEmpty) {
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          width: 360,
+          height: 120,
+          alignment: Alignment.center,
+          child: _yfPlugin.bannerView(
+            viewWidth: 360,
+            viewHeight: 120,
+            adId: yfId,
+            callBack: YFBannerCallBack(
+              onError: (code, message) => debugPrint('雨枫banner错误: $code $message'),
+            ),
+          ),
+        ),
+      );
+    }
+    final adMillBannerId = AdsConfig.slot(AdsConfig.adMillBannerId);
+    if (_adMillInitialized && adMillBannerId.isNotEmpty) {
+      final channelName = 'flutter_ads_plugin/bannerview_callback_${DateTime.now().millisecondsSinceEpoch}';
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          width: 350,
+          height: 55,
+          alignment: Alignment.center,
+          child: AndroidView(
+            viewType: 'flutter_ads_plugin/bannerview',
+            creationParams: {'codeId': adMillBannerId, 'channelName': channelName},
+            creationParamsCodec: const StandardMessageCodec(),
+          ),
+        ),
+      );
+    }
+    final pangleId = AdsConfig.slot(AdsConfig.pangleBannerId);
+    if (_initialized && pangleId.isNotEmpty) {
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          child: FlutterUnionad.bannerAdView(
+            androidCodeId: pangleId,
+            iosCodeId: pangleId,
+            expressViewWidth: 600,
+            expressViewHeight: 200,
+            callBack: FlutterUnionadBannerCallBack(
+              onFail: (error) => debugPrint('banner广告加载失败: $error'),
+            ),
+          ),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  /// 开屏广告。未配置或后端关闭时返回空。
+  Widget splashAdWidget({YFSplashCallBack? callBack}) {
+    if (isDesktopPlatform || !AdsConfig.adSplashEnabled) return const SizedBox.shrink();
+    final yfId = AdsConfig.slot(AdsConfig.yfSplashId);
+    if (_yfInitialized && yfId.isNotEmpty) {
+      return _yfPlugin.splashAdView(adId: yfId, callBack: callBack);
+    }
+    final adMillId = AdsConfig.slot(AdsConfig.adMillSplashId);
+    if (_adMillInitialized && adMillId.isNotEmpty) {
+      // Ad-Mill 开屏为原生全屏调用，无 Flutter widget。
+      _adMillPlugin.loadAndShowSplash(adMillId,
+        onSplashClosed: () => debugPrint('Ad-Mill开屏关闭'),
+        onSplashAdFailToLoad: (code, msg, pid) => debugPrint('Ad-Mill开屏失败: $code $msg'),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  bool get hasRewardAd {
+    if (isDesktopPlatform) return false;
+    final yfId = AdsConfig.slot(AdsConfig.yfRewardId);
+    if (AdsConfig.yfEnabled && yfId.isNotEmpty) return true;
+    final adMillId = AdsConfig.slot(AdsConfig.adMillRewardId);
+    if (AdsConfig.adMillEnabled && adMillId.isNotEmpty) return true;
+    final pangleId = AdsConfig.slot(AdsConfig.pangleRewardId);
+    if (AdsConfig.pangleEnabled && pangleId.isNotEmpty) return true;
+    return false;
   }
 
   /// 预加载激励视频（如下载/解锁场景可复用）。
   Future<void> loadRewardAd() async {
-    final id = AdsConfig.slot(AdsConfig.pangleRewardId);
-    if (!_initialized || id.isEmpty) return;
-    try {
-      await FlutterUnionad.loadRewardVideoAd(
-        androidCodeId: id,
-        iosCodeId: id,
-        rewardName: '奖励',
-        rewardAmount: 1,
-        userID: '',
-      );
-    } catch (e) {
-      debugPrint('激励视频预加载失败: $e');
+    final pangleId = AdsConfig.slot(AdsConfig.pangleRewardId);
+    if (_initialized && pangleId.isNotEmpty) {
+      try {
+        await FlutterUnionad.loadRewardVideoAd(
+          androidCodeId: pangleId,
+          iosCodeId: pangleId,
+          rewardName: '奖励',
+          rewardAmount: 1,
+          userID: '',
+        );
+      } catch (e) {
+        debugPrint('激励视频预加载失败: $e');
+      }
     }
   }
 
   /// 展示激励视频；未配置时直接返回，调用方不应发放奖励。
-  Future<void> showRewardAd() async {
-    final id = AdsConfig.slot(AdsConfig.pangleRewardId);
-    if (!_initialized || id.isEmpty) return;
-    try {
-      await FlutterUnionad.showRewardVideoAd();
-    } catch (e) {
-      debugPrint('激励视频展示失败: $e');
+  Future<void> showRewardAd({Map<String, String>? extra}) async {
+    if (!AdsConfig.loaded) await init();
+    if (!_yfInitialized && !_adMillInitialized && !_initialized) await init();
+
+    final yfId = AdsConfig.slot(AdsConfig.yfRewardId);
+    if (AdsConfig.yfEnabled && yfId.isNotEmpty) {
+      if (!_yfInitialized) await _initYf();
+      if (_yfInitialized) {
+        try {
+          final res = extra != null && extra.isNotEmpty
+              ? await _yfPlugin.rewardWithExtra(yfId, extra)
+              : await _yfPlugin.reward(yfId);
+          debugPrint('雨枫激励广告调用结果: $res');
+          return;
+        } catch (e) {
+          debugPrint('雨枫激励视频展示失败: $e');
+          rethrow;
+        }
+      }
+    }
+
+    final adMillId = AdsConfig.slot(AdsConfig.adMillRewardId);
+    if (AdsConfig.adMillEnabled && adMillId.isNotEmpty) {
+      if (!_adMillInitialized) await _initAdMill();
+      if (_adMillInitialized) {
+        try {
+          _adMillPlugin.loadReward(adMillId, '', extra ?? <String, String>{},
+            onVideoAdLoadSuccess: (_) => _adMillPlugin.showReward(<String, dynamic>{}),
+            onVideoAdLoadError: (code, msg, pid) => debugPrint('Ad-Mill激励加载失败: $code $msg'),
+          );
+          return;
+        } catch (e) {
+          debugPrint('Ad-Mill激励视频展示失败: $e');
+          rethrow;
+        }
+      }
+    }
+
+    final pangleId = AdsConfig.slot(AdsConfig.pangleRewardId);
+    if (AdsConfig.pangleEnabled && pangleId.isNotEmpty) {
+      if (!_initialized) await _initPangle();
+      if (_initialized) {
+        try {
+          await FlutterUnionad.showRewardVideoAd();
+          return;
+        } catch (e) {
+          debugPrint('激励视频展示失败: $e');
+          rethrow;
+        }
+      }
+    }
+
+    throw Exception('未配置可用的激励广告位');
+  }
+
+  /// 展示插屏广告。优先 interstitialId，失败/未配置时尝试 interstitialId2。
+  Future<void> showInterstitialAd() async {
+    for (final yfId in [
+      AdsConfig.slot(AdsConfig.yfInterstitialId),
+      AdsConfig.slot(AdsConfig.yfInterstitialId2),
+    ]) {
+      if (_yfInitialized && yfId.isNotEmpty) {
+        try {
+          await _yfPlugin.unifiedInterstitialAd(yfId);
+          return;
+        } catch (e) {
+          debugPrint('雨枫插屏广告展示失败: $e');
+        }
+      }
+    }
+    for (final adMillId in [
+      AdsConfig.slot(AdsConfig.adMillInterstitialId),
+      AdsConfig.slot(AdsConfig.adMillInterstitialId2),
+    ]) {
+      if (_adMillInitialized && adMillId.isNotEmpty) {
+        try {
+          _adMillPlugin.loadInterstitial(adMillId,
+            onInterstitialAdLoadSuccess: (_) => _adMillPlugin.showInterstitial(),
+            onInterstitialAdLoadError: (code, msg, pid) => debugPrint('Ad-Mill插屏失败: $code $msg'),
+          );
+          return;
+        } catch (e) {
+          debugPrint('Ad-Mill插屏展示失败: $e');
+        }
+      }
     }
   }
+
+  /// 信息流广告（NativeExpress）。未配置时返回空组件。
+  Widget nativeAdWidget({double viewWidth = 360, double viewHeight = 200, YFExpressCallBack? callBack}) {
+    if (isDesktopPlatform) return const SizedBox.shrink();
+    final yfId = AdsConfig.slot(AdsConfig.yfNativeId);
+    if (_yfInitialized && yfId.isNotEmpty) {
+      return _yfPlugin.nativeAdVIew(viewWidth: viewWidth, viewHeight: viewHeight, adId: yfId, callBack: callBack);
+    }
+    final adMillId = AdsConfig.slot(AdsConfig.adMillNativeId);
+    if (_adMillInitialized && adMillId.isNotEmpty) {
+      final channelName = 'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
+      return SizedBox(
+        width: viewWidth,
+        height: viewHeight,
+        child: AndroidView(
+          viewType: 'flutter_ads_plugin/feedview',
+          creationParams: {'codeId': adMillId, 'channelName': channelName},
+          creationParamsCodec: const StandardMessageCodec(),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  /// 贴片/原生统一广告（NativeUnified）。未配置时返回空组件。
+  Widget patchAdWidget({double viewWidth = 360, double viewHeight = 200, YFExpressCallBack? callBack}) {
+    if (isDesktopPlatform) return const SizedBox.shrink();
+    final yfId = AdsConfig.slot(AdsConfig.yfPatchId);
+    if (_yfInitialized && yfId.isNotEmpty) {
+      return _yfPlugin.nativeUnifiedAdVIew(viewWidth: viewWidth, viewHeight: viewHeight, adId: yfId, callBack: callBack);
+    }
+    final adMillId = AdsConfig.slot(AdsConfig.adMillPatchId);
+    if (_adMillInitialized && adMillId.isNotEmpty) {
+      final channelName = 'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
+      return SizedBox(
+        width: viewWidth,
+        height: viewHeight,
+        child: AndroidView(
+          viewType: 'flutter_ads_plugin/feedview',
+          creationParams: {'codeId': adMillId, 'channelName': channelName},
+          creationParamsCodec: const StandardMessageCodec(),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  YFPlugin get yfPlugin => _yfPlugin;
 }

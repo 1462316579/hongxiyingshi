@@ -1,0 +1,75 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+android {
+    namespace = "com.yufeng.flutter_plugin_example"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_1_8
+    }
+
+    defaultConfig {
+        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        applicationId = "com.bz.jzapp"
+        // You can update the following values to match your application needs.
+        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        // 插件要求最低系统版本 24，Flutter 的默认值更低；不改的话合并清单会失败。
+        minSdk = 24
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+    }
+
+    // 示例的签名文件和密码都不在仓库里（被忽略规则排除）：本机 app 目录下有 hfxgj.jks、
+    // android 目录下有 key.properties（keyAlias、keyPassword、storePassword 三项）时才用它们签名，
+    // 缺一个就用调试签名，示例照样能直接运行。
+    def demoKeystore = file("hfxgj.jks")
+    def keyProps = new Properties()
+    def keyPropsFile = rootProject.file("key.properties")
+    if (keyPropsFile.exists()) {
+        keyPropsFile.withInputStream { keyProps.load(it) }
+    }
+    def useDemoSigning = demoKeystore.exists() && keyPropsFile.exists()
+    signingConfigs {
+        release {
+            if (useDemoSigning) {
+                storeFile demoKeystore
+                keyAlias keyProps.getProperty("keyAlias")
+                keyPassword keyProps.getProperty("keyPassword")
+                storePassword keyProps.getProperty("storePassword")
+                v1SigningEnabled true
+                v2SigningEnabled true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // TODO: Add your own signing config for the release build.
+            // Signing with the debug keys for now, so `flutter run --release` works.
+            signingConfig = useDemoSigning ? signingConfigs.release : signingConfigs.debug
+        }
+        debug{
+            debuggable true
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig useDemoSigning ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+}
+
+flutter {
+    source = "../.."
+}

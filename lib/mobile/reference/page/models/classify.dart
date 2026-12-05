@@ -234,19 +234,18 @@ class _ClassifyModuleState extends State<ClassifyModule> {
         ? _videos.length
         : rowCount * itemsPerRow;
 
-    return SizedBox(
-      height: rowCount * 180.0, // 每行高度180
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(), // 禁止滚动，避免与外层滚动冲突
-        padding: const EdgeInsets.symmetric(horizontal: 10.0),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: Responsive.gridCount(context),
-          childAspectRatio: 0.7,
-          crossAxisSpacing: 8.0,
-          mainAxisSpacing: 12.0,
-        ),
-        itemCount: itemsToShow,
-        itemBuilder: (context, index) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(), // 禁止滚动，避免与外层滚动冲突
+      padding: const EdgeInsets.symmetric(horizontal: 10.0),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: Responsive.gridCount(context),
+        childAspectRatio: 0.62,
+        crossAxisSpacing: 8.0,
+        mainAxisSpacing: 12.0,
+      ),
+      itemCount: itemsToShow,
+      itemBuilder: (context, index) {
           final video = _videos[index];
           final String imageUrl = _apiManager.resolveServerUrl(
             Uri.decodeFull(video['vod_pic'].toString().replaceAll(r'\/', '/')),
@@ -365,7 +364,6 @@ class _ClassifyModuleState extends State<ClassifyModule> {
             ),
           );
         },
-      ),
     );
   }
 }
@@ -898,7 +896,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
           padding: const EdgeInsets.all(12.0),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: Responsive.gridCount(context),
-            childAspectRatio: 0.7,
+            childAspectRatio: 0.62,
             crossAxisSpacing: 8.0,
             mainAxisSpacing: 12.0,
           ),
@@ -1525,7 +1523,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
           padding: const EdgeInsets.all(12.0),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: Responsive.gridCount(context),
-            childAspectRatio: 0.7,
+            childAspectRatio: 0.62,
             crossAxisSpacing: 8.0,
             mainAxisSpacing: 12.0,
           ),

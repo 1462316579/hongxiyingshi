@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
+import 'package:volume_controller/volume_controller.dart';
 
 import '../core/app_config.dart';
 import '../core/api/mobile_api.dart';
@@ -12,6 +14,7 @@ import '../reference/services/download_manager.dart';
 import '../reference/services/media_share.dart';
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'module_content_list.dart';
 import '../theme/glass_theme.dart';
@@ -35,7 +38,7 @@ class _NovelPageState extends State<NovelPage> {
       title: '小说',
       mid: 2,
       asTab: widget.asTab,
-      grid: false,
+      grid: true,
       showFeatured: false,
       onItemTap: (item) {
         final id = asInt(item['art_id'] ?? item['id']);
@@ -416,6 +419,7 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
 
 
 enum _ReaderBgMode { day, night, custom }
+enum _ReaderTurnMode { simulation, cover, slide, vertical }
 
 class NovelReaderPage extends StatefulWidget {
   const NovelReaderPage({
@@ -426,6 +430,7 @@ class NovelReaderPage extends StatefulWidget {
     this.sources = const [],
     this.sourceIndex = 0,
     this.initialIndex = 0,
+    this.initialProgress = 0.0,
   });
 
   final int artId;
@@ -434,6 +439,7 @@ class NovelReaderPage extends StatefulWidget {
   final List<ContentChapterSource> sources;
   final int sourceIndex;
   final int initialIndex;
+  final double initialProgress;
 
   @override
   State<NovelReaderPage> createState() => _NovelReaderPageState();
@@ -441,17 +447,17 @@ class NovelReaderPage extends StatefulWidget {
 
 class _NovelReaderPageState extends State<NovelReaderPage> {
   final _api = MobileApi.instance;
-  late final PageController _pageController;
+  final ScrollController _scrollController = ScrollController();
+  PageController? _pageController;
 
   List<ContentChapterSource> _sources = const [];
   int _sourceIndex = 0;
-  int _index = 0;
+  int _currentIndex = 0;
+  double _chapterProgress = 0.0;
+  bool _initialProgressApplied = false;
   bool _loadingDetail = true;
-  bool _loadingContent = false;
-  String _content = '';
   String _detailPic = '';
   String? _error;
-  int _loadGeneration = 0;
   int _detailGeneration = 0;
 
   bool _overlayVisible = false;
@@ -461,34 +467,177 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   double _fontSize = 18;
   _ReaderBgMode _bgMode = _ReaderBgMode.day;
   Color _customBg = const Color(0xFFF7F4EC);
-  String _bgImage = '';
+  _ReaderTurnMode _turnMode = _ReaderTurnMode.simulation;
+  int _flatPageIndex = 0;
+  int _currentPageInChapter = 0;
+  List<Map<String, dynamic>> _flatPages = const [];
+  int? _pendingGoToChapterEnd;
+  double? _savedVolume;
+  bool _volumeKeyHandling = false;
+  bool _volumeKeyPaging = true;
+  DateTime _lastVolumeTurnAt = DateTime.fromMillisecondsSinceEpoch(0);
+
   final Map<int, String> _contentCache = {};
+  final Set<int> _loadingChapters = {};
+  final Map<int, GlobalKey> _chapterKeys = {};
 
   List<ContentChapter> get _chapters => _sources.isEmpty
       ? const []
       : _sources[_sourceIndex.clamp(0, _sources.length - 1)].chapters;
-
-  ContentChapter? get _chapter => _chapters.isEmpty
-      ? null
-      : _chapters[_index.clamp(0, _chapters.length - 1)];
 
   @override
   void initState() {
     super.initState();
     _sources = widget.sources;
     _sourceIndex = widget.sourceIndex;
-    _index = widget.initialIndex;
+    _currentIndex = widget.initialIndex;
+    _chapterProgress = widget.initialProgress.clamp(0.0, 1.0);
     _detailPic = widget.pic;
-    _pageController = PageController(initialPage: _index);
+    if (widget.sources.isEmpty && widget.initialIndex == 0) {
+      for (final h in legacy_user.UserStore().watchHistory) {
+        if (h.mid == AppConfig.novelMid && h.videoId == widget.artId.toString()) {
+          _currentIndex = h.episodeIndex;
+          _chapterProgress = (h.positionSeconds / 1000.0).clamp(0.0, 1.0);
+          break;
+        }
+      }
+    }
     _enterImmersive();
+    _scrollController.addListener(_onScroll);
+    HardwareKeyboard.instance.addHandler(_handleVolumeKey);
+    VolumeController.instance.showSystemUI = false;
+    VolumeController.instance.addListener(_onVolumeChanged, fetchInitialVolume: true);
+    VolumeController.instance.getVolume().then((v) { if (mounted) _savedVolume = v; }).catchError((_) {});
+    _loadTurnMode();
     _bootstrap();
   }
 
+
+  bool _handleVolumeKey(KeyEvent event) {
+    if (!_volumeKeyPaging) return false;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
+    final key = event.logicalKey;
+    if (key != LogicalKeyboardKey.audioVolumeUp && key != LogicalKeyboardKey.audioVolumeDown) return false;
+    _suppressVolumeChange();
+    _volumeTurn(next: key == LogicalKeyboardKey.audioVolumeDown);
+    return true;
+  }
+
+  void _onVolumeChanged(double v) {
+    if (!mounted || !_volumeKeyPaging) {
+      _savedVolume ??= v;
+      return;
+    }
+    final saved = _savedVolume;
+    if (saved == null) { _savedVolume = v; return; }
+    if (_volumeKeyHandling) return;
+    if ((v - saved).abs() < 0.001) return;
+    final next = v < saved; // 音量- 下一页，音量+ 上一页
+    // 立即恢复系统音量，避免实际音量被改动
+    _volumeKeyHandling = true;
+    VolumeController.instance.setVolume(saved);
+    Future.delayed(const Duration(milliseconds: 120), () { if (mounted) _volumeKeyHandling = false; });
+    _volumeTurn(next: next);
+  }
+
+  void _volumeTurn({required bool next}) {
+    final now = DateTime.now();
+    if (now.difference(_lastVolumeTurnAt).inMilliseconds < 300) return;
+    _lastVolumeTurnAt = now;
+    if (_turnMode == _ReaderTurnMode.vertical) {
+      if (_scrollController.hasClients) {
+        final delta = _scrollController.position.viewportDimension * 0.85;
+        final target = (_scrollController.offset + (next ? delta : -delta))
+            .clamp(0.0, _scrollController.position.maxScrollExtent);
+        _scrollController.animateTo(target, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
+      }
+    } else {
+      final pc = _pageController;
+      if (pc != null && pc.hasClients) {
+        final page = pc.page?.round() ?? _flatPageIndex;
+        if (next) {
+          if (page < _flatPages.length - 1) {
+            pc.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+          } else if (_currentIndex < _chapters.length - 1) {
+            _goChapter(1);
+          }
+        } else {
+          if (page > 0) {
+            pc.previousPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+          } else if (_currentIndex > 0) {
+            final prev = _currentIndex - 1;
+            _pendingGoToChapterEnd = prev;
+            _ensureChapterLoaded(prev);
+            setState(() {
+              _currentIndex = prev;
+              _chapterProgress = 1.0;
+            });
+            _saveHistory(prev);
+          }
+        }
+      }
+    }
+  }
+
+  void _suppressVolumeChange() {
+    if (_volumeKeyHandling) return;
+    _volumeKeyHandling = true;
+    final restore = _savedVolume;
+    if (restore != null) {
+      VolumeController.instance.setVolume(restore);
+    } else {
+      VolumeController.instance.getVolume().then((v) {
+        _savedVolume = v;
+        VolumeController.instance.setVolume(v);
+      }).catchError((_) {});
+    }
+    Future.delayed(const Duration(milliseconds: 150), () {
+      if (mounted) _volumeKeyHandling = false;
+    });
+  }
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
+    VolumeController.instance.removeListener();
+    _saveHistory(_currentIndex);
     _exitImmersive();
-    _pageController.dispose();
+    _pageController?.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  static const _kTurnModeKey = 'novel_turn_mode';
+  static const _kVolumeKeyPagingKey = 'novel_volume_key_paging';
+  static const _kLoadError = '__NOVEL_LOAD_ERROR__';
+
+  Future<void> _loadTurnMode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getString(_kTurnModeKey);
+      final vk = prefs.getBool(_kVolumeKeyPagingKey);
+      if (!mounted) return;
+      final mode = v == null ? null : _ReaderTurnMode.values.where((e) => e.name == v).firstOrNull;
+      final nextVolume = vk ?? _volumeKeyPaging;
+      if ((mode != null && mode != _turnMode) || nextVolume != _volumeKeyPaging) {
+        _pageController?.dispose();
+        _pageController = null;
+        _flatPageIndex = 0;
+        setState(() {
+          if (mode != null) _turnMode = mode;
+          _volumeKeyPaging = nextVolume;
+        });
+      } else if (vk != null && vk != _volumeKeyPaging) {
+        setState(() => _volumeKeyPaging = vk);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveTurnMode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kTurnModeKey, _turnMode.name);
+      await prefs.setBool(_kVolumeKeyPagingKey, _volumeKeyPaging);
+    } catch (_) {}
   }
 
   void _enterImmersive() {
@@ -499,11 +648,53 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
+  void _onScroll() {
+    _updateCurrentChapterByScroll();
+  }
+
+  void _updateCurrentChapterByScroll() {
+    if (_turnMode != _ReaderTurnMode.vertical) return;
+    if (_chapters.isEmpty || !_scrollController.hasClients) return;
+    final viewport = _scrollController.position.viewportDimension;
+    int? found;
+    double foundProgress = _chapterProgress;
+    for (var i = 0; i < _chapters.length; i++) {
+      final ctx = _chapterKeys[i]?.currentContext;
+      if (ctx == null) continue;
+      final box = ctx.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) continue;
+      final top = box.localToGlobal(Offset.zero).dy;
+      if (top <= viewport * 0.35) {
+        found = i;
+        final height = box.size.height;
+        final denom = (height - viewport * 0.6).clamp(1.0, double.infinity);
+        foundProgress = ((-top) / denom).clamp(0.0, 1.0);
+      }
+    }
+    if (found == null) return;
+    final changed = found != _currentIndex || (foundProgress - _chapterProgress).abs() > 0.01;
+    if (!changed || !mounted) return;
+    final chapterIndex = found;
+    setState(() {
+      _currentIndex = chapterIndex;
+      _chapterProgress = foundProgress;
+    });
+    _saveHistory(chapterIndex);
+    _ensureChapterLoaded(chapterIndex);
+    if (chapterIndex + 1 < _chapters.length) _ensureChapterLoaded(chapterIndex + 1);
+  }
+
   Future<void> _bootstrap() async {
     if (_sources.isNotEmpty) {
       setState(() => _loadingDetail = false);
-      await _loadChapter(_index);
+      await _ensureChapterLoaded(_currentIndex);
+      if (_currentIndex + 1 < _chapters.length) _ensureChapterLoaded(_currentIndex + 1);
       _loadFavorite();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final hasProgress = widget.initialProgress > 0 || _chapterProgress > 0;
+        _scrollToChapter(_currentIndex, jump: true, resetProgress: !hasProgress);
+        if (hasProgress) _restoreInitialProgress();
+      });
       return;
     }
     final generation = ++_detailGeneration;
@@ -515,23 +706,22 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       final detail = await _api.fetchNovelDetail(widget.artId);
       final chaptersRaw = await _api.fetchNovelChapters(widget.artId);
       if (!mounted || generation != _detailGeneration) return;
-      final sources = parseChapterSources(
-        chaptersRaw,
-        fallbackUnit: '章',
-        baseUrl: _api.baseUrl,
-      );
+      final sources = parseChapterSources(chaptersRaw, fallbackUnit: '章', baseUrl: _api.baseUrl);
       final pic = asString(detail['art_pic'] ?? detail['pic'] ?? widget.pic);
       setState(() {
         _sources = sources;
         _detailPic = pic;
         _loadingDetail = false;
-        if (_index >= _chapters.length) _index = 0;
+        if (_currentIndex >= _chapters.length) _currentIndex = 0;
       });
-      if (_pageController.hasClients) {
-        _pageController.jumpToPage(_index);
-      }
-      await _loadChapter(_index);
+      await _ensureChapterLoaded(_currentIndex);
+      if (_currentIndex + 1 < _chapters.length) _ensureChapterLoaded(_currentIndex + 1);
       _loadFavorite();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final hasProgress = widget.initialProgress > 0 || _chapterProgress > 0;
+        _scrollToChapter(_currentIndex, jump: true, resetProgress: !hasProgress);
+        if (hasProgress) _restoreInitialProgress();
+      });
     } catch (e) {
       if (!mounted || generation != _detailGeneration) return;
       setState(() {
@@ -553,11 +743,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     setState(() => _favoriteBusy = true);
     final next = !_favorite;
     try {
-      await _api.toggleFavorite(
-        vodId: widget.artId,
-        favorite: next,
-        mid: AppConfig.novelMid,
-      );
+      await _api.toggleFavorite(vodId: widget.artId, favorite: next, mid: AppConfig.novelMid);
       if (mounted) setState(() => _favorite = next);
     } catch (e) {
       if (mounted) showGlassMessage(context, '操作失败：$e');
@@ -587,102 +773,80 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       );
       added++;
     }
-    if (mounted) {
-      showGlassMessage(context, added == 0 ? '暂无可下载章节' : '已添加 $added 章到下载');
-    }
+    if (mounted) showGlassMessage(context, added == 0 ? '暂无可下载章节' : '已添加 $added 章到下载');
   }
 
-  Future<void> _loadChapter(int index, {bool preloadNext = true}) async {
-    final generation = ++_loadGeneration;
-    if (_sources.isEmpty || index < 0 || index >= _chapters.length) return;
+  Future<String> _resolveNovelChapterRaw(ContentChapter chapter) async {
+    final raw = await _api.resolveReaderUrl(_sources[_sourceIndex].from, chapter.url, mid: AppConfig.novelMid);
+    if (raw.trim().isNotEmpty) return raw;
+    return chapter.url;
+  }
+
+  Future<String> _fetchNovelText(String raw) async {
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      final fetched = await _api.fetchText(raw);
+      final trimmed = fetched.trimLeft();
+      if (trimmed.startsWith('{') && (trimmed.contains('"content"') || trimmed.contains('"data"'))) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is Map) {
+            final content = decoded['content'] ?? (decoded['data'] is Map ? (decoded['data'] as Map)['content'] : decoded['data']);
+            if (content is String && content.trim().isNotEmpty) return content.trim();
+          }
+        } catch (_) {}
+      }
+      return _stripHtml(fetched);
+    }
+    if (raw.contains('<')) return _stripHtml(raw);
+    if (raw.contains('\n') || raw.length > 200) return raw.trim();
+    return _stripHtml(await _api.fetchText(raw));
+  }
+
+  Future<void> _ensureChapterLoaded(int index) async {
+    if (index < 0 || index >= _chapters.length) return;
+    if (_contentCache.containsKey(index) || _loadingChapters.contains(index)) return;
+    _loadingChapters.add(index);
     final chapter = _chapters[index];
-    if (_contentCache.containsKey(index)) {
-      if (mounted) {
-        setState(() {
-          _index = index;
-          _content = _contentCache[index]!;
-          _loadingContent = false;
-        });
-      }
-      _saveHistory(index);
-      if (preloadNext && index + 1 < _chapters.length) {
-        _preload(index + 1);
-      }
-      return;
-    }
-    setState(() {
-      _index = index;
-      _loadingContent = true;
-      _content = '';
-    });
     try {
-      final raw = await _api.resolveReaderUrl(
-        _sources[_sourceIndex].from,
-        chapter.url,
-        mid: AppConfig.novelMid,
-      );
-      String text;
-      if (raw.startsWith('http://') || raw.startsWith('https://')) {
-        final html = await _api.fetchText(raw);
-        text = _stripHtml(html);
-      } else if (raw.contains('<') || raw.length > 600) {
-        text = _stripHtml(raw);
-      } else {
-        final html = await _api.fetchText(raw);
-        text = _stripHtml(html);
+      final raw = await _resolveNovelChapterRaw(chapter);
+      var text = await _fetchNovelText(raw);
+      if (text.trim().isEmpty) {
+        final direct = chapter.url.trim();
+        if (direct.isNotEmpty && direct != raw.trim()) {
+          text = await _fetchNovelText(direct);
+        }
       }
-      if (!mounted || generation != _loadGeneration) return;
-      final cleaned = text.trim();
-      _contentCache[index] = cleaned;
-      setState(() {
-        _content = cleaned;
-        _loadingContent = false;
-      });
-      _saveHistory(index);
-      if (preloadNext && index + 1 < _chapters.length) {
-        _preload(index + 1);
-      }
+      final cleaned = _cleanChapterContent(text, chapter.name, widget.title).trim();
+      _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
     } catch (_) {
-      if (!mounted || generation != _loadGeneration) return;
-      setState(() {
-        _content = '正文加载失败，请检查网络或切换线路。';
-        _loadingContent = false;
-      });
+      try {
+        final direct = chapter.url.trim();
+        if (direct.isNotEmpty) {
+          final text = await _fetchNovelText(direct);
+          final cleaned = _cleanChapterContent(text, chapter.name, widget.title).trim();
+          _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
+        } else {
+          _contentCache[index] = _kLoadError;
+        }
+      } catch (_) {
+        _contentCache[index] = _kLoadError;
+      }
+    } finally {
+      _loadingChapters.remove(index);
+      if (mounted) setState(() {});
     }
   }
 
-  Future<void> _preload(int index) async {
-    if (_contentCache.containsKey(index) || index < 0 || index >= _chapters.length) return;
-    try {
-      final chapter = _chapters[index];
-      final raw = await _api.resolveReaderUrl(
-        _sources[_sourceIndex].from,
-        chapter.url,
-        mid: AppConfig.novelMid,
-      );
-      String text;
-      if (raw.startsWith('http://') || raw.startsWith('https://')) {
-        final html = await _api.fetchText(raw);
-        text = _stripHtml(html);
-      } else if (raw.contains('<') || raw.length > 600) {
-        text = _stripHtml(raw);
-      } else {
-        final html = await _api.fetchText(raw);
-        text = _stripHtml(html);
-      }
-      _contentCache[index] = text.trim();
-    } catch (_) {}
-  }
-
-  void _saveHistory(int index) {
+  void _saveHistory(int index, {double? progress}) {
     if (widget.artId <= 0 || _sources.isEmpty) return;
+    final p = (progress ?? _chapterProgress).clamp(0.0, 1.0);
     unawaited(
       legacy_user.UserStore().addWatchHistory(
         legacy_user.WatchHistoryItem(
           mid: AppConfig.novelMid,
           videoId: widget.artId.toString(),
           episodeIndex: index,
-          positionSeconds: 0,
+          positionSeconds: (p * 1000).round(),
           playFrom: _sources[_sourceIndex].from,
           timestamp: DateTime.now(),
           videoTitle: widget.title,
@@ -690,6 +854,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         ),
       ),
     );
+  }
+
+  static String _cleanChapterContent(String text, String chapterName, String novelName) {
+    // 过滤/清洗应在解析.php 完成，前端不做内容过滤。
+    return text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim();
   }
 
   static String _stripHtml(String html) {
@@ -735,22 +904,170 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     }
   }
 
-  void _goChapter(int delta) {
-    final next = _index + delta;
-    if (next < 0 || next >= _chapters.length) {
-      showGlassMessage(context, delta < 0 ? '已经是第一章' : '已经是最后一章');
+  void _handleReaderTap(TapUpDetails d) {
+    if (_turnMode == _ReaderTurnMode.vertical) {
+      _toggleOverlay();
       return;
     }
-    _pageController.animateToPage(
-      next,
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeInOut,
-    );
+    final w = MediaQuery.of(context).size.width;
+    final x = d.globalPosition.dx;
+    if (x < w * 0.28) {
+      if (_flatPageIndex > 0) {
+        _pageController?.previousPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
+      } else {
+        _toggleOverlay();
+      }
+    } else if (x > w * 0.72) {
+      if (_flatPageIndex < _flatPages.length - 1) {
+        _pageController?.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
+      } else {
+        _toggleOverlay();
+      }
+    } else {
+      _toggleOverlay();
+    }
   }
 
-  void _jumpTo(int index) {
+  void _scrollToChapter(int index, {bool jump = false, bool resetProgress = true}) {
     if (index < 0 || index >= _chapters.length) return;
-    _pageController.jumpToPage(index);
+    _ensureChapterLoaded(index);
+    if (index + 1 < _chapters.length) _ensureChapterLoaded(index + 1);
+    if (resetProgress) _chapterProgress = 0.0;
+    if (_turnMode != _ReaderTurnMode.vertical) {
+      setState(() => _currentIndex = index);
+      final target = _flatPages.indexWhere((p) => p['chapter'] == index);
+      if (target >= 0 && _pageController != null && _pageController!.hasClients) {
+        if (jump) {
+          _pageController!.jumpToPage(target);
+        } else {
+          _pageController!.animateToPage(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        }
+      } else {
+        _pageController?.dispose();
+        _pageController = null;
+        _flatPageIndex = target >= 0 ? target : 0;
+      }
+      _saveHistory(index);
+      return;
+    }
+    final ctx = _chapterKeys[index]?.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(ctx, duration: jump ? Duration.zero : const Duration(milliseconds: 250), alignment: 0.0);
+      setState(() => _currentIndex = index);
+      _saveHistory(index);
+      return;
+    }
+    if (_scrollController.hasClients) {
+      final target = (_scrollController.position.maxScrollExtent * (index / (_chapters.length.clamp(1, 999999)))).clamp(0.0, _scrollController.position.maxScrollExtent);
+      if (jump) {
+        _scrollController.jumpTo(target);
+      } else {
+        _scrollController.animateTo(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    }
+    setState(() => _currentIndex = index);
+    _saveHistory(index);
+  }
+
+  void _goChapter(int delta) {
+    final next = (_currentIndex + delta).clamp(0, _chapters.length - 1);
+    _scrollToChapter(next);
+  }
+
+  void _restoreInitialProgress() {
+    if (_initialProgressApplied) return;
+    final target = widget.initialProgress > 0 ? widget.initialProgress.clamp(0.0, 1.0) : _chapterProgress.clamp(0.0, 1.0);
+    if (target <= 0) {
+      _initialProgressApplied = true;
+      return;
+    }
+    void attempt(int triesLeft) {
+      if (!mounted || _initialProgressApplied) return;
+      final ctx = _chapterKeys[_currentIndex]?.currentContext;
+      final box = ctx?.findRenderObject() as RenderBox?;
+      if (ctx == null || box == null || !box.hasSize || !_scrollController.hasClients) {
+        if (triesLeft > 0) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => attempt(triesLeft - 1));
+        }
+        return;
+      }
+      final viewport = _scrollController.position.viewportDimension;
+      final top = box.localToGlobal(Offset.zero).dy;
+      final chapterTopInScroll = _scrollController.offset + top;
+      final denom = (box.size.height - viewport * 0.6).clamp(1.0, double.infinity);
+      final dest = (chapterTopInScroll + target * denom)
+          .clamp(0.0, _scrollController.position.maxScrollExtent);
+      _scrollController.jumpTo(dest);
+      _initialProgressApplied = true;
+      _chapterProgress = target;
+      _saveHistory(_currentIndex, progress: target);
+      if (mounted) setState(() {});
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => attempt(20));
+  }
+
+  void _seekChapterProgress(double progress) {
+    final p = progress.clamp(0.0, 1.0);
+    if (_chapters.isEmpty || !_scrollController.hasClients) return;
+    final ctx = _chapterKeys[_currentIndex]?.currentContext;
+    final box = ctx?.findRenderObject() as RenderBox?;
+    if (ctx == null || box == null || !box.hasSize) return;
+    final viewport = _scrollController.position.viewportDimension;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final chapterTopInScroll = _scrollController.offset + top;
+    final denom = (box.size.height - viewport * 0.6).clamp(1.0, double.infinity);
+    final dest = (chapterTopInScroll + p * denom)
+        .clamp(0.0, _scrollController.position.maxScrollExtent);
+    _scrollController.jumpTo(dest);
+    setState(() => _chapterProgress = p);
+    _saveHistory(_currentIndex, progress: p);
+  }
+
+  Future<void> _switchSource() async {
+    if (_sources.length <= 1) {
+      showGlassMessage(context, '暂无可切换源');
+      return;
+    }
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFF17191D),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('切换来源', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+            for (var i = 0; i < _sources.length; i++)
+              ListTile(
+                title: Text(_sources[i].label.isNotEmpty ? _sources[i].label : '来源${i + 1}', style: TextStyle(color: i == _sourceIndex ? GlassPalette.accent : Colors.white)),
+                trailing: i == _sourceIndex ? const Icon(Icons.check, color: GlassPalette.accent) : null,
+                onTap: () => Navigator.of(ctx).pop(i),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || selected == _sourceIndex || !mounted) return;
+    final newIndex = _currentIndex.clamp(0, (_sources[selected].chapters.length - 1).clamp(0, 999999));
+    setState(() {
+      _sourceIndex = selected;
+      _currentIndex = newIndex;
+      _chapterProgress = 0.0;
+      _contentCache.clear();
+      _loadingChapters.clear();
+      _chapterKeys.clear();
+    });
+    if (_turnMode != _ReaderTurnMode.vertical) {
+      _pageController?.dispose();
+      _pageController = PageController(initialPage: newIndex);
+    }
+    await _ensureChapterLoaded(newIndex);
+    if (newIndex + 1 < _sources[selected].chapters.length) await _ensureChapterLoaded(newIndex + 1);
+    if (mounted) setState(() {});
   }
 
   Future<void> _openCatalog() async {
@@ -761,8 +1078,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('目录 · ${_chapters.length} 章',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
+            Text('目录 · ${_chapters.length} 章', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
             const SizedBox(height: 10),
             Expanded(
               child: ListView.builder(
@@ -773,11 +1089,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     _chapters[i].name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: i == _index ? GlassPalette.accent : GlassPalette.inkSoft,
-                      fontWeight: i == _index ? FontWeight.w600 : FontWeight.normal,
-                    ),
+                    style: TextStyle(fontSize: 13, color: i == _currentIndex ? GlassPalette.accent : GlassPalette.inkSoft, fontWeight: i == _currentIndex ? FontWeight.w600 : FontWeight.normal),
                   ),
                   onTap: () => Navigator.of(context).pop(i),
                 ),
@@ -787,39 +1099,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         ),
       ),
     );
-    if (selected != null) _jumpTo(selected);
+    if (selected != null) _scrollToChapter(selected, jump: true);
   }
 
-  Future<void> _openSourcePicker() async {
-    if (_sources.length <= 1) {
-      showGlassMessage(context, '暂无可切换线路');
-      return;
-    }
-    final selected = await showGlassSheet<int>(
-      context,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < _sources.length; i++)
-            ListTile(
-              title: Text(
-                _sources[i].label,
-                style: TextStyle(color: i == _sourceIndex ? GlassPalette.accent : GlassPalette.inkSoft),
-              ),
-              onTap: () => Navigator.of(context).pop(i),
-            ),
-        ],
-      ),
-    );
-    if (selected == null || selected == _sourceIndex) return;
-    setState(() {
-      _sourceIndex = selected;
-      _index = 0;
-      _contentCache.clear();
-    });
-    _pageController.jumpToPage(0);
-    _loadChapter(0);
-  }
 
   Future<void> _openSettings() async {
     await showGlassSheet<void>(
@@ -830,18 +1112,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             return GestureDetector(
               onTap: onTap,
               child: Container(
-                width: 34,
-                height: 34,
-                margin: const EdgeInsets.only(right: 10),
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: selected ? GlassPalette.accent : Colors.black12, width: selected ? 2 : 1),
-                ),
+                width: 34, height: 34, margin: const EdgeInsets.only(right: 10),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: selected ? GlassPalette.accent : Colors.black12, width: selected ? 2 : 1)),
               ),
             );
           }
-
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -849,73 +1124,49 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               children: [
                 const Text('阅读设置', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    const Text('字号', style: TextStyle(color: GlassPalette.inkSoft)),
-                    Expanded(
-                      child: Slider(
-                        value: _fontSize,
-                        min: 14,
-                        max: 28,
-                        divisions: 14,
-                        label: _fontSize.round().toString(),
-                        onChanged: (v) {
-                          setSheetState(() => _fontSize = v);
-                          setState(() {});
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+                Row(children: [
+                  const Text('字号', style: TextStyle(color: GlassPalette.inkSoft)),
+                  Expanded(child: Slider(value: _fontSize, min: 14, max: 28, divisions: 14, label: _fontSize.round().toString(), onChanged: (v) { setSheetState(() => _fontSize = v); setState(() {}); })),
+                ]),
                 const SizedBox(height: 8),
                 const Text('背景颜色', style: TextStyle(color: GlassPalette.inkSoft)),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    colorDot(const Color(0xFFF7F4EC), selected: _bgMode == _ReaderBgMode.day, onTap: () {
-                      setSheetState(() => _bgMode = _ReaderBgMode.day);
-                      setState(() {});
-                    }),
-                    colorDot(const Color(0xFF111318), selected: _bgMode == _ReaderBgMode.night, onTap: () {
-                      setSheetState(() => _bgMode = _ReaderBgMode.night);
-                      setState(() {});
-                    }),
-                    colorDot(const Color(0xFFE9DCC3), selected: _bgMode == _ReaderBgMode.custom && _customBg == const Color(0xFFE9DCC3), onTap: () {
-                      setSheetState(() { _bgMode = _ReaderBgMode.custom; _customBg = const Color(0xFFE9DCC3); _bgImage = ''; });
-                      setState(() {});
-                    }),
-                    colorDot(const Color(0xFFDCE8D2), selected: _bgMode == _ReaderBgMode.custom && _customBg == const Color(0xFFDCE8D2), onTap: () {
-                      setSheetState(() { _bgMode = _ReaderBgMode.custom; _customBg = const Color(0xFFDCE8D2); _bgImage = ''; });
-                      setState(() {});
-                    }),
-                    colorDot(const Color(0xFFD6E3F3), selected: _bgMode == _ReaderBgMode.custom && _customBg == const Color(0xFFD6E3F3), onTap: () {
-                      setSheetState(() { _bgMode = _ReaderBgMode.custom; _customBg = const Color(0xFFD6E3F3); _bgImage = ''; });
-                      setState(() {});
-                    }),
-                  ],
-                ),
+                Row(children: [
+                  colorDot(const Color(0xFFF7F4EC), selected: _bgMode == _ReaderBgMode.day, onTap: () { setSheetState(() => _bgMode = _ReaderBgMode.day); setState(() {}); }),
+                  colorDot(const Color(0xFF111318), selected: _bgMode == _ReaderBgMode.night, onTap: () { setSheetState(() => _bgMode = _ReaderBgMode.night); setState(() {}); }),
+                  colorDot(const Color(0xFFE9DCC3), selected: _bgMode == _ReaderBgMode.custom && _customBg == const Color(0xFFE9DCC3), onTap: () { setSheetState(() { _bgMode = _ReaderBgMode.custom; _customBg = const Color(0xFFE9DCC3); }); setState(() {}); }),
+                  colorDot(const Color(0xFFDCE8D2), selected: _bgMode == _ReaderBgMode.custom && _customBg == const Color(0xFFDCE8D2), onTap: () { setSheetState(() { _bgMode = _ReaderBgMode.custom; _customBg = const Color(0xFFDCE8D2); }); setState(() {}); }),
+                ]),
                 const SizedBox(height: 14),
-                const Text('背景图片', style: TextStyle(color: GlassPalette.inkSoft)),
+                const Text('翻页', style: TextStyle(color: GlassPalette.inkSoft)),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('无'),
-                      selected: _bgImage.isEmpty,
-                      onSelected: (_) { setSheetState(() => _bgImage = ''); setState(() {}); },
-                    ),
-                    for (final entry in const [
-                      ('纸张', 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=60'),
-                      ('羊皮', 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=800&q=60'),
-                    ])
-                      ChoiceChip(
-                        label: Text(entry.$1),
-                        selected: _bgImage == entry.$2,
-                        onSelected: (_) { setSheetState(() { _bgImage = entry.$2; _bgMode = _ReaderBgMode.custom; }); setState(() {}); },
-                      ),
-                  ],
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final e in const [
+                    (_ReaderTurnMode.simulation, '仿真'),
+                    (_ReaderTurnMode.cover, '覆盖'),
+                    (_ReaderTurnMode.slide, '平移'),
+                    (_ReaderTurnMode.vertical, '上下'),
+                  ])
+                    ChoiceChip(label: Text(e.$2), selected: _turnMode == e.$1, onSelected: (_) {
+                      setSheetState(() => _turnMode = e.$1);
+                      setState(() {});
+                      _pageController?.dispose();
+                      _pageController = null;
+                      _flatPageIndex = 0;
+                      _saveTurnMode();
+                    }),
+                ]),
+                const SizedBox(height: 14),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('音量键翻页', style: TextStyle(color: GlassPalette.inkSoft, fontSize: 14)),
+                  subtitle: const Text('音量上键上一页，音量下键下一页', style: TextStyle(color: GlassPalette.inkFaint, fontSize: 11)),
+                  value: _volumeKeyPaging,
+                  onChanged: (v) {
+                    setSheetState(() => _volumeKeyPaging = v);
+                    setState(() => _volumeKeyPaging = v);
+                    _saveTurnMode();
+                  },
                 ),
               ],
             ),
@@ -933,161 +1184,487 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       backgroundColor: bg,
       body: Stack(
         children: [
-          if (_bgImage.isNotEmpty)
-            Positioned.fill(
-              child: CachedNetworkImage(
-                imageUrl: _bgImage,
-                fit: BoxFit.cover,
-                color: bg.withValues(alpha: 0.55),
-                colorBlendMode: BlendMode.darken,
-                errorWidget: (_, _, _) => const SizedBox.shrink(),
+          GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTapUp: (d) => _handleReaderTap(d),
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: MediaQuery.viewPaddingOf(context).top,
+                bottom: MediaQuery.viewPaddingOf(context).bottom,
               ),
+              child: _loadingDetail
+                  ? Center(child: CircularProgressIndicator(color: fg))
+                  : _error != null
+                      ? GlassErrorView(message: _error!, onRetry: _bootstrap)
+                      : _buildReaderBody(fg),
             ),
-          SafeArea(
-            child: _loadingDetail
-                ? Center(child: CircularProgressIndicator(color: fg))
-                : _error != null
-                    ? GlassErrorView(message: _error!, onRetry: _bootstrap)
-                    : _buildReader(fg),
           ),
           if (_overlayVisible) ...[
             Positioned(top: 0, left: 0, right: 0, child: _topOverlay(fg, bg)),
             Positioned(bottom: 0, left: 0, right: 0, child: _bottomOverlay(fg, bg)),
-          ] else
-            Positioned(
-              top: MediaQuery.paddingOf(context).top + 8,
-              left: 8,
-              child: _circleButton(Icons.arrow_back_ios_new_rounded, () => Navigator.of(context).maybePop(), fg, bg),
-            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildReader(Color fg) {
-    if (_chapters.isEmpty) return GlassEmpty(message: '暂无章节');
-    return PageView.builder(
-      controller: _pageController,
-      itemCount: _chapters.length,
-      onPageChanged: (i) {
-        setState(() => _index = i);
-        _loadChapter(i);
+  Widget _buildReaderBody(Color fg) {
+    if (_turnMode == _ReaderTurnMode.vertical) return _buildContinuousReader(fg);
+    return _buildPagedReader(fg);
+  }
+
+  List<Map<String, dynamic>> _buildFlatPages(Size area, TextScaler textScaler) {
+    final pages = <Map<String, dynamic>>[];
+    if (_chapters.isEmpty) return pages;
+    final style = TextStyle(fontSize: _fontSize, height: 1.8, color: const Color(0xFF1E2430));
+    final titleStyle = TextStyle(fontSize: _fontSize + 2, fontWeight: FontWeight.w700, height: 1.4, color: const Color(0xFF1E2430));
+    final contentWidth = area.width.clamp(100.0, 2000.0);
+    final contentHeight = area.height.clamp(100.0, 5000.0);
+    for (var ci = 0; ci < _chapters.length; ci++) {
+      final content = _contentCache[ci];
+      final title = _chapters[ci].name;
+      if (content == null || content == _kLoadError) {
+        pages.add({'chapter': ci, 'text': null, 'title': title, 'pageInChapter': 0, 'totalInChapter': 1, 'error': content == _kLoadError});
+        continue;
+      }
+      final text = content.isEmpty ? '(本章暂无内容)' : content;
+      final titlePainter = TextPainter(text: TextSpan(text: title, style: titleStyle), textDirection: TextDirection.ltr, textScaler: textScaler, maxLines: null);
+      titlePainter.layout(maxWidth: contentWidth);
+      var remainingHeight = contentHeight - titlePainter.height - 18;
+      if (remainingHeight < 60) remainingHeight = contentHeight;
+      final tp = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: textScaler, maxLines: null);
+      tp.layout(maxWidth: contentWidth);
+      final totalTextHeight = tp.height;
+      if (totalTextHeight <= remainingHeight) {
+        pages.add({'chapter': ci, 'text': text, 'title': title, 'pageInChapter': 0, 'totalInChapter': 1});
+        continue;
+      }
+      // paginate
+      final pageTexts = <String>[];
+      var offset = 0;
+      while (offset < text.length) {
+        final h = pageTexts.isEmpty ? remainingHeight : contentHeight;
+        int lo = 1, hi = text.length - offset, fit = 1;
+        while (lo <= hi) {
+          final mid = (lo + hi) >> 1;
+          final sub = text.substring(offset, offset + mid);
+          final p2 = TextPainter(text: TextSpan(text: sub, style: style), textDirection: TextDirection.ltr, textScaler: textScaler, maxLines: null);
+          p2.layout(maxWidth: contentWidth);
+          if (p2.height <= h) { fit = mid; lo = mid + 1; } else { hi = mid - 1; }
+        }
+        // 尽量在换行/空格处断页，但不要留下大块空白
+        var end = offset + fit;
+        if (end < text.length) {
+          final minBreak = offset + (fit * 0.85).floor();
+          final nl = text.lastIndexOf('\n', end);
+          if (nl >= minBreak) {
+            end = nl + 1;
+          } else {
+            final sp = text.lastIndexOf(' ', end);
+            if (sp >= minBreak) end = sp + 1;
+          }
+        }
+        if (end <= offset) end = offset + fit;
+        pageTexts.add(text.substring(offset, end));
+        offset = end;
+      }
+      if (pageTexts.isEmpty) pageTexts.add(text);
+      for (var pi = 0; pi < pageTexts.length; pi++) {
+        pages.add({'chapter': ci, 'text': pageTexts[pi], 'title': pi == 0 ? title : '', 'pageInChapter': pi, 'totalInChapter': pageTexts.length});
+      }
+    }
+    return pages;
+  }
+
+  Widget _buildPagedReader(Color fg) {
+    if (_chapters.isEmpty) return Center(child: Text('暂无章节', style: TextStyle(color: fg)));
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final pagePadding = const EdgeInsets.fromLTRB(20, 16, 20, 24);
+        final contentArea = Size(
+          constraints.maxWidth - pagePadding.horizontal,
+          (constraints.maxHeight - pagePadding.vertical).clamp(120.0, 5000.0),
+        );
+        _flatPages = _buildFlatPages(contentArea, MediaQuery.textScalerOf(context));
+        if (_flatPages.isEmpty) return Center(child: Text('暂无内容', style: TextStyle(color: fg)));
+
+        if (!_contentCache.containsKey(_currentIndex)) _ensureChapterLoaded(_currentIndex);
+
+        if (!_initialProgressApplied && _chapterProgress > 0) {
+          final chapterPages = _flatPages.where((p) => p['chapter'] == _currentIndex).toList();
+          final loaded = chapterPages.any((p) => p['text'] != null);
+          if (loaded && chapterPages.isNotEmpty) {
+            final total = (chapterPages.last['totalInChapter'] as int).clamp(1, 9999);
+            _currentPageInChapter = (_chapterProgress.clamp(0.0, 1.0) * (total - 1)).round().clamp(0, total - 1);
+            _initialProgressApplied = true;
+          }
+        }
+
+        int targetFlat = _flatPageIndex.clamp(0, _flatPages.length - 1);
+        final pendingEnd = _pendingGoToChapterEnd;
+        if (pendingEnd != null) {
+          final loaded = _contentCache[pendingEnd] != null && _contentCache[pendingEnd] != _kLoadError;
+          final chapterPages = _flatPages.where((p) => p['chapter'] == pendingEnd).toList();
+          final realPages = chapterPages.where((p) => p['text'] != null).toList();
+          if (loaded && realPages.isNotEmpty) {
+            final last = _flatPages.lastIndexWhere((p) => p['chapter'] == pendingEnd && p['text'] != null);
+            if (last >= 0) {
+              targetFlat = last;
+              _currentIndex = pendingEnd;
+              _currentPageInChapter = (_flatPages[last]['pageInChapter'] as int?) ?? 0;
+              _pendingGoToChapterEnd = null;
+            }
+          }
+        }
+        final samePage = _pendingGoToChapterEnd == null
+            ? _flatPages.indexWhere((p) => p['chapter'] == _currentIndex && (p['pageInChapter'] as int) == _currentPageInChapter)
+            : -1;
+        if (samePage >= 0) {
+          targetFlat = samePage;
+        } else if (_pendingGoToChapterEnd == null) {
+          final firstOfChapter = _flatPages.indexWhere((p) => p['chapter'] == _currentIndex);
+          if (firstOfChapter >= 0) targetFlat = firstOfChapter;
+        }
+        if (_pageController != null && _pageController!.hasClients) {
+          final currentPage = _pageController!.page?.round() ?? _flatPageIndex;
+          if (currentPage != targetFlat) {
+            _flatPageIndex = targetFlat;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _pageController != null && _pageController!.hasClients) {
+                final p = _flatPageIndex.clamp(0, _flatPages.length - 1);
+                if ((_pageController!.page?.round() ?? -1) != p) _pageController!.jumpToPage(p);
+              }
+            });
+          } else {
+            _flatPageIndex = targetFlat;
+          }
+        } else {
+          _flatPageIndex = targetFlat;
+        }
+
+        _pageController ??= PageController(initialPage: targetFlat.clamp(0, _flatPages.length - 1));
+
+        return PageView.builder(
+          controller: _pageController,
+          physics: const PageScrollPhysics(),
+          itemCount: _flatPages.length,
+          onPageChanged: (i) {
+            if (i < 0 || i >= _flatPages.length) return;
+            final page = _flatPages[i];
+            final ci = page['chapter'] as int;
+            final total = (page['totalInChapter'] as int).clamp(1, 9999);
+            final inCh = (page['pageInChapter'] as int).clamp(0, total - 1);
+            final goingBack = ci < _currentIndex;
+            final contentLoaded = _contentCache[ci] != null && _contentCache[ci] != _kLoadError;
+            if (goingBack && !contentLoaded) {
+              _pendingGoToChapterEnd = ci;
+              _ensureChapterLoaded(ci);
+            } else {
+              _pendingGoToChapterEnd = null;
+            }
+            setState(() {
+              _flatPageIndex = i;
+              _currentPageInChapter = inCh;
+              _currentIndex = ci;
+              _chapterProgress = total <= 1 ? 0.0 : inCh / (total - 1);
+            });
+            _saveHistory(ci, progress: _chapterProgress);
+            _ensureChapterLoaded(ci);
+            if (ci + 1 < _chapters.length) _ensureChapterLoaded(ci + 1);
+          },
+          itemBuilder: (context, i) {
+            Widget buildPage(int idx) {
+              if (idx < 0 || idx >= _flatPages.length) {
+                return Container(color: _bgColor(context));
+              }
+              final page = _flatPages[idx];
+              final ci = page['chapter'] as int;
+              final text = page['text'] as String?;
+              final title = page['title'] as String? ?? '';
+              final isError = page['error'] == true;
+              if (text == null && !isError && !_loadingChapters.contains(ci)) _ensureChapterLoaded(ci);
+              return Container(
+                color: _bgColor(context),
+                padding: pagePadding,
+                child: text == null
+                    ? Center(
+                        child: isError
+                            ? GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  _contentCache.remove(ci);
+                                  _ensureChapterLoaded(ci);
+                                },
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('正文加载失败，请检查网络或切换线路', style: TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 14)),
+                                    const SizedBox(height: 12),
+                                    Text('点击重试', style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                              )
+                            : CircularProgressIndicator(color: fg),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (title.isNotEmpty) ...[
+                            Text(title, style: TextStyle(fontSize: _fontSize + 2, fontWeight: FontWeight.w700, color: fg, height: 1.4)),
+                            const SizedBox(height: 18),
+                          ],
+                          Expanded(
+                            child: Text(
+                              text,
+                              style: TextStyle(fontSize: _fontSize, height: 1.8, color: fg),
+                              softWrap: true,
+                              overflow: TextOverflow.clip,
+                            ),
+                          ),
+                        ],
+                      ),
+              );
+            }
+
+            final pageWidget = buildPage(i);
+
+        Widget wrap(Widget child) {
+          if (_turnMode == _ReaderTurnMode.cover) {
+            return AnimatedBuilder(
+              animation: _pageController!,
+              builder: (context, c) {
+                double pagePos = _flatPageIndex.toDouble();
+                if (_pageController!.position.haveDimensions) pagePos = _pageController!.page ?? pagePos;
+                final delta = pagePos - i;
+                if (delta > 0 && delta <= 1) {
+                  return Transform.translate(offset: Offset(delta * MediaQuery.of(context).size.width, 0), child: c);
+                }
+                return c!;
+              },
+              child: child,
+            );
+          }
+          if (_turnMode == _ReaderTurnMode.simulation) {
+            return AnimatedBuilder(
+              animation: _pageController!,
+              builder: (context, c) {
+                double pagePos = _flatPageIndex.toDouble();
+                if (_pageController!.position.haveDimensions) pagePos = _pageController!.page ?? pagePos;
+                final delta = pagePos - i; // >0 当前页向左翻走；<0 下一页被揭开
+
+                // 当前页：向后翻页时，下一页直接显示在下面，当前页被卷起逐步露出下一页
+                if (delta > 0 && delta <= 1) {
+                  final p = delta.clamp(0.0, 1.0);
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // 下面层：下一页内容（被逐步揭开）
+                      buildPage(i + 1),
+                      // 上面层：当前页，裁掉已卷起区域后剩余部分
+                      ClipPath(
+                        clipper: _PageCurlClipper(progress: p, fromRight: true),
+                        child: c!,
+                      ),
+                      // 卷曲边缘阴影（落在下一页上）
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: _PageCurlShadowPainter(progress: p, fromRight: true),
+                          ),
+                        ),
+                      ),
+                      // 卷起的背面
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: _PageCurlBackPainter(progress: p, fromRight: true, paperColor: _bgColor(context)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
+                // 上一页：向前翻回时，当前页作为底层，上一页从左侧卷回
+                if (delta < 0 && delta >= -1) {
+                  final p = (-delta).clamp(0.0, 1.0);
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // 下面层：当前页内容
+                      c!,
+                      // 左侧轻阴影，表现上一页覆盖感
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                stops: const [0.0, 0.18, 1.0],
+                                colors: [
+                                  Colors.black.withValues(alpha: (0.18 * p).clamp(0.0, 0.18)),
+                                  Colors.black.withValues(alpha: (0.04 * p).clamp(0.0, 0.04)),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
+                return c!;
+              },
+              child: child,
+            );
+          }
+          return child;
+        }
+
+        return wrap(pageWidget);
       },
+    );
+      },
+    );
+  }
+
+  Widget _buildContinuousReader(Color fg) {
+    if (_chapters.isEmpty) return Center(child: Text('暂无章节', style: TextStyle(color: fg)));
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+      itemCount: _chapters.length,
       itemBuilder: (context, i) {
-        final isCurrent = i == _index;
-        final content = isCurrent ? _content : (_contentCache[i] ?? '');
-        final loading = isCurrent && _loadingContent;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _toggleOverlay,
-          child: loading
-              ? Center(child: CircularProgressIndicator(color: fg))
-              : NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    if (n is ScrollEndNotification &&
-                        n.metrics.extentAfter < 40 &&
-                        !_loadingContent &&
-                        i == _index &&
-                        _index + 1 < _chapters.length) {
-                      _pageController.animateToPage(
-                        _index + 1,
-                        duration: const Duration(milliseconds: 280),
-                        curve: Curves.easeInOut,
-                      );
-                    }
-                    return false;
-                  },
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 56, 20, 40),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _chapters[i].name,
-                          style: TextStyle(fontSize: _fontSize + 2, fontWeight: FontWeight.w700, color: fg, height: 1.4),
-                        ),
-                        const SizedBox(height: 18),
-                        SelectableText(
-                          content.isEmpty ? (isCurrent ? '(本章暂无内容)' : '加载中...') : content,
-                          style: TextStyle(fontSize: _fontSize, height: 1.8, color: fg),
-                        ),
-                      ],
+        _chapterKeys.putIfAbsent(i, () => GlobalKey());
+        final content = _contentCache[i];
+        final isCurrentOrNext = (i - _currentIndex).abs() <= 1;
+        final loading = content == null && (_loadingChapters.contains(i) || isCurrentOrNext);
+        if (content == null && isCurrentOrNext) _ensureChapterLoaded(i);
+        return Container(
+          key: _chapterKeys[i],
+          padding: EdgeInsets.only(bottom: i == _chapters.length - 1 ? 40 : 56),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_chapters[i].name, style: TextStyle(fontSize: _fontSize + 2, fontWeight: FontWeight.w700, color: fg, height: 1.4)),
+              const SizedBox(height: 18),
+              if (content == _kLoadError)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        _contentCache.remove(i);
+                        _ensureChapterLoaded(i);
+                      },
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('正文加载失败，请检查网络或切换线路', style: TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 14)),
+                          const SizedBox(height: 12),
+                          Text('点击重试', style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
                     ),
                   ),
+                )
+              else if (content != null)
+                Text(content.isEmpty ? '(本章暂无内容)' : content, style: TextStyle(fontSize: _fontSize, height: 1.8, color: fg))
+              else if (loading)
+                Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: CircularProgressIndicator(color: fg)))
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: Text('上滑继续加载', style: TextStyle(color: fg.withValues(alpha: 0.45), fontSize: 13))),
                 ),
+              if (i < _chapters.length - 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 32),
+                  child: Divider(color: fg.withValues(alpha: 0.12), height: 1),
+                ),
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _circleButton(IconData icon, VoidCallback? onTap, Color fg, Color bg) {
-    return Material(
-      color: bg.withValues(alpha: 0.75),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: fg)),
-      ),
-    );
-  }
-
   Widget _topOverlay(Color fg, Color bg) {
+    final isDark = bg.computeLuminance() < 0.5;
+    final barFg = isDark ? Colors.white : Colors.black87;
     return Container(
-      color: bg.withValues(alpha: 0.95),
-      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 4, 8, 8),
+      color: Colors.transparent,
+      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 4, 12, 8),
       child: Row(
         children: [
-          IconButton(icon: Icon(Icons.arrow_back_ios_new_rounded, color: fg), onPressed: () => Navigator.of(context).maybePop()),
-          Expanded(
-            child: Text(
-              _chapter?.name ?? widget.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: fg, fontWeight: FontWeight.w600),
-            ),
-          ),
-          IconButton(
-            tooltip: '加入书架',
+          IconButton(icon: Icon(Icons.arrow_back_ios_new_rounded, color: barFg, size: 22), onPressed: () => Navigator.of(context).maybePop()),
+          const Spacer(),
+          TextButton.icon(
             onPressed: _favoriteBusy ? null : _toggleFavorite,
-            icon: Icon(_favorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: _favorite ? GlassPalette.accent : fg),
+            icon: Icon(_favorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: barFg, size: 20),
+            label: Text('加入书架', style: TextStyle(color: barFg, fontSize: 14)),
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
           ),
-          IconButton(tooltip: '下载', onPressed: _downloadNovel, icon: Icon(Icons.download_rounded, color: fg)),
+          IconButton(onPressed: _downloadNovel, icon: Icon(Icons.download_rounded, color: barFg, size: 22)),
         ],
       ),
     );
   }
 
   Widget _bottomOverlay(Color fg, Color bg) {
-    final total = _chapters.isEmpty ? 1 : _chapters.length;
-    final value = (_index.clamp(0, total - 1)).toDouble();
+    final isDark = bg.computeLuminance() < 0.5;
+    final barBg = isDark ? bg.withValues(alpha: 0.96) : Colors.white;
+    final barFg = isDark ? Colors.white : Colors.black87;
     return Container(
-      color: bg.withValues(alpha: 0.95),
+      color: barBg,
       padding: EdgeInsets.fromLTRB(12, 8, 12, MediaQuery.paddingOf(context).bottom + 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              TextButton(onPressed: _index > 0 ? () => _goChapter(-1) : null, child: Text('上一章', style: TextStyle(color: fg))),
+              TextButton(onPressed: _currentIndex > 0 ? () => _goChapter(-1) : null, child: Text('上一章', style: TextStyle(color: barFg.withValues(alpha: _currentIndex > 0 ? 1 : 0.4), fontSize: 13))),
               Expanded(
-                child: Slider(
-                  value: value,
-                  min: 0,
-                  max: (total - 1).toDouble().clamp(0, double.infinity),
-                  divisions: total > 1 ? total - 1 : null,
-                  onChanged: total <= 1 ? null : (v) => _jumpTo(v.round()),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 2,
+                        activeTrackColor: barFg.withValues(alpha: 0.85),
+                        inactiveTrackColor: barFg.withValues(alpha: 0.2),
+                        thumbColor: Colors.white,
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6, elevation: 2),
+                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                      ),
+                      child: Slider(
+                        value: _chapterProgress.clamp(0.0, 1.0),
+                        min: 0,
+                        max: 1,
+                        onChanged: _chapters.isEmpty ? null : (v) => _seekChapterProgress(v),
+                      ),
+                    ),
+                    Text(
+                      '${(_chapterProgress.clamp(0.0, 1.0) * 100).round()}% · 本章进度',
+                      style: TextStyle(fontSize: 11, color: barFg.withValues(alpha: 0.7)),
+                    ),
+                  ],
                 ),
               ),
-              TextButton(onPressed: _index < total - 1 ? () => _goChapter(1) : null, child: Text('下一章', style: TextStyle(color: fg))),
+              TextButton(onPressed: _currentIndex < _chapters.length - 1 ? () => _goChapter(1) : null, child: Text('下一章', style: TextStyle(color: barFg.withValues(alpha: _currentIndex < _chapters.length - 1 ? 1 : 0.4), fontSize: 13))),
             ],
           ),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _bottomAction(Icons.menu_book_rounded, '目录', _openCatalog, fg),
-              _bottomAction(Icons.alt_route_rounded, '换源', _openSourcePicker, fg),
-              _bottomAction(Icons.settings_rounded, '设置', _openSettings, fg),
+              _bottomMenuItem(Icons.menu_rounded, '目录', _openCatalog, barFg),
+              _bottomMenuItem(Icons.swap_horiz_rounded, '换源', _switchSource, barFg),
+              _bottomMenuItem(Icons.settings_outlined, '设置', _openSettings, barFg),
             ],
           ),
         ],
@@ -1095,21 +1672,157 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     );
   }
 
-  Widget _bottomAction(IconData icon, String label, VoidCallback onTap, Color fg) {
+  Widget _bottomMenuItem(IconData icon, String label, VoidCallback onTap, Color fg) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: fg, size: 22),
-            const SizedBox(height: 2),
+            Icon(icon, color: fg, size: 24),
+            const SizedBox(height: 4),
             Text(label, style: TextStyle(color: fg, fontSize: 12)),
           ],
         ),
       ),
     );
   }
+}
+
+
+class _PageCurlClipper extends CustomClipper<Path> {
+  final double progress;
+  final bool fromRight;
+  const _PageCurlClipper({required this.progress, required this.fromRight});
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    final p = progress.clamp(0.0, 1.0);
+    if (p <= 0) return Path()..addRect(Offset.zero & size);
+    if (p >= 1) return Path();
+
+    final foldX = w * (1.0 - p);
+    final curlW = (w * 0.10 * (1 - (p - 0.5).abs() * 0.6)).clamp(8.0, w * 0.18);
+    final backX = (foldX - curlW).clamp(0.0, w);
+
+    final path = Path();
+    if (fromRight) {
+      path.moveTo(0, 0);
+      path.lineTo(backX, 0);
+      path.quadraticBezierTo(foldX.clamp(0.0, w), h * 0.35, (foldX - curlW * 0.35).clamp(0.0, w), h * 0.5);
+      path.quadraticBezierTo((foldX - curlW * 0.15).clamp(0.0, w), h * 0.72, backX, h);
+      path.lineTo(0, h);
+      path.close();
+    } else {
+      final rFoldX = w - foldX;
+      final rBackX = w - backX;
+      path.moveTo(w, 0);
+      path.lineTo(rBackX, 0);
+      path.quadraticBezierTo(rFoldX.clamp(0.0, w), h * 0.5, rBackX, h);
+      path.lineTo(w, h);
+      path.close();
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _PageCurlClipper old) =>
+      old.progress != progress || old.fromRight != fromRight;
+}
+
+class _PageCurlShadowPainter extends CustomPainter {
+  final double progress;
+  final bool fromRight;
+  const _PageCurlShadowPainter({required this.progress, required this.fromRight});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final p = progress.clamp(0.0, 1.0);
+    if (p <= 0 || p >= 1) return;
+    final foldX = w * (1.0 - p);
+    final curlW = (w * 0.10 * (1 - (p - 0.5).abs() * 0.6)).clamp(8.0, w * 0.18);
+    final backX = (foldX - curlW).clamp(0.0, w);
+
+    final shadowRect = Rect.fromLTRB((backX - curlW * 0.8).clamp(0.0, w), 0, (foldX + curlW * 0.2).clamp(0.0, w), h);
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          Colors.transparent,
+          Colors.black.withValues(alpha: (0.10 + 0.18 * p).clamp(0.0, 0.28)),
+          Colors.black.withValues(alpha: (0.02 + 0.04 * p).clamp(0.0, 0.08)),
+        ],
+        stops: const [0.0, 0.72, 1.0],
+      ).createShader(shadowRect);
+    canvas.drawRect(shadowRect, paint);
+
+    final linePaint = Paint()
+      ..color = Colors.white.withValues(alpha: (0.25 * (1 - p * 0.3)).clamp(0.0, 0.25))
+      ..strokeWidth = 1.2;
+    canvas.drawLine(Offset(foldX.clamp(0.0, w), 0), Offset((foldX - curlW * 0.35).clamp(0.0, w), h), linePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PageCurlShadowPainter old) =>
+      old.progress != progress || old.fromRight != fromRight;
+}
+
+class _PageCurlBackPainter extends CustomPainter {
+  final double progress;
+  final bool fromRight;
+  final Color paperColor;
+  const _PageCurlBackPainter({required this.progress, required this.fromRight, required this.paperColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final p = progress.clamp(0.0, 1.0);
+    if (p <= 0 || p >= 1) return;
+    final foldX = w * (1.0 - p);
+    final curlW = (w * 0.10 * (1 - (p - 0.5).abs() * 0.6)).clamp(8.0, w * 0.18);
+    final backX = (foldX - curlW).clamp(0.0, w);
+    final tipX = foldX.clamp(0.0, w);
+
+    final path = Path();
+    path.moveTo(backX, 0);
+    path.lineTo(tipX, 0);
+    path.quadraticBezierTo((tipX + curlW * 0.25).clamp(0.0, w), h * 0.35, tipX, h * 0.5);
+    path.quadraticBezierTo((tipX + curlW * 0.10).clamp(0.0, w), h * 0.72, tipX, h);
+    path.lineTo(backX, h);
+    path.quadraticBezierTo((foldX - curlW * 0.15).clamp(0.0, w), h * 0.72, (foldX - curlW * 0.35).clamp(0.0, w), h * 0.5);
+    path.quadraticBezierTo(foldX.clamp(0.0, w), h * 0.35, backX, 0);
+    path.close();
+
+    final rect = Rect.fromLTRB(backX, 0, (tipX + curlW * 0.3).clamp(0.0, w), h);
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          Color.lerp(paperColor, Colors.black, 0.10)!,
+          Color.lerp(paperColor, Colors.white, 0.02)!,
+          Color.lerp(paperColor, Colors.black, 0.18)!,
+        ],
+        stops: const [0.0, 0.45, 1.0],
+      ).createShader(rect);
+    canvas.drawPath(path, paint);
+
+    final edgePaint = Paint()
+      ..color = Colors.black.withValues(alpha: 0.12)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8;
+    canvas.drawPath(path, edgePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PageCurlBackPainter old) =>
+      old.progress != progress || old.fromRight != fromRight || old.paperColor != paperColor;
 }

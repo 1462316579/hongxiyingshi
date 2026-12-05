@@ -19,7 +19,7 @@
 
 ## 默认接口
 
-默认 API：`http://154.37.212.194:2005/api`（可在设置页修改，存储于 SharedPreferences）。
+默认 API：`http://2026.homes/api`（可在设置页修改，存储于 SharedPreferences）。
 
 ## 播放器（TV 遥控器适配）
 

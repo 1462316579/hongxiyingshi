@@ -120,8 +120,9 @@ class Session extends ChangeNotifier {
   Future<void> updateAvatar(List<int> bytes, String filename) async {
     final url = await _api.uploadAvatar(bytes, filename);
     if (url.isEmpty) throw ApiException('头像上传失败');
+    final resolved = _api.resolveServerUrl(url);
     if (_user != null) {
-      _user = _user!.copyWith(avatar: url);
+      _user = _user!.copyWith(avatar: resolved.isNotEmpty ? resolved : url);
       await AppStorage.instance.setUserJson(jsonEncode(_user!.toJson()));
       notifyListeners();
     }
@@ -155,8 +156,8 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateProfile({String? nickname, String? qq}) async {
-    final updated = await _api.updateProfile(nickname: nickname, qq: qq);
+  Future<void> updateProfile({String? nickname, String? qq, String? email, String? phone}) async {
+    final updated = await _api.updateProfile(nickname: nickname, qq: qq, email: email, phone: phone);
     _user = updated;
     await AppStorage.instance.setUserJson(jsonEncode(_user!.toJson()));
     notifyListeners();

@@ -24,7 +24,7 @@ class _SearchPageState extends State<SearchPage> {
   final ScrollController _scrollController = ScrollController();
 
   List<VideoItem> _results = const [];
-  List<VideoItem> _suggestions = const [];
+  List<String> _suggestions = const [];
   String _query = '';
   int _page = 0;
   int _pages = 0;
@@ -59,9 +59,9 @@ class _SearchPageState extends State<SearchPage> {
 
   Future<void> _loadSuggestions() async {
     try {
-      final hot = await _api.fetchHot(limit: 12);
+      final hot = await _api.fetchSearchHotWords();
       if (!mounted) return;
-      setState(() => _suggestions = hot);
+      setState(() => _suggestions = hot.take(12).toList(growable: false));
     } catch (_) {
       // 推荐词不是关键路径，静默失败。
     }
@@ -232,10 +232,10 @@ class _SearchPageState extends State<SearchPage> {
               runSpacing: 8,
               children: _suggestions
                   .map(
-                    (video) => GlassPill(
-                      label: video.name,
+                    (word) => GlassPill(
+                      label: word,
                       icon: Icons.local_fire_department_rounded,
-                      onTap: () => _submit(video.name),
+                      onTap: () => _submit(word),
                     ),
                   )
                   .toList(growable: false),

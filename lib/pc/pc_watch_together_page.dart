@@ -5,6 +5,7 @@ import '../mobile/core/models/json_utils.dart';
 import '../mobile/core/session.dart';
 import 'pc_detail_page.dart';
 import 'pc_theme.dart';
+import 'pc_watch_room_page.dart';
 import 'pc_widgets.dart';
 
 /// PC 一起看：对接 `/v1/watch/list` / `create` / `join` / `close`。
@@ -98,17 +99,26 @@ class _PcWatchTogetherPageState extends State<PcWatchTogetherPage> {
     }
     setState(() => _joining = true);
     try {
-      await _api.joinWatchRoom(
+      final joined = await _api.joinWatchRoom(
         roomId: roomId,
         password: password.isEmpty ? null : password,
       );
       if (!mounted) return;
-      final vodId = _roomVodId(room);
-      if (vodId > 0) {
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => PcDetailPage(vodId: vodId)));
-      }
+      final wsUrl = asString(joined['ws_url'] ?? room['ws_url']);
+      final vodId = asInt(joined['vod_id'] ?? room['vod_id']);
+      final vodName = asString(joined['vod_name'] ?? room['vod_name']);
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute(
+          builder: (_) => PcWatchRoomPage(
+            roomId: roomId,
+            roomName: _roomName(room),
+            wsUrl: wsUrl.isEmpty ? null : wsUrl,
+            password: password,
+            vodId: vodId > 0 ? vodId : null,
+            vodName: vodName,
+          ),
+        ),
+      );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -152,7 +162,7 @@ class _PcWatchTogetherPageState extends State<PcWatchTogetherPage> {
     );
     if (result == null) return;
     try {
-      await _api.createWatchRoom(
+      final created = await _api.createWatchRoom(
         roomName: result.roomName,
         vodId: result.vodId,
         vodName: result.vodName,
@@ -160,7 +170,34 @@ class _PcWatchTogetherPageState extends State<PcWatchTogetherPage> {
         maxUsers: result.maxUsers,
         password: result.password.isEmpty ? null : result.password,
       );
+      var roomId = asInt(created['room_id'] ?? created['id']);
+      var wsUrl = asString(created['ws_url']);
+      if (roomId > 0) {
+        try {
+          final joined = await _api.joinWatchRoom(
+            roomId: roomId,
+            password: result.password.isEmpty ? null : result.password,
+          );
+          wsUrl = asString(joined['ws_url']).isNotEmpty
+              ? asString(joined['ws_url'])
+              : wsUrl;
+          roomId = asInt(joined['room_id'], roomId);
+        } catch (_) {}
+      }
       await _load();
+      if (!mounted || roomId <= 0) return;
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute(
+          builder: (_) => PcWatchRoomPage(
+            roomId: roomId,
+            roomName: result.roomName,
+            wsUrl: wsUrl.isEmpty ? null : wsUrl,
+            password: result.password,
+            vodId: result.vodId > 0 ? result.vodId : null,
+            vodName: result.vodName,
+          ),
+        ),
+      );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

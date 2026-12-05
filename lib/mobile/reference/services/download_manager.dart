@@ -92,15 +92,13 @@ class DownloadManager extends ChangeNotifier {
     _cancelTokens.remove(key);
     // 删除本地文件或目录
     if (task.savePath.isNotEmpty) {
-      final fileOrDir = File(task.savePath);
-      final dir = Directory(task.savePath);
       try {
-        if (task.isDirectoryBundle) {
-          if (dir.existsSync()) {
-            dir.deleteSync(recursive: true);
-          }
-        } else if (fileOrDir.existsSync()) {
-          fileOrDir.deleteSync();
+        final dir = Directory(task.savePath);
+        final file = File(task.savePath);
+        if (dir.existsSync() && !FileSystemEntity.isFileSync(task.savePath)) {
+          dir.deleteSync(recursive: true);
+        } else if (file.existsSync()) {
+          file.deleteSync();
         }
       } catch (e) {
         debugPrint('删除本地文件/目录失败: $e');
@@ -155,27 +153,37 @@ class DownloadManager extends ChangeNotifier {
     return cleaned.isEmpty ? 'ovofun' : cleaned;
   }
 
+  String _categoryFolder(DownloadTask task) {
+    if (task.contentType == 'comic' || task.mid == 12) return '漫画';
+    if (task.contentType == 'novel' || task.mid == 2) return '小说';
+    return '视频';
+  }
+
   Future<String> _getSaveDir() async {
     if (Platform.isAndroid) {
       final granted = await _ensureAndroidStorageAccess();
       if (!granted) {
         throw StateError('未获得存储权限，无法写入公共下载目录');
       }
-      String appName = 'ovofun';
+      String appName = '宏曦影视';
       try {
         final info = await PackageInfo.fromPlatform();
         if (info.appName.trim().isNotEmpty) appName = info.appName;
       } catch (_) {}
-      var root = Directory('/storage/emulated/0/${_safeFolderName(appName)}');
-      if (!await root.exists()) {
+      final safeName = _safeFolderName(appName);
+      var root = Directory('/storage/emulated/0/Download/$safeName');
+      try {
+        if (!await root.exists()) await root.create(recursive: true);
+        // test write
+        final test = File('${root.path}/.write_test');
+        await test.writeAsString('ok');
+        await test.delete();
+      } catch (_) {
         try {
-          await root.create(recursive: true);
-        } catch (_) {
-          // 某些设备拒绝应用名目录时退回应用外部目录，仍保证下载可用。
           final external = await getExternalStorageDirectory();
-          root = Directory('${external?.path ?? '/storage/emulated/0'}/ovofun');
+          root = Directory('${external?.path ?? '/storage/emulated/0/Download'}/$safeName');
           if (!await root.exists()) await root.create(recursive: true);
-        }
+        } catch (_) {}
       }
       return root.path;
     }
@@ -205,9 +213,9 @@ class DownloadManager extends ChangeNotifier {
     final dio = Dio();
     try {
       final saveDir = await _getSaveDir();
-      final vodDir = Directory(
-        '$saveDir/${_safeFolderName(task.mid.toString())}/${_safeFolderName(task.vodId)}',
-      );
+      final category = _categoryFolder(task);
+      final titleFolder = _safeFolderName(task.vodName.isNotEmpty ? task.vodName : task.vodId);
+      final vodDir = Directory('$saveDir/$category/$titleFolder');
       if (!await vodDir.exists()) {
         await vodDir.create(recursive: true);
       }
@@ -233,7 +241,6 @@ class DownloadManager extends ChangeNotifier {
           headers: _headers(task),
         );
         final tsUrls = result['tsUrls'] as List<String>;
-        String finalM3u8Content = result['m3u8Content'] as String;
         debugPrint('[M3U8] 解析到分片数: ${tsUrls.length}');
         task.totalSegments = tsUrls.length;
         task.completedSegments = 0;
@@ -270,7 +277,7 @@ class DownloadManager extends ChangeNotifier {
           if (nextIndex >= tsUrls.length) return;
           final i = nextIndex++;
           final url = tsUrls[i];
-          final tsName = url.split('?').first.split('/').last;
+          final tsName = 'seg_${i.toString().padLeft(5, '0')}.ts';
           final savePath = '${episodeDir.path}/$tsName';
           debugPrint('[M3U8] 下载分片: $url -> $savePath');
           int retry = 0;
@@ -322,19 +329,34 @@ class DownloadManager extends ChangeNotifier {
         }
         await Future.wait(futures);
         if (!hasError && completed == tsUrls.length) {
-          final lines = finalM3u8Content.split('\n');
-          final newLines = lines.map((line) {
-            line = line.trim();
-            if (line.isNotEmpty && line.split('?').first.endsWith('.ts')) {
-              return line.split('?').first.split('/').last;
+          // Merge TS segments into a single playable video file.
+          final mergedName = _safeFolderName(task.episode.isNotEmpty ? task.episode : 'video');
+          final mergedPath = '${episodeDir.path}/$mergedName.mp4';
+          final mergedFile = File(mergedPath);
+          final sink = mergedFile.openWrite(mode: FileMode.write);
+          try {
+            for (int i = 0; i < tsUrls.length; i++) {
+              final segFile = File('${episodeDir.path}/seg_${i.toString().padLeft(5, '0')}.ts');
+              if (await segFile.exists()) {
+                await sink.addStream(segFile.openRead());
+              }
             }
-            return line;
-          }).toList();
-          final m3u8Path = '${episodeDir.path}/index.m3u8';
-          await File(m3u8Path).writeAsString(newLines.join('\n'));
+          } finally {
+            await sink.flush();
+            await sink.close();
+          }
+          try {
+            for (int i = 0; i < tsUrls.length; i++) {
+              final segFile = File('${episodeDir.path}/seg_${i.toString().padLeft(5, '0')}.ts');
+              if (await segFile.exists()) await segFile.delete();
+            }
+            final idx = File('${episodeDir.path}/index.m3u8');
+            if (await idx.exists()) await idx.delete();
+          } catch (_) {}
           task.status = 'completed';
           task.progress = 1.0;
-          task.savePath = episodeDir.path;
+          task.savePath = mergedPath;
+          task.totalFileSize = await mergedFile.length();
           notifyListeners();
         } else if (hasError) {
           task.status = 'failed';

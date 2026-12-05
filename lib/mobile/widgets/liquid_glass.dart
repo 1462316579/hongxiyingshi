@@ -35,120 +35,16 @@ class _AuroraBackgroundState extends State<AuroraBackground>
 
   @override
   Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
     return Stack(
       fit: StackFit.expand,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: isLight
-                ? const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Colors.white, Colors.white],
-                  )
-                : const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      GlassPalette.bgTop,
-                      GlassPalette.bgMid,
-                      GlassPalette.bgBottom,
-                    ],
-                    stops: [0, 0.55, 1],
-                  ),
-          ),
-        ),
-        AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            final t = Curves.easeInOut.transform(_controller.value);
-            if (isLight) return const SizedBox.expand();
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned(
-                  top: -120 + t * 90,
-                  right: -130 + t * -40,
-                  child: const _Glow(
-                    size: 420,
-                    color: GlassPalette.accentDeep,
-                    opacity: 0.34,
-                  ),
-                ),
-                Positioned(
-                  bottom: -180 + t * -60,
-                  left: -140 + t * 70,
-                  child: const _Glow(
-                    size: 460,
-                    color: GlassPalette.violet,
-                    opacity: 0.30,
-                  ),
-                ),
-                Positioned(
-                  top: 280 - t * 120,
-                  left: -160 + t * 120,
-                  child: const _Glow(
-                    size: 340,
-                    color: GlassPalette.pink,
-                    opacity: 0.16,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-        // 极细的噪点纹理，避免大面积渐变出现色带。
-        const IgnorePointer(child: _NoiseOverlay()),
+        const DecoratedBox(decoration: BoxDecoration(color: Colors.white)),
         if (widget.child != null) widget.child!,
       ],
     );
   }
 }
 
-class _Glow extends StatelessWidget {
-  const _Glow({required this.size, required this.color, required this.opacity});
-
-  final double size;
-  final Color color;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return ImageFiltered(
-      imageFilter: ImageFilter.blur(sigmaX: 70, sigmaY: 70),
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: color.withValues(alpha: opacity),
-        ),
-      ),
-    );
-  }
-}
-
-class _NoiseOverlay extends StatelessWidget {
-  const _NoiseOverlay();
-
-  @override
-  Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0.0, -0.2),
-          radius: 1.2,
-          colors: [
-            const Color(0x00000000),
-            (isLight ? Colors.white : Colors.black).withValues(alpha: 0.12),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// 液态玻璃表面。
 ///

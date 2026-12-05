@@ -10,6 +10,7 @@ class GlassLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -22,9 +23,9 @@ class GlassLoading extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
-              color: GlassPalette.inkFaint,
+              color: fg,
               letterSpacing: 0.4,
             ),
           ),
@@ -50,6 +51,8 @@ class GlassEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = Theme.of(context).colorScheme.onSurface;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 48),
@@ -61,21 +64,21 @@ class GlassEmpty extends StatelessWidget {
               height: 74,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.06),
+                color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF2F3F5),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: isDark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFE5E7EB),
                 ),
               ),
-              child: Icon(icon, size: 32, color: GlassPalette.inkFaint),
+              child: Icon(icon, size: 32, color: fg.withValues(alpha: 0.45)),
             ),
             const SizedBox(height: 18),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.6,
-                color: GlassPalette.inkSoft,
+                color: fg.withValues(alpha: 0.7),
               ),
             ),
             if (actionLabel != null) ...[

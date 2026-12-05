@@ -354,10 +354,10 @@ class _PlayerPageState extends State<DramaPlayerPage> {
         lower.contains('player-code-') ||
         lower.startsWith('section:') ||
         lower.startsWith('cycani_section:');
-    if (!needsParse) return value;
     return _api.resolvePlayUrl(
       value,
       customParseUrl: source.needsParse ? source.parseUrl : null,
+      needsParse: needsParse,
     );
   }
 

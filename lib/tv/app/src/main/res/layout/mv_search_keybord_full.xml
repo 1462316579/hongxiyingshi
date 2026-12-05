@@ -18,14 +18,13 @@
             android:orientation="vertical">
 
             <LinearLayout
-                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content">
                 <Button
                     android:id="@+id/search_keybord_sj2"
                     style="@style/search_keybord_fulls"
-                    android:tag="8"
-                    android:text="远程搜索" />
+                    android:tag="qr"
+                    android:text="扫码搜索" />
             </LinearLayout>
 
             <LinearLayout

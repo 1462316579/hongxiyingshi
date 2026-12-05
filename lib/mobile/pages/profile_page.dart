@@ -213,8 +213,10 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _showSponsorDialog() async {
     final ads = AdsManager.instance;
-    final rewardId = AdsConfig.slot(AdsConfig.pangleRewardId);
-    if (!ads.initialized || rewardId.isEmpty) {
+    if (!AdsConfig.loaded) {
+      await ads.init();
+    }
+    if (!ads.hasRewardAd) {
       if (!mounted) return;
       showDialog(
         context: context,
@@ -233,7 +235,13 @@ class _ProfilePageState extends State<ProfilePage> {
     }
     try {
       await ads.loadRewardAd();
-      await ads.showRewardAd();
+      final user = Session.instance.user;
+      final extra = <String, String>{};
+      if (user != null) {
+        extra['user_id'] = user.id.toString();
+        extra['uid'] = user.id.toString();
+      }
+      await ads.showRewardAd(extra: extra.isEmpty ? null : extra);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

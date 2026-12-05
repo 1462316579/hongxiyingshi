@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/app_config.dart';
-import 'pages/mobile_shell.dart';
+import 'pages/splash_page.dart';
 import 'widgets/liquid_glass.dart';
 import 'theme/glass_theme.dart';
 
@@ -77,11 +78,18 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
+      locale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: GlassTheme.light,
       darkTheme: GlassTheme.dark,
       themeMode: MobileThemeMode.instance.mode,
       scrollBehavior: const _GlassScrollBehavior(),
-      home: const MobileShell(),
+      home: const SplashPage(),
       builder: (context, child) {
         final media = MediaQuery.of(context);
         return MediaQuery(

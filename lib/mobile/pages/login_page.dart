@@ -75,24 +75,13 @@ class _LoginPageState extends State<LoginPage> {
               ],
             ),
             const SizedBox(height: 42),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: GlassPalette.primaryGradient,
-                boxShadow: [
-                  BoxShadow(
-                    color: GlassPalette.accent.withValues(alpha: 0.34),
-                    blurRadius: 26,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.play_arrow_rounded,
-                size: 38,
-                color: Color(0xFF00131A),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset(
+                'assets/image/app_icon.png',
+                width: 64,
+                height: 64,
+                fit: BoxFit.cover,
               ),
             ),
             const SizedBox(height: 22),
@@ -218,11 +207,11 @@ class _LoginPageState extends State<LoginPage> {
                     context,
                     const ResetPasswordPage(),
                   ),
-                  child: const Text(
+                  child: Text(
                     '忘记密码?',
                     style: TextStyle(
                       fontSize: 12,
-                      color: GlassPalette.inkFaint,
+                      color: GlassPalette.accentDeep,
                     ),
                   ),
                 ),

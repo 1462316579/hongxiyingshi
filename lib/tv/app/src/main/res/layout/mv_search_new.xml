@@ -133,16 +133,26 @@
                 android:layout_height="@dimen/sm_80"
                 android:layout_marginLeft="@dimen/sm_10"
                 android:src="@drawable/vod_line35" />
-            <!--搜索提示文字-->
+            <!--热门搜索热词（来自后端系统设置）-->
+            <HorizontalScrollView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginLeft="@dimen/sm_10"
+                android:scrollbars="none">
+                <LinearLayout
+                    android:id="@+id/search_hot_words"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
             <TextView
                 android:id="@+id/SearchText"
-                android:textSize="@dimen/sm_25"
-                android:textColor="@color/white"
-                android:layout_gravity="center"
-                android:paddingLeft="@dimen/sm_1"
-                android:layout_marginLeft="@dimen/sm_10"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:text=""/>
         </LinearLayout>
 

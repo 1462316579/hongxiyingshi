@@ -41,6 +41,12 @@ class MobileApi {
     return VideoItem.listFrom(data);
   }
 
+  Future<List<String>> fetchSearchHotWords() async {
+    final data = await _client.get('/v1/search_hot');
+    final list = asList(data);
+    return list.map((e) => asString(e)).where((e) => e.isNotEmpty).toList(growable: false);
+  }
+
   Future<List<VideoItem>> fetchLatest({int limit = 12}) async {
     final data = await _client.get(
       '/v1/classify',
@@ -68,8 +74,14 @@ class MobileApi {
         '/v1/parse',
         query: {'url': rawUrl, 'from': code, 'mid': mid},
       );
-      final result = asString(asMap(parsed)['url']);
+      final map = asMap(parsed);
+      final content = asString(map['content']).trim();
+      if (content.isNotEmpty) return content;
+      final result = asString(map['url']);
       if (result.isNotEmpty) return result;
+    } on ApiException {
+      // 解析失败时回退到原始地址，交给阅读器直接抓取/解析
+      return rawUrl;
     } catch (_) {}
     return rawUrl;
   }
@@ -149,6 +161,7 @@ class MobileApi {
   Future<String?> resolvePlayUrl(
     String rawUrl, {
     String? customParseUrl,
+    bool needsParse = false,
   }) async {
     final url = rawUrl.trim().replaceAll(r'\/', '/');
     if (url.isEmpty) return null;
@@ -156,14 +169,11 @@ class MobileApi {
     final direct = _looksLikeMedia(url);
     if (direct) return url;
 
-    try {
-      final data = await _client.get('/v1/parse', query: {'url': url});
-      final value = asString(asMap(data)['url']);
-      if (value.isNotEmpty) return value;
-    } catch (_) {
-      // 后端解析失败时继续尝试播放器自带解析地址。
-    }
+    // 解析状态关闭：不使用解析接口，直接返回原地址。
+    if (!needsParse) return url;
 
+    // 解析状态开启：只走解析接口。
+    // 1) 优先使用播放器自带解析地址
     if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
       try {
         final endpoint = customParseUrl.trim();
@@ -174,12 +184,20 @@ class MobileApi {
         final value = asString(asMap(data)['url']);
         if (value.isNotEmpty) return value;
       } catch (_) {
-        // 忽略，交由上层提示。
+        // 继续尝试后端解析接口。
       }
     }
 
-    // 后端也无法解析时保留原地址，兼容无扩展名直链 / CDN 签名链接。
-    return url;
+    // 2) 后端解析接口
+    try {
+      final data = await _client.get('/v1/parse', query: {'url': url});
+      final value = asString(asMap(data)['url']);
+      if (value.isNotEmpty) return value;
+    } catch (_) {
+      // 解析失败时返回空，由上层提示。
+    }
+
+    return null;
   }
 
   bool _looksLikeMedia(String url) {
@@ -315,11 +333,11 @@ class MobileApi {
     final data = await _client.post(
       '/v1/user/avatar',
       data: FormData.fromMap({
-        'file': MultipartFile.fromBytes(bytes, filename: filename),
+        'avatar': MultipartFile.fromBytes(bytes, filename: filename),
       }),
     );
     final map = asMap(data);
-    return asString(map['url'] ?? map['avatar'] ?? map['path']);
+    return asString(map['user_portrait'] ?? map['url'] ?? map['avatar'] ?? map['path']);
   }
 
   /// 修改密码(已登录)
@@ -333,21 +351,49 @@ class MobileApi {
     );
   }
 
+  Future<List<Map<String, dynamic>>> fetchLoginDevices() async {
+    final data = await _client.get('/v1/user/devices');
+    final map = asMap(data);
+    final list = asList(map['list'] ?? data);
+    return list.whereType<Map>().map((e) => asMap(e)).toList();
+  }
+
+  Future<void> deleteLoginDevice(int id) async {
+    await _client.post('/v1/user/devices/$id', data: {'id': id});
+  }
+
+  Future<void> deleteOtherLoginDevices() async {
+    await _client.post('/v1/user/devices', data: {'all_others': true});
+  }
+
   Future<AppUser> fetchProfile() async {
     final data = await _client.get('/v1/user/info');
     return AppUser.fromJson(asMap(data));
   }
 
-  Future<AppUser> updateProfile({String? nickname, String? qq}) async {
+  Future<AppUser> updateProfile({String? nickname, String? qq, String? email, String? phone, String? gender, String? birthday}) async {
     final data = await _client.post(
       '/v1/user/profile',
       data: {
-        if (nickname != null && nickname.trim().isNotEmpty)
-          'nickname': nickname.trim(),
+        if (nickname != null) 'nickname': nickname.trim(),
         if (qq != null && qq.trim().isNotEmpty) 'qq': qq.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (gender != null) 'gender': gender.trim(),
+        if (birthday != null) 'birthday': birthday.trim(),
       },
     );
     return AppUser.fromJson(asMap(data));
+  }
+
+  Future<Map<String, dynamic>> fetchOAuthConfig() async {
+    final data = await _client.get('/v1/user/oauth/config');
+    return asMap(data);
+  }
+
+  Future<Map<String, dynamic>> fetchOAuthStart(String provider) async {
+    final data = await _client.get('/v1/user/oauth/$provider');
+    return asMap(data);
   }
 
   Future<Paged<FavoriteItem>> fetchFavorites({
@@ -447,6 +493,29 @@ class MobileApi {
     await _client.delete('/v1/user/history/$historyId');
   }
 
+  Future<void> reportPlayFail({
+    required int vodId,
+    String vodName = '',
+    int vodSid = 0,
+    int vodNid = 0,
+    String playFrom = '',
+    int mid = 1,
+  }) async {
+    try {
+      await _client.post(
+        '/v1/play/report_fail',
+        data: {
+          'vod_id': vodId,
+          'vod_name': vodName,
+          'vod_sid': vodSid,
+          'vod_nid': vodNid,
+          'play_from': playFrom,
+          'mid': mid,
+        },
+      );
+    } catch (_) {}
+  }
+
   Future<bool> isLiked(int vodId, {int mid = AppConfig.videoMid}) async {
     final data = await _client.get(
       '/v1/user/isliked',
@@ -542,14 +611,43 @@ class MobileApi {
   }
 
   /// 分类扩展筛选条（年份 / 地区 / 类型等）。
-  Future<Map<String, dynamic>> fetchVodExtends({int typeId = 0}) async {
+  Future<Map<String, dynamic>> fetchVodExtends({int typeId = 0, int mid = 1}) async {
     final data = await _client.get(
       '/v1/vod_extends',
-      query: {if (typeId > 0) 'type_id': typeId},
+      query: {if (typeId > 0) 'type_id': typeId, if (mid > 0) 'mid': mid},
     );
     final map = asMap(data);
     final nested = asMap(map['data']);
     return nested.isNotEmpty ? nested : map;
+  }
+
+  /// 通用扩展筛选列表（支持 vod/小说/漫画/短剧）。
+  Future<Paged<Map<String, dynamic>>> fetchVodExtendList({
+    required int typeId,
+    int mid = 1,
+    int page = 1,
+    int limit = AppConfig.pageSize,
+    String area = '',
+    String year = '',
+    String lang = '',
+    String className = '',
+    String sort = '',
+  }) async {
+    final data = await _client.get(
+      '/v1/vod_extend_list',
+      query: {
+        'type_id': typeId,
+        if (mid > 0) 'mid': mid,
+        'page': page,
+        'limit': limit,
+        if (area.isNotEmpty) 'area': area,
+        if (year.isNotEmpty) 'year': year,
+        if (lang.isNotEmpty) 'lang': lang,
+        if (className.isNotEmpty) 'class': className,
+        if (sort.isNotEmpty) 'sort': sort,
+      },
+    );
+    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
   }
 
   /// 把接口返回的相对地址补成绝对 URL。
@@ -978,6 +1076,8 @@ class MobileApi {
     required String userName,
     int maxUsers = 10,
     String? password,
+    String? playUrl,
+    int? episodeIndex,
   }) async {
     final data = await _client.post(
       '/v1/watch/create',
@@ -988,6 +1088,8 @@ class MobileApi {
         'user_name': userName,
         'max_users': maxUsers,
         if (password != null && password.isNotEmpty) 'password': password,
+        if (playUrl != null && playUrl.isNotEmpty) 'play_url': playUrl,
+        if (episodeIndex != null) 'episode_index': episodeIndex,
       },
     );
     final map = asMap(data);
@@ -1035,6 +1137,29 @@ class MobileApi {
 
   Future<void> closeWatchRoom(int roomId) async {
     await _client.post('/v1/watch/close', data: {'room_id': roomId});
+  }
+
+  Future<String?> getWatchResolvedPlayCache({required int vodId, required int sourceIndex, required int episodeIndex, required String rawUrl}) async {
+    final data = await _client.get('/v1/watch/resolve_cache', query: {
+      'vod_id': vodId,
+      'source_index': sourceIndex,
+      'episode_index': episodeIndex,
+      'raw_url': rawUrl,
+    });
+    final map = asMap(data);
+    final inner = asMap(map['data']);
+    final url = asString(inner['url']);
+    return url.isEmpty ? null : url;
+  }
+
+  Future<void> setWatchResolvedPlayCache({required int vodId, required int sourceIndex, required int episodeIndex, required String rawUrl, required String url}) async {
+    await _client.post('/v1/watch/resolve_cache', data: {
+      'vod_id': vodId,
+      'source_index': sourceIndex,
+      'episode_index': episodeIndex,
+      'raw_url': rawUrl,
+      'url': url,
+    });
   }
 
   // ---------------------------------------------------------------- TV 扫码登录

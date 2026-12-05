@@ -224,24 +224,29 @@ class _SchedulePageState extends State<SchedulePage>
           ),
           if (_data['banner']?.isNotEmpty == true) _buildBanner(_data['banner']!),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TabBar(
               controller: _tab,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
+              isScrollable: false,
               labelPadding: EdgeInsets.zero,
+              indicatorSize: TabBarIndicatorSize.label,
               labelColor: GlassPalette.accent,
               unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
               indicatorColor: GlassPalette.accent,
+              dividerColor: Colors.transparent,
               tabs: [
                 for (var i = 0; i < 7; i++)
-                  Tab(child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_weekdayNames[i]),
-                      Text('${_dates[i].month}/${_dates[i].day}', style: TextStyle(fontSize: 11)),
-                    ],
-                  )),
+                  Tab(
+                    height: 54,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(_weekdayNames[i], style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text('${_dates[i].month}/${_dates[i].day}', style: const TextStyle(fontSize: 10.5)),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),

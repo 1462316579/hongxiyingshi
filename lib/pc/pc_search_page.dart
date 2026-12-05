@@ -29,11 +29,13 @@ class _PcSearchPageState extends State<PcSearchPage> {
 
   int _page = 1;
   List<VideoItem> _items = const [];
+  List<String> _hotWords = const [];
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _loadHotWords();
     _load();
   }
 
@@ -72,6 +74,14 @@ class _PcSearchPageState extends State<PcSearchPage> {
     if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 600) {
       _loadMore();
     }
+  }
+
+  Future<void> _loadHotWords() async {
+    try {
+      final words = await _api.fetchSearchHotWords();
+      if (!mounted) return;
+      setState(() => _hotWords = words.take(12).toList(growable: false));
+    } catch (_) {}
   }
 
   Future<void> _loadMore() async {
@@ -144,6 +154,35 @@ class _PcSearchPageState extends State<PcSearchPage> {
               ),
             ),
           ),
+          if (_hotWords.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(32, 0, 32, 14),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(right: 4),
+                      child: Text('热门搜索：', style: TextStyle(color: PcColors.textFaint, fontSize: 13, fontWeight: FontWeight.w600)),
+                    ),
+                    for (final word in _hotWords)
+                      ActionChip(
+                        label: Text(word),
+                        labelStyle: const TextStyle(color: PcColors.text, fontSize: 12),
+                        backgroundColor: PcColors.surface,
+                        side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+                        onPressed: () {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(builder: (_) => PcSearchPage(keyword: word)),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
           if (_loading)
             const SliverToBoxAdapter(
               child: Padding(

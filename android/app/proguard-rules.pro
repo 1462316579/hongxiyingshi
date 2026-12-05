@@ -1,3 +1,4 @@
+-keepattributes SourceFile,LineNumberTable
 # Flutter
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
@@ -54,7 +55,7 @@
 
 # Keep model names when parsed reflectively.
 -keep class **.*Model { *; }
--keep class hongxi.flutter.app.** { *; }
+-keep class com.yf.lelian.hxi.** { *; }
 
 # Suppress missing annotation warnings from third-party libraries.
 -dontwarn org.jetbrains.annotations.**

@@ -119,17 +119,18 @@
                 android:src="@drawable/ic_wifi" />
         </LinearLayout>
 
-        <!-- 顶部首页推荐之后：影视分类（v1/types） -->
+        <!-- 顶部导航：首页推荐 + 影视分类 -->
         <LinearLayout
             android:id="@+id/ll_rb"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sm_15"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <RadioGroup
                 android:id="@+id/title_group"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="@dimen/sm_50"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
@@ -139,7 +140,7 @@
                     android:id="@+id/rb_recommend"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
-                    android:layout_marginEnd="@dimen/sm_20"
+                    android:layout_marginEnd="@dimen/sm_10"
                     android:button="@null"
                     android:focusable="true"
                     android:gravity="center"
@@ -148,13 +149,19 @@
                     android:text="@string/recommend"
                     android:textSize="@dimen/sm_28"
                     style="@style/TvNavButton" />
-
             </RadioGroup>
+
+            <View
+                android:layout_width="@dimen/sm_1"
+                android:layout_height="@dimen/sm_28"
+                android:layout_marginEnd="@dimen/sm_10"
+                android:background="#33FFFFFF" />
 
             <!-- 影视分类（点击进入对应分类下面的筛选） -->
             <HorizontalScrollView
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="@dimen/sm_50"
+                android:layout_weight="1"
                 android:scrollbars="none">
                 <RadioGroup
                     android:id="@+id/rg_video_type_bottom"

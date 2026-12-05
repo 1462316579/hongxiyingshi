@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/session.dart';
 import 'pc_browse_page.dart';
 import 'pc_home_page.dart';
 import 'pc_login_dialog.dart';
 import 'pc_search_page.dart';
-import 'pc_watch_together_page.dart';
 import 'pc_sidebar.dart';
 import 'pc_theme.dart';
 import 'pc_window_controls.dart';
 
 /// PC 桌面主壳层：固定侧边栏 + 顶部导航 + 主内容区。
-///
-/// 左侧解决“去哪看”，顶部负责搜索/账户/窗口控制，
-/// 右侧内容区是独立 Navigator，主视觉区和卡片网格都在这里展示。
 class PcShell extends StatefulWidget {
   const PcShell({super.key});
 
@@ -22,10 +19,26 @@ class PcShell extends StatefulWidget {
 }
 
 class _PcShellState extends State<PcShell> {
-  String _selected = '首页';
+  String _selectedKey = 'home';
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
+  final MobileApi _api = MobileApi.instance;
+
+  List<PcNavEntry> _entries = const [
+    PcNavEntry(
+      key: 'home',
+      label: '首页',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
 
   @override
   void dispose() {
@@ -34,20 +47,95 @@ class _PcShellState extends State<PcShell> {
     super.dispose();
   }
 
-  void _selectNav(String label) {
-    setState(() => _selected = label);
+  Future<void> _loadCategories() async {
+    try {
+      final types = await _api.fetchTypes(mid: 1);
+      if (!mounted) return;
+      final cats = types
+          .where((t) => t.id > 0 && t.name.trim().isNotEmpty)
+          .map(
+            (t) => PcNavEntry(
+              key: 'type:${t.id}',
+              label: t.name.trim(),
+              icon: _iconForCategory(t.name),
+              activeIcon: _activeIconForCategory(t.name),
+              typeId: t.id,
+            ),
+          )
+          .toList(growable: false);
+      setState(() {
+        _entries = [
+          const PcNavEntry(
+            key: 'home',
+            label: '首页',
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home_rounded,
+          ),
+          ...cats,
+        ];
+      });
+    } catch (_) {
+      // 保留默认项，避免侧边栏空白。
+    }
+  }
+
+  IconData _iconForCategory(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('电影') || n.contains('movie')) return Icons.movie_outlined;
+    if (n.contains('剧') || n.contains('tv') || n.contains('series')) {
+      return Icons.live_tv_outlined;
+    }
+    if (n.contains('综艺') || n.contains('variety')) {
+      return Icons.mic_external_on_outlined;
+    }
+    if (n.contains('动漫') || n.contains('动画') || n.contains('anime')) {
+      return Icons.auto_awesome_outlined;
+    }
+    if (n.contains('纪录') || n.contains('doc')) return Icons.explore_outlined;
+    if (n.contains('体育') || n.contains('sport')) {
+      return Icons.sports_soccer_outlined;
+    }
+    if (n.contains('少儿') || n.contains('kids')) {
+      return Icons.child_care_outlined;
+    }
+    return Icons.category_outlined;
+  }
+
+  IconData _activeIconForCategory(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('电影') || n.contains('movie')) return Icons.movie_rounded;
+    if (n.contains('剧') || n.contains('tv') || n.contains('series')) {
+      return Icons.live_tv_rounded;
+    }
+    if (n.contains('综艺') || n.contains('variety')) {
+      return Icons.mic_external_on_rounded;
+    }
+    if (n.contains('动漫') || n.contains('动画') || n.contains('anime')) {
+      return Icons.auto_awesome_rounded;
+    }
+    if (n.contains('纪录') || n.contains('doc')) return Icons.explore_rounded;
+    if (n.contains('体育') || n.contains('sport')) {
+      return Icons.sports_soccer_rounded;
+    }
+    if (n.contains('少儿') || n.contains('kids')) {
+      return Icons.child_care_rounded;
+    }
+    return Icons.category_rounded;
+  }
+
+  void _selectNav(PcNavEntry entry) {
+    setState(() => _selectedKey = entry.key);
     final state = _navigatorKey.currentState;
     if (state == null) return;
 
-    final Widget page = switch (label) {
-      '首页' => const PcHomePage(),
-      '剧集' => const PcBrowsePage(title: '剧集'),
-      '一起看' => const PcWatchTogetherPage(),
-      '短剧' => const PcBrowsePage(title: '短剧'),
-      '小说' => const PcBrowsePage(title: '小说'),
-      '漫画' => const PcBrowsePage(title: '漫画'),
-      _ => PcBrowsePage(title: label),
-    };
+    final Widget page;
+    if (entry.key == 'home') {
+      page = const PcHomePage();
+    } else if (entry.typeId != null) {
+      page = PcBrowsePage(title: entry.label, typeId: entry.typeId);
+    } else {
+      page = PcBrowsePage(title: entry.label);
+    }
 
     state.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => page),
@@ -73,7 +161,11 @@ class _PcShellState extends State<PcShell> {
       backgroundColor: PcColors.bg,
       body: Row(
         children: [
-          PcSidebar(selected: _selected, onSelected: _selectNav),
+          PcSidebar(
+            entries: _entries,
+            selectedKey: _selectedKey,
+            onSelected: _selectNav,
+          ),
           Expanded(
             child: Column(
               children: [
@@ -130,7 +222,6 @@ class _PcHeader extends StatelessWidget {
       child: PcDragRegion(
         child: Row(
           children: [
-            _AppBreadcrumb(),
             const Spacer(),
             SizedBox(
               width: 380,
@@ -147,33 +238,6 @@ class _PcHeader extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _AppBreadcrumb extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: PcColors.surface,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: PcColors.line),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Image.asset(
-            'assets/image/app_icon.png',
-            width: 34,
-            height: 34,
-            fit: BoxFit.cover,
-          ),
-        ),
-
-      ],
     );
   }
 }

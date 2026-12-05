@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../app_storage.dart';
+import '../vpn_guard.dart';
 
 /// 接口异常。`code` 为后端业务码。
 class ApiException implements Exception {
@@ -37,6 +38,12 @@ class ApiClient {
         },
       ),
     );
+    _dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      if (VpnGuard.vpnActive.value) {
+        options.headers['X-Network-Vpn'] = '1';
+      }
+      handler.next(options);
+    }));
   }
 
   static final ApiClient instance = ApiClient._();

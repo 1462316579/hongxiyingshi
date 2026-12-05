@@ -65,11 +65,11 @@ class _HistoryPageState extends State<HistoryPage> {
       for (var i = 0; i < groups.length; i++) {
         final requestedMid = mids.elementAt(i);
         for (final item in groups[i].items) {
+          if (item.mid > 0 && item.mid != requestedMid) continue;
           final duplicate = merged.indexWhere(
             (row) =>
                 row.mid == requestedMid &&
-                row.videoId == item.vodId.toString() &&
-                row.episodeIndex == item.episodeIndex,
+                row.videoId == item.vodId.toString(),
           );
           final fallback = duplicate < 0 ? null : merged[duplicate];
           final local = _historyFromServer(
@@ -79,8 +79,10 @@ class _HistoryPageState extends State<HistoryPage> {
           );
           if (duplicate < 0) {
             merged.add(local);
-          } else if (!local.timestamp.isBefore(fallback!.timestamp)) {
-            merged[duplicate] = local;
+          } else {
+            final shouldReplace = !local.timestamp.isBefore(fallback!.timestamp) ||
+                local.episodeIndex > fallback.episodeIndex;
+            if (shouldReplace) merged[duplicate] = local;
           }
         }
       }
@@ -154,9 +156,15 @@ class _HistoryPageState extends State<HistoryPage> {
       );
       if (generation != _loadGeneration) return;
       if (!mounted) return;
-      final filtered = result.items.where((i) => i.mid == _selectedMid).toList(growable: false);
+      final incoming = result.items.where((i) => i.mid == _selectedMid).toList(growable: false);
+      final base = page == 1 ? <HistoryItem>[] : [..._items];
+      final seen = base.map((e) => e.vodId).toSet();
+      final deduped = <HistoryItem>[];
+      for (final it in incoming) {
+        if (seen.add(it.vodId)) deduped.add(it);
+      }
       setState(() {
-        _items = page == 1 ? filtered : [..._items, ...filtered];
+        _items = [...base, ...deduped];
         _page = result.page;
         _pages = result.pages;
         _loading = false;
@@ -188,8 +196,7 @@ class _HistoryPageState extends State<HistoryPage> {
           .where(
             (local) =>
                 !(local.mid == item.mid &&
-                    local.videoId == item.vodId.toString() &&
-                    local.episodeIndex == item.episodeIndex),
+                    local.videoId == item.vodId.toString()),
           )
           .toList();
       await legacy_user.UserStore().saveWatchHistoryList(localHistory);
@@ -323,18 +330,22 @@ class _HistoryPageState extends State<HistoryPage> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 18, 8),
-            child: Row(
-              children: [
-                GlassIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: SizedBox(
+              height: 40,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: GlassIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      size: 40,
+                      iconSize: 18,
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
+                  Text(
                     '观看历史',
                     style: TextStyle(
                       fontSize: 20,
@@ -342,35 +353,43 @@ class _HistoryPageState extends State<HistoryPage> {
                       color: textColor,
                     ),
                   ),
-                ),
-                GlassPill(
-                  label: '清空',
-                  icon: Icons.delete_outline_rounded,
-                  compact: true,
-                  onTap:
-                      _items.isEmpty && _selectedHistory.isEmpty && _pages == 0
-                      ? null
-                      : _clearAll,
-                ),
-              ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: GlassPill(
+                      label: '清空',
+                      icon: Icons.delete_outline_rounded,
+                      compact: true,
+                      onTap:
+                          _items.isEmpty && _selectedHistory.isEmpty && _pages == 0
+                          ? null
+                          : _clearAll,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           SizedBox(
             height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final module in _modules)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(module.$2),
-                      selected: _selectedMid == module.$1,
-                      onSelected: (_) => _selectModule(module.$1),
-                    ),
-                  ),
-              ],
+            child: Center(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final module in _modules)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                          label: Text(module.$2),
+                          selected: _selectedMid == module.$1,
+                          onSelected: (_) => _selectModule(module.$1),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
           Expanded(child: _buildBody()),
@@ -387,28 +406,32 @@ class _HistoryPageState extends State<HistoryPage> {
     if (_items.isEmpty && _selectedHistory.isNotEmpty) {
       return RefreshIndicator(
         onRefresh: _loadAllHistory,
-        child: ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           itemCount: _selectedHistory.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
-            final item = _selectedHistory[index];
-            final image = MobileApi.instance.imageUrl(item.videoCover);
-            return ListTile(
-              leading: SizedBox(
-                width: 56,
-                height: 76,
-                child: image.isEmpty
-                    ? const Icon(Icons.movie_outlined)
-                    : CachedNetworkImage(
-                        imageUrl: image,
-                        fit: BoxFit.cover,
-                        errorWidget: (context, url, error) =>
-                            const Icon(Icons.broken_image_outlined),
-                      ),
-              ),
-              title: Text(item.videoTitle),
-              subtitle: Text('第 ${item.episodeIndex + 1} 集'),
-              onTap: () => openWatchHistoryDetail(context, item),
+            final local = _selectedHistory[index];
+            final item = HistoryItem(
+              id: int.tryParse(local.historyId) ?? 0,
+              vodId: int.tryParse(local.videoId) ?? 0,
+              name: local.videoTitle,
+              pic: local.videoCover,
+              episodeIndex: local.episodeIndex,
+              progress: local.positionSeconds,
+              duration: local.durationSeconds,
+              time: local.timestamp.millisecondsSinceEpoch ~/ 1000,
+              playSource: local.playFrom,
+              mid: local.mid,
+            );
+            return _HistoryCard(
+              item: item,
+              local: local,
+              mid: local.mid,
+              removing: _removingIds.contains(item.id),
+              onTap: () => openWatchHistoryDetail(context, local),
+              onRemove: () => _remove(item),
             );
           },
         ),
@@ -447,8 +470,7 @@ class _HistoryPageState extends State<HistoryPage> {
           final matches = _selectedHistory.where(
             (row) =>
                 row.mid == _selectedMid &&
-                row.videoId == item.vodId.toString() &&
-                row.episodeIndex == item.episodeIndex,
+                row.videoId == item.vodId.toString(),
           );
           final localRecord = matches.isEmpty ? null : matches.first;
           final serverRecord = _historyFromServer(
@@ -464,6 +486,7 @@ class _HistoryPageState extends State<HistoryPage> {
           return _HistoryCard(
             item: item,
             local: localRecord,
+            mid: _selectedMid,
             removing: _removingIds.contains(item.id),
             onTap: () => openWatchHistoryDetail(
               context,
@@ -481,6 +504,7 @@ class _HistoryCard extends StatelessWidget {
   const _HistoryCard({
     required this.item,
     this.local,
+    required this.mid,
     required this.removing,
     required this.onTap,
     required this.onRemove,
@@ -488,6 +512,7 @@ class _HistoryCard extends StatelessWidget {
 
   final HistoryItem item;
   final legacy_user.WatchHistoryItem? local;
+  final int mid;
   final bool removing;
   final VoidCallback onTap;
   final VoidCallback onRemove;
@@ -524,9 +549,19 @@ class _HistoryCard extends StatelessWidget {
     }
     final image = MobileApi.instance.imageUrl(imageSource);
     final percent = duration > 0 ? (progress / duration).clamp(0.0, 1.0) : 0.0;
-    final progressText = duration > 0
-        ? '${formatDuration(Duration(seconds: progress))} / ${formatDuration(Duration(seconds: duration))}'
-        : '已观看 ${formatDuration(Duration(seconds: progress))}';
+    final bool isReadMid = mid == 2 || mid == 12;
+    final String progressText;
+    if (isReadMid) {
+      if (duration > 0) {
+        progressText = '第${progress.clamp(0, duration - 1) + 1}/$duration页';
+      } else {
+        progressText = '已阅读';
+      }
+    } else {
+      progressText = duration > 0
+          ? '${formatDuration(Duration(seconds: progress))} / ${formatDuration(Duration(seconds: duration))}'
+          : '已观看 ${formatDuration(Duration(seconds: progress))}';
+    }
     return GestureDetector(
       onTap: onTap,
       child: LiquidGlass(
@@ -586,7 +621,7 @@ class _HistoryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '第 ${episodeIndex + 1} 集 · $progressText',
+                    '第 ${episodeIndex + 1} ${mid == 2 || mid == 12 ? '章' : '集'} · $progressText',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

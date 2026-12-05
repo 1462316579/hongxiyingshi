@@ -328,7 +328,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             children: [
               // 手机端筛选栏必须常驻，避免滚动列表后分类入口消失。
               () {
-                final header = Column(
+                final header = Container(
+                  color: Colors.white,
+                  child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (_noticeText.trim().isNotEmpty)
@@ -381,6 +383,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     else
                       _buildCategoryTabs(),
                   ],
+                ),
                 );
                 return isMobilePlatform
                     ? header
@@ -581,7 +584,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           // 精选Tab内容
           return FadeInScope(
             itemExtent: 260,
-            initialCount: 4,
+            initialCount: 20,
             child: RefreshIndicator(
               onRefresh: _refreshData,
               child: SingleChildScrollView(
@@ -613,18 +616,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       ),
                     // 分类内容区域
                     for (int i = 1; i < _categories.length; i++)
-                      FadeInItem(
-                        index: i + 1,
-                        child: ClassifyModule(
-                          title: _categories[i]['type_name'],
-                          typeId: _categories[i]['type_id'],
-                          onItemTap: _navigateToVideoDetail,
-                          onMoreTap: () {
-                            // 切换到对应TabBar分类
-                            _tabController?.animateTo(i);
-                          },
+                      if ((_categories[i]['type_pid'] ?? 0) == 0)
+                        FadeInItem(
+                          index: i + 1,
+                          child: ClassifyModule(
+                            title: _categories[i]['type_name'],
+                            typeId: _categories[i]['type_id'],
+                            onItemTap: _navigateToVideoDetail,
+                            onMoreTap: () {
+                              // 切换到对应TabBar分类
+                              _tabController?.animateTo(i);
+                            },
+                          ),
                         ),
-                      ),
                     const SizedBox(height: 20),
                   ],
                 ),

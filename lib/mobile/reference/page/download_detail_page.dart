@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 
 import '../services/download_manager.dart';
 import 'download_page.dart';
-
-import 'package:open_file/open_file.dart';
 
 class DownloadDetailPage extends StatelessWidget {
   final String vodId;
@@ -25,30 +26,26 @@ class DownloadDetailPage extends StatelessWidget {
         .where((t) => t.vodId == vodId && t.mid == mid)
         .toList();
     final downloading = allTasks
-        .where(
-          (t) =>
-              t.status == 'downloading' ||
-              t.status == 'paused' ||
-              t.status == 'waiting',
-        )
+        .where((t) => t.status == 'downloading' || t.status == 'paused' || t.status == 'waiting')
         .toList();
     final completed = allTasks.where((t) => t.status == 'completed').toList();
+    final moduleLabel = allTasks.isEmpty ? '下载' : allTasks.first.moduleLabel;
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: Colors.black87),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(
-          allTasks.isEmpty ? '下载管理' : '${allTasks.first.moduleLabel}管理',
-        ),
+        title: Text('$moduleLabel管理', style: const TextStyle(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.w600)),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: Icon(Icons.delete_outline),
+            icon: const Icon(Icons.delete_outline, color: Colors.black54),
             onPressed: () {
-              // 删除该vodId下所有任务
-              for (var t in allTasks) {
+              for (var t in List<DownloadTask>.from(allTasks)) {
                 DownloadManager().removeTask(t);
               }
               Navigator.of(context).pop();
@@ -57,113 +54,101 @@ class DownloadDetailPage extends StatelessWidget {
         ],
       ),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: CachedNetworkImage(
                     imageUrl: vodPic,
-                    width: 60,
-                    height: 90,
+                    width: 72,
+                    height: 96,
                     fit: BoxFit.cover,
-                    placeholder: (context, url) =>
-                        Container(color: Colors.grey[200]),
-                    errorWidget: (context, url, error) =>
-                        Icon(Icons.broken_image, size: 60),
+                    placeholder: (context, url) => Container(color: Colors.grey[200]),
+                    errorWidget: (context, url, error) => Container(color: Colors.grey[200], child: const Icon(Icons.broken_image, size: 36)),
                   ),
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    vodName,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(vodName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.black87), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 8),
+                      Text('已完成 ${completed.length} · 下载中 ${downloading.length}', style: TextStyle(fontSize: 13, color: Colors.grey[600])),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          Divider(color: Colors.grey[300]),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-            child: Text('下载中', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          _sectionTitle('下载中'),
+          _taskCard(
+            children: downloading.isEmpty
+                ? [_emptyTip('暂无下载中的内容')]
+                : downloading.map((task) => _buildDownloadingItem(context, task)).toList(),
           ),
-          downloading.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32.0),
-                  child: Center(
-                    child: Text(
-                      '暂无下载中的内容',
-                      style: TextStyle(color: Colors.grey, fontSize: 15),
-                    ),
-                  ),
-                )
-              : Column(
-                  children: downloading
-                      .map((task) => _buildDownloadingItem(context, task))
-                      .toList(),
-                ),
-          if (downloading.isNotEmpty) Divider(color: Colors.grey[300]),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-            child: Text('已完成', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          _sectionTitle('已完成'),
+          _taskCard(
+            children: completed.isEmpty
+                ? [_emptyTip('暂无已完成的内容')]
+                : completed.map((task) => _buildCompletedItem(context, task)).toList(),
           ),
-          completed.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32.0),
-                  child: Center(
-                    child: Text(
-                      '暂无已完成的内容',
-                      style: TextStyle(color: Colors.grey, fontSize: 15),
-                    ),
-                  ),
-                )
-              : Column(
-                  children: completed
-                      .map((task) => _buildCompletedItem(context, task))
-                      .toList(),
-                ),
         ],
       ),
     );
   }
 
+  Widget _sectionTitle(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+        child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.black87)),
+      );
+
+  Widget _taskCard({required List<Widget> children}) => Container(
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+        child: Column(children: children),
+      );
+
+  Widget _emptyTip(String text) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28),
+        child: Center(child: Text(text, style: TextStyle(color: Colors.grey[500], fontSize: 14))),
+      );
+
   Widget _buildDownloadingItem(BuildContext context, DownloadTask task) {
+    final pct = (task.progress * 100).toStringAsFixed(0);
+    final statusText = task.status == 'failed'
+        ? '失败'
+        : task.status == 'waiting'
+            ? '等待中'
+            : task.status == 'paused'
+                ? '已暂停 $pct%'
+                : '$pct%';
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6),
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
           child: Row(
             children: [
-              Text(task.episode, style: TextStyle(fontSize: 15)),
-              SizedBox(width: 10),
               Expanded(
-                child: LinearProgressIndicator(
-                  value: task.progress,
-                  minHeight: 6,
-                  backgroundColor: Colors.grey[200],
-                ),
-              ),
-              SizedBox(width: 10),
-              Text(
-                task.status == 'failed'
-                    ? (task.error.isNotEmpty ? '失败' : '失败')
-                    : task.status == 'waiting'
-                    ? '等待中'
-                    : '${(task.progress * 100).toStringAsFixed(0)}%',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: task.status == 'failed' ? Colors.red : null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(task.episode, style: const TextStyle(fontSize: 15, color: Colors.black87), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 6),
+                    LinearProgressIndicator(value: task.progress, minHeight: 5, backgroundColor: Colors.grey[200], color: task.status == 'failed' ? Colors.red : Colors.blue),
+                    const SizedBox(height: 4),
+                    Text(statusText, style: TextStyle(fontSize: 12, color: task.status == 'failed' ? Colors.red : Colors.grey[600])),
+                  ],
                 ),
               ),
               IconButton(
-                icon: Icon(
-                  task.status == 'paused' ? Icons.play_arrow : Icons.pause,
-                ),
+                icon: Icon(task.status == 'paused' ? Icons.play_arrow_rounded : Icons.pause_rounded),
                 onPressed: () {
                   if (task.status == 'paused') {
                     DownloadManager().resumeTask(task);
@@ -173,15 +158,13 @@ class DownloadDetailPage extends StatelessWidget {
                 },
               ),
               IconButton(
-                icon: Icon(Icons.cancel, color: Colors.red),
-                onPressed: () {
-                  DownloadManager().removeTask(task);
-                },
+                icon: const Icon(Icons.close_rounded, color: Colors.redAccent),
+                onPressed: () => DownloadManager().removeTask(task),
               ),
             ],
           ),
         ),
-        Divider(color: Colors.grey[200], height: 1),
+        Divider(color: Colors.grey[100], height: 1),
       ],
     );
   }
@@ -189,43 +172,171 @@ class DownloadDetailPage extends StatelessWidget {
   Widget _buildCompletedItem(BuildContext context, DownloadTask task) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${task.moduleLabel} · ${task.episode}',
-                  style: TextStyle(fontSize: 15),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        InkWell(
+          onTap: () => _openTask(context, task),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${task.moduleLabel} · ${task.episode}',
+                    style: const TextStyle(fontSize: 15, color: Colors.black87),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-              IconButton(
-                icon: Icon(
-                  task.contentType == 'comic'
-                      ? Icons.folder_open
-                      : Icons.play_circle_fill,
+                Icon(
+                  task.contentType == 'comic' ? Icons.folder_open_rounded : Icons.play_circle_fill_rounded,
                   color: Colors.blue,
                 ),
-                tooltip: task.contentType == 'comic' ? '打开图片目录' : '打开',
-                onPressed: () {
-                  if (task.savePath.isNotEmpty) {
-                    OpenFile.open(task.savePath);
-                  }
-                },
-              ),
-              IconButton(
-                icon: Icon(Icons.delete, color: Colors.red),
-                onPressed: () {
-                  DownloadManager().removeTask(task);
-                },
-              ),
-            ],
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                  onPressed: () => DownloadManager().removeTask(task),
+                ),
+              ],
+            ),
           ),
         ),
-        Divider(color: Colors.grey[200], height: 1),
+        Divider(color: Colors.grey[100], height: 1),
       ],
+    );
+  }
+
+  Future<void> _openTask(BuildContext context, DownloadTask task) async {
+    if (task.savePath.isEmpty) return;
+    final path = task.savePath;
+    if (task.contentType == 'novel' || task.mid == 2) {
+      final f = File(path);
+      if (await f.exists()) {
+        final text = await f.readAsString();
+        if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => _LocalNovelPage(title: task.episode, text: text)));
+      }
+      return;
+    }
+    if (task.contentType == 'comic' || task.mid == 12) {
+      final d = Directory(path);
+      if (await d.exists()) {
+        final images = d
+            .listSync()
+            .whereType<File>()
+            .map((e) => e.path)
+            .where((p) => RegExp(r'\.(jpg|jpeg|png|webp|gif)$', caseSensitive: false).hasMatch(p))
+            .toList()
+          ..sort();
+        if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => _LocalComicPage(title: task.episode, images: images)));
+      }
+      return;
+    }
+    final f = File(path);
+    if (!await f.exists()) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('本地文件不存在')));
+      return;
+    }
+    if (context.mounted) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => _LocalVideoPage(title: task.episode, path: path)));
+    }
+  }
+}
+
+class _LocalVideoPage extends StatefulWidget {
+  final String title;
+  final String path;
+  const _LocalVideoPage({required this.title, required this.path});
+  @override
+  State<_LocalVideoPage> createState() => _LocalVideoPageState();
+}
+
+class _LocalVideoPageState extends State<_LocalVideoPage> {
+  late VideoPlayerController _controller;
+  bool _ready = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.file(File(widget.path));
+    _controller.addListener(() { if (mounted) setState(() {}); });
+    _controller.initialize().then((_) {
+      if (!mounted) return;
+      setState(() => _ready = true);
+      _controller.play();
+    }).catchError((e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString());
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      body: Center(
+        child: _error != null
+            ? Padding(padding: const EdgeInsets.all(24), child: Text('播放失败: $_error', style: const TextStyle(color: Colors.white70), textAlign: TextAlign.center))
+            : !_ready
+                ? const CircularProgressIndicator(color: Colors.white)
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AspectRatio(aspectRatio: _controller.value.aspectRatio == 0 ? 16 / 9 : _controller.value.aspectRatio, child: VideoPlayer(_controller)),
+                      const SizedBox(height: 12),
+                      VideoProgressIndicator(_controller, allowScrubbing: true, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            icon: Icon(_controller.value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled, color: Colors.white, size: 48),
+                            onPressed: () {
+                              setState(() {
+                                _controller.value.isPlaying ? _controller.pause() : _controller.play();
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+      ),
+    );
+  }
+}
+
+class _LocalNovelPage extends StatelessWidget {
+  final String title;
+  final String text;
+  const _LocalNovelPage({required this.title, required this.text});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: SelectableText(text.isEmpty ? '(无内容)' : text, style: const TextStyle(fontSize: 16, height: 1.8))),
+    );
+  }
+}
+
+class _LocalComicPage extends StatelessWidget {
+  final String title;
+  final List<String> images;
+  const _LocalComicPage({required this.title, required this.images});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      body: images.isEmpty
+          ? const Center(child: Text('无图片'))
+          : ListView.builder(itemCount: images.length, itemBuilder: (context, i) => Image.file(File(images[i]), fit: BoxFit.fitWidth, errorBuilder: (_, __, ___) => const SizedBox(height: 100, child: Center(child: Icon(Icons.broken_image))))),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
 import 'core/session.dart';
+import 'core/vpn_guard.dart';
 import 'reference/models/ads_model.dart';
 import 'reference/models/user_model.dart';
 
@@ -28,5 +29,5 @@ Future<void> runMobileApp() async {
   );
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  runApp(const MobileApp());
+  runApp(const VpnGuard(child: MobileApp()));
 }

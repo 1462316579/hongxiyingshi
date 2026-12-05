@@ -4,25 +4,25 @@ import 'package:flutter/material.dart';
 class GlassPalette {
   const GlassPalette._();
 
-  static const Color bgTop = Color(0xFF050812);
-  static const Color bgMid = Color(0xFF0A1024);
-  static const Color bgBottom = Color(0xFF130D22);
+  static const Color bgTop = Color(0xFFF7F8FA);
+  static const Color bgMid = Color(0xFFFFFFFF);
+  static const Color bgBottom = Color(0xFFF0F2F5);
 
-  static const Color accent = Color(0xFF5EE7FF);
-  static const Color accentDeep = Color(0xFF2BB8FF);
-  static const Color violet = Color(0xFF9B7BFF);
+  static const Color accent = Color(0xFF2BB8FF);
+  static const Color accentDeep = Color(0xFF1A9FE8);
+  static const Color violet = Color(0xFF7B5CFF);
   static const Color pink = Color(0xFFFF7AB6);
   static const Color mint = Color(0xFF5BF0C2);
   static const Color amber = Color(0xFFFFC466);
 
-  static const Color ink = Color(0xFFF5F8FF);
-  static const Color inkSoft = Color(0xB8F5F8FF);
-  static const Color inkFaint = Color(0x70F5F8FF);
+  static const Color ink = Color(0xFF1A1D21);
+  static const Color inkSoft = Color(0xB31A1D21);
+  static const Color inkFaint = Color(0x731A1D21);
 
-  static const Color glassFill = Color(0x1AFFFFFF);
-  static const Color glassFillStrong = Color(0x2BFFFFFF);
-  static const Color glassBorder = Color(0x33FFFFFF);
-  static const Color glassBorderSoft = Color(0x1FFFFFFF);
+  static const Color glassFill = Color(0x0F000000);
+  static const Color glassFillStrong = Color(0x1A000000);
+  static const Color glassBorder = Color(0x14000000);
+  static const Color glassBorderSoft = Color(0x0A000000);
 
   static const double radiusSm = 14;
   static const double radiusMd = 20;
@@ -46,24 +46,24 @@ class GlassTheme {
   const GlassTheme._();
 
   static ThemeData get dark {
-    const scheme = ColorScheme.dark(
-      primary: GlassPalette.accent,
-      onPrimary: Color(0xFF00131A),
+    const scheme = ColorScheme.light(
+      primary: GlassPalette.accentDeep,
+      onPrimary: Colors.white,
       secondary: GlassPalette.violet,
-      onSecondary: Color(0xFF0B0320),
+      onSecondary: Colors.white,
       tertiary: GlassPalette.pink,
-      surface: Color(0xFF0B1224),
+      surface: Colors.white,
       onSurface: GlassPalette.ink,
       error: Color(0xFFFF6B7A),
-      onError: Color(0xFF2A0208),
+      onError: Colors.white,
     );
 
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       colorScheme: scheme,
-      scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: Colors.transparent,
+      scaffoldBackgroundColor: Colors.white,
+      canvasColor: Colors.white,
       splashFactory: InkSparkle.splashFactory,
     );
 
@@ -87,17 +87,17 @@ class GlassTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF111A30),
-        contentTextStyle: const TextStyle(color: GlassPalette.ink),
+        backgroundColor: const Color(0xFF333333),
+        contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusSm),
         ),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: GlassPalette.accent,
-        inactiveTrackColor: Colors.white.withValues(alpha: 0.18),
-        thumbColor: Colors.white,
-        overlayColor: GlassPalette.accent.withValues(alpha: 0.18),
+        activeTrackColor: GlassPalette.accentDeep,
+        inactiveTrackColor: Colors.black.withValues(alpha: 0.12),
+        thumbColor: GlassPalette.accentDeep,
+        overlayColor: GlassPalette.accentDeep.withValues(alpha: 0.12),
         trackHeight: 3,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
       ),
@@ -106,15 +106,15 @@ class GlassTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.08),
+        fillColor: Colors.black.withValues(alpha: 0.04),
         hintStyle: const TextStyle(color: GlassPalette.inkFaint),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+          borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.12)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+          borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.12)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
@@ -134,18 +134,18 @@ class GlassTheme {
         surface: Colors.white,
         onSurface: const Color(0xFF152033),
       ),
-      scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: Colors.transparent,
+      scaffoldBackgroundColor: Colors.white,
+      canvasColor: Colors.white,
     );
     return base.copyWith(
       textTheme: base.textTheme.apply(
-        bodyColor: const Color(0xFF152033),
-        displayColor: const Color(0xFF152033),
+        bodyColor: GlassPalette.ink,
+        displayColor: GlassPalette.ink,
       ),
-      iconTheme: const IconThemeData(color: Color(0xFF40516B)),
+      iconTheme: const IconThemeData(color: GlassPalette.inkSoft),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Color(0xFF152033),
+        backgroundColor: Colors.white,
+        foregroundColor: GlassPalette.ink,
         elevation: 0,
       ),
     );

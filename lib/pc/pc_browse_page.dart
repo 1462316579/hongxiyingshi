@@ -12,11 +12,12 @@ import 'pc_novel_detail_page.dart';
 import 'pc_theme.dart';
 import 'pc_widgets.dart';
 
-/// PC 分类页：剧集 / 短剧 / 小说 / 漫画，支持分类筛选 + 无限加载。
+/// PC 分类页：后端视频分类 / 旧版内容类型，支持筛选 + 无限加载。
 class PcBrowsePage extends StatefulWidget {
-  const PcBrowsePage({super.key, required this.title});
+  const PcBrowsePage({super.key, required this.title, this.typeId});
 
   final String title;
+  final int? typeId;
 
   @override
   State<PcBrowsePage> createState() => _PcBrowsePageState();
@@ -29,7 +30,8 @@ class _PcBrowsePageState extends State<PcBrowsePage> {
 
   static const int _limit = 24;
 
-  PcContentKind get _kind => _kindFor(widget.title);
+  PcContentKind get _kind =>
+      widget.typeId != null ? PcContentKind.video : _kindFor(widget.title);
 
   bool get _isVideo => _kind == PcContentKind.video;
   bool get _isDrama => _kind == PcContentKind.drama;
@@ -94,8 +96,12 @@ class _PcBrowsePageState extends State<PcBrowsePage> {
           .fetchTypes(mid: _mid)
           .catchError((_) => <CategoryItem>[]);
       _types = types;
-      final matches = _matchingTypes();
-      _selectedType = matches.isNotEmpty ? matches.first.id : 0;
+      if (widget.typeId != null && widget.typeId! > 0) {
+        _selectedType = widget.typeId!;
+      } else {
+        final matches = _matchingTypes();
+        _selectedType = matches.isNotEmpty ? matches.first.id : 0;
+      }
       if (_isVideo) await _loadOptions();
       final paged = await _fetchPage(1);
       if (!mounted) return;

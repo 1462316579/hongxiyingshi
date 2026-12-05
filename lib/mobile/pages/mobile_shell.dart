@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/api/mobile_api.dart';
 import '../reference/models/user_model.dart';
@@ -26,7 +27,9 @@ import 'profile_page.dart';
 import 'profile_settings_page.dart';
 
 class MobileShell extends StatefulWidget {
-  const MobileShell({super.key});
+  const MobileShell({super.key, this.initialModules});
+
+  final Map<String, bool>? initialModules;
 
   @override
   State<MobileShell> createState() => _MobileShellState();
@@ -56,7 +59,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   late Widget _homePage;
   late final Widget _novelPage;
   late final Widget _comicPage;
-  late final Widget _dramaPage;
   late final Widget _livePage;
   late final Widget _watchTogetherPage;
   late final Widget _profilePage;
@@ -64,18 +66,20 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialModules;
+    _modules = initial ?? const {};
+    _modulesLoaded = initial != null;
     _homePage = HomePage(
       onNavigateToProfile: _navigateToProfile,
-      showLive: false,
+      showLive: _modules['live'] == true,
     );
     _novelPage = const NovelPage(asTab: true);
     _comicPage = const ComicPage(asTab: true);
-    _dramaPage = const DramaPage(asTab: true);
     _livePage = const LivePage();
     _watchTogetherPage = const WatchTogetherPage();
     _profilePage = const ProfilePage();
     WidgetsBinding.instance.addObserver(this);
-    _loadModules();
+    if (initial == null) _loadModules();
     UserStore().revision.addListener(_onHistoryChanged);
     _startContinueWatchTimerIfNeeded();
   }
@@ -235,7 +239,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       entries.add(
         _NavEntry(
           label: '短剧',
-          page: _dramaPage,
+          page: DramaPage(asTab: true, tabActive: _selectedTab == '短剧'),
           icon: AppIcons.drama,
           activeIcon: AppIcons.dramaSelected,
         ),
@@ -336,32 +340,48 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: content,
-      bottomNavigationBar: GlassContainer(
-        borderRadius: 20,
-        blur: true,
-        blurSigma: 18,
-        includeFocusBorder: true,
-        padding: const EdgeInsets.only(bottom: 4),
-        child: BottomNavigationBar(
-          backgroundColor: Colors.transparent,
-          items: entries
-              .map(
-                (e) => BottomNavigationBarItem(
-                  icon: _navIcon(e, selected: false),
-                  activeIcon: _navIcon(e, selected: true),
-                  label: e.label,
-                ),
-              )
-              .toList(),
-          currentIndex: selectedIndex,
-          selectedItemColor: kPrimaryColor,
-          unselectedItemColor: Theme.of(context).colorScheme.onSurface
-              .withValues(alpha: 0.55),
-          onTap: _onItemTapped,
-          type: BottomNavigationBarType.fixed,
+    final isDramaTab = _selectedTab == '短剧';
+    final navBg = isDramaTab ? Colors.black : Colors.transparent;
+    final navSelected = isDramaTab ? Colors.white : kPrimaryColor;
+    final navUnselected = isDramaTab
+        ? Colors.white.withValues(alpha: 0.6)
+        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: isDramaTab ? Colors.black : Colors.white,
+        systemNavigationBarIconBrightness: isDramaTab ? Brightness.light : Brightness.dark,
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: isDramaTab ? Colors.black : Colors.white,
+        body: content,
+        bottomNavigationBar: GlassContainer(
+          borderRadius: isDramaTab ? 0 : 20,
+          blur: !isDramaTab,
+          blurSigma: 18,
+          includeFocusBorder: !isDramaTab,
+          padding: const EdgeInsets.only(bottom: 4),
+          child: ColoredBox(
+            color: navBg,
+            child: BottomNavigationBar(
+              backgroundColor: navBg,
+              items: entries
+                  .map(
+                    (e) => BottomNavigationBarItem(
+                      icon: _navIcon(e, selected: false),
+                      activeIcon: _navIcon(e, selected: true),
+                      label: e.label,
+                    ),
+                  )
+                  .toList(),
+              currentIndex: selectedIndex,
+              selectedItemColor: navSelected,
+              unselectedItemColor: navUnselected,
+              onTap: _onItemTapped,
+              type: BottomNavigationBarType.fixed,
+            ),
+          ),
         ),
       ),
     );

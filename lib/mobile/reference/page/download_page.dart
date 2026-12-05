@@ -60,7 +60,7 @@ class DownloadTask {
     List<double>? speedSamples,
   }) : speedSamples = speedSamples ?? [];
 
-  bool get isDirectoryBundle => isM3U8 || contentType == 'comic';
+  bool get isDirectoryBundle => contentType == 'comic';
 
   String get moduleLabel {
     switch (mid) {

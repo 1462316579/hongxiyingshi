@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
+import '../core/models/paged.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
@@ -45,6 +46,55 @@ class _ModuleContentListState extends State<ModuleContentList> {
   String _keyword = '';
   String? _error;
 
+  Map<String, List<String>> _extendOptions = {};
+  String _selectedArea = '全部';
+  String _selectedLang = '全部';
+  String _selectedYear = '全部';
+  String _selectedClass = '全部';
+  String _selectedSort = 'new';
+
+  bool get _hasExtendFilter =>
+      _selectedArea != '全部' ||
+      _selectedLang != '全部' ||
+      _selectedYear != '全部' ||
+      _selectedClass != '全部' ||
+      _selectedSort != 'new';
+
+  void _resetExtends() {
+    _selectedArea = '全部';
+    _selectedLang = '全部';
+    _selectedYear = '全部';
+    _selectedClass = '全部';
+    _selectedSort = 'new';
+  }
+
+  Future<void> _fetchExtends() async {
+    if (_category <= 0) {
+      if (mounted) setState(() => _extendOptions = {});
+      return;
+    }
+    try {
+      final res = await _api.fetchVodExtends(typeId: _category, mid: widget.mid);
+      if (!mounted) return;
+      List<String> pick(String key) {
+        final raw = res[key];
+        if (raw is List) return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+        if (raw is String && raw.isNotEmpty) return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        return const [];
+      }
+      setState(() {
+        _extendOptions = {
+          'area': pick('area'),
+          'lang': pick('lang'),
+          'year': pick('year'),
+          'class': pick('class'),
+        };
+      });
+    } catch (_) {
+      if (mounted) setState(() => _extendOptions = {});
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -61,10 +111,21 @@ class _ModuleContentListState extends State<ModuleContentList> {
     try {
       final categories = await _api.fetchTypes(mid: widget.mid);
       if (!mounted) return;
-      setState(() => _categories = categories);
+      setState(() {
+        _categories = categories;
+        if (!widget.showFeatured && _category == 0 && categories.isNotEmpty) {
+          final dynamic first = categories.first;
+          if (first is Map) {
+            _category = asInt(first['type_id'] ?? first['id']);
+          } else {
+            _category = asInt(first.id);
+          }
+        }
+      });
     } catch (_) {
       // Keep the curated category available when category loading fails.
     }
+    if (_category > 0) await _fetchExtends();
     _load();
   }
 
@@ -72,6 +133,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
     if (refresh) {
       _page = 1;
       _hasMore = true;
+      _items = const [];
     }
     if (_loadingMore && !refresh) return;
     final generation = ++_generation;
@@ -85,26 +147,41 @@ class _ModuleContentListState extends State<ModuleContentList> {
       }
     });
     try {
-      final result = switch (widget.mid) {
-        2 => await _api.fetchNovelList(
+      late final Paged<Map<String, dynamic>> result;
+      if (_category > 0 && _hasExtendFilter) {
+        result = await _api.fetchVodExtendList(
           typeId: _category,
-          keyword: _keyword,
+          mid: widget.mid,
           page: requestedPage,
           limit: 20,
-        ),
-        12 => await _api.fetchComicList(
-          typeId: _category,
-          keyword: _keyword,
-          page: requestedPage,
-          limit: 20,
-        ),
-        _ => await _api.fetchDramaList(
-          typeId: _category,
-          keyword: _keyword,
-          page: requestedPage,
-          limit: 20,
-        ),
-      };
+          area: _selectedArea == '全部' ? '' : _selectedArea,
+          lang: _selectedLang == '全部' ? '' : _selectedLang,
+          year: _selectedYear == '全部' ? '' : _selectedYear,
+          className: _selectedClass == '全部' ? '' : _selectedClass,
+          sort: _selectedSort,
+        );
+      } else {
+        result = switch (widget.mid) {
+          2 => await _api.fetchNovelList(
+            typeId: _category,
+            keyword: _keyword,
+            page: requestedPage,
+            limit: 20,
+          ),
+          12 => await _api.fetchComicList(
+            typeId: _category,
+            keyword: _keyword,
+            page: requestedPage,
+            limit: 20,
+          ),
+          _ => await _api.fetchDramaList(
+            typeId: _category,
+            keyword: _keyword,
+            page: requestedPage,
+            limit: 20,
+          ),
+        };
+      }
       if (!mounted || generation != _generation) return;
       setState(() {
         _items = requestedPage == 1
@@ -131,11 +208,16 @@ class _ModuleContentListState extends State<ModuleContentList> {
     _load(refresh: true);
   }
 
-  void _selectCategory(int id) {
+  Future<void> _selectCategory(int id) async {
     if (_category == id && _keyword.isEmpty) return;
-    _category = id;
-    _keyword = '';
-    _search.clear();
+    setState(() {
+      _category = id;
+      _keyword = '';
+      _search.clear();
+      _items = const [];
+      _resetExtends();
+    });
+    await _fetchExtends();
     _load(refresh: true);
   }
 
@@ -163,33 +245,30 @@ class _ModuleContentListState extends State<ModuleContentList> {
                     const SizedBox(width: 8),
                   ],
                   Expanded(
-                    child: TextField(
-                      controller: _search,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: _searchFor,
-                      style: TextStyle(color: theme.colorScheme.onSurface),
-                      decoration: InputDecoration(
-                        hintText: '搜索${widget.title}',
-                        prefixIcon: const Icon(Icons.search_rounded, size: 19),
-                        filled: true,
-                        fillColor: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : const Color(0xFFF2F3F5),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
+                    child: SizedBox(
+                      height: 40,
+                      child: TextField(
+                        controller: _search,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: _searchFor,
+                        style: TextStyle(color: theme.colorScheme.onSurface, fontSize: 14),
+                        decoration: InputDecoration(
+                          hintText: '搜索${widget.title}',
+                          hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.45), fontSize: 14),
+                          prefixIcon: Icon(Icons.search_rounded, size: 20, color: theme.colorScheme.onSurface.withValues(alpha: 0.55)),
+                          filled: true,
+                          fillColor: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF2F3F5),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                          suffixIcon: _search.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  onPressed: () { _search.clear(); _searchFor(''); },
+                                  icon: const Icon(Icons.close_rounded, size: 18),
+                                ),
                         ),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                onPressed: () {
-                                  _search.clear();
-                                  _searchFor('');
-                                },
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                              ),
+                        onChanged: (_) => setState(() {}),
                       ),
-                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                 ],
@@ -201,12 +280,13 @@ class _ModuleContentListState extends State<ModuleContentList> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
-                  _categoryChip(0, widget.showFeatured ? '精选' : '全部'),
+                  if (widget.showFeatured) _categoryChip(0, '精选'),
                   for (final category in _categories)
                     _categoryChip(category.id, category.name),
                 ],
               ),
             ),
+            if (_category > 0) _buildExtendSelector(),
             Expanded(child: _body()),
           ],
         ),
@@ -214,34 +294,64 @@ class _ModuleContentListState extends State<ModuleContentList> {
     );
   }
 
+  Widget _buildExtendSelector() {
+    final hasOptions = _extendOptions.values.any((v) => v.isNotEmpty);
+    if (!hasOptions) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    Widget chip(String text, bool selected, VoidCallback onTap) {
+      return GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? GlassPalette.accent : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Text(text, style: TextStyle(fontSize: 12, color: selected ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.8))),
+        ),
+      );
+    }
+    Widget row(String selected, List<String> options, ValueChanged<String> onChanged) {
+      final all = ['全部', ...options.where((e) => e != '全部')];
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [for (final opt in all) Padding(padding: const EdgeInsets.only(right: 6), child: chip(opt, selected == opt, () { if (selected != opt) onChanged(opt); }))]),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if ((_extendOptions['area'] ?? []).isNotEmpty) ...[row(_selectedArea, _extendOptions['area']!, (v) { setState(() => _selectedArea = v); _load(refresh: true); }), const SizedBox(height: 6)],
+          if ((_extendOptions['class'] ?? []).isNotEmpty) ...[row(_selectedClass, _extendOptions['class']!, (v) { setState(() => _selectedClass = v); _load(refresh: true); }), const SizedBox(height: 6)],
+          if ((_extendOptions['lang'] ?? []).isNotEmpty) ...[row(_selectedLang, _extendOptions['lang']!, (v) { setState(() => _selectedLang = v); _load(refresh: true); }), const SizedBox(height: 6)],
+          if ((_extendOptions['year'] ?? []).isNotEmpty) row(_selectedYear, _extendOptions['year']!, (v) { setState(() => _selectedYear = v); _load(refresh: true); }),
+        ],
+      ),
+    );
+  }
+
   Widget _categoryChip(int id, String name) {
     final selected = _category == id;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final fg = theme.colorScheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(name),
-        selected: selected,
-        onSelected: (_) => _selectCategory(id),
-        labelStyle: TextStyle(
-          color: selected
-              ? Colors.white
-              : theme.colorScheme.onSurface.withValues(alpha: 0.85),
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      padding: const EdgeInsets.only(right: 18),
+      child: GestureDetector(
+        onTap: () => _selectCategory(id),
+        behavior: HitTestBehavior.opaque,
+        child: Center(
+          child: Text(
+            name,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+              color: selected ? fg : fg.withValues(alpha: 0.65),
+            ),
+          ),
         ),
-        selectedColor: GlassPalette.accent,
-        backgroundColor: isDark
-            ? Colors.white.withValues(alpha: 0.08)
-            : const Color(0xFFF2F3F5),
-        side: BorderSide(
-          color: selected
-              ? GlassPalette.accent
-              : (isDark
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : const Color(0xFFE5E7EB)),
-        ),
-        showCheckmark: false,
       ),
     );
   }

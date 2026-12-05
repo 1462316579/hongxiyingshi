@@ -21,6 +21,7 @@ void openWatchHistoryDetail(BuildContext context, WatchHistoryItem item) {
               vodId: id,
               initialEpisodeIndex: item.episodeIndex,
               initialPlayFrom: item.playFrom,
+              initialPositionSeconds: item.positionSeconds,
             );
           case 2:
             return NovelReaderPage(
@@ -28,9 +29,15 @@ void openWatchHistoryDetail(BuildContext context, WatchHistoryItem item) {
               title: item.videoTitle,
               pic: item.videoCover,
               initialIndex: item.episodeIndex,
+              initialProgress: (item.positionSeconds.clamp(0, 1000)) / 1000.0,
             );
           case 12:
-            return ComicDetailPage(mangaId: id, title: item.videoTitle);
+            return ComicReaderPage(
+              mangaId: id,
+              title: item.videoTitle,
+              cover: item.videoCover,
+              initialIndex: item.episodeIndex,
+            );
           default:
             return VideoDetailPage(
               vodId: id,

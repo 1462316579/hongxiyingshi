@@ -1,16 +1,16 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
-import '../core/navigation.dart';
 import '../core/session.dart';
+import '../reference/utils/watch_room_events.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
 import 'watch_room_page.dart';
-import '../reference/utils/watch_room_events.dart';
+import 'watch_create_room_page.dart';
 
-/// 一起看房间大厅：浏览、搜索、创建和加入房间。
 class WatchTogetherPage extends StatefulWidget {
   const WatchTogetherPage({
     super.key,
@@ -18,12 +18,14 @@ class WatchTogetherPage extends StatefulWidget {
     this.vodName = '',
     this.initialSourceIndex = 0,
     this.initialEpisodeIndex = 0,
+    this.playUrl = '',
   });
 
   final int? vodId;
   final String vodName;
   final int initialSourceIndex;
   final int initialEpisodeIndex;
+  final String playUrl;
 
   @override
   State<WatchTogetherPage> createState() => _WatchTogetherPageState();
@@ -36,6 +38,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
   List<Map<String, dynamic>> _rooms = const [];
   bool _loading = true;
   bool _busy = false;
+  bool _showSearch = false;
   String? _error;
 
   @override
@@ -58,31 +61,14 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
 
   Future<void> _loadRooms() async {
     if (!mounted) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() { _loading = true; _error = null; });
     try {
-      final rooms = await _api.fetchWatchRooms(
-        vodId: widget.vodId,
-        keyword: _searchController.text.trim(),
-      );
+      final rooms = await _api.fetchWatchRooms(vodId: widget.vodId, keyword: _searchController.text.trim());
       if (!mounted) return;
-      setState(() {
-        _rooms = rooms
-            .where(
-              (room) =>
-                  asInt(room['online_count'] ?? room['current_users']) > 0,
-            )
-            .toList(growable: false);
-        _loading = false;
-      });
-    } catch (error) {
+      setState(() { _rooms = rooms.where((r) => asInt(r['online_count']) > 0 || asString(r['status']) == 'active').toList(growable: false); _loading = false; });
+    } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = error.toString();
-        _loading = false;
-      });
+      setState(() { _error = e.toString(); _loading = false; });
     }
   }
 
@@ -90,13 +76,8 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
     final vodId = widget.vodId;
     if (vodId == null || vodId <= 0 || _busy) return;
     final user = Session.instance.user;
-    if (user == null) {
-      showGlassMessage(context, '请先登录');
-      return;
-    }
-    final nameController = TextEditingController(
-      text: '${user.displayName}的一起看',
-    );
+    if (user == null) { showGlassMessage(context, '请先登录'); return; }
+    final nameController = TextEditingController(text: '${user.displayName}的一起看');
     final passwordController = TextEditingController();
     final result = await showGlassSheet<Map<String, String>>(
       context,
@@ -104,422 +85,230 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            '创建一起看房间',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
-            ),
-          ),
+          const Text('创建一起看房间', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
           const SizedBox(height: 8),
-          Text(
-            '正在观看：${widget.vodName}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
-          ),
+          Text('正在观看：${widget.vodName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft)),
           const SizedBox(height: 16),
-          GlassTextField(
-            controller: nameController,
-            hintText: '房间名称',
-            icon: Icons.meeting_room_outlined,
-          ),
-          const SizedBox(height: 12),
-          GlassTextField(
-            controller: passwordController,
-            hintText: '房间密码（留空为公开房间）',
-            icon: Icons.lock_outline_rounded,
-            obscureText: true,
-          ),
-          const SizedBox(height: 18),
-          GradientButton(
-            label: '创建并进入',
-            icon: Icons.groups_rounded,
-            onTap: () {
-              final name = nameController.text.trim();
-              if (name.isEmpty) {
-                showGlassMessage(sheetContext, '请输入房间名称');
-                return;
-              }
-              Navigator.of(sheetContext)
-                  .pop({'name': name, 'password': passwordController.text});
-            },
-          ),
+          GlassTextField(controller: nameController, hintText: '房间名称', icon: Icons.meeting_room_rounded),
+          const SizedBox(height: 10),
+          GlassTextField(controller: passwordController, hintText: '房间密码（可选）', icon: Icons.lock_outline_rounded, obscureText: true),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(sheetContext), child: const Text('取消'))),
+            const SizedBox(width: 12),
+            Expanded(child: FilledButton(onPressed: () => Navigator.pop(sheetContext, {'name': nameController.text.trim(), 'password': passwordController.text}), child: const Text('创建'))),
+          ]),
         ],
       ),
     );
-    if (result == null || !mounted) {
-      nameController.dispose();
-      passwordController.dispose();
-      return;
-    }
+    nameController.dispose();
+    passwordController.dispose();
+    if (result == null) return;
+    await _createRoom(result['name'] ?? '', result['password'] ?? '');
+  }
+
+  Future<void> _createRoom(String name, String password) async {
     setState(() => _busy = true);
     try {
-      final created = await _api.createWatchRoom(
-        roomName: result['name']!,
-        vodId: vodId,
+      final res = await _api.createWatchRoom(
+        roomName: name.isEmpty ? '${Session.instance.user?.displayName ?? '我'}的一起看' : name,
+        vodId: widget.vodId!,
         vodName: widget.vodName,
-        userName: user.displayName,
-        password: result['password'] ?? '',
-      );
-      final roomId = asInt(created['room_id']);
-      if (roomId <= 0) throw Exception(asString(created['msg'], '创建房间失败'));
-      final info = await _api.joinWatchRoom(
-        roomId: roomId,
-        password: result['password'],
+        userName: Session.instance.user?.displayName ?? '我',
+        password: password.isEmpty ? null : password,
+        episodeIndex: widget.initialEpisodeIndex,
       );
       if (!mounted) return;
-      await _openRoom(
-        info,
-        fallbackRoomName: result['name']!,
-        password: result['password'] ?? '',
-        useCurrentEpisode: true,
-      );
-    } catch (error) {
-      if (mounted) showGlassMessage(context, '创建房间失败：$error');
+      final room = asMap(res['room']);
+      final roomId = asInt(room['room_id'], asInt(res['room_id']));
+      if (roomId <= 0) throw Exception('房间创建失败');
+      await _openRoom(roomId: roomId, roomName: asString(room['room_name'], name), wsUrl: asString(res['ws_url']), tcpHost: asString(res['tcp_host']), tcpPort: asInt(res['tcp_port']), password: password, vodId: asInt(room['vod_id'], widget.vodId ?? 0), vodName: asString(room['vod_name'], widget.vodName), sourceIndex: widget.initialSourceIndex, episodeIndex: widget.initialEpisodeIndex);
+      _loadRooms();
+    } catch (e) {
+      if (mounted) showGlassMessage(context, '$e');
     } finally {
-      nameController.dispose();
-      passwordController.dispose();
       if (mounted) setState(() => _busy = false);
     }
-    if (mounted) _loadRooms();
   }
 
-  Future<void> _showRoomIdSheet() async {
-    final idController = TextEditingController();
-    final passwordController = TextEditingController();
-    final result = await showGlassSheet<Map<String, String>>(
-      context,
-      builder: (sheetContext) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            '通过房间号加入',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
-            ),
-          ),
-          const SizedBox(height: 16),
-          GlassTextField(
-            controller: idController,
-            hintText: '房间号',
-            icon: Icons.tag_rounded,
-            keyboardType: TextInputType.number,
-          ),
+  Future<void> _joinRoom(Map<String, dynamic> room) async {
+    final roomId = asInt(room['room_id']);
+    if (roomId <= 0 || _busy) return;
+    final user = Session.instance.user;
+    if (user == null) { showGlassMessage(context, '请先登录'); return; }
+    String password = '';
+    if (room['has_password'] == true) {
+      final ctrl = TextEditingController();
+      final ok = await showGlassSheet<bool>(
+        context,
+        builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('输入房间密码', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
           const SizedBox(height: 12),
-          GlassTextField(
-            controller: passwordController,
-            hintText: '房间密码（如有）',
-            icon: Icons.lock_outline_rounded,
-            obscureText: true,
-          ),
-          const SizedBox(height: 18),
-          GradientButton(
-            label: '加入房间',
-            icon: Icons.login_rounded,
-            onTap: () => Navigator.of(sheetContext).pop({
-              'id': idController.text.trim(),
-              'password': passwordController.text,
-            }),
-          ),
-        ],
-      ),
-    );
-    final roomId = int.tryParse(result?['id'] ?? '') ?? 0;
-    final password = result?['password'] ?? '';
-    idController.dispose();
-    passwordController.dispose();
-    if (roomId <= 0 || !mounted) return;
-    await _joinRoom(roomId, password: password);
-  }
-
-  Future<void> _showJoinSheet(Map<String, dynamic> room) async {
-    final hasPassword = asBool(room['has_password']);
-    final passwordController = TextEditingController();
-    final confirmed = await showGlassSheet<bool>(
-      context,
-      builder: (sheetContext) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            asString(room['room_name'], '一起看房间'),
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '房间号 ${asInt(room['room_id'])} · ${asString(room['vod_name'])}',
-            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
-          ),
-          if (hasPassword) ...[
-            const SizedBox(height: 16),
-            GlassTextField(
-              controller: passwordController,
-              hintText: '请输入房间密码',
-              icon: Icons.lock_outline_rounded,
-              obscureText: true,
-              autofocus: true,
-            ),
-          ],
-          const SizedBox(height: 18),
-          GradientButton(
-            label: '加入房间',
-            icon: Icons.play_arrow_rounded,
-            onTap: () => Navigator.of(sheetContext).pop(true),
-          ),
-        ],
-      ),
-    );
-    final password = passwordController.text;
-    passwordController.dispose();
-    if (confirmed != true || !mounted) return;
-    await _joinRoom(
-      asInt(room['room_id']),
-      password: password,
-      fallbackRoomName: asString(room['room_name']),
-    );
-  }
-
-  Future<void> _joinRoom(
-    int roomId, {
-    String password = '',
-    String fallbackRoomName = '',
-  }) async {
-    if (_busy || roomId <= 0) return;
+          GlassTextField(controller: ctrl, hintText: '密码', icon: Icons.lock_outline_rounded, obscureText: true),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消'))),
+            const SizedBox(width: 12),
+            Expanded(child: FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('加入'))),
+          ]),
+        ]),
+      );
+      password = ctrl.text;
+      ctrl.dispose();
+      if (ok != true) return;
+    }
     setState(() => _busy = true);
     try {
-      final info = await _api.joinWatchRoom(roomId: roomId, password: password);
+      final res = await _api.joinWatchRoom(roomId: roomId, password: password.isEmpty ? null : password);
       if (!mounted) return;
+      final r = asMap(res['room']);
       await _openRoom(
-        info,
-        fallbackRoomName: fallbackRoomName,
+        roomId: roomId,
+        roomName: asString(r['room_name'], asString(room['room_name'])),
+        wsUrl: asString(res['ws_url']),
+        tcpHost: asString(res['tcp_host']),
+        tcpPort: asInt(res['tcp_port']),
         password: password,
+        vodId: asInt(r['vod_id'], asInt(room['vod_id'])),
+        vodName: asString(r['vod_name'], asString(room['vod_name'])),
+        sourceIndex: asInt(room['source_index']),
+        episodeIndex: asInt(room['episode_index']),
       );
-    } catch (error) {
-      if (mounted) showGlassMessage(context, '加入失败：$error');
+      _loadRooms();
+    } catch (e) {
+      if (mounted) showGlassMessage(context, '$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (mounted) _loadRooms();
   }
 
-  Future<void> _openRoom(
-    Map<String, dynamic> info, {
-    required String fallbackRoomName,
-    required String password,
-    bool useCurrentEpisode = false,
-  }) async {
-    final roomId = asInt(info['room_id']);
-    if (roomId <= 0) throw Exception('服务端未返回房间号');
-    await openGlassPage(
-      context,
-      WatchRoomPage(
-        roomId: roomId,
-        roomName: asString(info['room_name'], fallbackRoomName),
-        wsUrl: asString(info['ws_url']),
-        password: password,
-        vodId: asInt(info['vod_id'], widget.vodId ?? 0),
-        vodName: asString(info['vod_name'], widget.vodName),
-        initialSourceIndex: useCurrentEpisode ? widget.initialSourceIndex : 0,
-        initialEpisodeIndex: useCurrentEpisode ? widget.initialEpisodeIndex : 0,
+  Future<void> _openRoom({required int roomId, required String roomName, required String wsUrl, required String tcpHost, required int tcpPort, required String password, required int vodId, required String vodName, required int sourceIndex, required int episodeIndex}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => WatchRoomPage(
+          roomId: roomId,
+          roomName: roomName,
+          wsUrl: wsUrl,
+          tcpHost: tcpHost,
+          tcpPort: tcpPort,
+          password: password,
+          vodId: vodId,
+          vodName: vodName,
+          initialSourceIndex: sourceIndex,
+          initialEpisodeIndex: episodeIndex,
+        ),
       ),
     );
-    notifyWatchRoomChanged();
   }
 
   @override
   Widget build(BuildContext context) {
+    final canCreate = (widget.vodId ?? 0) > 0;
     return GlassScaffold(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
-            child: Row(
-              children: [
-                GlassIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    '一起看',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: GlassPalette.ink,
-                    ),
-                  ),
-                ),
-                GlassIconButton(
-                  icon: Icons.tag_rounded,
-                  size: 40,
-                  iconSize: 19,
-                  onTap: _busy ? null : _showRoomIdSheet,
-                ),
-                if (widget.vodId != null) ...[
-                  const SizedBox(width: 8),
-                  GlassIconButton(
-                    icon: Icons.add_rounded,
-                    size: 40,
-                    iconSize: 21,
-                    onTap: _busy ? null : _showCreateSheet,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
-            child: GlassTextField(
-              controller: _searchController,
-              hintText: '搜索房间、影片或房主',
-              icon: Icons.search_rounded,
-              onSubmitted: (_) => _loadRooms(),
-              suffix: IconButton(
-                icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                onPressed: _loadRooms,
-              ),
-            ),
-          ),
-          Expanded(
-            child: _loading
-                ? const GlassLoading(label: '正在加载房间')
-                : _error != null
-                ? GlassErrorView(message: _error!, onRetry: _loadRooms)
-                : RefreshIndicator(
-                    onRefresh: _loadRooms,
-                    child: _rooms.isEmpty
-                        ? ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            children: [
-                              GlassEmpty(
-                                message: widget.vodId == null
-                                    ? '暂无在线房间\n从影片详情页可以创建房间'
-                                    : '当前影片暂无在线房间\n点击右上角 + 创建',
-                                icon: Icons.groups_outlined,
-                                actionLabel: widget.vodId == null
-                                    ? null
-                                    : '创建房间',
-                                onAction: widget.vodId == null
-                                    ? null
-                                    : _showCreateSheet,
-                              ),
-                            ],
-                          )
-                        : ListView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(18, 2, 18, 80),
-                            itemCount: _rooms.length,
-                            itemBuilder: (context, index) =>
-                                _buildRoomCard(_rooms[index]),
-                          ),
-                  ),
-          ),
-        ],
+      child: Column(children: [
+        _buildHeader(canCreate),
+        _buildSearch(),
+        Expanded(child: _buildBody()),
+      ]),
+    );
+  }
+
+  Widget _buildHeader(bool canCreate) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: Row(children: [
+        IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20), onPressed: () => Navigator.of(context).maybePop()),
+        const Expanded(child: Text('一起看', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: GlassPalette.ink))),
+        IconButton(icon: const Icon(Icons.search_rounded, color: GlassPalette.ink), onPressed: () => setState(() => _showSearch = !_showSearch)),
+        IconButton(icon: const Icon(Icons.refresh_rounded, color: GlassPalette.ink), onPressed: _loadRooms),
+        IconButton(icon: const Icon(Icons.add_rounded, color: GlassPalette.ink), onPressed: _busy ? null : _openCreatePage),
+      ]),
+    );
+  }
+
+  Widget _buildSearch() {
+    if (!_showSearch) return const SizedBox(height: 8);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: GlassTextField(controller: _searchController, hintText: '搜索房间/影片名', icon: Icons.search_rounded, onSubmitted: (_) => _loadRooms()),
+    );
+  }
+
+  Future<void> _openCreatePage() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => WatchCreateRoomPage(initialVodId: widget.vodId, initialVodName: widget.vodName)),
+    );
+    if (created == true) _loadRooms();
+  }
+
+  Widget _buildBody() {
+    if (_loading) return const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(GlassPalette.accent)));
+    if (_error != null) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, style: const TextStyle(color: GlassPalette.inkSoft)), const SizedBox(height: 12), FilledButton(onPressed: _loadRooms, child: const Text('重试'))]));
+    if (_rooms.isEmpty) return const GlassEmpty(message: '暂无房间，去视频详情页创建一个一起看房间吧', icon: Icons.live_tv_rounded);
+    return RefreshIndicator(
+      color: GlassPalette.accent,
+      onRefresh: _loadRooms,
+      child: GridView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.72),
+        itemCount: _rooms.length,
+        itemBuilder: (_, i) => _buildRoomCard(_rooms[i]),
       ),
     );
   }
 
   Widget _buildRoomCard(Map<String, dynamic> room) {
-    final online = asInt(room['online_count'] ?? room['current_users']);
-    final maximum = asInt(room['max_users'], 10);
-    final locked = asBool(room['has_password']);
-    return GlassCard(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(15),
-      blur: 10,
-      onTap: _busy ? null : () => _showJoinSheet(room),
-      child: Row(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
-              color: GlassPalette.accent.withValues(alpha: 0.12),
-            ),
-            child: const Icon(Icons.movie_outlined, color: GlassPalette.accent),
-          ),
-          const SizedBox(width: 13),
+    final name = asString(room['room_name'], '一起看房间');
+    final vodName = asString(room['vod_name']);
+    final pic = asString(room['vod_pic']);
+    final owner = asString(room['owner_name'], '房主');
+    final ownerAvatar = asString(room['owner_avatar']);
+    final online = asInt(room['online_count']);
+    final maxUsers = asInt(room['max_users'], 10);
+    final hasPassword = room['has_password'] == true;
+    final episode = asString(room['episode_name']);
+    final source = asString(room['source_name']);
+
+    return GestureDetector(
+      onTap: () => _joinRoom(room),
+      child: Container(
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 4))]),
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        asString(room['room_name'], '一起看房间'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: GlassPalette.ink,
-                        ),
-                      ),
-                    ),
-                    if (locked)
-                      const Icon(
-                        Icons.lock_rounded,
-                        size: 15,
-                        color: GlassPalette.amber,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  '正在观看：${asString(room['vod_name'])}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: GlassPalette.inkSoft,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '房主 ${asString(room['creator_name'], '匿名')} · 房间号 ${asInt(room['room_id'])}',
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    color: GlassPalette.inkFaint,
-                  ),
-                ),
-              ],
-            ),
+            child: Stack(fit: StackFit.expand, children: [
+              if (pic.isNotEmpty)
+                CachedNetworkImage(imageUrl: pic, fit: BoxFit.cover, errorWidget: (_, _, _) => Container(color: const Color(0xFFEDEFF3)))
+              else
+                Container(color: const Color(0xFFEDEFF3), child: const Icon(Icons.movie_rounded, color: Color(0xFFB8C0CC), size: 40)),
+              Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withValues(alpha: 0.15), Colors.transparent, Colors.black.withValues(alpha: 0.35)]))),
+              Positioned(top: 8, left: 8, right: 40, child: Align(alignment: Alignment.topLeft, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(999)),
+                child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
+              ))),
+              if (hasPassword)
+                const Positioned(top: 8, right: 8, child: Icon(Icons.lock_rounded, color: Colors.white, size: 18)),
+              Center(child: Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.28), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24))),
+              Positioned(left: 8, bottom: 8, right: 8, child: Text([source, episode].where((e) => e.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500))),
+            ]),
           ),
-          const SizedBox(width: 10),
-          Column(
-            children: [
-              const Icon(
-                Icons.people_alt_rounded,
-                size: 18,
-                color: GlassPalette.mint,
-              ),
-              const SizedBox(height: 3),
-              Text(
-                '$online/$maximum',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: GlassPalette.inkSoft,
-                ),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(vodName.isNotEmpty ? vodName : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
+              const SizedBox(height: 6),
+              Row(children: [
+                CircleAvatar(radius: 10, backgroundColor: const Color(0xFFEDEFF3), backgroundImage: ownerAvatar.isNotEmpty ? CachedNetworkImageProvider(ownerAvatar) : null, child: ownerAvatar.isEmpty ? const Icon(Icons.person, size: 12, color: Colors.grey) : null),
+                const SizedBox(width: 6),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFF8A3D), borderRadius: BorderRadius.circular(6)), child: const Text('房主', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700))),
+                const SizedBox(width: 4),
+                Expanded(child: Text(owner, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: GlassPalette.inkSoft))),
+                Text('$online/$maxUsers', style: const TextStyle(fontSize: 10, color: GlassPalette.inkFaint)),
+              ]),
+            ]),
           ),
-        ],
+        ]),
       ),
     );
   }

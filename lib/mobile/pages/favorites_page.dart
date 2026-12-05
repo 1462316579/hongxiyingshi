@@ -144,49 +144,59 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
     return GlassScaffold(
       child: Column(
         children: [
-          SizedBox(
-            height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final module in _modules)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(module.$2),
-                      selected: _selectedMid == module.$1,
-                      onSelected: (_) => _selectModule(module.$1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: SizedBox(
+              height: 40,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: GlassIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      size: 40,
+                      iconSize: 18,
+                      onTap: () => Navigator.of(context).maybePop(),
                     ),
                   ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 18, 8),
-            child: Row(
-              children: [
-                GlassIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
+                  Text(
                     '我的收藏',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
-                      color: GlassPalette.ink,
+                      color: textColor,
                     ),
                   ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 42,
+            child: Center(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final module in _modules)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                          label: Text(module.$2),
+                          selected: _selectedMid == module.$1,
+                          onSelected: (_) => _selectModule(module.$1),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           Expanded(child: _buildBody()),

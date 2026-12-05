@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -6,7 +7,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../core/api/mobile_api.dart';
+import '../core/download_service.dart';
+import '../reference/models/user_model.dart' as legacy_user;
 import '../core/models/json_utils.dart';
+import '../core/models/paged.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
 import '../core/app_config.dart';
@@ -14,13 +18,13 @@ import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
-import 'drama_player_page.dart';
 
 /// 短剧模块：分类、搜索、分页列表与短剧详情。
 class DramaPage extends StatefulWidget {
-  const DramaPage({super.key, this.asTab = false});
+  const DramaPage({super.key, this.asTab = false, this.tabActive = true});
 
   final bool asTab;
+  final bool tabActive;
 
   @override
   State<DramaPage> createState() => _DramaPageState();
@@ -37,6 +41,7 @@ class _DramaPageState extends State<DramaPage> {
   bool _loading = true;
   bool _loadingMore = false;
   String _keyword = '';
+  String? _error;
   int _generation = 0;
   final _random = Random();
   int _activeIndex = 0;
@@ -44,12 +49,39 @@ class _DramaPageState extends State<DramaPage> {
   final Map<int, VideoDetail> _recommendedDetails = {};
   final Map<int, int> _recommendedEpisodes = {};
   final Map<int, int> _recommendedSources = {};
+  final Map<int, int> _recommendedPositions = {};
+  bool _detailOpen = false;
+
+  Map<String, List<String>> _extendOptions = {};
+  String _selectedArea = '全部';
+  String _selectedLang = '全部';
+  String _selectedYear = '全部';
+  String _selectedClass = '全部';
+  String _selectedSort = 'new';
+
+  bool _initialLoaded = false;
 
   @override
   void initState() {
     super.initState();
     _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
-    _load(refresh: true);
+    if (widget.tabActive || !widget.asTab) {
+      _initialLoaded = true;
+      _load(refresh: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant DramaPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.tabActive && !oldWidget.tabActive) {
+      if (!_initialLoaded) {
+        _initialLoaded = true;
+        _load(refresh: true);
+      } else {
+        setState(() {});
+      }
+    }
   }
 
   @override
@@ -59,31 +91,84 @@ class _DramaPageState extends State<DramaPage> {
     super.dispose();
   }
 
+  bool get _hasExtendFilter =>
+      _selectedArea != '全部' ||
+      _selectedLang != '全部' ||
+      _selectedYear != '全部' ||
+      _selectedClass != '全部' ||
+      _selectedSort != 'new';
+
+  Future<void> _fetchExtends() async {
+    if (_selectedCategory <= 0) {
+      if (mounted) setState(() => _extendOptions = {});
+      return;
+    }
+    try {
+      final res = await _api.fetchVodExtends(typeId: _selectedCategory, mid: AppConfig.dramaMid);
+      if (!mounted) return;
+      List<String> pick(String key) {
+        final raw = res[key];
+        if (raw is List) return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+        if (raw is String && raw.isNotEmpty) return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        return const [];
+      }
+      setState(() {
+        _extendOptions = {
+          'area': pick('area'),
+          'lang': pick('lang'),
+          'year': pick('year'),
+          'class': pick('class'),
+        };
+      });
+    } catch (_) {
+      if (mounted) setState(() => _extendOptions = {});
+    }
+  }
+
   Future<void> _load({bool refresh = false}) async {
-    if (refresh) _page = 1;
+    if (refresh) {
+      _page = 1;
+      _items = const [];
+    }
     if (_loadingMore && !refresh) return;
     final generation = ++_generation;
     final page = _page;
     setState(() {
       _loading = page == 1;
       _loadingMore = page > 1;
+      if (page == 1) _error = null;
     });
     try {
-      final result = await _api.fetchDramaList(
-        typeId: _selectedCategory,
-        keyword: _keyword,
-        page: page,
-        limit: 20,
-      );
+      late final Paged<Map<String, dynamic>> result;
+      if (!_isFeedMode && _hasExtendFilter) {
+        result = await _api.fetchVodExtendList(
+          typeId: _selectedCategory,
+          mid: AppConfig.dramaMid,
+          page: page,
+          limit: 20,
+          area: _selectedArea == '全部' ? '' : _selectedArea,
+          lang: _selectedLang == '全部' ? '' : _selectedLang,
+          year: _selectedYear == '全部' ? '' : _selectedYear,
+          className: _selectedClass == '全部' ? '' : _selectedClass,
+          sort: _selectedSort,
+        );
+      } else {
+        result = await _api.fetchDramaList(
+          typeId: _selectedCategory,
+          keyword: _keyword,
+          page: page,
+          limit: 20,
+        );
+      }
       if (!mounted || generation != _generation) return;
       setState(() {
         final pageItems = [...result.items];
-        if (page == 1 && _keyword.isEmpty) pageItems.shuffle(_random);
+        if (page == 1 && _keyword.isEmpty && _isFeedMode) pageItems.shuffle(_random);
         _items = page == 1 ? pageItems : [..._items, ...pageItems];
         _loading = false;
         _loadingMore = false;
       });
-      if (page == 1 && result.items.isNotEmpty) {
+      if (page == 1 && result.items.isNotEmpty && _isFeedMode) {
         _activeIndex = 0;
         _recommendationGeneration++;
         _startRandomFeedAt(_activeIndex);
@@ -93,9 +178,18 @@ class _DramaPageState extends State<DramaPage> {
       setState(() {
         _loading = false;
         _loadingMore = false;
+        _error = error.toString();
       });
       showGlassMessage(context, '加载短剧失败：$error');
     }
+  }
+
+  void _resetExtends() {
+    _selectedArea = '全部';
+    _selectedLang = '全部';
+    _selectedYear = '全部';
+    _selectedClass = '全部';
+    _selectedSort = 'new';
   }
 
   void _search(String value) {
@@ -125,7 +219,9 @@ class _DramaPageState extends State<DramaPage> {
                   scrollDirection: Axis.vertical,
                   itemCount: _items.length,
                   onPageChanged: (index) {
+                    final forward = index > _activeIndex;
                     setState(() {
+                      if (forward) _recommendedPositions[index] = 0;
                       _activeIndex = index;
                       _recommendationGeneration++;
                     });
@@ -147,26 +243,51 @@ class _DramaPageState extends State<DramaPage> {
                       key: ValueKey('${item['vod_id'] ?? item['id']}:$index'),
                       item: VideoItem.fromJson(item),
                       api: _api,
-                      isActive: index == _activeIndex,
+                      isActive: index == _activeIndex && widget.tabActive && !_detailOpen,
                       detail: _recommendedDetails[index],
                       initialEpisodeIndex: _recommendedEpisodes[index] ?? 0,
                       initialSourceIndex: _recommendedSources[index] ?? 0,
+                      initialPositionSeconds: _recommendedPositions[index] ?? 0,
+                      onPositionChanged: (pos) => _recommendedPositions[index] = pos,
                       onNext: () {
                         if (index + 1 < _items.length &&
                             _feedController.hasClients) {
+                          _recommendedPositions[index + 1] = 0;
                           _feedController.nextPage(
                             duration: const Duration(milliseconds: 300),
                             curve: Curves.easeOut,
                           );
                         }
                       },
-                      onOpen: () {
-                        if (id > 0) {
-                          openGlassPage(
-                            context,
-                            DramaDetailPage(vodId: id),
-                          );
-                        }
+                      onOpen: (sourceIndex, episodeIndex, positionSeconds) async {
+                        if (id <= 0) return;
+                        final detail = _recommendedDetails[index];
+                        _recommendedSources[index] = sourceIndex;
+                        _recommendedEpisodes[index] = episodeIndex;
+                        _recommendedPositions[index] = positionSeconds;
+                        setState(() => _detailOpen = true);
+                        final result = await Navigator.of(context).push<Map<String, dynamic>>(
+                          MaterialPageRoute(
+                            builder: (_) => DramaDetailPage(
+                              vodId: id,
+                              initialDetail: detail,
+                              initialSourceIndex: sourceIndex,
+                              initialEpisodeIndex: episodeIndex,
+                              initialPositionSeconds: positionSeconds,
+                            ),
+                          ),
+                        );
+                        if (!mounted) return;
+                        setState(() {
+                          _detailOpen = false;
+                          if (result != null) {
+                            _recommendedSources[index] = asInt(result['sourceIndex'], sourceIndex);
+                            _recommendedEpisodes[index] = asInt(result['episodeIndex'], episodeIndex);
+                            _recommendedPositions[index] = asInt(result['positionSeconds'], positionSeconds);
+                          }
+                          _recommendationGeneration++;
+                        });
+                        if (_activeIndex == index) _startRandomFeedAt(index);
                       },
                     );
                   },
@@ -197,13 +318,19 @@ class _DramaPageState extends State<DramaPage> {
         children: [
           _buildTopBar(dark: false),
           _buildCategoryTabs(dark: false),
+          if (_selectedCategory > 0) _buildExtendSelector(),
           Expanded(
             child: _loading && _items.isEmpty
                 ? const GlassLoading()
-                : _items.isEmpty
-                    ? GlassEmpty(message: _keyword.isEmpty ? '暂无短剧' : '没有找到相关短剧')
-                    : RefreshIndicator(
-                        onRefresh: () => _load(refresh: true),
+                : _error != null && _items.isEmpty
+                    ? GlassErrorView(message: _error!, onRetry: () => _load(refresh: true))
+                    : _items.isEmpty
+                        ? GlassEmpty(message: _keyword.isEmpty ? '暂无短剧' : '没有找到相关短剧')
+                        : RefreshIndicator(
+                        onRefresh: () async {
+                          await _fetchExtends();
+                          await _load(refresh: true);
+                        },
                         child: NotificationListener<ScrollNotification>(
                           onNotification: (notification) {
                             if (notification.metrics.extentAfter < 220 &&
@@ -247,37 +374,88 @@ class _DramaPageState extends State<DramaPage> {
     );
   }
 
+  Widget _buildExtendSelector() {
+    final hasOptions = _extendOptions.values.any((v) => v.isNotEmpty);
+    if (!hasOptions) return const SizedBox.shrink();
+    Widget chip(String text, bool selected, VoidCallback onTap) {
+      final theme = Theme.of(context);
+      return GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? GlassPalette.accent : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Text(text, style: TextStyle(fontSize: 12, color: selected ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.8))),
+        ),
+      );
+    }
+    Widget row(String key, String selected, List<String> options, ValueChanged<String> onChanged) {
+      final all = ['全部', ...options.where((e) => e != '全部')];
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [for (final opt in all) Padding(padding: const EdgeInsets.only(right: 6), child: chip(opt, selected == opt, () { if (selected != opt) onChanged(opt); }))]),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if ((_extendOptions['area'] ?? []).isNotEmpty) ...[
+            row('area', _selectedArea, _extendOptions['area']!, (v) { setState(() => _selectedArea = v); _load(refresh: true); }),
+            const SizedBox(height: 6),
+          ],
+          if ((_extendOptions['class'] ?? []).isNotEmpty) ...[
+            row('class', _selectedClass, _extendOptions['class']!, (v) { setState(() => _selectedClass = v); _load(refresh: true); }),
+            const SizedBox(height: 6),
+          ],
+          if ((_extendOptions['lang'] ?? []).isNotEmpty) ...[
+            row('lang', _selectedLang, _extendOptions['lang']!, (v) { setState(() => _selectedLang = v); _load(refresh: true); }),
+            const SizedBox(height: 6),
+          ],
+          if ((_extendOptions['year'] ?? []).isNotEmpty) ...[
+            row('year', _selectedYear, _extendOptions['year']!, (v) { setState(() => _selectedYear = v); _load(refresh: true); }),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildTopBar({required bool dark}) {
     final fg = dark ? Colors.white : Theme.of(context).colorScheme.onSurface;
     final fill = dark ? Colors.black.withValues(alpha: .35) : const Color(0xFFF2F3F5);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: TextField(
-        controller: _searchController,
-        textInputAction: TextInputAction.search,
-        onSubmitted: _search,
-        style: TextStyle(color: fg),
-        decoration: InputDecoration(
-          hintText: '搜索短剧',
-          hintStyle: TextStyle(color: fg.withValues(alpha: 0.6)),
-          prefixIcon: Icon(Icons.search_rounded, color: fg.withValues(alpha: 0.7)),
-          filled: true,
-          fillColor: fill,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
+      child: SizedBox(
+        height: 40,
+        child: TextField(
+          controller: _searchController,
+          textInputAction: TextInputAction.search,
+          onSubmitted: _search,
+          style: TextStyle(color: fg, fontSize: 14),
+          decoration: InputDecoration(
+            hintText: '搜索短剧',
+            hintStyle: TextStyle(color: fg.withValues(alpha: 0.45), fontSize: 14),
+            prefixIcon: Icon(Icons.search_rounded, size: 20, color: fg.withValues(alpha: 0.55)),
+            filled: true,
+            fillColor: fill,
+            contentPadding: const EdgeInsets.symmetric(vertical: 0),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+            suffixIcon: _searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      _search('');
+                    },
+                    icon: Icon(Icons.close_rounded, color: fg.withValues(alpha: 0.7)),
+                  ),
           ),
-          suffixIcon: _searchController.text.isEmpty
-              ? null
-              : IconButton(
-                  onPressed: () {
-                    _searchController.clear();
-                    _search('');
-                  },
-                  icon: Icon(Icons.close_rounded, color: fg.withValues(alpha: 0.7)),
-                ),
+          onChanged: (_) => setState(() {}),
         ),
-        onChanged: (_) => setState(() {}),
       ),
     );
   }
@@ -304,6 +482,30 @@ class _DramaPageState extends State<DramaPage> {
     );
   }
 
+  legacy_user.WatchHistoryItem? _watchedDrama(int playId) {
+    for (final h in legacy_user.UserStore().watchHistory) {
+      if (h.mid == 13 && h.videoId == playId.toString()) return h;
+    }
+    return null;
+  }
+
+  (int sourceIndex, int episodeIndex, int positionSeconds) _pickDramaStart(VideoDetail detail, int playId) {
+    final sources = detail.playSources.where((s) => s.episodes.isNotEmpty).toList();
+    if (sources.isEmpty) return (0, 0, 0);
+    final watched = _watchedDrama(playId);
+    if (watched != null) {
+      var si = detail.playSources.indexWhere((s) => s.code == watched.playFrom && s.episodes.isNotEmpty);
+      if (si < 0) si = detail.playSources.indexWhere((s) => s.episodes.isNotEmpty);
+      si = si < 0 ? 0 : si;
+      final maxEp = detail.playSources[si].episodes.length - 1;
+      final ei = watched.episodeIndex.clamp(0, maxEp < 0 ? 0 : maxEp);
+      return (si, ei, watched.positionSeconds);
+    }
+    final source = sources.first;
+    final si = detail.playSources.indexOf(source);
+    return (si < 0 ? 0 : si, 0, 0);
+  }
+
   Future<void> _startRandomFeedAt(int index) async {
     if (!_isFeedMode) return;
     if (index < 0 || index >= _items.length) return;
@@ -312,16 +514,12 @@ class _DramaPageState extends State<DramaPage> {
     if (playId <= 0) return;
     if (_recommendedDetails.containsKey(index)) {
       final detail = _recommendedDetails[index]!;
-      final playableSources = detail.playSources
-          .where((source) => source.episodes.isNotEmpty)
-          .toList(growable: false);
-      if (playableSources.isNotEmpty) {
-        final source = playableSources[_random.nextInt(playableSources.length)];
-        final sourceIndex = detail.playSources.indexOf(source);
-        final episodeIndex = _random.nextInt(source.episodes.length);
+      if (detail.playSources.any((s) => s.episodes.isNotEmpty)) {
+        final pick = _pickDramaStart(detail, playId);
         setState(() {
-          _recommendedSources[index] = sourceIndex;
-          _recommendedEpisodes[index] = episodeIndex;
+          _recommendedSources[index] = pick.$1;
+          _recommendedEpisodes[index] = pick.$2;
+          _recommendedPositions[index] = pick.$3;
         });
         return;
       }
@@ -329,19 +527,14 @@ class _DramaPageState extends State<DramaPage> {
     try {
       final detail = await _api.fetchDramaVideoDetail(playId);
       if (!mounted || generation != _recommendationGeneration) return;
-      final playableSources = detail.playSources
-          .where((source) => source.episodes.isNotEmpty)
-          .toList(growable: false);
-      if (playableSources.isEmpty) return;
-      final randomSource =
-          playableSources[_random.nextInt(playableSources.length)];
-      final randomEpisode = _random.nextInt(randomSource.episodes.length);
+      if (!detail.playSources.any((s) => s.episodes.isNotEmpty)) return;
+      final pick = _pickDramaStart(detail, playId);
       if (mounted && generation == _recommendationGeneration) {
-        final selectedSourceIndex = detail.playSources.indexOf(randomSource);
         setState(() {
           _recommendedDetails[index] = detail;
-          _recommendedEpisodes[index] = randomEpisode;
-          _recommendedSources[index] = selectedSourceIndex;
+          _recommendedEpisodes[index] = pick.$2;
+          _recommendedSources[index] = pick.$1;
+          _recommendedPositions[index] = pick.$3;
         });
       }
     } catch (_) {
@@ -352,13 +545,16 @@ class _DramaPageState extends State<DramaPage> {
   Widget _feedCategory(int id, String label, {required bool dark, required Color fg}) => Padding(
     padding: const EdgeInsets.only(right: 16),
     child: InkWell(
-      onTap: () {
+      onTap: () async {
         if (_selectedCategory == id) return;
         setState(() {
           _selectedCategory = id;
           _page = 1;
           _activeIndex = 0;
+          _items = const [];
+          _resetExtends();
         });
+        await _fetchExtends();
         _load(refresh: true);
       },
       child: Center(
@@ -387,16 +583,20 @@ class _DramaFeedCard extends StatefulWidget {
     required this.detail,
     required this.initialEpisodeIndex,
     required this.initialSourceIndex,
+    this.initialPositionSeconds = 0,
     required this.onNext,
+    this.onPositionChanged,
   });
   final VideoItem item;
   final MobileApi api;
-  final VoidCallback onOpen;
+  final void Function(int sourceIndex, int episodeIndex, int positionSeconds) onOpen;
   final bool isActive;
   final VideoDetail? detail;
   final int initialEpisodeIndex;
   final int initialSourceIndex;
+  final int initialPositionSeconds;
   final VoidCallback onNext;
+  final ValueChanged<int>? onPositionChanged;
 
   @override
   State<_DramaFeedCard> createState() => _DramaFeedCardState();
@@ -411,6 +611,13 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   bool _favorite = false;
   bool _liked = false;
   bool _busy = false;
+  int? _sourceIndexOverride;
+  int? _episodeIndexOverride;
+  int _lastHistorySaveSecond = -1;
+  bool _isPlaying = false;
+  bool _userPaused = false;
+  bool _speedBoosting = false;
+  bool _completionOpened = false;
   final _commentController = TextEditingController();
 
   @override
@@ -418,21 +625,30 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     super.initState();
     _restoreStatus();
     _syncPlayback();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.isActive) _syncPlayback();
+    });
   }
 
   @override
   void didUpdateWidget(covariant _DramaFeedCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isActive != widget.isActive ||
-        oldWidget.detail != widget.detail ||
+    final contentChanged = oldWidget.detail != widget.detail ||
         oldWidget.initialEpisodeIndex != widget.initialEpisodeIndex ||
-        oldWidget.initialSourceIndex != widget.initialSourceIndex) {
+        oldWidget.initialSourceIndex != widget.initialSourceIndex;
+    if (contentChanged) {
+      _sourceIndexOverride = null;
+      _episodeIndexOverride = null;
+      _completionOpened = false;
+    }
+    if (oldWidget.isActive != widget.isActive || contentChanged) {
       _syncPlayback();
     }
   }
 
   @override
   void dispose() {
+    _saveWatchProgress();
     _playGeneration++;
     _controller?.dispose();
     _commentController.dispose();
@@ -441,19 +657,24 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
 
   Future<void> _syncPlayback() async {
     final generation = ++_playGeneration;
+    _completionOpened = false;
     final oldController = _controller;
     _controller = null;
-    await oldController?.dispose();
+    _isPlaying = false;
+    if (oldController != null) {
+      _saveWatchProgress(oldController);
+      await oldController.dispose();
+    }
     if (!widget.isActive || !mounted) return;
     final detail = widget.detail;
     if (detail == null || detail.playSources.isEmpty) return;
-    final sourceIndex = widget.initialSourceIndex.clamp(
+    final sourceIndex = (_sourceIndexOverride ?? widget.initialSourceIndex).clamp(
       0,
       detail.playSources.length - 1,
     );
     final source = detail.playSources[sourceIndex];
     if (source.episodes.isEmpty) return;
-    final episodeIndex = widget.initialEpisodeIndex.clamp(
+    final episodeIndex = (_episodeIndexOverride ?? widget.initialEpisodeIndex).clamp(
       0,
       source.episodes.length - 1,
     );
@@ -462,14 +683,17 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       _videoError = null;
     });
     try {
+      final rawUrl = source.episodes[episodeIndex].url;
+      final lower = rawUrl.toLowerCase();
+      final needsParse = source.needsParse || lower.contains('player-code-') || lower.startsWith('section:') || lower.startsWith('cycani_section:');
       final resolved = await widget.api.resolvePlayUrl(
-        source.episodes[episodeIndex].url,
+        rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
+        needsParse: needsParse,
       );
-      if (!mounted ||
-          generation != _playGeneration ||
-          resolved == null ||
-          resolved.isEmpty) {
+      if (!mounted || generation != _playGeneration) return;
+      if (resolved == null || resolved.isEmpty) {
+        setState(() { _videoLoading = false; _videoError = '解析失败，请稍后重试'; });
         return;
       }
       final controller = VideoPlayerController.networkUrl(
@@ -489,8 +713,26 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       setState(() {
         _controller = controller;
         _videoLoading = false;
+        _isPlaying = true;
+        _userPaused = false;
       });
       await controller.play();
+      final seekTo = widget.initialPositionSeconds;
+      if (seekTo > 0) {
+        await controller.seekTo(Duration(seconds: seekTo));
+      }
+      unawaited(legacy_user.UserStore().addWatchHistory(
+        legacy_user.WatchHistoryItem(
+          mid: 13,
+          videoId: widget.item.id.toString(),
+          episodeIndex: episodeIndex,
+          positionSeconds: seekTo > 0 ? seekTo : 0,
+          playFrom: source.code,
+          timestamp: DateTime.now(),
+          videoTitle: widget.item.name,
+          videoCover: widget.item.pic,
+        ),
+      ));
     } catch (error) {
       if (!mounted || generation != _playGeneration) return;
       setState(() {
@@ -500,9 +742,47 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     }
   }
 
+  void _saveWatchProgress([VideoPlayerController? c]) {
+    final controller = c ?? _controller;
+    final detail = widget.detail;
+    if (controller == null || detail == null || detail.playSources.isEmpty) return;
+    final si = (_sourceIndexOverride ?? widget.initialSourceIndex).clamp(0, detail.playSources.length - 1);
+    final source = detail.playSources[si];
+    if (source.episodes.isEmpty) return;
+    final ei = (_episodeIndexOverride ?? widget.initialEpisodeIndex).clamp(0, source.episodes.length - 1);
+    final pos = controller.value.position.inSeconds;
+    if (pos == _lastHistorySaveSecond) return;
+    _lastHistorySaveSecond = pos;
+    widget.onPositionChanged?.call(pos);
+    unawaited(legacy_user.UserStore().addWatchHistory(
+      legacy_user.WatchHistoryItem(
+        mid: 13,
+        videoId: widget.item.id.toString(),
+        episodeIndex: ei,
+        positionSeconds: pos,
+        playFrom: source.code,
+        timestamp: DateTime.now(),
+        videoTitle: widget.item.name,
+        videoCover: widget.item.pic,
+      ),
+    ));
+  }
+
   void _onVideoChanged(VideoPlayerController controller) {
     if (!mounted || !identical(controller, _controller)) return;
-    if (controller.value.isCompleted) widget.onNext();
+    final playing = controller.value.isPlaying;
+    final pos = controller.value.position.inSeconds;
+    if (playing != _isPlaying) {
+      setState(() => _isPlaying = playing);
+    }
+    if (pos - _lastHistorySaveSecond >= 5 || controller.value.isCompleted) {
+      _saveWatchProgress(controller);
+    }
+    if (controller.value.isCompleted && !_completionOpened) {
+      _completionOpened = true;
+      _controller?.pause();
+      _openDetail();
+    }
   }
 
   Future<void> _restoreStatus() async {
@@ -558,6 +838,43 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     }
   }
 
+  Future<void> _downloadCurrent() async {
+    final detail = widget.detail;
+    if (detail == null || detail.playSources.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('暂无可下载资源')));
+      return;
+    }
+    final si = (_sourceIndexOverride ?? widget.initialSourceIndex).clamp(0, detail.playSources.length - 1);
+    final source = detail.playSources[si];
+    if (source.episodes.isEmpty) return;
+    final ei = (_episodeIndexOverride ?? widget.initialEpisodeIndex).clamp(0, source.episodes.length - 1);
+    final ep = source.episodes[ei];
+    try {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('开始解析下载地址...'), duration: Duration(seconds: 1)));
+      final rawUrl = ep.url;
+      final lower = rawUrl.toLowerCase();
+      final needsParse = source.needsParse || lower.contains('player-code-') || lower.startsWith('section:') || lower.startsWith('cycani_section:');
+      final resolved = await widget.api.resolvePlayUrl(
+        rawUrl,
+        customParseUrl: source.needsParse ? source.parseUrl : null,
+        needsParse: needsParse,
+      );
+      if (resolved == null || resolved.isEmpty) {
+        throw Exception('无法获取下载地址');
+      }
+      await DownloadService.instance.enqueue(
+        vodId: widget.item.id,
+        episodeIndex: ei,
+        name: '${widget.item.name} ${ep.name.isNotEmpty ? ep.name : '第${ei + 1}集'}',
+        url: resolved,
+        poster: widget.item.pic,
+      );
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已加入下载队列')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('下载失败：$e')));
+    }
+  }
+
   Future<void> _openComments() async {
     final comments = await widget.api.fetchComments(
       widget.item.id,
@@ -580,15 +897,23 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '评论 · ${comments.total}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      '评论和剧评 ${comments.total}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
               SizedBox(
                 height: 260,
                 child: comments.items.isEmpty
@@ -620,7 +945,14 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                     child: TextField(
                       controller: _commentController,
                       style: const TextStyle(color: Colors.white),
-                      decoration: const InputDecoration(hintText: '说点什么…'),
+                      decoration: InputDecoration(
+                        hintText: '说点什么…',
+                        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.45)),
+                        filled: true,
+                        fillColor: Colors.white.withValues(alpha: 0.08),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      ),
                     ),
                   ),
                   IconButton(
@@ -648,34 +980,101 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     );
   }
 
+  void _openDetail() {
+    final c = _controller;
+    final pos = c?.value.position.inSeconds ?? 0;
+    final detail = widget.detail;
+    final si = detail == null || detail.playSources.isEmpty
+        ? 0
+        : (_sourceIndexOverride ?? widget.initialSourceIndex).clamp(0, detail.playSources.length - 1);
+    final ei = detail == null || detail.playSources.isEmpty || detail.playSources[si].episodes.isEmpty
+        ? 0
+        : (_episodeIndexOverride ?? widget.initialEpisodeIndex).clamp(0, detail.playSources[si].episodes.length - 1);
+    c?.pause();
+    widget.onOpen(si, ei, pos);
+  }
+
+  Future<void> _switchSource() async {
+    final detail = widget.detail;
+    if (detail == null || detail.playSources.isEmpty) {
+      showGlassMessage(context, '暂无可切换源');
+      return;
+    }
+    final current = (_sourceIndexOverride ?? widget.initialSourceIndex).clamp(0, detail.playSources.length - 1);
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFF17191D),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('切换播放源', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+            for (var i = 0; i < detail.playSources.length; i++)
+              ListTile(
+                title: Text(detail.playSources[i].show, style: TextStyle(color: i == current ? GlassPalette.accent : Colors.white)),
+                trailing: i == current ? const Icon(Icons.check, color: GlassPalette.accent) : null,
+                onTap: () => Navigator.of(ctx).pop(i),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || selected == current) return;
+    setState(() {
+      _sourceIndexOverride = selected;
+      _episodeIndexOverride = 0;
+    });
+    _syncPlayback();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final image = widget.api.imageUrl(widget.item.pic);
     return GestureDetector(
       onDoubleTap: _toggleLike,
+      onLongPressStart: (_) {
+        final c = _controller;
+        if (c == null || !c.value.isInitialized) return;
+        c.setPlaybackSpeed(2.0);
+        setState(() => _speedBoosting = true);
+      },
+      onLongPressEnd: (_) {
+        final c = _controller;
+        if (c == null || !c.value.isInitialized) return;
+        c.setPlaybackSpeed(1.0);
+        if (mounted) setState(() => _speedBoosting = false);
+      },
+      onLongPressCancel: () {
+        final c = _controller;
+        c?.setPlaybackSpeed(1.0);
+        if (mounted) setState(() => _speedBoosting = false);
+      },
       onTap: () {
         final c = _controller;
         if (c == null || !c.value.isInitialized) {
-          widget.onOpen();
+          _openDetail();
           return;
         }
         if (c.value.isPlaying) {
           c.pause();
+          setState(() => _userPaused = true);
         } else {
           c.play();
+          setState(() => _userPaused = false);
         }
-        setState(() {});
       },
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (image.isNotEmpty)
-            CachedNetworkImage(imageUrl: image, fit: BoxFit.cover),
+          const ColoredBox(color: Colors.black),
           if (_controller != null && _controller!.value.isInitialized)
             Center(
               child: SizedBox.expand(
                 child: FittedBox(
-                  fit: BoxFit.cover,
+                  fit: _controller!.value.aspectRatio >= 1 ? BoxFit.contain : BoxFit.cover,
                   child: SizedBox(
                     width: _controller!.value.size.width,
                     height: _controller!.value.size.height,
@@ -705,6 +1104,12 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 _action(
+                  Icons.swap_horiz_rounded,
+                  Colors.white,
+                  '换源',
+                  _switchSource,
+                ),
+                _action(
                   Icons.star_rounded,
                   _favorite ? Colors.amber : Colors.white,
                   '收藏',
@@ -723,6 +1128,12 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                   _toggleLike,
                 ),
                 _action(
+                  Icons.download_rounded,
+                  Colors.white,
+                  '下载',
+                  _downloadCurrent,
+                ),
+                _action(
                   Icons.share_rounded,
                   Colors.white,
                   '分享',
@@ -736,44 +1147,28 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
           Positioned(
             left: 16,
             right: 86,
-            bottom: 18,
+            bottom: 60,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    InkWell(
-                      onTap: () => setState(() => _danmaku = !_danmaku),
+                InkWell(
+                  onTap: () => setState(() => _danmaku = !_danmaku),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Icon(
-                          _danmaku ? Icons.subtitles_rounded : Icons.subtitles_off_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
                     ),
-                    const SizedBox(width: 10),
-                    TextButton(
-                      onPressed: widget.onOpen,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: Colors.black.withValues(alpha: 0.35),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text('选集', style: TextStyle(fontSize: 13)),
+                    child: Icon(
+                      _danmaku ? Icons.subtitles_rounded : Icons.subtitles_off_rounded,
+                      color: Colors.white,
+                      size: 20,
                     ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
                   widget.item.name,
                   maxLines: 2,
@@ -787,35 +1182,94 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
               ],
             ),
           ),
-          if (_controller != null && _controller!.value.isInitialized)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: VideoProgressIndicator(
-                _controller!,
-                allowScrubbing: true,
-                padding: EdgeInsets.zero,
-                colors: const VideoProgressColors(
-                  playedColor: Colors.white,
-                  bufferedColor: Colors.white38,
-                  backgroundColor: Colors.white24,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: GestureDetector(
+              onTap: _openDetail,
+              child: Container(
+                color: const Color(0xCC1A1A1A),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: const BoxDecoration(
+                            color: Colors.white24,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '观看完整短剧·全${widget.detail?.playSources.isNotEmpty == true ? widget.detail!.playSources.first.episodes.length : '...'}集',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_controller != null && _controller!.value.isInitialized)
+                      VideoProgressIndicator(
+                        _controller!,
+                        allowScrubbing: true,
+                        padding: EdgeInsets.zero,
+                        colors: const VideoProgressColors(
+                          playedColor: Colors.white,
+                          bufferedColor: Colors.white38,
+                          backgroundColor: Colors.white24,
+                        ),
+                      )
+                    else
+                      Container(height: 2, color: Colors.white24),
+                  ],
                 ),
               ),
             ),
+          ),
           if (_liked)
             const Center(
               child: Icon(Icons.favorite, color: Colors.white, size: 94),
             ),
-          if (_controller == null || !_controller!.value.isPlaying)
-            if (!_videoLoading && _videoError == null)
-              const Center(
-                child: Icon(
-                  Icons.play_circle_outline_rounded,
-                  color: Colors.white70,
-                  size: 68,
+          if (_userPaused && !_videoLoading && _videoError == null)
+            const Center(
+              child: Icon(
+                Icons.play_circle_outline_rounded,
+                color: Colors.white70,
+                size: 68,
+              ),
+            ),
+          if (_speedBoosting)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 110,
+              left: 0,
+              right: 0,
+              child: const Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: Color(0x66000000), borderRadius: BorderRadius.all(Radius.circular(16))),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.fast_forward_rounded, color: Colors.white, size: 18),
+                        SizedBox(width: 4),
+                        Text('2x 倍速播放中', style: TextStyle(color: Colors.white, fontSize: 13)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
+            ),
           if (_videoLoading)
             const Center(child: CircularProgressIndicator(color: Colors.white)),
           if (_videoError != null)
@@ -895,13 +1349,22 @@ class _DramaSearchPageState extends State<_DramaSearchPage> {
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: _controller,
-            autofocus: true,
-            onSubmitted: _search,
-            decoration: const InputDecoration(
-              hintText: '搜索短剧',
-              prefixIcon: Icon(Icons.search),
+          child: SizedBox(
+            height: 40,
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              onSubmitted: _search,
+              style: const TextStyle(fontSize: 14),
+              decoration: InputDecoration(
+                hintText: '搜索短剧',
+                hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45), fontSize: 14),
+                prefixIcon: Icon(Icons.search_rounded, size: 20, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55)),
+                filled: true,
+                fillColor: const Color(0xFFF2F3F5),
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+              ),
             ),
           ),
         ),
@@ -937,12 +1400,18 @@ class DramaDetailPage extends StatefulWidget {
     required this.vodId,
     this.initialEpisodeIndex,
     this.initialPlayFrom,
+    this.initialSourceIndex,
+    this.initialPositionSeconds = 0,
+    this.initialDetail,
     this.openEpisodePicker = false,
   });
 
   final int vodId;
   final int? initialEpisodeIndex;
   final String? initialPlayFrom;
+  final int? initialSourceIndex;
+  final int initialPositionSeconds;
+  final VideoDetail? initialDetail;
   final bool openEpisodePicker;
 
   @override
@@ -951,10 +1420,13 @@ class DramaDetailPage extends StatefulWidget {
 
 class _DramaDetailPageState extends State<DramaDetailPage> {
   final _api = MobileApi.instance;
+  final PageController _pageController = PageController();
   VideoDetail? _detail;
   bool _loading = true;
   String? _error;
   int _sourceIndex = 0;
+  int _activeIndex = 0;
+  int _currentPositionSeconds = 0;
   bool _didOpenEpisodePicker = false;
 
   @override
@@ -963,7 +1435,18 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    final initialDetail = widget.initialDetail;
+    if (initialDetail != null) {
+      _applyDetail(initialDetail);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -971,59 +1454,97 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     try {
       final detail = await _api.fetchDramaVideoDetail(widget.vodId);
       if (!mounted) return;
-      final source = detail.playSources.indexWhere(
-        (source) => source.code == widget.initialPlayFrom,
-      );
-      setState(() {
-        _detail = detail;
-        _sourceIndex = source < 0 ? 0 : source;
-      });
-      if (widget.openEpisodePicker && !_didOpenEpisodePicker) {
-        _didOpenEpisodePicker = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showEpisodePicker();
-        });
-      }
-      final episode = widget.initialEpisodeIndex;
-      if (episode != null &&
-          detail.playSources.isNotEmpty &&
-          episode >= 0 &&
-          episode < detail.playSources[_sourceIndex].episodes.length) {
-        _play(episode);
-      }
+      _applyDetail(detail);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
     }
   }
 
-  void _play(int episodeIndex) {
+  void _applyDetail(VideoDetail detail) {
+    var sourceIndex = widget.initialSourceIndex ?? 0;
+    if (widget.initialPlayFrom != null) {
+      final byCode = detail.playSources.indexWhere((s) => s.code == widget.initialPlayFrom);
+      if (byCode >= 0) sourceIndex = byCode;
+    }
+    if (detail.playSources.isEmpty) sourceIndex = 0;
+    else sourceIndex = sourceIndex.clamp(0, detail.playSources.length - 1);
+    final episodes = detail.playSources.isEmpty ? const [] : detail.playSources[sourceIndex].episodes;
+    final initial = (widget.initialEpisodeIndex ?? 0).clamp(0, episodes.isEmpty ? 0 : episodes.length - 1);
+    setState(() {
+      _detail = detail;
+      _sourceIndex = sourceIndex;
+      _activeIndex = initial;
+      _currentPositionSeconds = widget.initialPositionSeconds;
+      _loading = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (initial > 0 && _pageController.hasClients) {
+        _pageController.jumpToPage(initial);
+      }
+    });
+    if (widget.openEpisodePicker && !_didOpenEpisodePicker) {
+      _didOpenEpisodePicker = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showEpisodePicker();
+      });
+    }
+  }
+
+  Future<void> _switchSource() async {
     final detail = _detail;
     if (detail == null || detail.playSources.isEmpty) return;
-    openGlassPage(
-      context,
-      DramaPlayerPage(
-        detail: detail,
-        initialSourceIndex: _sourceIndex,
-        initialEpisodeIndex: episodeIndex,
+    final current = _sourceIndex.clamp(0, detail.playSources.length - 1);
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFF17191D),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('切换播放源', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+            for (var i = 0; i < detail.playSources.length; i++)
+              ListTile(
+                title: Text(detail.playSources[i].show, style: TextStyle(color: i == current ? GlassPalette.accent : Colors.white)),
+                trailing: i == current ? const Icon(Icons.check, color: GlassPalette.accent) : null,
+                onTap: () => Navigator.of(ctx).pop(i),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
+    if (selected == null || selected == current || !mounted) return;
+    final episodes = detail.playSources[selected].episodes;
+    final newIndex = _activeIndex.clamp(0, episodes.isEmpty ? 0 : episodes.length - 1);
+    setState(() {
+      _sourceIndex = selected;
+      _activeIndex = newIndex;
+      _currentPositionSeconds = 0;
+    });
+    if (_pageController.hasClients && newIndex != _activeIndex) {
+      _pageController.jumpToPage(newIndex);
+    }
   }
 
   Future<void> _showEpisodePicker() async {
     final detail = _detail;
     if (detail == null || detail.playSources.isEmpty) return;
-    final source = detail
-        .playSources[_sourceIndex.clamp(0, detail.playSources.length - 1)];
+    final source = detail.playSources[_sourceIndex.clamp(0, detail.playSources.length - 1)];
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF17191D),
       builder: (sheetContext) => SafeArea(
         child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * .45,
+          height: MediaQuery.sizeOf(sheetContext).height * .5,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1031,44 +1552,45 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
                 padding: const EdgeInsets.all(18),
                 child: Text(
                   '选集 · ${source.episodes.length}集',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
                 ),
               ),
               Expanded(
                 child: GridView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 6,
+                    crossAxisCount: 5,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: 1,
+                    childAspectRatio: 1.1,
                   ),
                   itemCount: source.episodes.length,
-                  itemBuilder: (context, index) => InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _play(index);
-                    },
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .08),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        '${index + 1}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
+                  itemBuilder: (context, index) {
+                    final selected = index == _activeIndex;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        _pageController.animateToPage(
+                          index,
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                        );
+                      },
+                      child: Container(
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected ? GlassPalette.accent.withValues(alpha: 0.2) : Colors.white.withValues(alpha: .08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: selected ? GlassPalette.accent : Colors.transparent),
+                        ),
+                        child: Text(
+                          '${index + 1}',
+                          style: TextStyle(color: selected ? GlassPalette.accent : Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -1078,208 +1600,638 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     );
   }
 
+  Map<String, dynamic> _result() => {
+        'sourceIndex': _sourceIndex,
+        'episodeIndex': _activeIndex,
+        'positionSeconds': _currentPositionSeconds,
+      };
+
+  void _pop() {
+    Navigator.of(context).pop(_result());
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
-            child: Row(
-              children: [
-                GlassIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    '短剧详情',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: GlassPalette.ink,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _pop();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: _loading
+            ? const Center(child: CircularProgressIndicator(color: Colors.white))
+            : _error != null || _detail == null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_error ?? '短剧不存在', style: const TextStyle(color: Colors.white70)),
+                          const SizedBox(height: 12),
+                          TextButton(onPressed: _load, child: const Text('重试')),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
-                if (_detail != null)
-                  IconButton(
-                    tooltip: '选集',
-                    onPressed: _showEpisodePicker,
-                    icon: const Icon(
-                      Icons.playlist_play_rounded,
-                      color: GlassPalette.ink,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Expanded(child: _buildBody()),
-        ],
+                  )
+                : _buildPlayer(),
       ),
     );
   }
 
-  Widget _buildBody() {
-    if (_loading) return const GlassLoading();
-    final detail = _detail;
-    if (_error != null || detail == null) {
-      return GlassErrorView(message: _error ?? '短剧不存在', onRetry: _load);
-    }
+  Widget _buildPlayer() {
+    final detail = _detail!;
     final sources = detail.playSources;
-    final source = sources.isEmpty
-        ? null
-        : sources[_sourceIndex.clamp(0, sources.length - 1)];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 6, 18, 100),
+    final source = sources.isEmpty ? null : sources[_sourceIndex.clamp(0, sources.length - 1)];
+    final episodes = source?.episodes ?? const [];
+    if (episodes.isEmpty) {
+      return Stack(
+        children: [
+          const Center(child: Text('暂无选集', style: TextStyle(color: Colors.white70))),
+          Positioned(top: MediaQuery.paddingOf(context).top + 8, left: 8, child: _backButton()),
+        ],
+      );
+    }
+    return Stack(
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 110,
-                height: 150,
-                child: detail.item.pic.isEmpty
-                    ? const ColoredBox(
-                        color: GlassPalette.glassFillStrong,
-                        child: Icon(
-                          Icons.movie_rounded,
-                          color: GlassPalette.inkFaint,
-                        ),
-                      )
-                    : CachedNetworkImage(
-                        imageUrl: _api.imageUrl(detail.item.pic),
-                        fit: BoxFit.cover,
-                        errorWidget: (_, _, _) => const ColoredBox(
-                          color: GlassPalette.glassFillStrong,
-                        ),
-                      ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    detail.item.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: GlassPalette.ink,
-                    ),
-                  ),
-                  if (detail.item.remarks.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      detail.item.remarks,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: GlassPalette.accent,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      if (detail.year.isNotEmpty) _metaChip(detail.year),
-                      if (detail.area.isNotEmpty) _metaChip(detail.area),
-                      if (detail.item.score > 0)
-                        _metaChip(detail.item.score.toStringAsFixed(1)),
-                      if (source != null)
-                        _metaChip('${source.episodes.length} 集'),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  GradientButton(
-                    label: source == null ? '暂无播放源' : '立即播放',
-                    icon: Icons.play_arrow_rounded,
-                    onTap: source == null ? null : () => _play(0),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        PageView.builder(
+          controller: _pageController,
+          scrollDirection: Axis.vertical,
+          itemCount: episodes.length,
+          onPageChanged: (i) => setState(() => _activeIndex = i),
+          itemBuilder: (context, index) {
+            return _DramaEpisodeView(
+              key: ValueKey('ep-${detail.item.id}-${source?.code}-$index'),
+              detail: detail,
+              sourceIndex: _sourceIndex,
+              episodeIndex: index,
+              isActive: index == _activeIndex,
+              api: _api,
+              initialPositionSeconds: (index == _activeIndex) ? _currentPositionSeconds : 0,
+              onPositionChanged: (pos) {
+                if (index == _activeIndex) _currentPositionSeconds = pos;
+              },
+              onNext: () {
+                if (index + 1 < episodes.length && _pageController.hasClients) {
+                  _pageController.animateToPage(index + 1, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+                }
+              },
+              onOpenEpisodes: _showEpisodePicker,
+              onSwitchSource: _switchSource,
+            );
+          },
         ),
-        if (detail.blurb.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          Text(
-            detail.blurb,
-            style: const TextStyle(
-              fontSize: 12.5,
-              height: 1.6,
-              color: GlassPalette.inkSoft,
-            ),
-          ),
-        ],
-        if (sources.length > 1) ...[
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: sources.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) => GlassPill(
-                label: sources[index].show,
-                selected: index == _sourceIndex,
-                onTap: () => setState(() => _sourceIndex = index),
-              ),
-            ),
-          ),
-        ],
-        const SizedBox(height: 18),
-        if (source != null)
-          GradientButton(
-            label: '选集 · ${source.episodes.length}集',
-            icon: Icons.playlist_play_rounded,
-            onTap: _showEpisodePicker,
-          ),
-        const SizedBox(height: 10),
-        if (source == null)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 30),
-            child: GlassEmpty(message: '暂无选集'),
-          )
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 2.2,
-            ),
-            itemCount: source.episodes.length,
-            itemBuilder: (context, index) => GlassPill(
-              label: source.episodes[index].name,
-              onTap: () => _play(index),
-            ),
-          ),
+        Positioned(
+          top: MediaQuery.paddingOf(context).top + 8,
+          left: 8,
+          child: _backButton(),
+        ),
       ],
     );
   }
 
-  Widget _metaChip(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: GlassPalette.glassFillStrong,
-        borderRadius: BorderRadius.circular(6),
+  Widget _backButton() {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.35),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: _pop,
+        child: const SizedBox(width: 40, height: 40, child: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20)),
       ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 11, color: GlassPalette.inkSoft),
+    );
+  }
+}
+
+class _DramaEpisodeView extends StatefulWidget {
+  const _DramaEpisodeView({
+    super.key,
+    required this.detail,
+    required this.sourceIndex,
+    required this.episodeIndex,
+    required this.isActive,
+    required this.api,
+    this.initialPositionSeconds = 0,
+    this.onPositionChanged,
+    required this.onNext,
+    required this.onOpenEpisodes,
+    this.onSwitchSource,
+  });
+
+  final VideoDetail detail;
+  final int sourceIndex;
+  final int episodeIndex;
+  final bool isActive;
+  final MobileApi api;
+  final int initialPositionSeconds;
+  final ValueChanged<int>? onPositionChanged;
+  final VoidCallback onNext;
+  final VoidCallback onOpenEpisodes;
+  final VoidCallback? onSwitchSource;
+
+  @override
+  State<_DramaEpisodeView> createState() => _DramaEpisodeViewState();
+}
+
+class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
+  VideoPlayerController? _controller;
+  int _playGeneration = 0;
+  bool _loading = false;
+  String? _error;
+  bool _danmaku = true;
+  int _lastHistorySaveSecond = -1;
+  bool _isPlaying = false;
+  bool _userPaused = false;
+  bool _speedBoosting = false;
+  bool _favorite = false;
+  bool _liked = false;
+  bool _busy = false;
+  final _commentController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreStatus();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DramaEpisodeView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isActive != widget.isActive ||
+        oldWidget.episodeIndex != widget.episodeIndex ||
+        oldWidget.sourceIndex != widget.sourceIndex) {
+      _sync();
+    }
+  }
+
+  @override
+  void dispose() {
+    _saveWatchProgress();
+    _playGeneration++;
+    _controller?.dispose();
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _restoreStatus() async {
+    try {
+      final values = await Future.wait<bool>([
+        widget.api.isFavorite(widget.detail.item.id, mid: AppConfig.dramaMid),
+        widget.api.isLiked(widget.detail.item.id, mid: AppConfig.dramaMid),
+      ]);
+      if (mounted) setState(() { _favorite = values[0]; _liked = values[1]; });
+    } catch (_) {}
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_busy) return;
+    setState(() { _busy = true; _favorite = !_favorite; });
+    try {
+      await widget.api.toggleFavorite(vodId: widget.detail.item.id, favorite: _favorite, mid: AppConfig.dramaMid);
+    } catch (_) { if (mounted) setState(() => _favorite = !_favorite); }
+    finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _toggleLike() async {
+    if (_busy) return;
+    setState(() { _busy = true; _liked = !_liked; });
+    try {
+      await widget.api.toggleLike(vodId: widget.detail.item.id, like: _liked, mid: AppConfig.dramaMid);
+    } catch (_) { if (mounted) setState(() => _liked = !_liked); }
+    finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _openComments() async {
+    final comments = await widget.api.fetchComments(widget.detail.item.id, mid: AppConfig.dramaMid);
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF17191D),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.viewInsetsOf(sheetContext).bottom + 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  IconButton(icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white), onPressed: () => Navigator.of(sheetContext).pop()),
+                  Expanded(child: Text('评论和剧评 ${comments.total}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold))),
+                  const SizedBox(width: 48),
+                ],
+              ),
+              SizedBox(
+                height: 260,
+                child: comments.items.isEmpty
+                    ? const Center(child: Text('暂无评论', style: TextStyle(color: Colors.white70)))
+                    : ListView(children: [
+                        for (final comment in comments.items)
+                          ListTile(
+                            title: Text(comment.name, style: const TextStyle(color: Colors.white70)),
+                            subtitle: Text(comment.content, style: const TextStyle(color: Colors.white)),
+                          ),
+                      ]),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _commentController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: '说点什么...',
+                        hintStyle: const TextStyle(color: Colors.white54),
+                        filled: true,
+                        fillColor: Colors.white12,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.send_rounded, color: Colors.white),
+                    onPressed: () async {
+                      final text = _commentController.text.trim();
+                      if (text.isEmpty) return;
+                      try {
+                        await widget.api.addComment(widget.detail.item.id, text, mid: AppConfig.dramaMid);
+                        _commentController.clear();
+                        if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                      } catch (e) {
+                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('评论失败：$e')));
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _downloadCurrent() async {
+    final sources = widget.detail.playSources;
+    if (sources.isEmpty) return;
+    final source = sources[widget.sourceIndex.clamp(0, sources.length - 1)];
+    if (widget.episodeIndex < 0 || widget.episodeIndex >= source.episodes.length) return;
+    final ep = source.episodes[widget.episodeIndex];
+    try {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('开始解析下载地址...'), duration: Duration(seconds: 1)));
+      final rawUrl = ep.url;
+      final lower = rawUrl.toLowerCase();
+      final needsParse = source.needsParse || lower.contains('player-code-') || lower.startsWith('section:') || lower.startsWith('cycani_section:');
+      final resolved = await widget.api.resolvePlayUrl(rawUrl, customParseUrl: source.needsParse ? source.parseUrl : null, needsParse: needsParse);
+      if (resolved == null || resolved.isEmpty) throw Exception('无法获取下载地址');
+      await DownloadService.instance.enqueue(
+        vodId: widget.detail.item.id,
+        episodeIndex: widget.episodeIndex,
+        name: '${widget.detail.item.name} ${ep.name.isNotEmpty ? ep.name : '第${widget.episodeIndex + 1}集'}',
+        url: resolved,
+        poster: widget.detail.item.pic,
+      );
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已加入下载队列')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('下载失败：$e')));
+    }
+  }
+
+  void _shareCurrent() {
+    final name = widget.detail.item.name;
+    final ep = widget.episodeIndex + 1;
+    Share.share('$name 第$ep集 ${widget.api.baseUrl}/v1/drama/detail?vod_id=${widget.detail.item.id}');
+  }
+
+  Widget _action(IconData icon, Color color, String label, VoidCallback onTap) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 30),
+          const SizedBox(height: 4),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 11)),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _sync() async {
+    final generation = ++_playGeneration;
+    final old = _controller;
+    _controller = null;
+    _isPlaying = false;
+    if (old != null) {
+      _saveWatchProgress(old);
+      await old.dispose();
+    }
+    if (!widget.isActive || !mounted) return;
+    final sources = widget.detail.playSources;
+    if (sources.isEmpty) return;
+    final source = sources[widget.sourceIndex.clamp(0, sources.length - 1)];
+    if (widget.episodeIndex < 0 || widget.episodeIndex >= source.episodes.length) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rawUrl = source.episodes[widget.episodeIndex].url;
+      final lower = rawUrl.toLowerCase();
+      final needsParse = source.needsParse || lower.contains('player-code-') || lower.startsWith('section:') || lower.startsWith('cycani_section:');
+      final resolved = await widget.api.resolvePlayUrl(
+        rawUrl,
+        customParseUrl: source.needsParse ? source.parseUrl : null,
+        needsParse: needsParse,
+      );
+      if (!mounted || generation != _playGeneration) return;
+      if (resolved == null || resolved.isEmpty) {
+        setState(() { _loading = false; _error = '解析失败，请稍后重试'; });
+        return;
+      }
+      final controller = VideoPlayerController.networkUrl(
+        Uri.parse(resolved),
+        httpHeaders: {
+          if (source.referer.isNotEmpty) 'Referer': source.referer,
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
+        },
+      );
+      await controller.initialize();
+      if (!mounted || generation != _playGeneration) {
+        await controller.dispose();
+        return;
+      }
+      controller.setLooping(false);
+      controller.addListener(() => _onChanged(controller));
+      setState(() {
+        _controller = controller;
+        _loading = false;
+        _isPlaying = true;
+        _userPaused = false;
+      });
+      await controller.play();
+      final seekTo = widget.initialPositionSeconds;
+      if (seekTo > 0) {
+        await controller.seekTo(Duration(seconds: seekTo));
+      }
+      unawaited(legacy_user.UserStore().addWatchHistory(
+        legacy_user.WatchHistoryItem(
+          mid: 13,
+          videoId: widget.detail.item.id.toString(),
+          episodeIndex: widget.episodeIndex,
+          positionSeconds: seekTo,
+          playFrom: source.code,
+          timestamp: DateTime.now(),
+          videoTitle: widget.detail.item.name,
+          videoCover: widget.detail.item.pic,
+        ),
+      ));
+    } catch (e) {
+      if (!mounted || generation != _playGeneration) return;
+      setState(() {
+        _loading = false;
+        _error = e.toString();
+      });
+    }
+  }
+
+  void _saveWatchProgress([VideoPlayerController? c]) {
+    final controller = c ?? _controller;
+    if (controller == null) return;
+    final sources = widget.detail.playSources;
+    if (sources.isEmpty) return;
+    final source = sources[widget.sourceIndex.clamp(0, sources.length - 1)];
+    final pos = controller.value.position.inSeconds;
+    if (pos == _lastHistorySaveSecond) return;
+    _lastHistorySaveSecond = pos;
+    unawaited(legacy_user.UserStore().addWatchHistory(
+      legacy_user.WatchHistoryItem(
+        mid: 13,
+        videoId: widget.detail.item.id.toString(),
+        episodeIndex: widget.episodeIndex,
+        positionSeconds: pos,
+        playFrom: source.code,
+        timestamp: DateTime.now(),
+        videoTitle: widget.detail.item.name,
+        videoCover: widget.detail.item.pic,
+      ),
+    ));
+  }
+
+  void _onChanged(VideoPlayerController c) {
+    if (!mounted || !identical(c, _controller)) return;
+    final playing = c.value.isPlaying;
+    final pos = c.value.position.inSeconds;
+    if (playing != _isPlaying) {
+      setState(() => _isPlaying = playing);
+    }
+    widget.onPositionChanged?.call(pos);
+    if (pos - _lastHistorySaveSecond >= 5 || c.value.isCompleted) {
+      _saveWatchProgress(c);
+    }
+    if (c.value.isCompleted) widget.onNext();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.detail.playSources.isEmpty
+        ? 0
+        : widget.detail.playSources[widget.sourceIndex.clamp(0, widget.detail.playSources.length - 1)].episodes.length;
+    final title = widget.detail.item.name;
+    final epName = widget.detail.playSources.isEmpty
+        ? ''
+        : widget.detail.playSources[widget.sourceIndex.clamp(0, widget.detail.playSources.length - 1)]
+            .episodes[widget.episodeIndex.clamp(0, total - 1)]
+            .name;
+    return GestureDetector(
+      onLongPressStart: (_) {
+        final c = _controller;
+        if (c == null || !c.value.isInitialized) return;
+        c.setPlaybackSpeed(2.0);
+        setState(() => _speedBoosting = true);
+      },
+      onLongPressEnd: (_) {
+        final c = _controller;
+        if (c == null || !c.value.isInitialized) return;
+        c.setPlaybackSpeed(1.0);
+        if (mounted) setState(() => _speedBoosting = false);
+      },
+      onLongPressCancel: () {
+        final c = _controller;
+        c?.setPlaybackSpeed(1.0);
+        if (mounted) setState(() => _speedBoosting = false);
+      },
+      onTap: () {
+        final c = _controller;
+        if (c == null || !c.value.isInitialized) return;
+        if (c.value.isPlaying) {
+          c.pause();
+          setState(() => _userPaused = true);
+        } else {
+          c.play();
+          setState(() => _userPaused = false);
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_controller != null && _controller!.value.isInitialized)
+            Center(
+              child: SizedBox.expand(
+                child: FittedBox(
+                  fit: _controller!.value.aspectRatio >= 1 ? BoxFit.contain : BoxFit.cover,
+                  child: SizedBox(
+                    width: _controller!.value.size.width,
+                    height: _controller!.value.size.height,
+                    child: VideoPlayer(_controller!),
+                  ),
+                ),
+              ),
+            )
+          else
+            CachedNetworkImage(
+              imageUrl: widget.api.imageUrl(widget.detail.item.pic),
+              fit: BoxFit.cover,
+              errorWidget: (_, _, _) => const ColoredBox(color: Colors.black),
+            ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x66000000), Colors.transparent, Color(0xCC000000)],
+                stops: [0, .4, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            right: 12,
+            bottom: 28,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                _action(Icons.swap_horiz_rounded, Colors.white, '换源', () => widget.onSwitchSource?.call()),
+                _action(Icons.star_rounded, _favorite ? Colors.amber : Colors.white, '收藏', _toggleFavorite),
+                _action(Icons.chat_bubble_rounded, Colors.white, '评论', _openComments),
+                _action(Icons.favorite_rounded, _liked ? Colors.redAccent : Colors.white, '点赞', _toggleLike),
+                _action(Icons.download_rounded, Colors.white, '下载', _downloadCurrent),
+                _action(Icons.share_rounded, Colors.white, '分享', _shareCurrent),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 86,
+            bottom: 60,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  onTap: () => setState(() => _danmaku = !_danmaku),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(20)),
+                    child: Icon(_danmaku ? Icons.subtitles_rounded : Icons.subtitles_off_rounded, color: Colors.white, size: 20),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                if (epName.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(epName, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                  ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: GestureDetector(
+              onTap: widget.onOpenEpisodes,
+              child: Container(
+                color: const Color(0xCC1A1A1A),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
+                          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '观看完整短剧·全$total集',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_controller != null && _controller!.value.isInitialized)
+                      VideoProgressIndicator(
+                        _controller!,
+                        allowScrubbing: true,
+                        padding: EdgeInsets.zero,
+                        colors: const VideoProgressColors(
+                          playedColor: Colors.white,
+                          bufferedColor: Colors.white38,
+                          backgroundColor: Colors.white24,
+                        ),
+                      )
+                    else
+                      Container(height: 2, color: Colors.white24),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (_loading) const Center(child: CircularProgressIndicator(color: Colors.white)),
+          if (_error != null)
+            Positioned(left: 16, bottom: 90, child: Text('播放失败', style: TextStyle(color: Colors.white70))),
+          if (_userPaused && !_loading && _error == null)
+            const Center(child: Icon(Icons.play_circle_outline_rounded, color: Colors.white70, size: 68)),
+          if (_speedBoosting)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 110,
+              left: 0,
+              right: 0,
+              child: const Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: Color(0x66000000), borderRadius: BorderRadius.all(Radius.circular(16))),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.fast_forward_rounded, color: Colors.white, size: 18),
+                        SizedBox(width: 4),
+                        Text('2x 倍速播放中', style: TextStyle(color: Colors.white, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

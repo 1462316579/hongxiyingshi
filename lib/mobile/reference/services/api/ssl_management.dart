@@ -195,6 +195,7 @@ class OvoApiManager {
     required String vodName,
     required String userName,
     String password = '',
+    int userId = 0,
   }) async {
     final created = await post(
       '/v1/watch/create',
@@ -204,6 +205,7 @@ class OvoApiManager {
         'vod_name': vodName,
         'user_name': userName,
         'password': password,
+        if (userId > 0) 'user_id': userId,
       },
     );
     final info = created is Map
@@ -218,7 +220,7 @@ class OvoApiManager {
 
     final joined = await post(
       '/v1/watch/join',
-      data: {'room_id': roomId, 'password': password},
+      data: {'room_id': roomId, 'password': password, if (userId > 0) 'user_id': userId},
     );
     final joinInfo = joined is Map
         ? Map<String, dynamic>.from(
@@ -1015,7 +1017,9 @@ class OvoApiManager {
         },
       );
       if (result is Map && (result['code'] == 200 || result['code'] == 1)) {
-        final resolved = result['url']?.toString() ?? '';
+        final content = (result['content'] ?? '').toString().trim();
+        if (content.isNotEmpty) return content;
+        final resolved = (result['url'] ?? '').toString().trim();
         if (resolved.isNotEmpty) return resolved;
       }
     } catch (e) {

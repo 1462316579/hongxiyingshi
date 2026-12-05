@@ -84,7 +84,10 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
                   enableHardwareAcceleration: true,
                   androidAttachSurfaceAfterVideoParameters: false,
                 )
-              : const VideoControllerConfiguration()),
+              : const VideoControllerConfiguration(
+                  hwdec: 'auto-safe',
+                  enableHardwareAcceleration: true,
+                )),
     );
     _subscribe();
   }

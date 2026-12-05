@@ -8,6 +8,10 @@ class AppUser {
     this.nickname = '',
     this.avatar = '',
     this.qq = '',
+    this.email = '',
+    this.phone = '',
+    this.gender = '',
+    this.birthday = '',
     this.points = 0,
     this.groupId = 0,
     this.endTime = 0,
@@ -18,6 +22,10 @@ class AppUser {
   final String nickname;
   final String avatar;
   final String qq;
+  final String email;
+  final String phone;
+  final String gender;
+  final String birthday;
   final int points;
   final int groupId;
   final int endTime;
@@ -44,6 +52,10 @@ class AppUser {
         json['avatar'] ?? json['user_portrait'] ?? json['portrait'],
       ),
       qq: asString(json['qq'] ?? json['user_qq']),
+      email: asString(json['email'] ?? json['user_email']),
+      phone: asString(json['phone'] ?? json['user_phone']),
+      gender: asString(json['gender'] ?? json['user_gender'] ?? json['user_sex']),
+      birthday: asString(json['birthday'] ?? json['user_birthday']),
       points: asInt(json['user_points'] ?? json['points']),
       groupId: asInt(json['group_id'] ?? json['groupId']),
       endTime: asInt(json['user_end_time'] ?? json['endTime']),
@@ -56,6 +68,10 @@ class AppUser {
     'nickname': nickname,
     'avatar': avatar,
     'qq': qq,
+    'email': email,
+    'phone': phone,
+    'gender': gender,
+    'birthday': birthday,
     'user_points': points,
     'group_id': groupId,
     'user_end_time': endTime,
@@ -64,6 +80,11 @@ class AppUser {
   AppUser copyWith({
     String? nickname,
     String? avatar,
+    String? qq,
+    String? email,
+    String? phone,
+    String? gender,
+    String? birthday,
     int? points,
     int? groupId,
     int? endTime,
@@ -73,7 +94,11 @@ class AppUser {
       username: username,
       nickname: nickname ?? this.nickname,
       avatar: avatar ?? this.avatar,
-      qq: qq,
+      qq: qq ?? this.qq,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      gender: gender ?? this.gender,
+      birthday: birthday ?? this.birthday,
       points: points ?? this.points,
       groupId: groupId ?? this.groupId,
       endTime: endTime ?? this.endTime,

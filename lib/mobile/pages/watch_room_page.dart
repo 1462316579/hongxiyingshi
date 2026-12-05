@@ -1,28 +1,27 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/api/mobile_api.dart';
-import '../core/format.dart';
 import '../core/models/json_utils.dart';
-import '../core/models/video.dart';
 import '../core/session.dart';
+import '../reference/page/models/mediakit_video_controller.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 
-/// 一起看房间：内嵌播放器、播放/暂停/进度同步和实时聊天。
 class WatchRoomPage extends StatefulWidget {
   const WatchRoomPage({
     super.key,
     required this.roomId,
     required this.roomName,
-    required this.vodId,
+    this.vodId = 0,
     this.vodName = '',
     this.wsUrl = '',
+    this.tcpHost = '',
+    this.tcpPort = 0,
     this.password = '',
     this.initialSourceIndex = 0,
     this.initialEpisodeIndex = 0,
@@ -33,6 +32,8 @@ class WatchRoomPage extends StatefulWidget {
   final int vodId;
   final String vodName;
   final String wsUrl;
+  final String tcpHost;
+  final int tcpPort;
   final String password;
   final int initialSourceIndex;
   final int initialEpisodeIndex;
@@ -43,707 +44,728 @@ class WatchRoomPage extends StatefulWidget {
 
 class _WatchRoomPageState extends State<WatchRoomPage> {
   final MobileApi _api = MobileApi.instance;
-  final TextEditingController _messageController = TextEditingController();
-  final ScrollController _messageScrollController = ScrollController();
+  final TextEditingController _msgCtrl = TextEditingController();
+  final ScrollController _msgScroll = ScrollController();
   final List<Map<String, dynamic>> _messages = [];
 
-  WebSocketChannel? _channel;
-  StreamSubscription<dynamic>? _subscription;
+  Socket? _socket;
+  StreamSubscription<List<int>>? _sub;
   Timer? _pingTimer;
   Timer? _reconnectTimer;
-  Timer? _controlsTimer;
+  Timer? _hideControlsTimer;
+  Timer? _syncTimer;
   int _reconnectAttempts = 0;
-  int _onlineCount = 0;
-  String _status = '连接中…';
   bool _welcomeReceived = false;
   bool _disposed = false;
+  int _onlineCount = 0;
+  String _status = '连接中…';
 
-  VideoPlayerController? _player;
+  MediaKitVideoController? _player;
   bool _playerLoading = true;
   String? _playerError;
-  Duration _lastPlayerPosition = Duration.zero;
-  bool _lastPlaying = false;
-  bool _applyingRemoteSync = false;
-  DateTime? _remoteSyncUntil;
   bool _showControls = true;
   bool _fullscreen = false;
+  bool _applyingRemote = false;
+  DateTime? _remoteUntil;
+  Duration _lastPos = Duration.zero;
+  bool _lastPlaying = false;
+
+  bool _danmakuOn = true;
+  final List<Map<String, dynamic>> _danmakuQueue = [];
+  String? _replyToName;
 
   @override
   void initState() {
     super.initState();
     _connect();
-    _preparePlayer();
+    _initPlayer();
   }
 
   @override
   void dispose() {
     _disposed = true;
-    _subscription?.cancel();
+    _sub?.cancel();
     _pingTimer?.cancel();
     _reconnectTimer?.cancel();
-    _controlsTimer?.cancel();
-    _closeChannel();
+    _hideControlsTimer?.cancel();
+    _syncTimer?.cancel();
+    try { _socket?.destroy(); } catch (_) {}
+    _socket = null;
     _player?.removeListener(_onPlayerUpdate);
-    _player?.dispose();
-    _messageController.dispose();
-    _messageScrollController.dispose();
-    if (_fullscreen) _restoreSystemUi();
+    _player?.disposeSafely();
+    _msgCtrl.dispose();
+    _msgScroll.dispose();
+    if (_fullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
+    }
     super.dispose();
   }
 
-  // ------------------------------------------------------------- WebSocket
-
-  Uri _webSocketUri() {
-    final apiUri = Uri.parse(_api.baseUrl);
-    Uri uri;
-    if (widget.wsUrl.isNotEmpty) {
-      final parsed = Uri.parse(widget.wsUrl);
-      uri = parsed.hasScheme ? parsed : apiUri.resolve(widget.wsUrl);
-    } else {
-      final basePath = apiUri.path.replaceAll(RegExp(r'/+$'), '');
-      uri = apiUri.replace(path: '$basePath/v1/watch/ws');
-    }
-    final scheme = switch (uri.scheme) {
-      'https' || 'wss' => 'wss',
-      _ => 'ws',
-    };
-    return uri.replace(
-      scheme: scheme,
-      queryParameters: {
-        ...uri.queryParameters,
-        'room_id': '${widget.roomId}',
-        'token': Session.instance.token ?? '',
-        'user_name': Session.instance.user?.displayName ?? '',
-        if (widget.password.isNotEmpty) 'password': widget.password,
-      },
-    );
+  String get _host => widget.tcpHost.isNotEmpty ? widget.tcpHost : Uri.parse(_api.baseUrl).host;
+  int get _port {
+    if (widget.tcpPort > 0) return widget.tcpPort;
+    final u = Uri.parse(_api.baseUrl);
+    return u.hasPort ? u.port : (u.scheme == 'https' ? 443 : 80);
   }
 
-  void _connect() {
+  Future<void> _connect() async {
     if (_disposed) return;
-    _subscription?.cancel();
-    _closeChannel();
+    _sub?.cancel();
+    try { _socket?.destroy(); } catch (_) {}
+    _socket = null;
     _pingTimer?.cancel();
     final token = Session.instance.token;
     if (token == null || token.isEmpty) {
-      if (mounted) setState(() => _status = '登录状态已失效');
+      if (mounted) setState(() => _status = '未登录');
       return;
     }
-    if (mounted) {
-      setState(() {
-        _status = _reconnectAttempts > 0 ? '正在重连…' : '连接中…';
-      });
-    }
+    if (mounted) setState(() => _status = _reconnectAttempts > 0 ? '正在重连…' : '连接中…');
     try {
-      final channel = WebSocketChannel.connect(_webSocketUri());
-      _channel = channel;
-      _subscription = channel.stream.listen(
-        _onMessage,
-        onError: (Object error) {
-          if (_disposed) return;
-          if (mounted) setState(() => _status = '连接失败：$error');
-          if (!_isClosedRoomError(error)) _scheduleReconnect();
-        },
-        onDone: () {
-          if (_disposed) return;
-          _scheduleReconnect();
-        },
-      );
-    } catch (error) {
-      if (mounted) setState(() => _status = '连接失败：$error');
+      final socket = await Socket.connect(_host, _port, timeout: const Duration(seconds: 8));
+      if (_disposed) { socket.destroy(); return; }
+      _socket = socket;
+      var buf = '';
+      _sub = socket.listen((data) {
+        buf += utf8.decode(data, allowMalformed: true);
+        while (true) {
+          final i = buf.indexOf('\n');
+          if (i < 0) break;
+          final line = buf.substring(0, i).trim();
+          buf = buf.substring(i + 1);
+          if (line.isNotEmpty) _onMsg(line);
+        }
+      }, onError: (_) { if (!_disposed && mounted) { setState(() => _status = '连接失败'); _scheduleReconnect(); } },
+         onDone: () { if (!_disposed) _scheduleReconnect(); }, cancelOnError: true);
+      socket.write('${jsonEncode({
+        'type': 'auth',
+        'room_id': widget.roomId,
+        'token': token,
+        'user_name': Session.instance.user?.displayName ?? '',
+        'password': widget.password,
+      })}\n');
+    } catch (_) {
+      if (mounted) setState(() => _status = '连接失败');
       _scheduleReconnect();
     }
   }
 
-  bool _isClosedRoomError(Object error) {
-    final text = error.toString();
-    return text.contains('房间已关闭') ||
-        text.contains('房间已解散') ||
-        text.contains('房间不存在') ||
-        text.contains('房间密码错误');
+  bool _closedErr(Object e) {
+    final t = e.toString();
+    return t.contains('房间') || t.contains('未登录') || t.contains('密码') || t.contains('401') || t.contains('403');
   }
 
   void _scheduleReconnect() {
     if (_disposed || _reconnectTimer != null) return;
-    _welcomeReceived = false;
     _reconnectAttempts++;
+    if (!_welcomeReceived && _reconnectAttempts > 3) {
+      if (mounted) setState(() => _status = '连接失败，请重新进入房间');
+      return;
+    }
     if (_reconnectAttempts > 8) {
-      if (mounted) setState(() => _status = '连接已断开，请检查网络或重新进入房间');
+      if (mounted) setState(() => _status = '连接已断开，请重新进入房间');
       return;
     }
-    final seconds = (_reconnectAttempts * 2).clamp(2, 10);
-    if (mounted) setState(() => _status = '连接已断开，$seconds 秒后重连');
-    _reconnectTimer = Timer(Duration(seconds: seconds), () {
-      _reconnectTimer = null;
-      _connect();
-    });
+    final sec = (_reconnectAttempts * 2).clamp(2, 10);
+    if (mounted) setState(() => _status = '连接已断开，$sec 秒后重连');
+    _reconnectTimer = Timer(Duration(seconds: sec), () { _reconnectTimer = null; _connect(); });
   }
 
-  void _closeChannel() {
-    final channel = _channel;
-    _channel = null;
-    if (channel != null) {
-      try {
-        unawaited(channel.sink.close());
-      } catch (_) {}
-    }
+  void _send(String type, Map<String, dynamic> payload) {
+    final s = _socket;
+    if (s == null) return;
+    try { s.write('${jsonEncode({'type': type, ...payload})}\n'); } catch (_) {}
   }
 
-  void _startPing() {
-    _pingTimer?.cancel();
-    _pingTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      _send('ping', const {});
-    });
-  }
-
-  void _onMessage(dynamic raw) {
-    final Map<String, dynamic> data;
-    try {
-      data = asMap(jsonDecode(raw.toString()));
-    } catch (_) {
-      return;
-    }
+  void _onMsg(String raw) {
+    Map<String, dynamic> data;
+    try { data = asMap(jsonDecode(raw)); } catch (_) { return; }
     if (!mounted || data.isEmpty) return;
     switch (asString(data['type'])) {
       case 'welcome':
         final reconnecting = _reconnectAttempts > 0;
         _reconnectAttempts = 0;
         _welcomeReceived = true;
-        _startPing();
+        _pingTimer?.cancel();
+        _pingTimer = Timer.periodic(const Duration(seconds: 20), (_) => _send('ping', const {}));
+        _syncTimer?.cancel();
+        _syncTimer = Timer.periodic(const Duration(seconds: 5), (_) => _syncNow());
         setState(() => _status = '已连接');
-        _appendSystem(
-          reconnecting ? '已重新连接房间' : '已进入房间 ${widget.roomName}',
-        );
+        _sys(reconnecting ? '已重新连接房间' : '已进入房间 ${widget.roomName}');
       case 'online_count':
         setState(() => _onlineCount = asInt(data['online_count']));
       case 'chat':
+        final msg = {
+          'user': asString(data['user_name'], '匿名'),
+          'text': asString(data['message']),
+          'mine': asInt(data['user_id']) == (Session.instance.user?.id ?? -1),
+          'system': false,
+        };
         setState(() {
-          _messages.add({
-            'user': asString(data['user_name'], '匿名'),
-            'text': asString(data['message']),
-            'mine':
-                asInt(data['user_id']) == (Session.instance.user?.id ?? -1),
-            'system': false,
-          });
+          _messages.add(msg);
+          if (_danmakuOn && msg['mine'] != true) {
+            _danmakuQueue.add(msg);
+            if (_danmakuQueue.length > 30) _danmakuQueue.removeRange(0, _danmakuQueue.length - 30);
+          }
         });
-        _scrollMessagesToBottom();
+        _scrollBottom();
       case 'sync':
-        _appendSystem(
-          '${asString(data['user_name'], '成员')} 同步了播放',
-        );
-        _applyRemoteSync(
-          asString(data['action']),
-          asDouble(data['time']),
-        );
+        _sys('${asString(data['user_name'], '成员')} 同步了播放');
+        _applyRemote(asString(data['action']), asDouble(data['time']));
+      case 'snapshot':
+        final a = asString(data['action']);
+        if (a.isNotEmpty) _applyRemote(a, asDouble(data['time']));
       case 'user_join':
-        _appendSystem('${asString(data['user_name'], '成员')} 加入了房间');
+        _sys('${asString(data['user_name'], '成员')} 加入了房间');
       case 'user_leave':
-        _appendSystem('${asString(data['user_name'], '成员')} 离开了房间');
-      case 'pong':
-        break;
-      default:
-        if (!_welcomeReceived) _appendSystem(raw.toString());
+        _sys('${asString(data['user_name'], '成员')} 离开了房间');
+      case 'ping':
+        _send('pong', const {});
+      case 'error':
+        final msg = asString(data['msg'], '连接错误');
+        if (_closedErr(msg)) {
+          if (mounted) setState(() => _status = msg);
+          _reconnectAttempts = 99;
+          try { _socket?.destroy(); } catch (_) {}
+        } else if (_welcomeReceived) {
+          showGlassMessage(context, msg);
+        } else {
+          if (mounted) setState(() => _status = msg);
+        }
     }
   }
 
-  void _appendSystem(String text) {
+  void _sys(String text) {
     if (!mounted) return;
-    setState(() {
-      _messages.add({
-        'user': '系统',
-        'text': text,
-        'mine': false,
-        'system': true,
-      });
-    });
-    _scrollMessagesToBottom();
+    setState(() => _messages.add({'user': '系统', 'text': text, 'mine': false, 'system': true}));
+    _scrollBottom();
   }
 
-  void _scrollMessagesToBottom() {
+  void _scrollBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_messageScrollController.hasClients) return;
-      _messageScrollController.animateTo(
-        _messageScrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
+      if (!mounted || !_msgScroll.hasClients) return;
+      _msgScroll.animateTo(_msgScroll.position.maxScrollExtent, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     });
   }
 
-  void _send(String type, Map<String, dynamic> payload) {
-    final channel = _channel;
-    if (channel == null) return;
-    try {
-      channel.sink.add(jsonEncode({'type': type, ...payload}));
-    } catch (_) {}
-  }
+  bool _hasLink(String t) => RegExp(r'https?://|www\.|[a-z0-9][a-z0-9\-]{1,62}\.(com|cn|net|org|io|me|tv|cc|vip|xyz|top|info|app|live|site|shop|link|co|uk|jp|kr|ru|de|fr|edu|gov|biz|pro|mobi|asia)(/|\?|#|:|\s|$)').hasMatch(t.toLowerCase());
 
   void _sendChat() {
-    final text = _messageController.text.trim();
+    final text = _msgCtrl.text.trim();
     if (text.isEmpty) return;
-    if (text.length > 500) {
-      showGlassMessage(context, '消息不能超过 500 个字符');
-      return;
-    }
+    if (text.length > 500) { showGlassMessage(context, '消息不能超过 500 个字符'); return; }
+    if (_hasLink(text)) { showGlassMessage(context, '聊天消息不允许发送网页链接'); return; }
     _send('chat', {'message': text});
-    _messageController.clear();
+    _msgCtrl.clear();
+    _replyToName = null;
   }
 
-  // ---------------------------------------------------------------- 播放器
-
-  Future<String?> _resolve(PlaySource source, String raw) async {
-    final value = raw.trim().replaceAll(r'\/', '/');
-    if (value.isEmpty) return null;
-    final lower = value.toLowerCase();
-    final needsParse =
-        source.needsParse ||
-        lower.contains('player-code-') ||
-        lower.startsWith('section:') ||
-        lower.startsWith('cycani_section:');
-    if (!needsParse) return value;
-    return _api.resolvePlayUrl(
-      value,
-      customParseUrl: source.needsParse ? source.parseUrl : null,
-    );
-  }
-
-  Future<void> _preparePlayer() async {
-    if (widget.vodId <= 0) {
-      setState(() {
-        _playerLoading = false;
-        _playerError = '该房间未绑定影片';
-      });
-      return;
+  Future<void> _showSendDanmakuDialog() async {
+    final ctrl = TextEditingController(text: _replyToName != null ? '@${_replyToName!} ' : _msgCtrl.text);
+    ctrl.selection = TextSelection.fromPosition(TextPosition(offset: ctrl.text.length));
+    final ok = await showDialog<bool>(context: context, builder: (ctx) {
+      return AlertDialog(
+        title: const Text('发送聊天弹幕'),
+        content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(hintText: '输入聊天内容'), onSubmitted: (_) => Navigator.pop(ctx, true)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('发送')),
+        ],
+      );
+    });
+    if (ok == true) {
+      _msgCtrl.text = ctrl.text;
+      _sendChat();
     }
+    ctrl.dispose();
+  }
+
+  Future<void> _initPlayer() async {
+    setState(() { _playerLoading = true; _playerError = null; });
     try {
-      final detail = await _api.fetchDetail(widget.vodId);
-      if (detail.playSources.isEmpty) throw Exception('该影片暂无播放源');
-      final sourceIndex = widget.initialSourceIndex.clamp(
-        0,
-        detail.playSources.length - 1,
-      );
-      final source = detail.playSources[sourceIndex];
-      if (source.episodes.isEmpty) throw Exception('该线路暂无剧集');
-      final episodeIndex = widget.initialEpisodeIndex.clamp(
-        0,
-        source.episodes.length - 1,
-      );
-      final resolved = await _resolve(
-        source,
-        source.episodes[episodeIndex].url,
-      );
-      if (resolved == null || resolved.isEmpty) throw Exception('播放地址解析失败');
+      String? playUrl;
+      final headers = <String, String>{'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'};
+
+      if (widget.vodId > 0) {
+        final d = await _api.fetchDetail(widget.vodId);
+        if (d.playSources.isEmpty) throw Exception('该影片暂无播放源');
+        final si = widget.initialSourceIndex.clamp(0, d.playSources.length - 1);
+        final source = d.playSources[si];
+        if (source.episodes.isEmpty) throw Exception('该线路暂无剧集');
+        final ei = widget.initialEpisodeIndex.clamp(0, source.episodes.length - 1);
+        final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
+        if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
+        playUrl = await _api.getWatchResolvedPlayCache(vodId: widget.vodId, sourceIndex: si, episodeIndex: ei, rawUrl: raw);
+        if (playUrl == null || playUrl.isEmpty) {
+          final lower = raw.toLowerCase();
+          final needsParse = source.needsParse || lower.contains('player-code-') || lower.startsWith('section:') || lower.startsWith('cycani_section:');
+          playUrl = await _api.resolvePlayUrl(raw, customParseUrl: source.needsParse ? source.parseUrl : null, needsParse: needsParse);
+          if (playUrl != null && playUrl.isNotEmpty) {
+            _api.setWatchResolvedPlayCache(vodId: widget.vodId, sourceIndex: si, episodeIndex: ei, rawUrl: raw, url: playUrl);
+          }
+        }
+      }
+
+      if (playUrl == null || playUrl.isEmpty) throw Exception('该房间未绑定影片，无法播放');
       if (!mounted || _disposed) return;
 
-      final controller = VideoPlayerController.networkUrl(
-        Uri.parse(resolved),
-        httpHeaders: {
-          if (source.referer.isNotEmpty) 'Referer': source.referer,
-          'User-Agent':
-              'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 '
-              '(KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
-        },
-      );
-      await controller.initialize();
-      if (!mounted || _disposed) {
-        await controller.dispose();
-        return;
-      }
-      controller.addListener(_onPlayerUpdate);
-      setState(() {
-        _player = controller;
-        _playerLoading = false;
-        _playerError = null;
-        _lastPlayerPosition = controller.value.position;
-      });
-      // 自动播放不广播，避免新成员加入时打断其他成员当前播放。
-      _remoteSyncUntil = DateTime.now().add(const Duration(seconds: 2));
-      await controller.play();
-      _lastPlaying = controller.value.isPlaying;
-      _lastPlayerPosition = controller.value.position;
-      _scheduleHideControls();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _playerLoading = false;
-        _playerError = '加载影片失败：$error';
-      });
+      final old = _player;
+      _player = null;
+      old?.removeListener(_onPlayerUpdate);
+      await old?.disposeSafely();
+
+      final c = MediaKitVideoController();
+      await c.open(playUrl, headers: headers);
+      if (!mounted || _disposed) { await c.disposeSafely(); return; }
+      c.addListener(_onPlayerUpdate);
+      setState(() { _player = c; _playerLoading = false; _playerError = null; _lastPos = c.value.position; _lastPlaying = c.value.isPlaying; });
+      await c.play().catchError((_) {});
+    } catch (e) {
+      if (!mounted || _disposed) return;
+      setState(() { _playerLoading = false; _playerError = '$e'; });
     }
   }
 
   void _onPlayerUpdate() {
-    final controller = _player;
-    if (controller == null || !controller.value.isInitialized || !mounted) {
+    final c = _player;
+    if (c == null || !mounted) return;
+    final v = c.value;
+    if (v.hasError) { setState(() { _playerError = v.errorDescription ?? '播放失败'; _playerLoading = false; }); return; }
+    if (!v.isInitialized) return;
+    if (_applyingRemote || (_remoteUntil != null && DateTime.now().isBefore(_remoteUntil!))) { _lastPos = v.position; _lastPlaying = v.isPlaying; return; }
+    if (v.isPlaying != _lastPlaying) {
+      _lastPlaying = v.isPlaying; _lastPos = v.position;
+      _send('sync', {'action': v.isPlaying ? 'play' : 'pause', 'time': v.position.inMilliseconds / 1000});
       return;
     }
-    final value = controller.value;
-    if (_applyingRemoteSync ||
-        (_remoteSyncUntil != null &&
-            DateTime.now().isBefore(_remoteSyncUntil!))) {
-      _lastPlayerPosition = value.position;
-      _lastPlaying = value.isPlaying;
-      return;
-    }
-    if (value.isPlaying != _lastPlaying) {
-      _lastPlaying = value.isPlaying;
-      _lastPlayerPosition = value.position;
-      _send('sync', {
-        'action': value.isPlaying ? 'play' : 'pause',
-        'time': value.position.inMilliseconds / 1000,
-      });
-      return;
-    }
-    final delta =
-        value.position.inMilliseconds - _lastPlayerPosition.inMilliseconds;
-    if (delta.abs() >= 2500) {
-      _send('sync', {
-        'action': 'seek',
-        'time': value.position.inMilliseconds / 1000,
-      });
-    }
-    if (delta >= 0 || delta.abs() >= 2500) {
-      _lastPlayerPosition = value.position;
-    }
+    final delta = v.position.inMilliseconds - _lastPos.inMilliseconds;
+    if (delta.abs() >= 2500) _send('sync', {'action': 'seek', 'time': v.position.inMilliseconds / 1000});
+    if (delta >= 0 || delta.abs() >= 2500) _lastPos = v.position;
   }
 
-  Future<void> _applyRemoteSync(String action, double seconds) async {
-    final controller = _player;
-    if (controller == null || !controller.value.isInitialized) return;
-    _applyingRemoteSync = true;
-    _remoteSyncUntil = DateTime.now().add(const Duration(milliseconds: 1600));
+  Future<void> _applyRemote(String action, double seconds) async {
+    final c = _player;
+    if (c == null || !c.value.isInitialized) return;
+    _applyingRemote = true;
+    _remoteUntil = DateTime.now().add(const Duration(seconds: 3));
     try {
       final target = Duration(milliseconds: (seconds * 1000).round());
-      if (action == 'seek' ||
-          (controller.value.position - target).abs() >
-              const Duration(seconds: 2)) {
-        await controller.seekTo(target);
-      }
-      if (action == 'play') {
-        await controller.play();
-      } else if (action == 'pause') {
-        await controller.pause();
-      }
-      _lastPlayerPosition = controller.value.position;
-      _lastPlaying = controller.value.isPlaying;
-    } catch (_) {
-      // 播放器状态竞争时等待下一次同步。
+      if ((target - c.value.position).abs().inMilliseconds > 900) await c.seekTo(target);
+      if (action == 'play') await c.play();
+      if (action == 'pause') await c.pause();
     } finally {
-      _applyingRemoteSync = false;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      _applyingRemote = false;
+      _lastPos = c.value.position;
+      _lastPlaying = c.value.isPlaying;
     }
-  }
-
-  Future<void> _togglePlay() async {
-    final controller = _player;
-    if (controller == null || !controller.value.isInitialized) return;
-    if (controller.value.isPlaying) {
-      await controller.pause();
-    } else {
-      if (controller.value.duration > Duration.zero &&
-          controller.value.position >= controller.value.duration) {
-        await controller.seekTo(Duration.zero);
-      }
-      await controller.play();
-    }
-    _showControlsTemporarily();
   }
 
   void _syncNow() {
-    final controller = _player;
-    if (controller == null || !controller.value.isInitialized) return;
-    _send('sync', {
-      'action': 'seek',
-      'time': controller.value.position.inMilliseconds / 1000,
-    });
-    showGlassMessage(context, '已向房间成员同步当前进度');
+    final c = _player;
+    if (c == null || !c.value.isInitialized) return;
+    _send('sync', {'action': c.value.isPlaying ? 'play' : 'pause', 'time': c.value.position.inMilliseconds / 1000});
   }
 
-  Future<void> _toggleFullscreen() async {
-    final next = !_fullscreen;
-    setState(() => _fullscreen = next);
-    try {
-      await SystemChrome.setPreferredOrientations(
-        next
-            ? const [
-                DeviceOrientation.landscapeLeft,
-                DeviceOrientation.landscapeRight,
-              ]
-            : DeviceOrientation.values,
-      );
-      await SystemChrome.setEnabledSystemUIMode(
-        next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
-      );
-    } catch (_) {}
+  void _togglePlay() {
+    final c = _player;
+    if (c == null || !c.value.isInitialized) return;
+    c.value.isPlaying ? c.pause() : c.play();
+    _showControlsTemp();
   }
 
-  void _restoreSystemUi() {
-    try {
-      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    } catch (_) {}
-  }
-
-  void _showControlsTemporarily() {
-    if (!mounted) return;
-    setState(() => _showControls = true);
-    _scheduleHideControls();
-  }
-
-  void _scheduleHideControls() {
-    _controlsTimer?.cancel();
-    _controlsTimer = Timer(const Duration(seconds: 4), () {
+  void _showControlsTemp() {
+    _hideControlsTimer?.cancel();
+    if (mounted) setState(() => _showControls = true);
+    _hideControlsTimer = Timer(const Duration(seconds: 4), () {
       if (!mounted || !(_player?.value.isPlaying ?? false)) return;
       setState(() => _showControls = false);
     });
   }
 
-  // -------------------------------------------------------------------- UI
+  void _toggleFullscreen() {
+    setState(() => _fullscreen = !_fullscreen);
+    if (_fullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    } else {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
+    }
+  }
+
+  String _fmt(int ms) {
+    final t = (ms / 1000).floor();
+    final h = t ~/ 3600, m = (t % 3600) ~/ 60, s = t % 60;
+    return h > 0
+        ? '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}'
+        : '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final player = _buildPlayer();
     if (_fullscreen) {
-      return Scaffold(backgroundColor: Colors.black, body: SafeArea(child: player));
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) { if (!didPop) _toggleFullscreen(); },
+        child: Scaffold(backgroundColor: Colors.black, body: SafeArea(child: player)),
+      );
     }
-    return GlassScaffold(
-      child: Column(
-        children: [
-          AspectRatio(aspectRatio: 16 / 9, child: player),
-          _buildConnectionBar(),
-          Expanded(
-            child: _messages.isEmpty
-                ? const Center(
-                    child: Text(
-                      '暂无消息，和大家一起看吧',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: GlassPalette.inkFaint,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    controller: _messageScrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) =>
-                        _buildMessage(_messages[index]),
-                  ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GlassTextField(
-                      controller: _messageController,
-                      hintText: '说点什么…',
-                      icon: Icons.chat_bubble_outline_rounded,
-                      onSubmitted: (_) => _sendChat(),
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  GlassIconButton(
-                    icon: Icons.send_rounded,
-                    size: 46,
-                    iconSize: 19,
-                    onTap: _sendChat,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+    return PopScope(
+      canPop: true,
+      child: GlassScaffold(
+        child: Column(
+          children: [
+            SizedBox(width: double.infinity, height: 230, child: ColoredBox(color: Colors.black, child: player)),
+            _buildActionBar(),
+            Expanded(child: _buildChatList()),
+            _buildInput(),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildPlayer() {
-    final controller = _player;
-    return Container(
-      color: Colors.black,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (controller != null && controller.value.isInitialized)
-            Center(
-              child: AspectRatio(
-                aspectRatio: controller.value.aspectRatio > 0
-                    ? controller.value.aspectRatio
-                    : 16 / 9,
-                child: VideoPlayer(controller),
-              ),
-            )
-          else
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: _playerLoading
-                    ? const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(strokeWidth: 2),
-                          SizedBox(height: 12),
-                          Text(
-                            '正在加载房间影片…',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        _playerError ?? '影片暂不可用',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12.5,
-                        ),
-                      ),
-              ),
-            ),
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: _showControlsTemporarily,
+    final c = _player;
+    final showVideo = c != null && c.value.isInitialized && _playerError == null;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Colors.black),
+        if (showVideo)
+          Center(
+            child: AspectRatio(
+              aspectRatio: c.value.aspectRatio > 0 ? c.value.aspectRatio : (16 / 9),
+              child: c.buildView(fit: BoxFit.contain),
             ),
           ),
-          if (_showControls && controller != null) ...[
-            Positioned(top: 0, left: 0, right: 0, child: _buildPlayerTopBar()),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: _buildPlayerBottomBar(),
+        if (_playerLoading)
+          const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF39C5BB)))),
+        if (_playerError != null && !_playerLoading)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline, color: Colors.red, size: 42),
+                  const SizedBox(height: 8),
+                  Text(_playerError!, style: const TextStyle(color: Colors.white70, fontSize: 12.5), textAlign: TextAlign.center),
+                  const SizedBox(height: 10),
+                  ElevatedButton(onPressed: _initPlayer, child: const Text('重试')),
+                ],
+              ),
             ),
-          ],
-        ],
-      ),
+          ),
+        Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: () => _showControls ? setState(() => _showControls = false) : _showControlsTemp(), onDoubleTap: _togglePlay)),
+        if (showVideo) _buildOverlay(c),
+        if (_danmakuOn && _danmakuQueue.isNotEmpty) _buildDanmakuOverlay(),
+        if (_fullscreen && showVideo)
+          Positioned(
+            right: 14,
+            bottom: 64,
+            child: GestureDetector(
+              onTap: _showSendDanmakuDialog,
+              child: Container(
+                width: 44, height: 44,
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
+                child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 20),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
-  Widget _buildPlayerTopBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.black.withValues(alpha: 0.75), Colors.transparent],
-        ),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-            onPressed: () {
-              if (_fullscreen) {
-                _toggleFullscreen();
-              } else {
-                Navigator.of(context).maybePop();
-              }
-            },
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.roomName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+  Widget _buildDanmakuOverlay() {
+    final items = _danmakuQueue.length > 6 ? _danmakuQueue.sublist(_danmakuQueue.length - 6) : _danmakuQueue;
+    return Positioned(
+      left: 12,
+      right: 80,
+      top: 44,
+      child: IgnorePointer(
+        ignoring: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final m in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: GestureDetector(
+                  onTap: () {
+                    final name = asString(m['user'], '匿名');
+                    setState(() => _replyToName = name);
+                    _msgCtrl.text = '@$name ';
+                    _msgCtrl.selection = TextSelection.fromPosition(TextPosition(offset: _msgCtrl.text.length));
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(999)),
+                    child: Text('${asString(m['user'], '匿名')}: ${asString(m['text'])}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12)),
                   ),
                 ),
-                Text(
-                  widget.vodName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white60, fontSize: 10),
-                ),
-              ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOverlay(MediaKitVideoController c) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_showControls) ...[
+          Positioned(top: 0, left: 0, right: 0, child: _topBar()),
+          Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(c)),
+        ] else
+          Positioned(
+            left: 0, right: 0, bottom: 0,
+            child: ValueListenableBuilder<PlayerValue>(
+              valueListenable: c,
+              builder: (_, v, _) {
+                final p = v.duration.inMilliseconds > 0 ? (v.position.inMilliseconds / v.duration.inMilliseconds).clamp(0.0, 1.0) : 0.0;
+                return LinearProgressIndicator(value: p, minHeight: 3, backgroundColor: Colors.black26);
+              },
             ),
           ),
-          IconButton(
-            tooltip: '同步当前进度',
-            icon: const Icon(Icons.sync_rounded, color: Colors.white),
-            onPressed: _syncNow,
-          ),
-          IconButton(
-            tooltip: _fullscreen ? '退出全屏' : '全屏',
-            icon: Icon(
-              _fullscreen
-                  ? Icons.fullscreen_exit_rounded
-                  : Icons.fullscreen_rounded,
-              color: Colors.white,
+      ],
+    );
+  }
+
+  Widget _topBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withValues(alpha: 0.7), Colors.transparent])),
+      child: Row(children: [
+        IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), splashRadius: 22, onPressed: () { if (_fullscreen) { _toggleFullscreen(); } else { Navigator.of(context).pop(); } }),
+        Expanded(child: Text(widget.vodName.isNotEmpty ? widget.vodName : widget.roomName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+        IconButton(icon: Icon(_danmakuOn ? Icons.subtitles_rounded : Icons.subtitles_off_rounded, color: Colors.white), tooltip: '聊天弹幕', splashRadius: 22, onPressed: () => setState(() => _danmakuOn = !_danmakuOn)),
+      ]),
+    );
+  }
+
+  Widget _bottomBar(MediaKitVideoController c) {
+    return ValueListenableBuilder<PlayerValue>(
+      valueListenable: c,
+      builder: (context, v, _) {
+        final pos = v.position;
+        final dur = v.duration;
+        final playing = v.isPlaying;
+        final prog = dur.inMilliseconds > 0 ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0) : 0.0;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black.withValues(alpha: 0.7), Colors.transparent])),
+          child: Row(children: [
+            IconButton(icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 28), splashRadius: 22, onPressed: _togglePlay),
+            Text(_fmt(pos.inMilliseconds), style: const TextStyle(color: Colors.white, fontSize: 12)),
+            Expanded(
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(trackHeight: 2, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6), overlayShape: const RoundSliderOverlayShape(overlayRadius: 12)),
+                child: Slider(value: prog, onChanged: dur.inMilliseconds > 0 ? (x) => c.seekTo(Duration(milliseconds: (dur.inMilliseconds * x).toInt())) : null, activeColor: const Color(0xFF39C5BB), inactiveColor: Colors.white24),
+              ),
             ),
-            onPressed: _toggleFullscreen,
+            Text(_fmt(dur.inMilliseconds), style: const TextStyle(color: Colors.white, fontSize: 12)),
+            IconButton(icon: Icon(_fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white), splashRadius: 22, onPressed: _toggleFullscreen),
+          ]),
+        );
+      },
+    );
+  }
+
+  Widget _buildActionBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF4F5F7),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE7E9EE)),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.group_rounded, size: 18, color: GlassPalette.inkSoft),
+              const SizedBox(width: 6),
+              Text('$_onlineCount/10', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: GlassPalette.ink)),
+            ]),
+          ),
+          const Spacer(),
+          _actionBtn(icon: Icons.movie_filter_rounded, label: '换剧', onTap: () {
+            showGlassMessage(context, '请从视频详情页选择影片后创建房间');
+          }),
+          const SizedBox(width: 10),
+          _actionBtn(icon: Icons.playlist_play_rounded, label: '选集', onTap: _showEpisodePicker),
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: _showRoomSettings,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF4F5F7),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE7E9EE)),
+              ),
+              child: const Icon(Icons.settings_rounded, size: 20, color: GlassPalette.ink),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPlayerBottomBar() {
-    final controller = _player!;
-    return ValueListenableBuilder<VideoPlayerValue>(
-      valueListenable: controller,
-      builder: (context, value, _) {
-        final duration = value.duration;
-        final progress = duration.inMilliseconds > 0
-            ? (value.position.inMilliseconds / duration.inMilliseconds).clamp(
-                0.0,
-                1.0,
-              )
-            : 0.0;
-        return Container(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [Colors.black.withValues(alpha: 0.78), Colors.transparent],
+  Widget _actionBtn({required IconData icon, required String label, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE3E6EB)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))],
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 17, color: GlassPalette.ink),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: GlassPalette.ink)),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _showEpisodePicker() async {
+    if (widget.vodId <= 0) { showGlassMessage(context, '当前房间未绑定影片'); return; }
+    try {
+      final d = await _api.fetchDetail(widget.vodId);
+      if (!mounted) return;
+      if (d.playSources.isEmpty) { showGlassMessage(context, '暂无可选剧集'); return; }
+      final source = d.playSources[widget.initialSourceIndex.clamp(0, d.playSources.length - 1)];
+      await showGlassSheet<void>(context, builder: (ctx) {
+        return SizedBox(
+          height: 360,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('选集 · ${d.item.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
+            const SizedBox(height: 12),
+            Expanded(
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.2),
+                itemCount: source.episodes.length,
+                itemBuilder: (_, i) {
+                  final ep = source.episodes[i];
+                  final active = i == widget.initialEpisodeIndex;
+                  return InkWell(
+                    onTap: () { Navigator.pop(ctx); showGlassMessage(context, '当前版本请从视频详情页选择集数后进入房间'); },
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: active ? GlassPalette.accent.withValues(alpha: 0.12) : const Color(0xFFF5F6FA),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: active ? GlassPalette.accent : const Color(0xFFE5E7EB)),
+                      ),
+                      child: Text(ep.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: active ? GlassPalette.accent : GlassPalette.ink)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ]),
+        );
+      });
+    } catch (e) {
+      if (mounted) showGlassMessage(context, '加载剧集失败：$e');
+    }
+  }
+
+  void _showRoomSettings() {
+    showGlassSheet<void>(context, builder: (ctx) {
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('房间设置', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
+        const SizedBox(height: 12),
+        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.sync_rounded), title: const Text('同步播放'), subtitle: Text(_status), onTap: () { Navigator.pop(ctx); _syncNow(); }),
+        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.logout_rounded), title: const Text('退出房间'), onTap: () { Navigator.pop(ctx); Navigator.of(context).maybePop(); }),
+      ]);
+    });
+  }
+
+  Widget _buildChatList() {
+    if (_messages.isEmpty) {
+      return const Center(child: Text('暂无消息，和大家一起看吧', style: TextStyle(fontSize: 12.5, color: GlassPalette.inkFaint)));
+    }
+    return ListView.builder(
+      controller: _msgScroll,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      itemCount: _messages.length,
+      itemBuilder: (_, i) {
+        final m = _messages[i];
+        if (m['system'] == true) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Center(child: Text(asString(m['text']), style: const TextStyle(fontSize: 11, color: GlassPalette.inkFaint))),
+          );
+        }
+        final mine = m['mine'] == true;
+        final name = mine ? '我' : asString(m['user'], '影迷');
+        final avatar = mine ? (Session.instance.user?.avatar ?? '') : asString(m['avatar']);
+        final bubble = GestureDetector(
+          onTap: () {
+            if (mine) return;
+            setState(() => _replyToName = name);
+            _msgCtrl.text = '@$name ';
+            _msgCtrl.selection = TextSelection.fromPosition(TextPosition(offset: _msgCtrl.text.length));
+          },
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.62),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: mine ? const Color(0xFFEAF8F6) : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: mine ? const Color(0xFFBFEAE5) : const Color(0xFFECEFF3)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 6, offset: const Offset(0, 2))],
+              ),
+              child: Text(asString(m['text']), style: const TextStyle(fontSize: 14, height: 1.45, color: GlassPalette.ink)),
             ),
           ),
+        );
+
+        if (mine) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(name, style: const TextStyle(fontSize: 11, color: GlassPalette.inkFaint)),
+                  const SizedBox(height: 4),
+                  bubble,
+                ])),
+                const SizedBox(width: 10),
+                _avatar(name: name, url: avatar, badge: false),
+              ],
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                icon: Icon(
-                  value.isPlaying
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                  color: Colors.white,
-                ),
-                onPressed: _togglePlay,
-              ),
-              Text(
-                formatDuration(value.position),
-                style: const TextStyle(color: Colors.white, fontSize: 10.5),
-              ),
-              Expanded(
-                child: Slider(
-                  value: progress,
-                  onChanged: duration > Duration.zero
-                      ? (value) {
-                          controller.seekTo(
-                            Duration(
-                              milliseconds:
-                                  (duration.inMilliseconds * value).round(),
-                            ),
-                          );
-                        }
-                      : null,
-                ),
-              ),
-              Text(
-                formatDuration(duration),
-                style: const TextStyle(color: Colors.white70, fontSize: 10.5),
-              ),
-              const SizedBox(width: 8),
+              _avatar(name: name, url: avatar, badge: true),
+              const SizedBox(width: 10),
+              Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: const TextStyle(fontSize: 11, color: GlassPalette.inkFaint)),
+                const SizedBox(height: 4),
+                bubble,
+              ])),
             ],
           ),
         );
@@ -751,101 +773,56 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     );
   }
 
-  Widget _buildConnectionBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-      child: Row(
+  Widget _avatar({required String name, required String url, required bool badge}) {
+    final initial = name.isNotEmpty ? name.substring(0, 1) : '影';
+    return SizedBox(
+      width: 42,
+      height: 42,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          const Icon(
-            Icons.people_alt_rounded,
-            size: 16,
-            color: GlassPalette.mint,
+          CircleAvatar(
+            radius: 21,
+            backgroundColor: const Color(0xFFEDEFF3),
+            backgroundImage: url.isNotEmpty ? NetworkImage(url) : null,
+            child: url.isEmpty ? Text(initial, style: const TextStyle(color: GlassPalette.inkSoft, fontWeight: FontWeight.w600)) : null,
           ),
-          const SizedBox(width: 6),
-          Text(
-            '在线 $_onlineCount 人',
-            style: const TextStyle(fontSize: 11.5, color: GlassPalette.inkSoft),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '房间号 ${widget.roomId}',
-            style: const TextStyle(fontSize: 10.5, color: GlassPalette.inkFaint),
-          ),
-          const Spacer(),
-          Flexible(
-            child: Text(
-              _status,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.5,
-                color: _status == '已连接'
-                    ? GlassPalette.mint
-                    : GlassPalette.amber,
+          if (badge)
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(color: const Color(0xFFFFC54D), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
+                child: const Icon(Icons.star_rounded, size: 10, color: Colors.white),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildMessage(Map<String, dynamic> message) {
-    if (message['system'] == true) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Center(
-          child: Text(
-            asString(message['text']),
-            style: const TextStyle(
-              fontSize: 10.5,
-              color: GlassPalette.inkFaint,
+  Widget _buildInput() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_replyToName != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(children: [
+                Expanded(child: Text('回复 @$_replyToName', style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft))),
+                GestureDetector(onTap: () => setState(() { _replyToName = null; _msgCtrl.clear(); }), child: const Icon(Icons.close, size: 16, color: GlassPalette.inkFaint)),
+              ]),
             ),
-          ),
-        ),
-      );
-    }
-    final mine = message['mine'] == true;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.76,
-        ),
-        child: LiquidGlass(
-          radius: 15,
-          blur: 0,
-          shadow: false,
-          margin: const EdgeInsets.only(bottom: 8),
-          tint: mine
-              ? GlassPalette.accent.withValues(alpha: 0.17)
-              : GlassPalette.glassFill,
-          borderColor: mine
-              ? GlassPalette.accent.withValues(alpha: 0.25)
-              : GlassPalette.glassBorderSoft,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                mine ? '我' : asString(message['user'], '匿名'),
-                style: TextStyle(
-                  fontSize: 10,
-                  color: mine ? GlassPalette.accent : GlassPalette.inkFaint,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                asString(message['text']),
-                style: const TextStyle(
-                  fontSize: 13,
-                  height: 1.4,
-                  color: GlassPalette.ink,
-                ),
-              ),
-            ],
-          ),
-        ),
+          Row(children: [
+            Expanded(child: GlassTextField(controller: _msgCtrl, hintText: _replyToName != null ? '回复 @$_replyToName…' : '说点什么…', icon: Icons.chat_bubble_outline_rounded, onSubmitted: (_) => _sendChat())),
+            const SizedBox(width: 9),
+            GlassIconButton(icon: Icons.send_rounded, size: 46, iconSize: 19, onTap: _sendChat),
+          ]),
+        ]),
       ),
     );
   }

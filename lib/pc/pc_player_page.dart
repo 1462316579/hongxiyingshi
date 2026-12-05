@@ -128,6 +128,7 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
         _error = true;
         _errorMessage = '没有可用的播放地址';
       });
+      _reportPlayFail(source, episode);
       return;
     }
 
@@ -155,6 +156,7 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
         _error = true;
         _errorMessage = error.toString();
       });
+      _reportPlayFail(source, episode);
     } finally {
       if (mounted) setState(() => _resolving = false);
     }
@@ -169,6 +171,19 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
         playSource: _currentSource?.code ?? '',
       );
     } catch (_) {}
+  }
+
+  void _reportPlayFail(PlaySource? source, PlayEpisode? episode) {
+    final id = widget.detail.item.id;
+    if (id <= 0) return;
+    _api.reportPlayFail(
+      vodId: id,
+      vodName: widget.detail.item.name,
+      vodSid: _sourceIndex + 1,
+      vodNid: _episodeIndex + 1,
+      playFrom: source?.code ?? '',
+      mid: widget.drama ? 13 : 1,
+    );
   }
 
   void _setSource(int index) {

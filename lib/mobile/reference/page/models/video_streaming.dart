@@ -115,7 +115,7 @@ class _VideoStreamingState extends State<VideoStreaming> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: Colors.pink));
+      return const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF999999)));
     }
 
     if (_errorMessage != null) {
@@ -123,19 +123,16 @@ class _VideoStreamingState extends State<VideoStreaming> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, color: Colors.red, size: 48),
-            const SizedBox(height: 16),
+            Icon(Icons.error_outline, color: Colors.grey, size: 40),
+            const SizedBox(height: 12),
             Text(
               _errorMessage!,
-              style: TextStyle(color: Colors.black87),
+              style: const TextStyle(color: Color(0xFF666666)),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _fetchRelatedVideos,
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.pink),
-              child: const Text('重试'),
-            ),
+            const SizedBox(height: 12),
+            ElevatedButton(onPressed: _fetchRelatedVideos, child: const Text('重试')),
+
           ],
         ),
       );
@@ -143,20 +140,18 @@ class _VideoStreamingState extends State<VideoStreaming> {
 
     if (_videoList.isEmpty) {
       return const Center(
-        child: Text('暂无相关视频', style: TextStyle(color: Colors.black87)),
+        child: Text('暂无相关视频', style: TextStyle(color: Color(0xFF999999))),
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GridView.builder(
+    return GridView.builder(
         // 禁用滚动，因为这个GridView会嵌入到另一个可滚动的视图中
         physics: NeverScrollableScrollPhysics(),
         // 设置为固定高度，只显示9个视频
         shrinkWrap: true,
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: Responsive.gridCount(context),
-          childAspectRatio: 0.7,
+          childAspectRatio: 0.62,
           crossAxisSpacing: 8,
           mainAxisSpacing: 12,
         ),
@@ -299,7 +294,6 @@ class _VideoStreamingState extends State<VideoStreaming> {
             ),
           );
         },
-      ),
     );
   }
 }

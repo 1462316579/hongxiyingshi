@@ -5,59 +5,32 @@ import 'pc_theme.dart';
 
 class PcNavEntry {
   const PcNavEntry({
+    required this.key,
     required this.label,
     required this.icon,
     required this.activeIcon,
+    this.typeId,
   });
 
+  final String key;
   final String label;
   final IconData icon;
   final IconData activeIcon;
+  final int? typeId;
 }
 
-/// PC 左侧固定侧边导航。
+/// PC 左侧导航：固定项 + 后端视频分类。
 class PcSidebar extends StatelessWidget {
   const PcSidebar({
     super.key,
-    required this.selected,
+    required this.entries,
+    required this.selectedKey,
     required this.onSelected,
   });
 
-  static const List<PcNavEntry> entries = [
-    PcNavEntry(
-      label: '首页',
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-    ),
-    PcNavEntry(
-      label: '剧集',
-      icon: Icons.movie_outlined,
-      activeIcon: Icons.movie_rounded,
-    ),
-    PcNavEntry(
-      label: '一起看',
-      icon: Icons.groups_2_outlined,
-      activeIcon: Icons.groups_2_rounded,
-    ),
-    PcNavEntry(
-      label: '短剧',
-      icon: Icons.bolt_outlined,
-      activeIcon: Icons.bolt_rounded,
-    ),
-    PcNavEntry(
-      label: '小说',
-      icon: Icons.menu_book_outlined,
-      activeIcon: Icons.menu_book_rounded,
-    ),
-    PcNavEntry(
-      label: '漫画',
-      icon: Icons.image_outlined,
-      activeIcon: Icons.image_rounded,
-    ),
-  ];
-
-  final String selected;
-  final ValueChanged<String> onSelected;
+  final List<PcNavEntry> entries;
+  final String selectedKey;
+  final ValueChanged<PcNavEntry> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -70,19 +43,22 @@ class PcSidebar extends StatelessWidget {
           const SizedBox(height: 18),
           _Logo(),
           const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Column(
-              children: [
-                for (final entry in entries) ...[
-                  _NavTile(
-                    entry: entry,
-                    selected: selected == entry.label,
-                    onTap: () => onSelected(entry.label),
-                  ),
-                  const SizedBox(height: 4),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Column(
+                children: [
+                  for (final entry in entries) ...[
+                    _NavTile(
+                      entry: entry,
+                      selected: selectedKey == entry.key,
+                      onTap: () => onSelected(entry),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  const SizedBox(height: 12),
                 ],
-              ],
+              ),
             ),
           ),
         ],

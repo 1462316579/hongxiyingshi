@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/session.dart';
@@ -23,6 +24,29 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
     formats: const [BarcodeFormat.qrCode],
   );
   bool _handling = false;
+  bool _cameraGranted = false;
+  bool _checkingPermission = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureCameraPermission();
+  }
+
+  Future<void> _ensureCameraPermission() async {
+    var status = await Permission.camera.status;
+    if (!status.isGranted) {
+      status = await Permission.camera.request();
+    }
+    if (!mounted) return;
+    setState(() {
+      _cameraGranted = status.isGranted;
+      _checkingPermission = false;
+    });
+    if (status.isPermanentlyDenied && mounted) {
+      showGlassMessage(context, '相机权限被拒绝，请在系统设置中开启');
+    }
+  }
 
   @override
   void dispose() {
@@ -189,13 +213,22 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
   }
 
   Widget _buildScanner() {
+    if (_checkingPermission) {
+      return const Center(child: CircularProgressIndicator(color: Colors.white));
+    }
+    if (!_cameraGranted) {
+      return _CameraPermissionView(onRetry: _ensureCameraPermission);
+    }
     return Stack(
         fit: StackFit.expand,
         children: [
           MobileScanner(
             controller: _controller,
             onDetect: _onDetect,
-            errorBuilder: (context, error, child) => _CameraError(error: error),
+            errorBuilder: (context, error, child) => _CameraError(
+              error: error,
+              onRetry: _ensureCameraPermission,
+            ),
           ),
           const DecoratedBox(
             decoration: BoxDecoration(
@@ -326,9 +359,10 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
 }
 
 class _CameraError extends StatelessWidget {
-  const _CameraError({required this.error});
+  const _CameraError({required this.error, this.onRetry});
 
   final MobileScannerException error;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -354,6 +388,67 @@ class _CameraError extends StatelessWidget {
                   height: 1.7,
                   color: GlassPalette.inkSoft,
                 ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (onRetry != null)
+                    TextButton(
+                      onPressed: onRetry,
+                      child: const Text('重试'),
+                    ),
+                  TextButton(
+                    onPressed: () => openAppSettings(),
+                    child: const Text('去设置'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CameraPermissionView extends StatelessWidget {
+  const _CameraPermissionView({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: GlassPalette.bgMid,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.photo_camera_outlined,
+                size: 42,
+                color: GlassPalette.pink,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                '需要相机权限才能扫码登录 TV',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.7,
+                  color: GlassPalette.inkSoft,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(onPressed: onRetry, child: const Text('授权相机')),
+                  TextButton(onPressed: () => openAppSettings(), child: const Text('去设置')),
+                ],
               ),
             ],
           ),
