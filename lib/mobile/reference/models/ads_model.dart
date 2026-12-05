@@ -102,6 +102,18 @@ class AdsManager {
           AdsConfig.adMillEnabled);
 
   /// 拉取广告配置并注册广告 SDK。任何失败都不影响 APP 启动。
+  void _ensureYfInterstitialStream() {
+    _yfAdStream ??= FlutterAdStream.initAdStream(
+      interstitialCallBack: YFInterstitialCallBack(
+        onLoad: () => debugPrint('雨枫插屏广告读取'),
+        onClick: () => debugPrint('雨枫插屏广告点击'),
+        onClose: () => debugPrint('雨枫插屏广告关闭'),
+        onError: (code, msg) => debugPrint('雨枫插屏广告错误: $code $msg'),
+        onExposure: () => debugPrint('雨枫插屏广告展示'),
+      ),
+    );
+  }
+
   Future<void> init() async {
     if (isDesktopPlatform) {
       debugPrint('桌面端跳过广告 SDK');
@@ -422,6 +434,7 @@ class AdsManager {
     ]) {
       if (_yfInitialized && yfId.isNotEmpty) {
         try {
+          _ensureYfInterstitialStream();
           await _yfPlugin.unifiedInterstitialAd(yfId);
           return;
         } catch (e) {
