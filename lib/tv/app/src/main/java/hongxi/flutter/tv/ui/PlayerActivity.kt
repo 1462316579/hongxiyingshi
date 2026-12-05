@@ -150,7 +150,7 @@ class PlayerActivity : FragmentActivity() {
     private fun playCurrent() {
         val ep = currentEpisode()
         if (ep == null) { tvError.visibility = View.VISIBLE; tvError.text = "没有可播放的剧集"; progress.visibility = View.GONE; return }
-        val url = ep.url.trim()
+        val url = ApiClient.resolveMediaUrl(this, ep.url)
         if (url.isBlank()) { tvError.visibility = View.VISIBLE; tvError.text = "播放地址为空"; progress.visibility = View.GONE; return }
         progress.visibility = View.VISIBLE; tvError.visibility = View.GONE
         updateTitle()

@@ -66,21 +66,41 @@ object ApiClient {
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_TOKEN, token ?: "").commit()
     }
 
-    fun imageUrl(ctx: Context, raw: String?): String {
-        val v = raw?.trim()?.replace("\\/", "/").orEmpty()
+    fun resolveMediaUrl(ctx: Context, raw: String?): String {
+        var v = raw?.trim()?.replace("\\/", "/").orEmpty()
         if (v.isEmpty()) return ""
-        if (v.startsWith("data:")) return v
+        if (v.startsWith("data:") || v.startsWith("blob:")) return v
+        if (v.startsWith("//")) v = "https:$v"
         val parsed = HttpUrl.parse(v)
         val base = HttpUrl.parse(getBaseUrl(ctx))
+        val origin = HttpUrl.parse(getBaseUrl(ctx).substringBefore("/api").ifBlank { getBaseUrl(ctx) })
         val absolute = when {
             parsed != null -> parsed
-            base != null && v.startsWith("/") -> base.resolve(v)
-            base != null -> base.resolve("/$v")
+            base != null && v.startsWith("/") -> (origin ?: base).resolve(v)
+            base != null -> (origin ?: base).resolve("/$v")
             else -> null
         } ?: return v
-        val originHost = base?.host()
+        return absolute.toString()
+    }
+
+    fun imageUrl(ctx: Context, raw: String?): String {
+        val v0 = raw?.trim()?.replace("\\/", "/").orEmpty()
+        if (v0.isEmpty()) return ""
+        if (v0.startsWith("data:")) return v0
+        var v = v0
+        if (v.startsWith("//")) v = "https:$v"
+        val parsed = HttpUrl.parse(v)
+        val base = HttpUrl.parse(getBaseUrl(ctx))
+        val origin = HttpUrl.parse(getBaseUrl(ctx).substringBefore("/api").ifBlank { getBaseUrl(ctx) })
+        val absolute = when {
+            parsed != null -> parsed
+            base != null && v.startsWith("/") -> (origin ?: base).resolve(v)
+            base != null -> (origin ?: base).resolve("/$v")
+            else -> null
+        } ?: return v
+        val originHost = (origin ?: base)?.host()
         if (originHost != null && absolute.host() != originHost) {
-            return base.newBuilder().addPathSegments("v1/image").setQueryParameter("url", absolute.toString()).build().toString()
+            return base!!.newBuilder().addPathSegments("v1/image").setQueryParameter("url", absolute.toString()).build().toString()
         }
         return absolute.toString()
     }

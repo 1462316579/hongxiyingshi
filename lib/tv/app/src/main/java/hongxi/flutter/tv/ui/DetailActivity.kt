@@ -130,7 +130,7 @@ class DetailActivity : FragmentActivity() {
         val sources = v.play_list ?: return
         val src = sources.getOrNull(selectedSource) ?: return
         val ep = src.episodes.getOrNull(selectedEpisode) ?: return
-        val url = ep.url.trim()
+        val url = ApiClient.resolveMediaUrl(this, ep.url)
         if (url.isBlank()) return
         val p = player ?: return
         p.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
