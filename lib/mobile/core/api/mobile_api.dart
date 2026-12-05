@@ -186,8 +186,16 @@ class MobileApi {
       return null;
     }
 
-    // 解析状态关闭：不使用解析接口，直接返回原地址。
-    if (!needsParse) return url;
+    // 解析状态关闭：非直链时仍尝试后端解析，失败则回退原地址。
+    if (!needsParse) {
+      if (_looksLikeMedia(url)) return url;
+      try {
+        final data = await _client.get('/v1/parse', query: {'url': url});
+        final value = asString(asMap(data)['url']);
+        if (value.isNotEmpty) return value;
+      } catch (_) {}
+      return url;
+    }
 
     // 解析状态开启：只走解析接口。
     // 1) 优先使用播放器自带解析地址

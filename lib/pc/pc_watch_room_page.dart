@@ -323,9 +323,15 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
         }
       }
       if (rawUrl == null || rawUrl.isEmpty) throw Exception('该影片暂无可播放地址');
+      final lower = rawUrl.toLowerCase();
+      final needParse = needsParse ||
+          lower.contains('player-code-') ||
+          lower.startsWith('section:') ||
+          lower.startsWith('cycani_section:');
       final resolved = await _api.resolvePlayUrl(
         rawUrl,
         customParseUrl: needsParse ? parseUrl : null,
+        needsParse: needParse,
       );
       if (resolved == null || resolved.trim().isEmpty) {
         throw Exception('解析失败，没有可用的播放地址');

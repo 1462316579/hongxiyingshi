@@ -201,13 +201,20 @@ class _PcDetailPageState extends State<PcDetailPage> {
     }
 
     try {
+      final raw = episode.url;
+      final lower = raw.toLowerCase();
+      final needsParse = source.needsParse ||
+          lower.contains('player-code-') ||
+          lower.startsWith('section:') ||
+          lower.startsWith('cycani_section:');
       final url = await _api.resolvePlayUrl(
-        episode.url,
+        raw,
         customParseUrl: source.needsParse ? source.parseUrl : null,
+        needsParse: needsParse,
       );
       if (!mounted) return;
       if (url == null || url.trim().isEmpty) {
-        throw StateError('解析失败，没有可用的播放地址');
+        throw Exception('解析失败，没有可用的播放地址');
       }
       final headers = <String, String>{
         if (source.referer.isNotEmpty) 'Referer': source.referer,
