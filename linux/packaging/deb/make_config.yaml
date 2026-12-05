@@ -1,12 +1,12 @@
 # fastforge deb 打包配置
 # 文档: https://fastforge.dev/makers/deb
 display_name: 宏曦影视
-package_name: idsfun
+package_name: hongxi-yingshi
 
 # TODO: 替换为真实的维护者信息
 maintainer:
-  name: idsfun
-  email: noreply@idsfun.local
+  name: Hongxi
+  email: noreply@2026.homes
 
 priority: optional
 section: video
@@ -30,9 +30,9 @@ icon: assets/image/app_icon.png
 
 # 图形桌面不继承终端 PATH，安装后将启动项固定到实际二进制。
 postinstall_scripts:
-  - "ln -sf /opt/idsfun/idsfun /usr/bin/idsfun"
-  - "sed -i 's|^Exec=.*|Exec=/opt/idsfun/idsfun %U|' /usr/share/applications/idsfun.desktop"
-  - "chmod 644 /usr/share/applications/idsfun.desktop"
+  - "ln -sf /opt/hongxi-yingshi/idsfun /usr/bin/idsfun"
+  - "sed -i 's|^Exec=.*|Exec=/opt/hongxi-yingshi/idsfun %U|' /usr/share/applications/hongxi-yingshi.desktop"
+  - "chmod 644 /usr/share/applications/hongxi-yingshi.desktop"
 
 # 运行时依赖: 应用链接了 libmpv (media_kit) 与 ALSA (volume_controller)。
 # 用 `sudo apt-get install ./idsfun-*.deb` 安装可自动拉取这些依赖;

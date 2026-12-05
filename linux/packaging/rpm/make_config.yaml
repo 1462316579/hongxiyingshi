@@ -1,11 +1,11 @@
 # fastforge rpm 打包配置
 display_name: 宏曦影视
-package_name: idsfun
+package_name: hongxi-yingshi
 summary: 宏曦影视桌面端
 group: Applications/Multimedia
-vendor: idsfun
-packager: idsfun
-packagerEmail: noreply@idsfun.local
+vendor: Hongxi
+packager: Hongxi
+packagerEmail: noreply@2026.homes
 license: Proprietary
 url: https://2026.homes
 

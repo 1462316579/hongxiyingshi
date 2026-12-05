@@ -1,6 +1,6 @@
 # fastforge appimage 打包配置
 display_name: 宏曦影视
-package_name: idsfun
+package_name: hongxi-yingshi
 
 icon: assets/image/app_icon.png
 

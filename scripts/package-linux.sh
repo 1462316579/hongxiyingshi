@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 本地打包 Linux（deb/rpm/appimage/tar.gz）
+# 本地打包 Linux 安装包（deb/rpm/appimage）
 # 用法：在 maccms10-app 目录执行：bash scripts/package-linux.sh
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,18 +37,15 @@ if [ -z "$BUNDLE_DIR" ] || [ ! -d "$BUNDLE_DIR" ]; then
   exit 1
 fi
 
-echo "==> Generic packages"
-tar -C "$(dirname "$BUNDLE_DIR")" -czf "dist/idsfun-linux-${ARCH_NAME}.tar.gz" "$(basename "$BUNDLE_DIR")
-
 echo "==> Install fastforge (if needed)"
 if ! command -v fastforge >/dev/null 2>&1; then
   dart pub global activate fastforge
 fi
 
-echo "==> deb/rpm/appimage (best effort)"
+echo "==> deb/rpm/appimage"
 fastforge package --platform linux --targets deb --skip-clean || echo "deb package failed"
 fastforge package --platform linux --targets rpm --skip-clean || echo "rpm package failed"
 fastforge package --platform linux --targets appimage --skip-clean || echo "appimage package failed"
 
 echo "==> dist"
-ls -lh dist/
+find dist -maxdepth 3 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) | sort
