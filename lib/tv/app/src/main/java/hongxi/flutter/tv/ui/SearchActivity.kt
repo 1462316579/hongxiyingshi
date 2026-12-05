@@ -169,6 +169,7 @@ class SearchActivity : FragmentActivity() {
     }
 
     private fun showQrSearchDialog() {
+        if (qrDialog?.isShowing == true) return
         progress.visibility = View.VISIBLE
         lifecycleScope.launch {
             try {

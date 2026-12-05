@@ -90,6 +90,16 @@ object TvApi {
     fun login(ctx: Context, username: String, password: String): LoginData =
         ApiClient.post(ctx, "v1/user/login", mapOf("username" to username, "password" to password))
 
+    fun register(ctx: Context, username: String, password: String): Boolean {
+        val raw = ApiClient.postRaw(ctx, "v1/user/register", mapOf("username" to username, "password" to password, "password2" to password))
+        val obj = raw.asJsonObject
+        val code = obj.get("code")?.asInt ?: 0
+        val msg = obj.get("msg")?.asString ?: ""
+        val ok = code == 1 || code == 200 || (code == 0 && (msg.equals("success", true) || msg.equals("ok", true)))
+        if (!ok) throw ApiException(code, msg.ifBlank { "注册失败" })
+        return true
+    }
+
     fun userInfo(ctx: Context): UserInfo =
         ApiClient.get(ctx, "v1/user/info")
 
