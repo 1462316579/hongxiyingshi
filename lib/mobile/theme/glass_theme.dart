@@ -1,28 +1,28 @@
 import 'package:flutter/material.dart';
 
-/// 液态玻璃设计 token。
+/// 移动端日间模式设计 token（清爽卡片风）。
 class GlassPalette {
   const GlassPalette._();
 
-  static const Color bgTop = Color(0xFFF7F8FA);
-  static const Color bgMid = Color(0xFFFFFFFF);
-  static const Color bgBottom = Color(0xFFF0F2F5);
+  static const Color bgTop = Color(0xFFF6F7FB);
+  static const Color bgMid = Color(0xFFF8F9FC);
+  static const Color bgBottom = Color(0xFFF1F3F8);
 
-  static const Color accent = Color(0xFF2BB8FF);
-  static const Color accentDeep = Color(0xFF1A9FE8);
-  static const Color violet = Color(0xFF7B5CFF);
-  static const Color pink = Color(0xFFFF7AB6);
-  static const Color mint = Color(0xFF5BF0C2);
-  static const Color amber = Color(0xFFFFC466);
+  static const Color accent = Color(0xFF3B82F6);
+  static const Color accentDeep = Color(0xFF2563EB);
+  static const Color violet = Color(0xFF7C6CFF);
+  static const Color pink = Color(0xFFFF7A9E);
+  static const Color mint = Color(0xFF34D399);
+  static const Color amber = Color(0xFFFFB84D);
 
-  static const Color ink = Color(0xFF1A1D21);
-  static const Color inkSoft = Color(0xB31A1D21);
-  static const Color inkFaint = Color(0x731A1D21);
+  static const Color ink = Color(0xFF1F2430);
+  static const Color inkSoft = Color(0xA61F2430);
+  static const Color inkFaint = Color(0x661F2430);
 
-  static const Color glassFill = Color(0x0F000000);
-  static const Color glassFillStrong = Color(0x1A000000);
-  static const Color glassBorder = Color(0x14000000);
-  static const Color glassBorderSoft = Color(0x0A000000);
+  static const Color glassFill = Color(0xFFFFFFFF);
+  static const Color glassFillStrong = Color(0xFFF9FAFC);
+  static const Color glassBorder = Color(0x140F172A);
+  static const Color glassBorderSoft = Color(0x0D0F172A);
 
   static const double radiusSm = 14;
   static const double radiusMd = 20;
@@ -32,7 +32,7 @@ class GlassPalette {
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [accent, accentDeep, violet],
+    colors: [Color(0xFF4F8BFF), accentDeep],
   );
 
   static const LinearGradient warmGradient = LinearGradient(
@@ -80,6 +80,7 @@ class GlassTheme {
         centerTitle: false,
         foregroundColor: GlassPalette.ink,
       ),
+      cardColor: Colors.white,
       dividerTheme: const DividerThemeData(
         color: GlassPalette.glassBorderSoft,
         thickness: 1,
@@ -87,7 +88,7 @@ class GlassTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF333333),
+        backgroundColor: const Color(0xFF1F2430),
         contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusSm),
@@ -95,7 +96,7 @@ class GlassTheme {
       ),
       sliderTheme: SliderThemeData(
         activeTrackColor: GlassPalette.accentDeep,
-        inactiveTrackColor: Colors.black.withValues(alpha: 0.12),
+        inactiveTrackColor: const Color(0xFFDCE3EE),
         thumbColor: GlassPalette.accentDeep,
         overlayColor: GlassPalette.accentDeep.withValues(alpha: 0.12),
         trackHeight: 3,
@@ -106,15 +107,15 @@ class GlassTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.black.withValues(alpha: 0.04),
+        fillColor: Colors.white,
         hintStyle: const TextStyle(color: GlassPalette.inkFaint),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
-          borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.12)),
+          borderSide: const BorderSide(color: GlassPalette.glassBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
-          borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.12)),
+          borderSide: const BorderSide(color: GlassPalette.glassBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),

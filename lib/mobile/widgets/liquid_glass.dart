@@ -35,12 +35,61 @@ class _AuroraBackgroundState extends State<AuroraBackground>
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const DecoratedBox(decoration: BoxDecoration(color: Colors.white)),
-        if (widget.child != null) widget.child!,
-      ],
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = _controller.value;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFF6F7FB), Color(0xFFF8F9FC), Color(0xFFF1F3F8)],
+                ),
+              ),
+            ),
+            Positioned(
+              top: -80 + 20 * t,
+              right: -40,
+              child: _GlowBlob(size: 260, color: Color(0x1A4F8BFF)),
+            ),
+            Positioned(
+              top: 180 - 30 * t,
+              left: -60,
+              child: _GlowBlob(size: 220, color: Color(0x14FFB4C8)),
+            ),
+            Positioned(
+              bottom: 120 + 20 * t,
+              right: 20,
+              child: _GlowBlob(size: 200, color: Color(0x127C6CFF)),
+            ),
+            ?child,
+          ],
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _GlowBlob extends StatelessWidget {
+  const _GlowBlob({required this.size, required this.color});
+  final double size;
+  final Color color;
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+        ),
+      ),
     );
   }
 }
@@ -79,41 +128,26 @@ class LiquidGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
-    final surfaceTint = isLight ? const Color(0xBFFFFFFF) : tint;
     final borderRadius = BorderRadius.circular(radius);
+    final fill = isLight ? Colors.white : tint;
+    final border = isLight ? GlassPalette.glassBorder : borderColor;
+
     Widget surface = ClipRRect(
       borderRadius: borderRadius,
       child: BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: blur <= 0 ? 0.001 : blur,
-          sigmaY: blur <= 0 ? 0.001 : blur,
+          sigmaX: (!isLight && blur > 0) ? blur : 0.001,
+          sigmaY: (!isLight && blur > 0) ? blur : 0.001,
         ),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                surfaceTint,
-                Color.alphaBlend(
-                  (isLight ? Colors.black : Colors.white).withValues(
-                    alpha: 0.035,
-                  ),
-                  surfaceTint,
-                ),
-              ],
-            ),
+            color: fill,
             borderRadius: borderRadius,
-            border: Border.all(
-              color: isLight
-                  ? Colors.black.withValues(alpha: 0.10)
-                  : borderColor,
-              width: borderWidth,
-            ),
+            border: Border.all(color: border, width: borderWidth),
           ),
           child: Stack(
             children: [
-              if (specular)
+              if (specular && !isLight)
                 Positioned(
                   left: 0,
                   right: 0,
@@ -144,9 +178,9 @@ class LiquidGlass extends StatelessWidget {
           borderRadius: borderRadius,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.28),
-              blurRadius: 26,
-              offset: const Offset(0, 12),
+              color: Colors.black.withValues(alpha: isLight ? 0.06 : 0.28),
+              blurRadius: isLight ? 18 : 26,
+              offset: Offset(0, isLight ? 6 : 12),
             ),
           ],
         ),
