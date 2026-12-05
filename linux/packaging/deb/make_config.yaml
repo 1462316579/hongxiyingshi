@@ -13,6 +13,7 @@ section: video
 installed_size: 50000
 
 generic_name: 宏曦影视
+description: 宏曦影视桌面端
 
 categories:
   - AudioVideo

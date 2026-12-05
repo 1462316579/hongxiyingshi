@@ -1,5 +1,6 @@
 # fastforge appimage 打包配置
 display_name: 宏曦影视
+description: 宏曦影视桌面端
 package_name: hongxi-yingshi
 
 icon: assets/image/app_icon.png
