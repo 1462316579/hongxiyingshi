@@ -1,94 +1,89 @@
-name: Build iOS
+name: Build Unsigned IPA
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  ios:
-    name: iOS (unsigned IPA)
+  build-ios:
+    name: Build iOS IPA
     runs-on: macos-latest
     timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: ${{ github.workspace }}
+    env:
+      FLUTTER_VERSION: "3.50.2"
+
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
 
-      - name: Set up Flutter
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-          pub-cache-key: flutter-pub-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}
+
+      - name: Show tool versions
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          flutter --version
+          dart --version
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build unsigned iOS archive/app
-        shell: bash
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build with no codesign (archive)
         run: |
           set +e
           flutter build ipa --release --no-codesign
-          rc=$?
+          status=$?
           set -e
-          echo "flutter build ipa exit code: $rc"
-
-          # flutter --no-codesign may exit non-zero after producing a usable archive/app.
-          archive_app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
-          iphoneos_app="$(find build/ios -maxdepth 3 -type d -name 'Runner.app' | grep -E 'Release-iphoneos|iphoneos' | head -n 1 || true)"
-
-          if [ -d "$archive_app" ]; then
-            echo "Found xcarchive app: $archive_app"
+          echo "flutter build ipa exit code: $status"
+          if [ -d "build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app" ]; then
+            echo "Runner.app found in xcarchive, continuing."
             exit 0
           fi
-          if [ -n "$iphoneos_app" ] && [ -d "$iphoneos_app" ]; then
-            echo "Found iphoneos app: $iphoneos_app"
-            exit 0
-          fi
+          echo "Runner.app not found in xcarchive" >&2
+          find build/ios -maxdepth 6 -type d -name 'Runner.app' -print || true
+          exit "$status"
 
-          echo "No usable Runner.app/xcarchive produced" >&2
-          find build/ios -maxdepth 5 -type d -name '*.app' -print || true
-          exit "$rc"
-
-      - name: Package unsigned IPA
-        shell: bash
+      - name: Package unsigned IPA from archive
         run: |
           set -euo pipefail
-          mkdir -p dist Payload
-
-          archive_app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
-          iphoneos_app="$(find build/ios -maxdepth 3 -type d -name 'Runner.app' | grep -E 'Release-iphoneos|iphoneos' | head -n 1 || true)"
-
-          app_path=""
-          if [ -d "$archive_app" ]; then
-            app_path="$archive_app"
-          elif [ -n "$iphoneos_app" ] && [ -d "$iphoneos_app" ]; then
-            app_path="$iphoneos_app"
+          app_path="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          if [ ! -d "$app_path" ]; then
+            app_path="$(find build/ios -maxdepth 6 -type d -name 'Runner.app' -print -quit)"
           fi
-
-          if [ -z "$app_path" ]; then
-            echo "Runner.app not found" >&2
-            find build/ios -maxdepth 5 -type d -name '*.app' -print >&2 || true
-            exit 1
-          fi
-
+          test -d "$app_path"
           echo "Using app: $app_path"
-          du -sh "$app_path" || true
-          ls -la "$app_path" | head -30 || true
-
           rm -rf Payload
-          mkdir -p Payload
-          cp -R "$app_path" Payload/Runner.app
+          mkdir -p Payload dist
+          cp -R "$app_path" Payload/
+          # ditto preserves symlinks inside Flutter.framework (zip can break them)
           ditto -c -k --sequesterRsrc --keepParent Payload dist/Runner-unsigned.ipa
           rm -rf Payload
-          ls -lh dist/*.ipa
+          ls -lh dist/
 
       - name: Upload unsigned iOS IPA
         uses: actions/upload-artifact@v6
