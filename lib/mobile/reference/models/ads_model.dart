@@ -476,7 +476,6 @@ class AdsManager {
         } catch (e) {
           debugPrint('穿山甲全屏视频插屏展示失败: $e');
         }
-
       }
     }
     for (final adMillId in [
