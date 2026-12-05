@@ -116,7 +116,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
       });
       _loadFavorite();
       _loadComments();
-      await _openCurrent(autoPlay: widget.autoPlay);
+      await _openCurrent(autoPlay: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -394,24 +394,24 @@ class _PcDetailPageState extends State<PcDetailPage> {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             flex: 7,
+            child: _buildPlayer(detail),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            flex: 4,
             child: ListView(
               children: [
-                _buildPlayer(detail),
+                _buildInfoPanel(detail),
                 const SizedBox(height: 14),
                 _buildEpisodeSection(detail),
                 const SizedBox(height: 14),
                 _buildCommentSection(),
               ],
             ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            flex: 3,
-            child: _buildInfoPanel(detail),
           ),
         ],
       ),
@@ -428,82 +428,90 @@ class _PcDetailPageState extends State<PcDetailPage> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Stack(
-              fit: StackFit.expand,
+          Expanded(
+            child: Container(
+              color: Colors.black,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _player.playOrPause,
+                    child: Video(
+                      controller: _videoController,
+                      controls: NoVideoControls,
+                      fill: Colors.black,
+                    ),
+                  ),
+                  if (_resolving || _buffering)
+                    const Center(child: CircularProgressIndicator(color: Colors.white)),
+                  if (_playerError)
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 42),
+                            const SizedBox(height: 12),
+                            Text(
+                              _playerErrorMessage ?? '播放失败',
+                              style: const TextStyle(color: Colors.white),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton(onPressed: () => _openCurrent(autoPlay: true), child: const Text('重试')),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            color: const Color(0xFF111318),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Video(
-                  controller: _videoController,
-                  controls: NoVideoControls,
-                  fill: Colors.black,
-                ),
-                if (_resolving || _buffering)
-                  const Center(child: CircularProgressIndicator(color: Colors.white)),
-                if (_playerError)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 42),
-                          const SizedBox(height: 12),
-                          Text(
-                            _playerErrorMessage ?? '播放失败',
-                            style: const TextStyle(color: Colors.white),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 12),
-                          FilledButton(onPressed: () => _openCurrent(autoPlay: true), child: const Text('重试')),
-                        ],
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: _player.playOrPause,
+                      icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
+                    ),
+                    IconButton(
+                      onPressed: _episodeIndex > 0 ? _playPrev : null,
+                      icon: const Icon(Icons.skip_previous_rounded, color: Colors.white70),
+                    ),
+                    IconButton(
+                      onPressed: (_source != null && _episodeIndex + 1 < (_source!.episodes.length)) ? _playNext : null,
+                      icon: const Icon(Icons.skip_next_rounded, color: Colors.white70),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(_fmt(_position), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    Expanded(
+                      child: Slider(
+                        value: _position.inMilliseconds.toDouble().clamp(
+                          0,
+                          (_duration.inMilliseconds <= 0 ? 1 : _duration.inMilliseconds).toDouble(),
+                        ),
+                        max: (_duration.inMilliseconds <= 0 ? 1 : _duration.inMilliseconds).toDouble(),
+                        onChanged: (v) => _player.seekTo(Duration(milliseconds: v.toInt())),
                       ),
                     ),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(12, 24, 12, 10),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Color(0xAA000000)],
+                    Text(_fmt(_duration), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        _episode?.name ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: _player.playOrPause,
-                          icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
-                        ),
-                        IconButton(
-                          onPressed: _episodeIndex > 0 ? _playPrev : null,
-                          icon: const Icon(Icons.skip_previous_rounded, color: Colors.white),
-                        ),
-                        IconButton(
-                          onPressed: (_source != null && _episodeIndex + 1 < (_source!.episodes.length)) ? _playNext : null,
-                          icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
-                        ),
-                        Text(_fmt(_position), style: const TextStyle(color: Colors.white, fontSize: 12)),
-                        Expanded(
-                          child: Slider(
-                            value: _position.inMilliseconds.toDouble().clamp(0, (_duration.inMilliseconds <= 0 ? 1 : _duration.inMilliseconds).toDouble()),
-                            max: (_duration.inMilliseconds <= 0 ? 1 : _duration.inMilliseconds).toDouble(),
-                            onChanged: (v) => _player.seekTo(Duration(milliseconds: v.toInt())),
-                          ),
-                        ),
-                        Text(_fmt(_duration), style: const TextStyle(color: Colors.white, fontSize: 12)),
-                        const SizedBox(width: 8),
-                        Text(
-                          _episode?.name ?? '',
-                          style: const TextStyle(color: Colors.white70, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -568,6 +576,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
     final item = detail.item;
     final cover = item.pic;
     final typeName = (detail.raw['type_name'] ?? '').toString();
+    final intro = detail.blurb.isNotEmpty ? detail.blurb : detail.content;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -575,46 +584,62 @@ class _PcDetailPageState extends State<PcDetailPage> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: PcColors.line),
       ),
-      child: ListView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (cover.isNotEmpty)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: AspectRatio(
-                aspectRatio: 3 / 4,
-                child: Image.network(
-                  _api.imageUrl(cover),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
-                    color: PcColors.surfaceHover,
-                    alignment: Alignment.center,
-                    child: const Icon(Icons.movie_rounded, color: PcColors.textSoft, size: 40),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (cover.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 96,
+                    height: 136,
+                    child: Image.network(
+                      _api.imageUrl(cover),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        color: PcColors.surfaceHover,
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.movie_rounded, color: PcColors.textSoft, size: 28),
+                      ),
+                    ),
                   ),
                 ),
+              if (cover.isNotEmpty) const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: PcColors.text, fontSize: 20, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _tag(item.remarks.isNotEmpty ? item.remarks : (item.year.isNotEmpty ? item.year : 'HD')),
+                        if ((detail.area.isNotEmpty ? detail.area : item.area).isNotEmpty)
+                          _tag(detail.area.isNotEmpty ? detail.area : item.area),
+                        if (typeName.isNotEmpty) _tag(typeName),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          const SizedBox(height: 14),
-          Text(
-            item.name,
-            style: const TextStyle(color: PcColors.text, fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _tag(item.remarks.isNotEmpty ? item.remarks : (item.year.isNotEmpty ? item.year : 'HD')),
-              if ((detail.area.isNotEmpty ? detail.area : item.area).isNotEmpty)
-                _tag(detail.area.isNotEmpty ? detail.area : item.area),
-              if (typeName.isNotEmpty) _tag(typeName),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _meta('导演', detail.director),
           _meta('主演', detail.actor),
           _meta('年份', detail.year.isNotEmpty ? detail.year : item.year),
           _meta('语言', detail.lang.isNotEmpty ? detail.lang : item.lang),
-          _meta('简介', detail.blurb.isNotEmpty ? detail.blurb : detail.content),
+          _meta('简介', intro),
         ],
       ),
     );
