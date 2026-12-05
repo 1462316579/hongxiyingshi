@@ -1,4 +1,3 @@
-
 import 'package:http/http.dart' as http;
 
 import '../mobile/core/api/mobile_api.dart';
@@ -154,8 +153,19 @@ class PcPlayResolver {
 
     Future<PcResolvedPlay?> tryBackendParse() async {
       try {
-        final parsed = await _api.getLegacy('/v1/parse', queryParameters: {'url': normalized});
-        final resolved = (parsed is Map ? (parsed['url'] ?? (parsed['data'] is Map ? (parsed['data'] as Map)['url'] : null)) : null)?.toString() ?? '';
+        final parsed = await _api.getLegacy(
+          '/v1/parse',
+          queryParameters: {'url': normalized},
+        );
+        final resolved =
+            (parsed is Map
+                    ? (parsed['url'] ??
+                          (parsed['data'] is Map
+                              ? (parsed['data'] as Map)['url']
+                              : null))
+                    : null)
+                ?.toString() ??
+            '';
         if (resolved.isNotEmpty) {
           final playable = await _tryCandidate(resolved, headers);
           return PcResolvedPlay(url: playable ?? resolved, headers: headers);
