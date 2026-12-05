@@ -127,7 +127,11 @@ copy_outputs() {
   while IFS= read -r f; do
     [[ -z "$f" ]] && continue
     base="$(basename "$f")"
-    cp -f "$f" "dist/$base"
+    src_path="$(realpath "$f")"
+    dst_path="$(realpath -m "dist/$base")"
+    if [[ "$src_path" != "$dst_path" ]]; then
+      cp -f "$f" "dist/$base"
+    fi
     case "$f" in
       *.deb)
         cp -f "$f" "$out_dir/宏曦影视-${VERSION}-linux-${arch}.deb"
