@@ -639,7 +639,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     CustomAdWidget(position: 0, height: 90),
                     // 自定义广告：首页轮播下方图标(position=1)
                     CustomAdWidget(position: 1, height: 70),
-                    // 分类内容区域（每个分类下面添加SDK广告位）
+                    // 分类内容区域（每个分类下面添加SDK广告位，首页底部不加广告）
                     for (int i = 1; i < _categories.length; i++)
                       if ((_categories[i]['type_pid'] ?? 0) == 0) ...[
                         FadeInItem(
@@ -654,7 +654,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             },
                           ),
                         ),
-                        AdsManager.instance.bannerAdWidget(),
+                        if (_categories.skip(i + 1).any((c) => (c['type_pid'] ?? 0) == 0))
+                          AdsManager.instance.bannerAdWidget(),
                       ],
                     const SizedBox(height: 20),
                   ],
