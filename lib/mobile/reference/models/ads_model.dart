@@ -429,6 +429,25 @@ class AdsManager {
         }
       }
     }
+    for (final pangleId in [
+      AdsConfig.slot(AdsConfig.pangleInterstitialId),
+      AdsConfig.slot(AdsConfig.pangleInterstitialId2),
+    ]) {
+      if (_initialized && pangleId.isNotEmpty) {
+        try {
+          final loaded = await FlutterUnionad.loadFullScreenVideoAdInteraction(
+            androidCodeId: pangleId,
+            iosCodeId: pangleId,
+          );
+          if (loaded == true) {
+            await FlutterUnionad.showFullScreenVideoAdInteraction();
+            return;
+          }
+        } catch (e) {
+          debugPrint('穿山甲插屏广告展示失败: $e');
+        }
+      }
+    }
     for (final adMillId in [
       AdsConfig.slot(AdsConfig.adMillInterstitialId),
       AdsConfig.slot(AdsConfig.adMillInterstitialId2),
@@ -513,7 +532,105 @@ class AdsManager {
         ),
       );
     }
+    // 穿山甲无独立贴片组件时回退到 banner/信息流展示位
+    final pangleId = AdsConfig.slot(AdsConfig.panglePatchId);
+    if (_initialized && pangleId.isNotEmpty) {
+      return SizedBox(
+        width: viewWidth,
+        height: viewHeight,
+        child: FlutterUnionad.bannerAdView(
+          androidCodeId: pangleId,
+          iosCodeId: pangleId,
+          expressViewWidth: viewWidth,
+          expressViewHeight: viewHeight,
+          expressAdNum: 1,
+          expressTime: 30,
+        ),
+      );
+    }
     return const SizedBox.shrink();
+  }
+
+  /// Draw短视频广告位（优先穿山甲DrawFeed，兜底信息流/贴片）。
+  Widget drawAdWidget({double width = 360, double height = 220}) {
+    if (isDesktopPlatform) return const SizedBox.shrink();
+    final pangleId = AdsConfig.slot(AdsConfig.pangleDrawId);
+    if (_initialized && pangleId.isNotEmpty) {
+      return SizedBox(
+        width: width,
+        height: height,
+        child: FlutterUnionad.drawFeedAdView(
+          androidCodeId: pangleId,
+          iosCodeId: pangleId,
+          expressViewWidth: width,
+          expressViewHeight: height,
+        ),
+      );
+    }
+    final yfId = AdsConfig.slot(AdsConfig.yfDrawId);
+    if (_yfInitialized && yfId.isNotEmpty) {
+      return _yfPlugin.nativeUnifiedAdVIew(
+        viewWidth: width,
+        viewHeight: height,
+        adId: yfId,
+      );
+    }
+    final adMillId = AdsConfig.slot(AdsConfig.adMillDrawId);
+    if (_adMillInitialized && adMillId.isNotEmpty) {
+      final channelName =
+          'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
+      return SizedBox(
+        width: width,
+        height: height,
+        child: AndroidView(
+          viewType: 'flutter_ads_plugin/feedview',
+          creationParams: {'codeId': adMillId, 'channelName': channelName},
+          creationParamsCodec: const StandardMessageCodec(),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  /// 短视频内容广告位（ksContentId），无原生专用组件时兜底到信息流/原生。
+  Widget contentAdWidget({double width = 360, double height = 220}) {
+    if (isDesktopPlatform) return const SizedBox.shrink();
+    final yfId = AdsConfig.slot(AdsConfig.yfKsContentId);
+    if (_yfInitialized && yfId.isNotEmpty) {
+      return _yfPlugin.nativeUnifiedAdVIew(
+        viewWidth: width,
+        viewHeight: height,
+        adId: yfId,
+      );
+    }
+    final adMillId = AdsConfig.slot(AdsConfig.adMillKsContentId);
+    if (_adMillInitialized && adMillId.isNotEmpty) {
+      final channelName =
+          'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
+      return SizedBox(
+        width: width,
+        height: height,
+        child: AndroidView(
+          viewType: 'flutter_ads_plugin/feedview',
+          creationParams: {'codeId': adMillId, 'channelName': channelName},
+          creationParamsCodec: const StandardMessageCodec(),
+        ),
+      );
+    }
+    final pangleId = AdsConfig.slot(AdsConfig.pangleKsContentId);
+    if (_initialized && pangleId.isNotEmpty) {
+      return SizedBox(
+        width: width,
+        height: height,
+        child: FlutterUnionad.drawFeedAdView(
+          androidCodeId: pangleId,
+          iosCodeId: pangleId,
+          expressViewWidth: width,
+          expressViewHeight: height,
+        ),
+      );
+    }
+    return nativeAdWidget(viewWidth: width, viewHeight: height);
   }
 
   YFPlugin get yfPlugin => _yfPlugin;

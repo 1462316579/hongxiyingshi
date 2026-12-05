@@ -10,6 +10,7 @@ import '../core/reader_settings.dart';
 import '../core/models/content_chapters.dart';
 import '../core/models/json_utils.dart';
 import '../core/navigation.dart';
+import '../reference/models/ads_model.dart';
 import '../reference/models/user_model.dart' as legacy_user;
 import '../reference/services/download_manager.dart';
 import '../reference/services/media_share.dart';
@@ -240,6 +241,10 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
       padding: const EdgeInsets.fromLTRB(18, 6, 18, 100),
       children: [
         _buildHeader(),
+        const SizedBox(height: 12),
+        AdsManager.instance.bannerAdWidget(),
+        const SizedBox(height: 8),
+        AdsManager.instance.drawAdWidget(width: MediaQuery.of(context).size.width - 36, height: 180),
         if (_sources.length > 1) ...[
           const SizedBox(height: 14),
           SizedBox(

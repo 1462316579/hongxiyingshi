@@ -13,6 +13,7 @@ import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
+import '../reference/models/ads_model.dart';
 import '../core/app_config.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
@@ -353,6 +354,10 @@ class _DramaPageState extends State<DramaPage> {
           _buildTopBar(dark: false),
           _buildCategoryTabs(dark: false),
           if (_selectedCategory > 0) _buildExtendSelector(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: AdsManager.instance.bannerAdWidget(),
+          ),
           Expanded(
             child: _loading && _items.isEmpty
                 ? const GlassLoading()
