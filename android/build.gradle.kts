@@ -59,6 +59,15 @@ subprojects {
             }
         }
     }
+    // mobile_scanner 自身 compileSdk 较低，但其 camera 依赖要求 compileSdk >= 34。
+    if (name == "mobile_scanner") {
+        project.afterEvaluate {
+            val androidExtension = project.extensions.findByName("android")
+            if (androidExtension is com.android.build.gradle.BaseExtension) {
+                androidExtension.compileSdkVersion(36)
+            }
+        }
+    }
     project.evaluationDependsOn(":app")
 }
 
