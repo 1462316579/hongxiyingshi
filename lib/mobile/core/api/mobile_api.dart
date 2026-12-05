@@ -1208,8 +1208,10 @@ class MobileApi {
     );
   }
 
-  Future<Map<String, dynamic>> fetchAdvertConfig() async {
-    final data = await _client.get('/v1/advert/config');
+  Future<Map<String, dynamic>> fetchAdvertConfig({String? platform}) async {
+    final data = await _client.get('/v1/advert/config', query: {
+      if (platform != null && platform.isNotEmpty) 'platform': platform,
+    });
     return asMap(data);
   }
 }

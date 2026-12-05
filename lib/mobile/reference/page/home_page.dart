@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/custom_ad_widget.dart';
 import 'package:idsfun/mobile/reference/page/models/banner.dart';
 import 'package:idsfun/mobile/reference/models/banner_model.dart';
 import 'package:idsfun/mobile/reference/page/models/classify.dart'; // 导入分类模块
@@ -591,6 +592,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // 自定义广告：首页轮播(position=2)
+                    CustomAdWidget(position: 2, height: 180, margin: EdgeInsets.fromLTRB(8, 8, 8, 0)),
                     // Banner区域：后端未配置轮播图/轮播图广告时不显示
                     if (_loadingBanners || _banners.isNotEmpty)
                       Padding(
@@ -614,9 +617,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 ),
                               ),
                       ),
-                    // 分类内容区域
+                    // 推荐轮播图下面SDK广告位
+                    AdsManager.instance.bannerAdWidget(),
+                    // 自定义广告：首页轮播下方广告(position=0)
+                    CustomAdWidget(position: 0, height: 90),
+                    // 自定义广告：首页轮播下方图标(position=1)
+                    CustomAdWidget(position: 1, height: 70),
+                    // 分类内容区域（每个分类下面添加SDK广告位）
                     for (int i = 1; i < _categories.length; i++)
-                      if ((_categories[i]['type_pid'] ?? 0) == 0)
+                      if ((_categories[i]['type_pid'] ?? 0) == 0) ...[
                         FadeInItem(
                           index: i + 1,
                           child: ClassifyModule(
@@ -629,6 +638,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             },
                           ),
                         ),
+                        AdsManager.instance.bannerAdWidget(),
+                      ],
                     const SizedBox(height: 20),
                   ],
                 ),

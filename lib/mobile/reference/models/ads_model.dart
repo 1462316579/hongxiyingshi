@@ -11,6 +11,28 @@ import 'package:idsfun/mobile/reference/ads/ads_config.dart';
 import 'package:idsfun/mobile/reference/utils/platform_support.dart';
 import 'package:idsfun/mobile/core/api/mobile_api.dart';
 
+class CustomAdvert {
+  final int id;
+  final String name;
+  final int position;
+  final String content; // image/url
+  final int reqType;
+  final String reqContent; // click link
+  final int sort;
+  final int uiMode;
+  const CustomAdvert({required this.id, required this.name, required this.position, required this.content, required this.reqType, required this.reqContent, required this.sort, required this.uiMode});
+  factory CustomAdvert.fromJson(Map<String, dynamic> j) => CustomAdvert(
+    id: int.tryParse('${j['id'] ?? 0}') ?? 0,
+    name: (j['name'] ?? '').toString(),
+    position: int.tryParse('${j['position'] ?? 0}') ?? 0,
+    content: (j['content'] ?? '').toString(),
+    reqType: int.tryParse('${j['req_type'] ?? 0}') ?? 0,
+    reqContent: (j['req_content'] ?? '').toString(),
+    sort: int.tryParse('${j['sort'] ?? 0}') ?? 0,
+    uiMode: int.tryParse('${j['ui_mode'] ?? 0}') ?? 0,
+  );
+}
+
 /// 广告管理器。
 ///
 /// 广告位 ID 不再硬编码，统一来自后台「第三方广告」配置：
@@ -37,6 +59,13 @@ class AdsManager {
   /// 配置加载/SDK 注册完成后翻转，驱动广告位重建。
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
+  List<CustomAdvert> _customAdverts = const [];
+  List<CustomAdvert> get customAdverts => _customAdverts;
+  List<CustomAdvert> customAdvertsForPosition(int position, {bool dark = false}) {
+    final mode = dark ? 2 : 1;
+    return _customAdverts.where((a) => a.position == position && (a.uiMode == 0 || a.uiMode == mode) && a.content.trim().isNotEmpty).toList();
+  }
+
   bool get enableBanner => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
   bool get enableReward => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
   bool get enableSplash => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
@@ -51,12 +80,16 @@ class AdsManager {
       // 已初始化过，仍允许后续重试未初始化的 SDK
     }
     try {
-      final data = await MobileApi.instance.getLegacy('/v1/advert/config');
+      final data = await MobileApi.instance.getLegacy('/v1/advert/config?platform=mobile');
       if (data is Map) {
         final cfg = data['config'];
         if (cfg is Map) AdsConfig.applyConfig(cfg);
         final configs = data['list'] is List ? data['list'] : data;
         if (configs is List) AdsConfig.apply(configs);
+        final adv = data['adverts'];
+        if (adv is List) {
+          _customAdverts = adv.whereType<Map>().map((e) => CustomAdvert.fromJson(Map<String, dynamic>.from(e))).toList();
+        }
       } else if (data is List) {
         AdsConfig.apply(data);
       }

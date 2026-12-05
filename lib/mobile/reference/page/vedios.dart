@@ -1,6 +1,8 @@
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:idsfun/mobile/reference/utils/watch_room_events.dart';
 import 'package:flutter/material.dart';
+import '../models/ads_model.dart';
+import '../widgets/custom_ad_widget.dart';
 import 'package:flutter/services.dart';
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
 import 'package:idsfun/mobile/reference/services/media_control_service.dart';
@@ -3965,11 +3967,26 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 controller: _mainScrollController,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [_buildVideoInfo(), _buildRelatedVideos()],
+                  children: [
+                    AdsManager.instance.bannerAdWidget(), // 播放器下面SDK广告位
+                    _buildVideoInfo(),
+                    _buildRelatedVideos(),
+                  ],
                 ),
               ),
-              _buildComments(),
-              _buildReviews(),
+              Column(
+                children: [
+                  CustomAdWidget(position: 5, height: 80, margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
+                  AdsManager.instance.bannerAdWidget(),
+                  Expanded(child: _buildComments()),
+                ],
+              ),
+              Column(
+                children: [
+                  AdsManager.instance.bannerAdWidget(),
+                  Expanded(child: _buildReviews()),
+                ],
+              ),
             ],
           ),
         ),
@@ -4003,6 +4020,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          CustomAdWidget(position: 4, height: 80, margin: EdgeInsets.only(bottom: 10)),
           // 标题和收藏按钮
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4399,6 +4417,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     },
                   ),
                 ),
+                // 选集下面SDK广告位
+                AdsManager.instance.bannerAdWidget(),
               ],
             ),
           ),

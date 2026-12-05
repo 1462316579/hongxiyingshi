@@ -119,6 +119,16 @@
                 android:src="@drawable/ic_wifi" />
         </LinearLayout>
 
+        <!-- 自定义广告（后台app管理） -->
+        <ImageView
+            android:id="@+id/home_custom_ad"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/sm_120"
+            android:layout_marginTop="@dimen/sm_10"
+            android:adjustViewBounds="true"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
         <!-- 顶部导航：首页推荐 + 影视分类 -->
         <LinearLayout
             android:id="@+id/ll_rb"

@@ -12,6 +12,7 @@ import 'pc_detail_page.dart';
 import 'pc_novel_detail_page.dart';
 import 'pc_theme.dart';
 import 'pc_widgets.dart';
+import 'pc_custom_ad.dart';
 
 /// PC 首页：顶部轮播 + 剧集最新更新 + 短剧/小说/漫画最新更新。
 class PcHomePage extends StatefulWidget {
@@ -252,6 +253,8 @@ class _PcHomePageState extends State<PcHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const _PcNoticeBar(),
+          const PcCustomAd(position: 2, height: 160),
           if (_heroes.isNotEmpty)
             _HeroBanner(
               heroes: _heroes,
@@ -261,6 +264,10 @@ class _PcHomePageState extends State<PcHomePage> {
               onPlay: (v) => _openDetail(v, autoPlay: true),
               onDetail: (v) => _openDetail(v),
             ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 32),
+            child: PcCustomAd(position: 0, height: 100),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(32, 28, 32, 8),
             child: PcSectionHeader(
@@ -818,6 +825,54 @@ class _HeroThumbnails extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _PcNoticeBar extends StatefulWidget {
+  const _PcNoticeBar();
+  @override
+  State<_PcNoticeBar> createState() => _PcNoticeBarState();
+}
+
+class _PcNoticeBarState extends State<_PcNoticeBar> {
+  String _text = '';
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+  Future<void> _load() async {
+    try {
+      final res = await MobileApi.instance.fetchNotices(page: 1, limit: 1);
+      if (!mounted) return;
+      if (res.items.isNotEmpty) {
+        final n = res.items.first;
+        final t = (n.title.isNotEmpty ? n.title : n.content).trim();
+        if (t.isNotEmpty) setState(() => _text = t);
+      }
+    } catch (_) {}
+  }
+  @override
+  Widget build(BuildContext context) {
+    if (_text.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 12, 32, 0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: PcColors.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: PcColors.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.campaign_rounded, color: PcColors.accent, size: 18),
+            const SizedBox(width: 8),
+            Expanded(child: Text(_text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: PcColors.textSub, fontSize: 13))),
+          ],
+        ),
       ),
     );
   }

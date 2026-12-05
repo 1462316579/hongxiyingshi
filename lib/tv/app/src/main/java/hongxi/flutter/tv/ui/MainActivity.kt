@@ -248,4 +248,51 @@ class MainActivity : FragmentActivity() {
         clockHandler.removeCallbacks(clockTick)
         super.onDestroy()
     }
+
+    private fun loadCustomAd() {
+        val adView = findViewById<android.widget.ImageView>(R.id.home_custom_ad) ?: return
+        Thread {
+            try {
+                val base = hongxi.flutter.tv.util.Prefs.apiBase(this).trimEnd('/')
+                val url = java.net.URL("$base/v1/advert/config")
+                val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    requestMethod = "GET"
+                }
+                val body = conn.inputStream.bufferedReader().readText()
+                conn.disconnect()
+                val root = org.json.JSONObject(body)
+                val data = root.optJSONObject("data") ?: root
+                val adverts = data.optJSONArray("adverts") ?: return@Thread
+                var picked: org.json.JSONObject? = null
+                for (i in 0 until adverts.length()) {
+                    val a = adverts.optJSONObject(i) ?: continue
+                    val pos = a.optInt("position", -1)
+                    val content = a.optString("content", "").trim()
+                    val uiMode = a.optInt("ui_mode", 0)
+                    if (content.isEmpty()) continue
+                    if (pos == 0 || pos == 2) { // 首页轮播/轮播下方
+                        if (uiMode == 0 || uiMode == 1) { picked = a; break }
+                    }
+                }
+                if (picked == null) return@Thread
+                val imgUrl = picked.optString("content", "")
+                val bmp = java.net.URL(imgUrl).openStream().use { android.graphics.BitmapFactory.decodeStream(it) }
+                if (bmp != null) {
+                    runOnUiThread {
+                        adView.setImageBitmap(bmp)
+                        adView.visibility = android.view.View.VISIBLE
+                        val link = picked?.optString("req_content", "")?.trim().orEmpty()
+                        if (link.isNotEmpty()) {
+                            adView.setOnClickListener {
+                                try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))) } catch (_: Exception) {}
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }.start()
+    }
 }
