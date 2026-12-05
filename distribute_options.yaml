@@ -26,20 +26,18 @@ releases:
         package:
           platform: linux
           target: zip
+      - name: linux-rpm
+        package:
+          platform: linux
+          target: rpm
+      - name: linux-appimage
+        package:
+          platform: linux
+          target: appimage
       - name: linux-tar.gz
         package:
           platform: linux
           target: tar.gz
-      # 可选: 需要系统安装 appimagetool
-      # - name: linux-appimage
-      #   package:
-      #     platform: linux
-      #     target: appimage
-      # 可选: 需要系统安装 rpmbuild
-      # - name: linux-rpm
-      #   package:
-      #     platform: linux
-      #     target: rpm
 
       # ---- Android 端 (需要 Android SDK) ----
       # - name: android-apk

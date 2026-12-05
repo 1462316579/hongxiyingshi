@@ -1,0 +1,32 @@
+# fastforge rpm 打包配置
+display_name: 宏曦影视
+package_name: idsfun
+summary: 宏曦影视桌面端
+group: Applications/Multimedia
+vendor: idsfun
+packager: idsfun
+packagerEmail: noreply@idsfun.local
+license: Proprietary
+url: https://2026.homes
+
+icon: assets/image/app_icon.png
+
+# 运行时依赖（不同发行版包名可能不同，安装时按发行版选择）
+requires:
+  - mpv-libs
+  - gtk3
+  - alsa-lib
+  - libepoxy
+
+keywords:
+  - video
+  - movie
+  - tv
+
+categories:
+  - AudioVideo
+  - Video
+  - Player
+
+startup_notify: true
+startup_wm_class: com.idsfun.idsfun

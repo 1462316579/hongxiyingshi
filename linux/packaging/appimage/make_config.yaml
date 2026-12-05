@@ -1,0 +1,21 @@
+# fastforge appimage 打包配置
+display_name: 宏曦影视
+package_name: idsfun
+
+icon: assets/image/app_icon.png
+
+categories:
+  - AudioVideo
+  - Video
+  - Player
+
+keywords:
+  - video
+  - movie
+  - tv
+
+startup_notify: true
+startup_wm_class: com.idsfun.idsfun
+
+# AppImage 运行时通常依赖系统图形/音频栈；mpv 由 media_kit 打包库提供。
+include: []

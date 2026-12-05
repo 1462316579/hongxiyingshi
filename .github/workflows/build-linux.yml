@@ -1,0 +1,125 @@
+name: Build Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev libsecret-1-dev libjsoncpp-dev \
+            libmpv-dev libasound2-dev libayatana-appindicator3-dev \
+            rpm patchelf desktop-file-utils libfuse2 file zsync
+          # appimagetool (用于 AppImage 打包)
+          arch="$(uname -m)"
+          case "$arch" in
+            x86_64) appimage_tool_arch="x86_64" ;;
+            aarch64|arm64) appimage_tool_arch="aarch64" ;;
+            *) echo "unsupported arch: $arch" >&2; exit 1 ;;
+          esac
+          curl -fsSL -o /usr/local/bin/appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${appimage_tool_arch}.AppImage"
+          chmod +x /usr/local/bin/appimagetool
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          pub-cache-key: flutter-pub-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Enable Linux desktop
+        run: flutter config --enable-linux-desktop
+
+      - name: Build Linux release
+        run: flutter build linux --release
+
+      - name: Install fastforge
+        run: dart pub global activate fastforge
+
+      - name: Package Linux artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          mkdir -p dist
+          arch="$(uname -m)"
+          case "$arch" in
+            x86_64) arch_name="x64" ;;
+            aarch64|arm64) arch_name="arm64" ;;
+            *) arch_name="$arch" ;;
+          esac
+
+          # 通用压缩包（所有 Linux 发行版）
+          tar -C build/linux/${arch_name}/release -czf "dist/idsfun-linux-${arch_name}.tar.gz" bundle
+          (cd build/linux/${arch_name}/release && zip -qry "$GITHUB_WORKSPACE/dist/idsfun-linux-${arch_name}.zip" bundle)
+
+          # fastforge 打包 deb/rpm/appimage（失败不影响通用包）
+          fastforge package --platform linux --targets deb --skip-clean || echo "deb package failed"
+          fastforge package --platform linux --targets rpm --skip-clean || echo "rpm package failed"
+          fastforge package --platform linux --targets appimage --skip-clean || echo "appimage package failed"
+
+          # 收集 fastforge 产物
+          find dist -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.tar.gz' -o -name '*.zip' \) -print
+
+          # 规范化命名（附带架构）
+          shopt -s nullglob
+          for f in dist/*.deb; do
+            base="$(basename "$f")"
+            if [[ "$base" != *"$arch_name"* ]]; then
+              mv "$f" "dist/${base%.deb}-${arch_name}.deb"
+            fi
+          done
+          for f in dist/*.rpm; do
+            base="$(basename "$f")"
+            if [[ "$base" != *"$arch_name"* ]]; then
+              mv "$f" "dist/${base%.rpm}-${arch_name}.rpm"
+            fi
+          done
+          for f in dist/*.AppImage; do
+            base="$(basename "$f")"
+            if [[ "$base" != *"$arch_name"* ]]; then
+              mv "$f" "dist/${base%.AppImage}-${arch_name}.AppImage"
+            fi
+          done
+
+          echo "=== dist ==="
+          ls -lh dist/
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: linux-${{ matrix.arch }}-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
