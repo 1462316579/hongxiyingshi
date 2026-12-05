@@ -186,9 +186,19 @@ class MobileApi {
       return null;
     }
 
-    // 解析状态关闭：非直链时仍尝试后端解析，失败则回退原地址。
+    // 解析状态关闭：非直链时仍尝试后端解析，失败则回退原地址（仅 http(s)）。
     if (!needsParse) {
       if (_looksLikeMedia(url)) return url;
+      final uri = Uri.tryParse(url);
+      final isHttp = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+      if (!isHttp) {
+        try {
+          final data = await _client.get('/v1/parse', query: {'url': url});
+          final value = asString(asMap(data)['url']);
+          if (value.isNotEmpty) return value;
+        } catch (_) {}
+        return null;
+      }
       try {
         final data = await _client.get('/v1/parse', query: {'url': url});
         final value = asString(asMap(data)['url']);
@@ -197,23 +207,7 @@ class MobileApi {
       return url;
     }
 
-    // 解析状态开启：优先走解析接口，失败后回退原始地址。
-    // 1) 优先使用播放器自带解析地址
-    if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
-      try {
-        final endpoint = customParseUrl.trim();
-        final requestUrl = endpoint.contains('{url}')
-            ? endpoint.replaceAll('{url}', Uri.encodeComponent(url))
-            : endpoint + Uri.encodeComponent(url);
-        final data = await _client.get(requestUrl);
-        final value = asString(asMap(data)['url']);
-        if (value.isNotEmpty) return value;
-      } catch (_) {
-        // 继续尝试后端解析接口。
-      }
-    }
-
-    // 2) 后端解析接口
+    // 解析统一走后端接口（不使用播放器自带解析地址）。
     try {
       final data = await _client.get('/v1/parse', query: {'url': url});
       final value = asString(asMap(data)['url']);
@@ -222,8 +216,10 @@ class MobileApi {
       // 继续回退原始地址。
     }
 
-    // 3) 解析失败时回退原始地址（部分源可直放）
-    return url;
+    // 3) 解析失败时回退原始地址（仅 http(s) 直链兜底，避免加密串被当文件路径）
+    final uri = Uri.tryParse(url);
+    final isHttp = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    return isHttp ? url : null;
   }
 
   bool _looksLikeMedia(String url) {
