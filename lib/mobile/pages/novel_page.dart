@@ -90,6 +90,7 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
 
   @override
   void initState() {
+    unawaited(AdsManager.instance.showInterstitialAd());
     super.initState();
     _load();
   }

@@ -64,6 +64,7 @@ class _DramaPageState extends State<DramaPage> {
 
   @override
   void initState() {
+    unawaited(AdsManager.instance.showInterstitialAd());
     super.initState();
     _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
     if (widget.tabActive || !widget.asTab) {

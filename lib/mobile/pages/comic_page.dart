@@ -88,6 +88,7 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
 
   @override
   void initState() {
+    unawaited(AdsManager.instance.showInterstitialAd());
     super.initState();
     _load();
   }
