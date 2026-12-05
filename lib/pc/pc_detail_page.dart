@@ -172,10 +172,8 @@ class _PcDetailPageState extends State<PcDetailPage> {
       });
       _loadFavorite();
       _loadComments();
-      if (widget.autoPlay) {
-        _started = true;
-        _openCurrent();
-      }
+      _started = true;
+      _openCurrent();
     } catch (error) {
       if (!mounted) return;
       setState(() {
