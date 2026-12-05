@@ -14,9 +14,21 @@ import 'reference/models/user_model.dart';
 Future<void> runMobileApp() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Session.instance.init();
-  MediaKit.ensureInitialized();
-  await UserStore().init();
+  try {
+    await Session.instance.init();
+  } catch (e, st) {
+    debugPrint('Session init failed: $e\n$st');
+  }
+  try {
+    MediaKit.ensureInitialized();
+  } catch (e, st) {
+    debugPrint('MediaKit init failed: $e\n$st');
+  }
+  try {
+    await UserStore().init();
+  } catch (e, st) {
+    debugPrint('UserStore init failed: $e\n$st');
+  }
   unawaited(AdsManager.instance.init());
 
   SystemChrome.setSystemUIOverlayStyle(
@@ -27,7 +39,24 @@ Future<void> runMobileApp() async {
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  try {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  } catch (_) {}
+
+  ErrorWidget.builder = (details) {
+    return Material(
+      color: const Color(0xFF070B18),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            '启动异常: ${details.exception}',
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+        ),
+      ),
+    );
+  };
 
   runApp(const VpnGuard(child: MobileApp()));
 }

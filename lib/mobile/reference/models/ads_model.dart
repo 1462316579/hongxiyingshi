@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_unionad/flutter_unionad.dart';
@@ -127,6 +128,28 @@ class AdsManager {
   Future<void> init() async {
     if (isDesktopPlatform) {
       debugPrint('桌面端跳过广告 SDK');
+      return;
+    }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      // iOS 暂不接入 SDK 广告，避免插件初始化导致启动异常。
+      debugPrint('iOS 暂不初始化 SDK 广告');
+      try {
+        final data = await MobileApi.instance.getLegacy(
+          '/v1/advert/config?platform=mobile',
+        );
+        if (data is Map) {
+          final adv = data['adverts'];
+          if (adv is List) {
+            _customAdverts = adv
+                .whereType<Map>()
+                .map((e) => CustomAdvert.fromJson(Map<String, dynamic>.from(e)))
+                .toList();
+          }
+        }
+      } catch (e) {
+        debugPrint('iOS 加载自定义广告配置失败: $e');
+      }
+      revision.value++;
       return;
     }
     if (AdsConfig.loaded &&
@@ -267,69 +290,69 @@ class AdsManager {
     return ValueListenableBuilder<int>(
       valueListenable: revision,
       builder: (context, _, __) {
-    final yfId = AdsConfig.slot(AdsConfig.yfBannerId);
-    if (_yfInitialized && yfId.isNotEmpty) {
-      return _CollapsibleAd(
-        width: 360,
-        height: 56,
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        builder: (onShow, onHide) => _yfPlugin.bannerView(
-          viewWidth: 360,
-          viewHeight: 56,
-          adId: yfId,
-          callBack: YFBannerCallBack(
-            onLoad: onShow,
-            onExposure: onShow,
-            onClose: onHide,
-            onError: (code, message) {
-              debugPrint('雨枫banner错误: $code $message');
-              onHide();
-            },
-          ),
-        ),
-      );
-    }
-    final adMillBannerId = AdsConfig.slot(AdsConfig.adMillBannerId);
-    if (_adMillInitialized && adMillBannerId.isNotEmpty) {
-      final channelName =
-          'flutter_ads_plugin/bannerview_callback_${DateTime.now().millisecondsSinceEpoch}';
-      return _CollapsibleAd(
-        width: 350,
-        height: 55,
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        builder: (onShow, onHide) => AndroidView(
-          viewType: 'flutter_ads_plugin/bannerview',
-          creationParams: {
-            'codeId': adMillBannerId,
-            'channelName': channelName,
-          },
-          creationParamsCodec: const StandardMessageCodec(),
-          onPlatformViewCreated: (_) => onShow(),
-        ),
-      );
-    }
-    final pangleId = AdsConfig.slot(AdsConfig.pangleBannerId);
-    if (_initialized && pangleId.isNotEmpty) {
-      return _CollapsibleAd(
-        width: 360,
-        height: 120,
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        builder: (onShow, onHide) => FlutterUnionad.bannerAdView(
-          androidCodeId: pangleId,
-          iosCodeId: pangleId,
-          expressViewWidth: 360,
-          expressViewHeight: 120,
-          callBack: FlutterUnionadBannerCallBack(
-            onShow: () => onShow(),
-            onFail: (error) {
-              debugPrint('banner广告加载失败: $error');
-              onHide();
-            },
-          ),
-        ),
-      );
-    }
-    return const SizedBox.shrink();
+        final yfId = AdsConfig.slot(AdsConfig.yfBannerId);
+        if (_yfInitialized && yfId.isNotEmpty) {
+          return _CollapsibleAd(
+            width: 360,
+            height: 56,
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            builder: (onShow, onHide) => _yfPlugin.bannerView(
+              viewWidth: 360,
+              viewHeight: 56,
+              adId: yfId,
+              callBack: YFBannerCallBack(
+                onLoad: onShow,
+                onExposure: onShow,
+                onClose: onHide,
+                onError: (code, message) {
+                  debugPrint('雨枫banner错误: $code $message');
+                  onHide();
+                },
+              ),
+            ),
+          );
+        }
+        final adMillBannerId = AdsConfig.slot(AdsConfig.adMillBannerId);
+        if (_adMillInitialized && adMillBannerId.isNotEmpty) {
+          final channelName =
+              'flutter_ads_plugin/bannerview_callback_${DateTime.now().millisecondsSinceEpoch}';
+          return _CollapsibleAd(
+            width: 350,
+            height: 55,
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            builder: (onShow, onHide) => AndroidView(
+              viewType: 'flutter_ads_plugin/bannerview',
+              creationParams: {
+                'codeId': adMillBannerId,
+                'channelName': channelName,
+              },
+              creationParamsCodec: const StandardMessageCodec(),
+              onPlatformViewCreated: (_) => onShow(),
+            ),
+          );
+        }
+        final pangleId = AdsConfig.slot(AdsConfig.pangleBannerId);
+        if (_initialized && pangleId.isNotEmpty) {
+          return _CollapsibleAd(
+            width: 360,
+            height: 120,
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            builder: (onShow, onHide) => FlutterUnionad.bannerAdView(
+              androidCodeId: pangleId,
+              iosCodeId: pangleId,
+              expressViewWidth: 360,
+              expressViewHeight: 120,
+              callBack: FlutterUnionadBannerCallBack(
+                onShow: () => onShow(),
+                onFail: (error) {
+                  debugPrint('banner广告加载失败: $error');
+                  onHide();
+                },
+              ),
+            ),
+          );
+        }
+        return const SizedBox.shrink();
       },
     );
   }
