@@ -174,7 +174,8 @@ class MobileApi {
 
     // 非 http(s) 的原始值（例如加密串）不能直接交给播放器。
     final uri = Uri.tryParse(url);
-    final isHttp = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    final isHttp =
+        uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
     if (!isHttp) {
       // 仍尝试走解析接口（有些源即使未标记 needsParse 也需要后端解析）
       try {

@@ -116,7 +116,8 @@ class AdsManager {
         onExposure: () => debugPrint('激励广告展示'),
         onClick: () => debugPrint('激励广告点击'),
         onClose: () => debugPrint('激励广告关闭'),
-        onError: (code, message) => debugPrint('激励广告错误，code:$code,msg:$message'),
+        onError: (code, message) =>
+            debugPrint('激励广告错误，code:$code,msg:$message'),
         onVideoComplete: () => debugPrint('激励播放完成'),
         onReward: () => debugPrint('激励回调'),
       ),

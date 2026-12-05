@@ -239,7 +239,10 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
         const SizedBox(height: 12),
         AdsManager.instance.bannerAdWidget(),
         const SizedBox(height: 8),
-        AdsManager.instance.patchAdWidget(viewWidth: MediaQuery.of(context).size.width - 36, viewHeight: 180),
+        AdsManager.instance.patchAdWidget(
+          viewWidth: MediaQuery.of(context).size.width - 36,
+          viewHeight: 180,
+        ),
         if (_sources.length > 1) ...[
           const SizedBox(height: 14),
           SizedBox(
