@@ -32,7 +32,7 @@
         android:usesCleartextTraffic="true"
         android:requestLegacyExternalStorage="true"
         tools:replace="android:label,android:allowBackup"
-        android:allowBackup="false">
+        android:allowBackup="true">
         <activity
             android:name=".MainActivity"
             android:supportsPictureInPicture="true"
