@@ -10,6 +10,7 @@ import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/json_utils.dart';
 import '../mobile/core/session.dart';
 import '../mobile/reference/page/models/mediakit_video_controller.dart';
+import 'pc_play_resolver.dart';
 import 'pc_theme.dart';
 import 'pc_window_controls.dart';
 
@@ -41,6 +42,7 @@ class PcWatchRoomPage extends StatefulWidget {
 
 class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
   final MobileApi _api = MobileApi.instance;
+  late final PcPlayResolver _resolver = PcPlayResolver(_api);
 
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
@@ -313,12 +315,14 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
       String? parseUrl;
       String referer = '';
       bool needsParse = false;
+      String playFromCode = '';
       for (final source in sources) {
         if (source.episodes.isNotEmpty) {
           rawUrl = source.episodes.first.url;
           parseUrl = source.parseUrl;
           referer = source.referer;
           needsParse = source.needsParse;
+          playFromCode = source.code;
           break;
         }
       }
@@ -328,18 +332,21 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
           lower.contains('player-code-') ||
           lower.startsWith('section:') ||
           lower.startsWith('cycani_section:');
-      final resolved = await _api.resolvePlayUrl(
-        rawUrl,
-        customParseUrl: needsParse ? parseUrl : null,
-        needsParse: needParse,
+      final resolved = await _resolver.resolve(
+        rawUrl: rawUrl,
+        playFromCode: playFromCode,
+        sourceNeedsParse: needParse,
+        customParseUrl: parseUrl,
+        referer: referer,
       );
-      if (resolved == null || resolved.trim().isEmpty) {
+      final url = resolved.url.trim();
+      if (url.isEmpty) {
         throw Exception('解析失败，没有可用的播放地址');
       }
-      final headers = <String, String>{};
+      final headers = <String, String>{...resolved.headers};
       if (widget.headers != null) headers.addAll(widget.headers!);
       if (referer.isNotEmpty) headers.putIfAbsent('Referer', () => referer);
-      await _initPlayer(resolved, headers);
+      await _initPlayer(url, headers);
     } catch (e) {
       if (mounted) setState(() => _playerError = '加载播放地址失败: $e');
     }

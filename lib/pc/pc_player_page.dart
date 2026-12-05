@@ -7,6 +7,7 @@ import 'package:window_manager/legacy.dart';
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/video.dart';
 import '../mobile/reference/page/models/mediakit_video_controller.dart';
+import 'pc_play_resolver.dart';
 import 'pc_theme.dart';
 
 /// PC 播放页：与移动端同款 media_kit 播放内核（MediaKitVideoController）。
@@ -30,6 +31,7 @@ class PcPlayerPage extends StatefulWidget {
 
 class _PcPlayerPageState extends State<PcPlayerPage> {
   final MobileApi _api = MobileApi.instance;
+  late final PcPlayResolver _resolver = PcPlayResolver(_api);
   late final MediaKitVideoController _controller;
   StreamSubscription<bool>? _completedSub;
 
@@ -96,26 +98,25 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
           lower.contains('player-code-') ||
           lower.startsWith('section:') ||
           lower.startsWith('cycani_section:');
-      final url = await _api.resolvePlayUrl(
-        raw,
+      final resolved = await _resolver.resolve(
+        rawUrl: raw,
+        playFromCode: source.code,
+        sourceNeedsParse: needsParse,
         customParseUrl: source.parseUrl,
-        needsParse: needsParse,
-        from: source.code,
+        referer: source.referer,
       );
       if (!mounted) return;
-      if (url == null || url.trim().isEmpty) {
+      final url = resolved.url.trim();
+      if (url.isEmpty) {
         throw Exception('解析失败，没有可用的播放地址');
       }
-      final uri = Uri.tryParse(url.trim());
+      final uri = Uri.tryParse(url);
       if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-        throw StateError('播放地址无效或未解析成功');
+        throw Exception('播放地址无效或未解析成功');
       }
-      final headers = <String, String>{
-        if (source.referer.isNotEmpty) 'Referer': source.referer,
-      };
       await _controller.open(
-        url.trim(),
-        headers: headers.isEmpty ? null : headers,
+        url,
+        headers: resolved.headers.isEmpty ? null : resolved.headers,
         play: false,
       );
       if (!mounted) return;
