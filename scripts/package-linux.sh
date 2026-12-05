@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 本地打包 Linux（deb/rpm/appimage/tar.gz/zip）
+# 本地打包 Linux（deb/rpm/appimage/tar.gz）
 # 用法：在 maccms10-app 目录执行：bash scripts/package-linux.sh
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,25 +38,7 @@ if [ -z "$BUNDLE_DIR" ] || [ ! -d "$BUNDLE_DIR" ]; then
 fi
 
 echo "==> Generic packages"
-tar -C "$(dirname "$BUNDLE_DIR")" -czf "dist/idsfun-linux-${ARCH_NAME}.tar.gz" "$(basename "$BUNDLE_DIR")"
-rm -f "dist/idsfun-linux-${ARCH_NAME}.zip"
-if command -v zip >/dev/null 2>&1; then
-  (cd "$(dirname "$BUNDLE_DIR")" && zip -qry "$ROOT_DIR/dist/idsfun-linux-${ARCH_NAME}.zip" "$(basename "$BUNDLE_DIR")")
-else
-  python3 - "$BUNDLE_DIR" "$ROOT_DIR/dist/idsfun-linux-${ARCH_NAME}.zip" <<'PYZIP'
-import os, zipfile, sys
-root = sys.argv[1]
-out = sys.argv[2]
-base = os.path.basename(root)
-with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-    for dp, _, fns in os.walk(root):
-        for fn in fns:
-            full = os.path.join(dp, fn)
-            rel = os.path.join(base, os.path.relpath(full, root))
-            z.write(full, rel)
-print('zip created:', out)
-PYZIP
-fi
+tar -C "$(dirname "$BUNDLE_DIR")" -czf "dist/idsfun-linux-${ARCH_NAME}.tar.gz" "$(basename "$BUNDLE_DIR")
 
 echo "==> Install fastforge (if needed)"
 if ! command -v fastforge >/dev/null 2>&1; then
