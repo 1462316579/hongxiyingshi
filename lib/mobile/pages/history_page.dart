@@ -336,20 +336,6 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
-  void _selectModule(int mid) {
-    if (_selectedMid == mid) return;
-    _loadGeneration++;
-    _localLoadGeneration++;
-    setState(() {
-      _selectedMid = mid;
-      _items = const [];
-      _page = 0;
-      _pages = 0;
-      _error = null;
-    });
-    _fetch(1);
-  }
-
   @override
   Widget build(BuildContext context) {
     final textColor = Theme.of(context).colorScheme.onSurface;

@@ -14,23 +14,17 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - build/**
-
     - android/**
-
-
     - ios/**
-
-
     - web/**
-
-
     - windows/**
-
-
     - macos/**
-
-
     - linux/**
+    - plugins/**
+    - third_party/**
+  errors:
+    deprecated_member_use: ignore
+    dangling_library_doc_comments: ignore
 
 
 

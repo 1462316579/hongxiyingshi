@@ -164,18 +164,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }
   }
 
-  void _selectModule(int mid) {
-    if (_selectedMid == mid) return;
-    _loadGeneration++;
-    setState(() {
-      _selectedMid = mid;
-      _items = const [];
-      _page = 0;
-      _pages = 0;
-    });
-    _fetch(1);
-  }
-
   @override
   Widget build(BuildContext context) {
     final textColor = Theme.of(context).colorScheme.onSurface;

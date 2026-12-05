@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
+import '../core/models/video.dart';
 import '../core/session.dart';
 import '../reference/page/models/mediakit_video_controller.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
+import 'search_page.dart';
 
 class WatchRoomPage extends StatefulWidget {
   const WatchRoomPage({
@@ -1010,6 +1012,25 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _changeDrama() async {
+    if (!_isHost) {
+      showGlassMessage(context, '只有房主可以换剧');
+      return;
+    }
+    final picked = await Navigator.of(context).push<VideoItem>(
+      MaterialPageRoute(builder: (_) => const SearchPage(pickMode: true)),
+    );
+    if (picked == null || !mounted) return;
+    _send('change', {
+      'vod_id': picked.id,
+      'vod_name': picked.name,
+      'vod_pic': picked.pic,
+      'source_index': 0,
+      'episode_index': 0,
+    });
+    showGlassMessage(context, '已切换到 ${picked.name}');
   }
 
   Future<void> _showEpisodePicker() async {

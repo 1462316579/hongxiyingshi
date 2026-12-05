@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/session.dart';
@@ -24,7 +23,6 @@ class _UserPageState extends State<UserPage> {
   bool _portraitEnabled = false;
   String _portraitSize = '';
   bool _avatarUploading = false;
-  List<Map<String, dynamic>> _oauthProviders = const [];
 
   @override
   void initState() {
@@ -56,24 +54,12 @@ class _UserPageState extends State<UserPage> {
       bool email = _asBool(reg['email'] ?? reg['email_register']);
       final portraitEnabled = reg['portrait_status']?.toString() == '1';
       final portraitSize = (reg['portrait_size'] ?? '').toString().trim();
-      List<Map<String, dynamic>> providers = const [];
-      try {
-        final oauth = await _api.fetchOAuthConfig();
-        final list = oauth['providers'];
-        if (list is List) {
-          providers = list
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-        }
-      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _phoneEnabled = phone;
         _emailEnabled = email;
         _portraitEnabled = portraitEnabled;
         _portraitSize = portraitSize;
-        _oauthProviders = providers;
         _loadingConfig = false;
       });
     } catch (_) {
@@ -130,31 +116,6 @@ class _UserPageState extends State<UserPage> {
       if (mounted)
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('保存失败：$e')));
-    }
-  }
-
-  Future<void> _bindOAuth(Map<String, dynamic> provider) async {
-    final name = '${provider['provider'] ?? ''}';
-    final enabled = provider['enabled'] == true;
-    if (!enabled) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('该第三方登录未启用')));
-      return;
-    }
-    try {
-      final data = await _api.fetchOAuthStart(name);
-      final authUrl = '${data['auth_url'] ?? ''}';
-      if (authUrl.isEmpty) throw Exception('未获取到授权地址');
-      final uri = Uri.tryParse(authUrl);
-      if (uri != null) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        throw Exception('授权地址无效');
-      }
-    } catch (e) {
-      if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('无法打开授权：$e')));
     }
   }
 

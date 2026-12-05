@@ -90,6 +90,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
     }
   }
 
+  // ignore: unused_element
   Future<void> _showCreateSheet() async {
     final vodId = widget.vodId;
     if (vodId == null || vodId <= 0 || _busy) return;

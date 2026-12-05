@@ -7,9 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../core/api/mobile_api.dart';
-import '../core/download_service.dart';
 import '../reference/services/download_manager.dart';
-import '../reference/page/download_page.dart' show DownloadTask;
 import '../reference/models/user_model.dart' as legacy_user;
 import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
