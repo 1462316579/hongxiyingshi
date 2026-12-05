@@ -171,18 +171,16 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
         imageQuality: 100,
       );
       if (image == null) return;
-      _handling = true;
       try {
         await _controller.stop();
       } catch (_) {}
-      final capture = await _controller.analyzeImage(image.path);
-      if (capture == null || capture.barcodes.isEmpty) {
+      // mobile_scanner 3.x returns bool and triggers onDetect when found.
+      _handling = false;
+      final found = await _controller.analyzeImage(image.path);
+      if (!found) {
         if (mounted) showGlassMessage(context, '未识别到二维码');
         await _resetScanner();
-        return;
       }
-      _handling = false;
-      _onDetect(capture);
     } catch (error) {
       if (mounted) {
         showGlassMessage(
