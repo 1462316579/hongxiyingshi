@@ -17,10 +17,12 @@ class PcDetailPage extends StatefulWidget {
     super.key,
     required this.vodId,
     this.autoPlay = false,
+    this.drama = false,
   });
 
   final int vodId;
   final bool autoPlay;
+  final bool drama;
 
   @override
   State<PcDetailPage> createState() => _PcDetailPageState();
