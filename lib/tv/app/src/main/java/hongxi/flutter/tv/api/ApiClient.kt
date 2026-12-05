@@ -29,14 +29,34 @@ object ApiClient {
         .build()
     val gson = Gson()
 
-    fun getBaseUrl(ctx: Context): String =
-        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+    fun normalizeBaseUrl(raw: String): String {
+        var v = raw.trim().trimEnd('/')
+        if (v.isEmpty()) return BuildConfig.DEFAULT_API_BASE
+        if (!v.startsWith("http://") && !v.startsWith("https://")) v = "http://$v"
+        // Accept root domain (2026.homes) or /api form; backend API is under /api/v1.
+        val uri = runCatching { java.net.URI(v) }.getOrNull()
+        val path = (uri?.path ?: "").trimEnd('/')
+        if (path.isEmpty() || path == "/") {
+            v = v.trimEnd('/') + "/api"
+        }
+        return v.trimEnd('/')
+    }
+
+    fun getBaseUrl(ctx: Context): String {
+        val raw = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
             .getString(KEY_BASE, BuildConfig.DEFAULT_API_BASE)
-            ?.trimEnd('/') ?: BuildConfig.DEFAULT_API_BASE
+            ?: BuildConfig.DEFAULT_API_BASE
+        val normalized = normalizeBaseUrl(raw)
+        if (normalized != raw.trim().trimEnd('/')) {
+            ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                .putString(KEY_BASE, normalized).apply()
+        }
+        return normalized
+    }
 
     fun setBaseUrl(ctx: Context, url: String) {
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
-            .putString(KEY_BASE, url.trim().trimEnd('/')).apply()
+            .putString(KEY_BASE, normalizeBaseUrl(url)).apply()
     }
 
     fun getToken(ctx: Context): String =
