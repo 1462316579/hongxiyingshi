@@ -268,11 +268,11 @@ class AdsManager {
     if (_yfInitialized && yfId.isNotEmpty) {
       return _CollapsibleAd(
         width: 360,
-        height: 120,
+        height: 56,
         margin: const EdgeInsets.symmetric(vertical: 8),
         builder: (onShow, onHide) => _yfPlugin.bannerView(
           viewWidth: 360,
-          viewHeight: 120,
+          viewHeight: 56,
           adId: yfId,
           callBack: YFBannerCallBack(
             onLoad: onShow,
@@ -684,39 +684,28 @@ class _CollapsibleAd extends StatefulWidget {
 }
 
 class _CollapsibleAdState extends State<_CollapsibleAd> {
-  bool _visible = false;
   bool _hidden = false;
 
-  void _show() {
-    if (!mounted || _visible || _hidden) return;
-    setState(() => _visible = true);
-  }
+  void _show() {}
 
   void _hide() {
     if (!mounted || _hidden) return;
-    setState(() {
-      _hidden = true;
-      _visible = false;
-    });
+    setState(() => _hidden = true);
   }
 
   @override
   Widget build(BuildContext context) {
     if (_hidden) return const SizedBox.shrink();
     return Center(
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        margin: _visible ? widget.margin : EdgeInsets.zero,
-        width: _visible ? widget.width : 0,
-        height: _visible ? widget.height : 0,
+      child: Container(
+        margin: widget.margin,
+        width: widget.width,
+        height: widget.height,
         alignment: Alignment.center,
-        child: Offstage(
-          offstage: false,
-          child: SizedBox(
-            width: widget.width,
-            height: widget.height,
-            child: widget.builder(_show, _hide),
-          ),
+        child: SizedBox(
+          width: widget.width,
+          height: widget.height,
+          child: widget.builder(_show, _hide),
         ),
       ),
     );

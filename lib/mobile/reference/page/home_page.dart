@@ -628,6 +628,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       ),
                     // 推荐轮播图下面SDK广告位
                     AdsManager.instance.bannerAdWidget(),
+                    // 信息流广告位
+                    AdsManager.instance.nativeAdWidget(),
+                    // 短视频内容广告位
+                    AdsManager.instance.contentAdWidget(),
                     // 自定义广告：首页轮播下方广告(position=0)
                     CustomAdWidget(position: 0, height: 90),
                     // 自定义广告：首页轮播下方图标(position=1)
