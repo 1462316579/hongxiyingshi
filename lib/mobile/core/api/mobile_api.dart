@@ -165,6 +165,7 @@ class MobileApi {
     String rawUrl, {
     String? customParseUrl,
     bool needsParse = false,
+    String? from,
   }) async {
     final url = rawUrl.trim().replaceAll(r'\/', '/');
     if (url.isEmpty) return null;
@@ -176,11 +177,24 @@ class MobileApi {
     final uri = Uri.tryParse(url);
     final isHttp =
         uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    final query = <String, dynamic>{'url': url};
+    if (from != null && from.trim().isNotEmpty) {
+      query['from'] = from.trim();
+    }
+
     if (!isHttp) {
       // 仍尝试走后端解析接口（有些源即使未标记 needsParse 也需要后端解析）
       try {
-        final data = await _client.get('/v1/parse', query: {'url': url});
-        final value = asString(asMap(data)['url']);
+        final data = await _client.get('/v1/parse', query: query);
+        String value = '';
+        if (data is String) {
+          value = data.trim();
+        } else {
+          final map = asMap(data);
+          value = asString(map['url']);
+          if (value.isEmpty) value = asString(map['play_url']);
+          if (value.isEmpty) value = asString(map['data']);
+        }
         if (value.isNotEmpty) return value;
       } catch (_) {}
       return null;
@@ -188,8 +202,16 @@ class MobileApi {
 
     // 解析统一走后端接口（不使用播放器自带解析地址）。
     try {
-      final data = await _client.get('/v1/parse', query: {'url': url});
-      final value = asString(asMap(data)['url']);
+      final data = await _client.get('/v1/parse', query: query);
+      String value = '';
+      if (data is String) {
+        value = data.trim();
+      } else {
+        final map = asMap(data);
+        value = asString(map['url']);
+        if (value.isEmpty) value = asString(map['play_url']);
+        if (value.isEmpty) value = asString(map['data']);
+      }
       if (value.isNotEmpty) return value;
     } catch (_) {
       // 继续回退原始地址。
