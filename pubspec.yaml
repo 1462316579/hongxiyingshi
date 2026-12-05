@@ -76,7 +76,7 @@ dependencies:
 
   # 二维码 / 扫码
   qr_flutter: ^4.1.0
-  mobile_scanner: ^6.0.0
+  mobile_scanner: ^3.5.7
 
   # 一起看 / 实时通讯
   web_socket_channel: ^3.0.1
