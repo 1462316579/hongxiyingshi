@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
@@ -70,8 +69,9 @@ class PcPlayResolver {
       return null;
     }
     final uri = Uri.tryParse(value);
-    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https'))
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
       return null;
+    }
     try {
       return await http
           .get(
@@ -123,8 +123,9 @@ class PcPlayResolver {
     if (response == null) return null;
     if (_isPlayableHttpResponse(response)) return candidate;
     final contentType = (response.headers['content-type'] ?? '').toLowerCase();
-    if (!contentType.contains('html') && !contentType.contains('json'))
+    if (!contentType.contains('html') && !contentType.contains('json')) {
       return null;
+    }
     final body = await _fetchFullBody(candidate, headers);
     for (final embedded in _extractEmbeddedMediaUrls(body, candidate)) {
       final embeddedResp = await _probe(embedded, headers);
@@ -147,57 +148,37 @@ class PcPlayResolver {
       if ((referer ?? '').isNotEmpty) 'Referer': referer!.trim(),
     };
 
-    final parseApi = (customParseUrl ?? '').trim();
-    final needsParse = sourceNeedsParse && parseApi.isNotEmpty;
-
     if (_isDirectMediaUrl(normalized)) {
       return PcResolvedPlay(url: normalized, headers: headers);
     }
 
-    if (!needsParse) {
-      final playable = await _tryCandidate(normalized, headers);
-      if (playable != null)
-        return PcResolvedPlay(url: playable, headers: headers);
-      // 不可探测但可能是可播直链，回退原地址
-      return PcResolvedPlay(url: normalized, headers: headers);
+    Future<PcResolvedPlay?> tryBackendParse() async {
+      try {
+        final parsed = await _api.getLegacy('/v1/parse', queryParameters: {'url': normalized});
+        final resolved = (parsed is Map ? (parsed['url'] ?? (parsed['data'] is Map ? (parsed['data'] as Map)['url'] : null)) : null)?.toString() ?? '';
+        if (resolved.isNotEmpty) {
+          final playable = await _tryCandidate(resolved, headers);
+          return PcResolvedPlay(url: playable ?? resolved, headers: headers);
+        }
+      } catch (_) {}
+      return null;
     }
 
-    // 1) 播放器自带解析接口
-    final apiUrl = parseApi.contains('{url}')
-        ? parseApi.replaceAll('{url}', Uri.encodeComponent(normalized))
-        : parseApi + Uri.encodeComponent(normalized);
-    try {
-      final resp = await http
-          .get(Uri.parse(apiUrl), headers: {'User-Agent': _ua, ...headers})
-          .timeout(const Duration(seconds: 15));
-      if (resp.statusCode == 200) {
-        final data = json.decode(resp.body);
-        final resolved = (data is Map ? data['url'] : null)?.toString() ?? '';
-        final playable = resolved.isEmpty
-            ? null
-            : await _tryCandidate(resolved, headers);
-        if (playable != null)
-          return PcResolvedPlay(url: playable, headers: headers);
+    if (sourceNeedsParse) {
+      final byBackend = await tryBackendParse();
+      if (byBackend != null) {
+        return byBackend;
       }
-    } catch (_) {}
+      // 解析失败时回退原地址
+      final playable = await _tryCandidate(normalized, headers);
+      return PcResolvedPlay(url: playable ?? normalized, headers: headers);
+    }
 
-    // 2) 后端 /v1/parse
-    try {
-      final parsed = await _api.getLegacy(
-        '/v1/parse',
-        queryParameters: {'url': normalized},
-      );
-      final resolved = (parsed is Map ? parsed['url'] : null)?.toString() ?? '';
-      final playable = resolved.isEmpty
-          ? null
-          : await _tryCandidate(resolved, headers);
-      if (playable != null)
-        return PcResolvedPlay(url: playable, headers: headers);
-      if (resolved.isNotEmpty)
-        return PcResolvedPlay(url: resolved, headers: headers);
-    } catch (_) {}
-
-    // 3) 最后回退原地址
+    // 非强制解析：先探测/提取直链，失败再尝试后端解析，最后回退原地址
+    final playable = await _tryCandidate(normalized, headers);
+    if (playable != null) return PcResolvedPlay(url: playable, headers: headers);
+    final byBackend = await tryBackendParse();
+    if (byBackend != null) return byBackend;
     return PcResolvedPlay(url: normalized, headers: headers);
   }
 }
