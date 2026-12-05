@@ -47,7 +47,11 @@ class _AuroraBackgroundState extends State<AuroraBackground>
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFFF6F7FB), Color(0xFFF8F9FC), Color(0xFFF1F3F8)],
+                  colors: [
+                    Color(0xFFF6F7FB),
+                    Color(0xFFF8F9FC),
+                    Color(0xFFF1F3F8),
+                  ],
                 ),
               ),
             ),
