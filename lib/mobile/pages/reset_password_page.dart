@@ -64,9 +64,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       showGlassMessage(context, '验证码已发送');
       _startCountdown();
     } catch (e) {
-      setState(
-        () => _error = e is ApiException ? e.message : '发送失败: $e',
-      );
+      setState(() => _error = e is ApiException ? e.message : '发送失败: $e');
     }
   }
 

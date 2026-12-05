@@ -6,19 +6,18 @@ import '../callback/ad_callback.dart';
 import '../ad_code.dart';
 import '../ad_view_channel.dart';
 
-class BannerView extends StatefulWidget{
+class BannerView extends StatefulWidget {
   final double viewWidth;
   final double viewHeight;
   final String adId;
   final YFBannerCallBack? callBack;
-  const BannerView(
-      {Key? key,
-        required this.viewHeight,
-        required this.viewWidth,
-        required this.adId,
-        required this.callBack,
-        })
-      : super(key: key);
+  const BannerView({
+    Key? key,
+    required this.viewHeight,
+    required this.viewWidth,
+    required this.adId,
+    required this.callBack,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() {
@@ -74,15 +73,15 @@ class _BannerAdViewState extends State<BannerView> {
 
   Future<dynamic> _platformCallHandler(MethodCall call) async {
     switch (call.method) {
-    //加载（原来横幅漏了这一支，onLoad 从不回调）
+      //加载（原来横幅漏了这一支，onLoad 从不回调）
       case AdMethod.onLoaded:
         widget.callBack?.onLoad?.call();
         break;
-    //显示广告
+      //显示广告
       case AdMethod.onExposure:
         widget.callBack?.onExposure?.call();
         break;
-    //广告加载失败
+      //广告加载失败
       case AdMethod.onError:
         if (mounted) {
           setState(() {
@@ -92,12 +91,12 @@ class _BannerAdViewState extends State<BannerView> {
         Map map = call.arguments;
         widget.callBack?.onError?.call(map["code"], map["message"]);
         break;
-    //点击
+      //点击
       case AdMethod.onClick:
         widget.callBack?.onClick?.call();
         break;
 
-    //关闭
+      //关闭
       case AdMethod.onClose:
         if (mounted) {
           setState(() {
@@ -108,5 +107,4 @@ class _BannerAdViewState extends State<BannerView> {
         break;
     }
   }
-
 }

@@ -31,19 +31,17 @@ abstract class FlutterPluginPlatform extends PlatformInterface {
     throw UnimplementedError('reward() has not been implemented.');
   }
 
-
-  Future<String?> rewardWithExtra(String adId,Map<String,String> extra) {
+  Future<String?> rewardWithExtra(String adId, Map<String, String> extra) {
     throw UnimplementedError('reward() has not been implemented.');
   }
 
-
-  Future<String?> unifiedInterstitialAd(String adId){
-    throw UnimplementedError('unifiedInterstitialAd() has not been implemented.');
+  Future<String?> unifiedInterstitialAd(String adId) {
+    throw UnimplementedError(
+        'unifiedInterstitialAd() has not been implemented.');
   }
 
-  Future<bool?> initSdk(String appId, {Duration? timeout, bool? noFillBackoff}){
+  Future<bool?> initSdk(String appId,
+      {Duration? timeout, bool? noFillBackoff}) {
     throw UnimplementedError('initSdk() has not been implemented.');
   }
-
-
 }

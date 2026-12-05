@@ -76,7 +76,8 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     // 直接走 MediaCodec 嵌入式路径；手机仍保持 media_kit 默认配置。
     _videoController = VideoController(
       _player,
-      configuration: configuration ??
+      configuration:
+          configuration ??
           (tvMode
               ? const VideoControllerConfiguration(
                   vo: 'mediacodec_embed',

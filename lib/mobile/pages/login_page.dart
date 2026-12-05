@@ -196,17 +196,12 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   label: const Text(
                     '注册新账号',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: GlassPalette.accent,
-                    ),
+                    style: TextStyle(fontSize: 12, color: GlassPalette.accent),
                   ),
                 ),
                 TextButton(
-                  onPressed: () => openGlassPage(
-                    context,
-                    const ResetPasswordPage(),
-                  ),
+                  onPressed: () =>
+                      openGlassPage(context, const ResetPasswordPage()),
                   child: Text(
                     '忘记密码?',
                     style: TextStyle(

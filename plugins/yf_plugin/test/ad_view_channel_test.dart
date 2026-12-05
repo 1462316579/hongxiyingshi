@@ -4,12 +4,14 @@ import 'package:yf_plugin/ad_view_channel.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const codec = StandardMethodCodec();
 
   // 模拟原生侧在某个通道上发来一个事件
   Future<void> send(String channel, String method) async {
-    await messenger.handlePlatformMessage(channel, codec.encodeMethodCall(MethodCall(method, '')), (_) {});
+    await messenger.handlePlatformMessage(
+        channel, codec.encodeMethodCall(MethodCall(method, '')), (_) {});
   }
 
   test('两个视图拿到不同的通道名', () {

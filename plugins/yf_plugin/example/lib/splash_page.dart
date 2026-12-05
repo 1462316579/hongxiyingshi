@@ -19,35 +19,36 @@ class _SplashPageState extends State<SplashPage> {
     // TODO: implement initState
     super.initState();
     _inited = true;
-
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _inited ? Container(
-          child:  YFPlugin().splashAdView(
-            adId: "pNQOqsjM",
-            callBack: YFSplashCallBack(
-              onExposure: () {
-                print("开屏广告显示");
-              },
-              onClick: () {
-                print("开屏广告点击");
-              },
-              onClose: () {
-                print("开屏广告关闭");
-                Navigator.pop(context);
-              },
-              onError: (code, message) {
-                print("开屏广告失败  $code $message");
-                Navigator.pop(context);
-              },
-              onLoad: () {
-                print("开屏广告已加载");
-              },
-            ),
-          )):Container(),
+      body: _inited
+          ? Container(
+              child: YFPlugin().splashAdView(
+              adId: "pNQOqsjM",
+              callBack: YFSplashCallBack(
+                onExposure: () {
+                  print("开屏广告显示");
+                },
+                onClick: () {
+                  print("开屏广告点击");
+                },
+                onClose: () {
+                  print("开屏广告关闭");
+                  Navigator.pop(context);
+                },
+                onError: (code, message) {
+                  print("开屏广告失败  $code $message");
+                  Navigator.pop(context);
+                },
+                onLoad: () {
+                  print("开屏广告已加载");
+                },
+              ),
+            ))
+          : Container(),
     );
   }
 }

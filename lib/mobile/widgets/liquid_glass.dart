@@ -45,7 +45,6 @@ class _AuroraBackgroundState extends State<AuroraBackground>
   }
 }
 
-
 /// 液态玻璃表面。
 ///
 /// - `blur` 控制背景折射模糊半径；

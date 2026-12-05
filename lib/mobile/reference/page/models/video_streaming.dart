@@ -115,7 +115,12 @@ class _VideoStreamingState extends State<VideoStreaming> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF999999)));
+      return const Center(
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: Color(0xFF999999),
+        ),
+      );
     }
 
     if (_errorMessage != null) {
@@ -131,8 +136,10 @@ class _VideoStreamingState extends State<VideoStreaming> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
-            ElevatedButton(onPressed: _fetchRelatedVideos, child: const Text('重试')),
-
+            ElevatedButton(
+              onPressed: _fetchRelatedVideos,
+              child: const Text('重试'),
+            ),
           ],
         ),
       );
@@ -145,155 +152,149 @@ class _VideoStreamingState extends State<VideoStreaming> {
     }
 
     return GridView.builder(
-        // 禁用滚动，因为这个GridView会嵌入到另一个可滚动的视图中
-        physics: NeverScrollableScrollPhysics(),
-        // 设置为固定高度，只显示9个视频
-        shrinkWrap: true,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: Responsive.gridCount(context),
-          childAspectRatio: 0.62,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 12,
-        ),
-        itemCount: _videoList.length > 6 ? 6 : _videoList.length, // 最多显示9个
-        itemBuilder: (context, index) {
-          final video = _videoList[index];
-          final String vodName = video['vod_name'] ?? '未知标题';
-          final String vodRemarks = video['vod_remarks'] ?? '';
-          String imageUrl = '';
-          if (video['vod_pic'] != null) {
-            imageUrl = Uri.decodeFull(
-              video['vod_pic'].toString().replaceAll(r'\/', '/'),
-            );
-          }
-          return GestureDetector(
-            onTap: () {
-              if (video['vod_id'] != null) {
-                try {
-                  final int videoId = int.parse(video['vod_id'].toString());
-                  context.pushSafe(
-                    MaterialPageRoute(
-                      builder: (context) => VideoDetailPage(vodId: videoId),
-                    ),
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('无法打开视频: ID格式错误'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
+      // 禁用滚动，因为这个GridView会嵌入到另一个可滚动的视图中
+      physics: NeverScrollableScrollPhysics(),
+      // 设置为固定高度，只显示9个视频
+      shrinkWrap: true,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: Responsive.gridCount(context),
+        childAspectRatio: 0.62,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 12,
+      ),
+      itemCount: _videoList.length > 6 ? 6 : _videoList.length, // 最多显示9个
+      itemBuilder: (context, index) {
+        final video = _videoList[index];
+        final String vodName = video['vod_name'] ?? '未知标题';
+        final String vodRemarks = video['vod_remarks'] ?? '';
+        String imageUrl = '';
+        if (video['vod_pic'] != null) {
+          imageUrl = Uri.decodeFull(
+            video['vod_pic'].toString().replaceAll(r'\/', '/'),
+          );
+        }
+        return GestureDetector(
+          onTap: () {
+            if (video['vod_id'] != null) {
+              try {
+                final int videoId = int.parse(video['vod_id'].toString());
+                context.pushSafe(
+                  MaterialPageRoute(
+                    builder: (context) => VideoDetailPage(vodId: videoId),
+                  ),
+                );
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('无法打开视频: ID格式错误'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
               }
-            },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8.0),
-                    child: Stack(
-                      children: [
-                        Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: double.infinity,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: Colors.grey[300],
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.image_not_supported,
-                                    color: Colors.grey,
-                                    size: 20,
-                                  ),
-                                ),
-                              ),
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return Container(
-                              color: Colors.black12,
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            );
-                          },
+            }
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8.0),
+                  child: Stack(
+                    children: [
+                      Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          color: Colors.grey[300],
+                          child: const Center(
+                            child: Icon(
+                              Icons.image_not_supported,
+                              color: Colors.grey,
+                              size: 20,
+                            ),
+                          ),
                         ),
-                        if (vodRemarks.isNotEmpty)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Container(
+                            color: Colors.black12,
+                            child: const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          );
+                        },
+                      ),
+                      if (vodRemarks.isNotEmpty)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [
+                                  Colors.black.withValues(alpha: 0.5),
+                                  Colors.transparent,
+                                ],
                               ),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.bottomCenter,
-                                  end: Alignment.topCenter,
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.5),
-                                    Colors.transparent,
-                                  ],
-                                ),
-                              ),
-                              child: Text(
-                                vodRemarks,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                  shadows: [
-                                    Shadow(
-                                      color: Colors.black26,
-                                      blurRadius: 2,
-                                    ),
-                                  ],
-                                ),
+                            ),
+                            child: Text(
+                              vodRemarks,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                shadows: [
+                                  Shadow(color: Colors.black26, blurRadius: 2),
+                                ],
                               ),
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6.0),
-                  child: Text(
-                    vodName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14.0,
-                      fontWeight: FontWeight.w500,
-                    ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6.0),
+                child: Text(
+                  vodName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14.0,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                if (video['vod_actor'] != null &&
-                    video['vod_actor'].toString().isNotEmpty)
-                  Text(
-                    video['vod_actor'].toString(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.0, color: Colors.grey[600]),
-                  )
-                else if (video['vod_tag'] != null &&
-                    video['vod_tag'].toString().isNotEmpty)
-                  Text(
-                    video['vod_tag'].toString(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.0, color: Colors.grey[600]),
-                  ),
-              ],
-            ),
-          );
-        },
+              ),
+              if (video['vod_actor'] != null &&
+                  video['vod_actor'].toString().isNotEmpty)
+                Text(
+                  video['vod_actor'].toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.0, color: Colors.grey[600]),
+                )
+              else if (video['vod_tag'] != null &&
+                  video['vod_tag'].toString().isNotEmpty)
+                Text(
+                  video['vod_tag'].toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.0, color: Colors.grey[600]),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

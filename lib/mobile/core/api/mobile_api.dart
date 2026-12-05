@@ -44,7 +44,10 @@ class MobileApi {
   Future<List<String>> fetchSearchHotWords() async {
     final data = await _client.get('/v1/search_hot');
     final list = asList(data);
-    return list.map((e) => asString(e)).where((e) => e.isNotEmpty).toList(growable: false);
+    return list
+        .map((e) => asString(e))
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
   }
 
   Future<List<VideoItem>> fetchLatest({int limit = 12}) async {
@@ -337,7 +340,9 @@ class MobileApi {
       }),
     );
     final map = asMap(data);
-    return asString(map['user_portrait'] ?? map['url'] ?? map['avatar'] ?? map['path']);
+    return asString(
+      map['user_portrait'] ?? map['url'] ?? map['avatar'] ?? map['path'],
+    );
   }
 
   /// 修改密码(已登录)
@@ -371,7 +376,14 @@ class MobileApi {
     return AppUser.fromJson(asMap(data));
   }
 
-  Future<AppUser> updateProfile({String? nickname, String? qq, String? email, String? phone, String? gender, String? birthday}) async {
+  Future<AppUser> updateProfile({
+    String? nickname,
+    String? qq,
+    String? email,
+    String? phone,
+    String? gender,
+    String? birthday,
+  }) async {
     final data = await _client.post(
       '/v1/user/profile',
       data: {
@@ -542,14 +554,17 @@ class MobileApi {
     try {
       final data = await _client.get('/v1/custom_menus');
       final list = asList(data);
-      return list.map((e) {
-        final m = asMap(e);
-        return {
-          'name': asString(m['name']),
-          'icon': asString(m['icon']),
-          'url': asString(m['url']),
-        };
-      }).where((m) => (m['name'] ?? '').isNotEmpty).toList(growable: false);
+      return list
+          .map((e) {
+            final m = asMap(e);
+            return {
+              'name': asString(m['name']),
+              'icon': asString(m['icon']),
+              'url': asString(m['url']),
+            };
+          })
+          .where((m) => (m['name'] ?? '').isNotEmpty)
+          .toList(growable: false);
     } catch (_) {
       return const [];
     }
@@ -628,7 +643,10 @@ class MobileApi {
   }
 
   /// 分类扩展筛选条（年份 / 地区 / 类型等）。
-  Future<Map<String, dynamic>> fetchVodExtends({int typeId = 0, int mid = 1}) async {
+  Future<Map<String, dynamic>> fetchVodExtends({
+    int typeId = 0,
+    int mid = 1,
+  }) async {
     final data = await _client.get(
       '/v1/vod_extends',
       query: {if (typeId > 0) 'type_id': typeId, if (mid > 0) 'mid': mid},
@@ -1156,27 +1174,44 @@ class MobileApi {
     await _client.post('/v1/watch/close', data: {'room_id': roomId});
   }
 
-  Future<String?> getWatchResolvedPlayCache({required int vodId, required int sourceIndex, required int episodeIndex, required String rawUrl}) async {
-    final data = await _client.get('/v1/watch/resolve_cache', query: {
-      'vod_id': vodId,
-      'source_index': sourceIndex,
-      'episode_index': episodeIndex,
-      'raw_url': rawUrl,
-    });
+  Future<String?> getWatchResolvedPlayCache({
+    required int vodId,
+    required int sourceIndex,
+    required int episodeIndex,
+    required String rawUrl,
+  }) async {
+    final data = await _client.get(
+      '/v1/watch/resolve_cache',
+      query: {
+        'vod_id': vodId,
+        'source_index': sourceIndex,
+        'episode_index': episodeIndex,
+        'raw_url': rawUrl,
+      },
+    );
     final map = asMap(data);
     final inner = asMap(map['data']);
     final url = asString(inner['url']);
     return url.isEmpty ? null : url;
   }
 
-  Future<void> setWatchResolvedPlayCache({required int vodId, required int sourceIndex, required int episodeIndex, required String rawUrl, required String url}) async {
-    await _client.post('/v1/watch/resolve_cache', data: {
-      'vod_id': vodId,
-      'source_index': sourceIndex,
-      'episode_index': episodeIndex,
-      'raw_url': rawUrl,
-      'url': url,
-    });
+  Future<void> setWatchResolvedPlayCache({
+    required int vodId,
+    required int sourceIndex,
+    required int episodeIndex,
+    required String rawUrl,
+    required String url,
+  }) async {
+    await _client.post(
+      '/v1/watch/resolve_cache',
+      data: {
+        'vod_id': vodId,
+        'source_index': sourceIndex,
+        'episode_index': episodeIndex,
+        'raw_url': rawUrl,
+        'url': url,
+      },
+    );
   }
 
   // ---------------------------------------------------------------- TV 扫码登录
@@ -1209,9 +1244,12 @@ class MobileApi {
   }
 
   Future<Map<String, dynamic>> fetchAdvertConfig({String? platform}) async {
-    final data = await _client.get('/v1/advert/config', query: {
-      if (platform != null && platform.isNotEmpty) 'platform': platform,
-    });
+    final data = await _client.get(
+      '/v1/advert/config',
+      query: {
+        if (platform != null && platform.isNotEmpty) 'platform': platform,
+      },
+    );
     return asMap(data);
   }
 }

@@ -10,7 +10,11 @@ import '../reference/page/watch_room_page.dart';
 import 'search_page.dart';
 
 class WatchCreateRoomPage extends StatefulWidget {
-  const WatchCreateRoomPage({super.key, this.initialVodId, this.initialVodName = ''});
+  const WatchCreateRoomPage({
+    super.key,
+    this.initialVodId,
+    this.initialVodName = '',
+  });
 
   final int? initialVodId;
   final String initialVodName;
@@ -33,7 +37,9 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
   @override
   void initState() {
     super.initState();
-    _titleCtrl.addListener(() { if (mounted) setState(() {}); });
+    _titleCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
     if ((widget.initialVodId ?? 0) > 0 && widget.initialVodName.isNotEmpty) {
       _selectedVodId = widget.initialVodId;
       _selectedVodName = widget.initialVodName;
@@ -50,7 +56,9 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
 
   Future<void> _pickVideo() async {
     final picked = await Navigator.of(context).push<VideoItem>(
-      MaterialPageRoute(builder: (_) => const SearchPage(standalone: true, pickMode: true)),
+      MaterialPageRoute(
+        builder: (_) => const SearchPage(standalone: true, pickMode: true),
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -63,13 +71,25 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
 
   Future<void> _create() async {
     final user = Session.instance.user;
-    if (user == null) { showGlassMessage(context, '请先登录'); return; }
+    if (user == null) {
+      showGlassMessage(context, '请先登录');
+      return;
+    }
     final vodId = _selectedVodId;
-    if (vodId == null || vodId <= 0) { showGlassMessage(context, '请先选择视频'); return; }
+    if (vodId == null || vodId <= 0) {
+      showGlassMessage(context, '请先选择视频');
+      return;
+    }
     final title = _titleCtrl.text.trim();
-    if (title.isEmpty) { showGlassMessage(context, '请输入房间标题'); return; }
+    if (title.isEmpty) {
+      showGlassMessage(context, '请输入房间标题');
+      return;
+    }
     final pwd = _pwdCtrl.text;
-    if (pwd.isNotEmpty && (pwd.length < 6 || pwd.length > 20)) { showGlassMessage(context, '房间密码需为6-20位'); return; }
+    if (pwd.isNotEmpty && (pwd.length < 6 || pwd.length > 20)) {
+      showGlassMessage(context, '房间密码需为6-20位');
+      return;
+    }
 
     setState(() => _busy = true);
     try {
@@ -84,16 +104,20 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
       final room = asMap(res['room']);
       final roomId = asInt(room['room_id'], asInt(res['room_id']));
       if (roomId <= 0) throw Exception('创建失败');
-      await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => WatchRoomPage(
-        roomId: roomId,
-        roomName: asString(room['room_name'], title),
-        wsUrl: asString(res['ws_url']),
-        tcpHost: asString(res['tcp_host']),
-        tcpPort: asInt(res['tcp_port']),
-        password: pwd,
-        vodId: asInt(room['vod_id'], vodId),
-        vodName: asString(room['vod_name'], _selectedVodName),
-      )));
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => WatchRoomPage(
+            roomId: roomId,
+            roomName: asString(room['room_name'], title),
+            wsUrl: asString(res['ws_url']),
+            tcpHost: asString(res['tcp_host']),
+            tcpPort: asInt(res['tcp_port']),
+            password: pwd,
+            vodId: asInt(room['vod_id'], vodId),
+            vodName: asString(room['vod_name'], _selectedVodName),
+          ),
+        ),
+      );
     } catch (e) {
       if (mounted) showGlassMessage(context, '创建失败：$e');
     } finally {
@@ -110,94 +134,212 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 12, 0),
-              child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20), onPressed: () => Navigator.of(context).maybePop()),
-                const Expanded(child: Text('创建房间', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: GlassPalette.ink))),
-                const SizedBox(width: 40),
-              ]),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 20,
+                    ),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      '创建房间',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: GlassPalette.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 40),
+                ],
+              ),
             ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Stack(fit: StackFit.expand, children: [
-                        if (cover.isNotEmpty)
-                          Image.network(cover, fit: BoxFit.cover, errorBuilder: (_, _, _) => _defaultCover())
-                        else
-                          _defaultCover(),
-                        Container(color: Colors.black.withValues(alpha: 0.18)),
-                        Positioned(
-                          left: 14, top: 14,
-                          child: Text('房间名: ${_titleCtrl.text.trim().isEmpty ? "未命名" : _titleCtrl.text.trim()}', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-                        ),
-                        if (_selectedVodName.isNotEmpty)
-                          Positioned(left: 14, bottom: 14, right: 14,
-                            child: Text(_selectedVodName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700))),
-                      ]),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text('房间标题', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(
-                      child: GlassTextField(controller: _titleCtrl, hintText: '请输入房间标题', icon: Icons.edit_outlined),
-                    ),
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: _pickVideo,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                        child: const Text('选择视频', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: GlassPalette.ink)),
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 18),
-                  const Text('房间密码', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
-                  const SizedBox(height: 10),
-                  Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE7E9EE))),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(children: [
-                      const Icon(Icons.lock_outline_rounded, color: GlassPalette.inkFaint, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _pwdCtrl,
-                          obscureText: _obscure,
-                          maxLength: 20,
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(border: InputBorder.none, hintText: '请输入房间密码(6-20位)（选填）', counterText: ''),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (cover.isNotEmpty)
+                              Image.network(
+                                cover,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => _defaultCover(),
+                              )
+                            else
+                              _defaultCover(),
+                            Container(
+                              color: Colors.black.withValues(alpha: 0.18),
+                            ),
+                            Positioned(
+                              left: 14,
+                              top: 14,
+                              child: Text(
+                                '房间名: ${_titleCtrl.text.trim().isEmpty ? "未命名" : _titleCtrl.text.trim()}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (_selectedVodName.isNotEmpty)
+                              Positioned(
+                                left: 14,
+                                bottom: 14,
+                                right: 14,
+                                child: Text(
+                                  _selectedVodName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                      IconButton(
-                        icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: GlassPalette.inkFaint),
-                        onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      '房间标题',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: GlassPalette.ink,
                       ),
-                    ]),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text('${_pwdCtrl.text.length}/20', style: const TextStyle(fontSize: 12, color: GlassPalette.inkFaint)),
                     ),
-                  ),
-                  const SizedBox(height: 28),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8B1E1E), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                      onPressed: _busy ? null : _create,
-                      child: Text(_busy ? '创建中...' : '立即创建', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GlassTextField(
+                            controller: _titleCtrl,
+                            hintText: '请输入房间标题',
+                            icon: Icons.edit_outlined,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        GestureDetector(
+                          onTap: _pickVideo,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 12,
+                            ),
+                            child: const Text(
+                              '选择视频',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: GlassPalette.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ]),
+                    const SizedBox(height: 18),
+                    const Text(
+                      '房间密码',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: GlassPalette.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFE7E9EE)),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.lock_outline_rounded,
+                            color: GlassPalette.inkFaint,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _pwdCtrl,
+                              obscureText: _obscure,
+                              maxLength: 20,
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                border: InputBorder.none,
+                                hintText: '请输入房间密码(6-20位)（选填）',
+                                counterText: '',
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              _obscure
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: GlassPalette.inkFaint,
+                            ),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          '${_pwdCtrl.text.length}/20',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: GlassPalette.inkFaint,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF8B1E1E),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: _busy ? null : _create,
+                        child: Text(
+                          _busy ? '创建中...' : '立即创建',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -212,9 +354,15 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0xFF5A1A1A), Color(0xFF2D1010)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          gradient: LinearGradient(
+            colors: [Color(0xFF5A1A1A), Color(0xFF2D1010)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
         ),
-        child: const Center(child: Icon(Icons.theaters_rounded, color: Colors.white54, size: 56)),
+        child: const Center(
+          child: Icon(Icons.theaters_rounded, color: Colors.white54, size: 56),
+        ),
       ),
     );
   }
@@ -243,14 +391,23 @@ class _WatchVideoSearchPageState extends State<_WatchVideoSearchPage> {
   Future<void> _search() async {
     final kw = _ctrl.text.trim();
     if (kw.isEmpty) return;
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final res = await widget.api.search(kw, page: 1, limit: 30);
       if (!mounted) return;
-      setState(() { _items = res.items.toList(); _loading = false; });
+      setState(() {
+        _items = res.items.toList();
+        _loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = e.toString(); });
+      setState(() {
+        _loading = false;
+        _error = e.toString();
+      });
     }
   }
 
@@ -262,44 +419,104 @@ class _WatchVideoSearchPageState extends State<_WatchVideoSearchPage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 12, 0),
-              child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20), onPressed: () => Navigator.of(context).maybePop()),
-                const Expanded(child: Text('搜索视频', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: GlassPalette.ink))),
-                const SizedBox(width: 40),
-              ]),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 20,
+                    ),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      '搜索视频',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: GlassPalette.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 40),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Row(children: [
-                Expanded(child: GlassTextField(controller: _ctrl, hintText: '搜索视频名称', icon: Icons.search_rounded, onSubmitted: (_) => _search())),
-                const SizedBox(width: 8),
-                TextButton(onPressed: _search, child: const Text('搜索')),
-              ]),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GlassTextField(
+                      controller: _ctrl,
+                      hintText: '搜索视频名称',
+                      icon: Icons.search_rounded,
+                      onSubmitted: (_) => _search(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(onPressed: _search, child: const Text('搜索')),
+                ],
+              ),
             ),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
-                      ? Center(child: Text(_error!, style: const TextStyle(color: GlassPalette.inkSoft)))
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          itemCount: _items.length,
-                          itemBuilder: (_, i) {
-                            final v = _items[i];
-                            return ListTile(
-                              contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                              leading: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: v.pic.isNotEmpty
-                                    ? Image.network(v.pic, width: 52, height: 72, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(width: 52, height: 72, color: const Color(0xFFEDEFF3)))
-                                    : Container(width: 52, height: 72, color: const Color(0xFFEDEFF3), child: const Icon(Icons.movie_rounded, color: Colors.grey)),
-                              ),
-                              title: Text(v.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              subtitle: Text(v.remarks.isNotEmpty ? v.remarks : '', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              onTap: () => Navigator.of(context).pop(v),
-                            );
-                          },
-                        ),
+                  ? Center(
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(color: GlassPalette.inkSoft),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      itemCount: _items.length,
+                      itemBuilder: (_, i) {
+                        final v = _items[i];
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                          ),
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: v.pic.isNotEmpty
+                                ? Image.network(
+                                    v.pic,
+                                    width: 52,
+                                    height: 72,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Container(
+                                      width: 52,
+                                      height: 72,
+                                      color: const Color(0xFFEDEFF3),
+                                    ),
+                                  )
+                                : Container(
+                                    width: 52,
+                                    height: 72,
+                                    color: const Color(0xFFEDEFF3),
+                                    child: const Icon(
+                                      Icons.movie_rounded,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                          ),
+                          title: Text(
+                            v.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            v.remarks.isNotEmpty ? v.remarks : '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => Navigator.of(context).pop(v),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

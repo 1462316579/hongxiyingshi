@@ -577,13 +577,34 @@ class _ProfilePageState extends State<ProfilePage> {
                   if (icon.startsWith('http'))
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
-                      child: Image.network(icon, width: 28, height: 28, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.apps_rounded, color: Color(0xFF666666), size: 28)),
+                      child: Image.network(
+                        icon,
+                        width: 28,
+                        height: 28,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.apps_rounded,
+                          color: Color(0xFF666666),
+                          size: 28,
+                        ),
+                      ),
                     )
                   else
-                    const Icon(Icons.apps_rounded, color: Color(0xFF666666), size: 28),
+                    const Icon(
+                      Icons.apps_rounded,
+                      color: Color(0xFF666666),
+                      size: 28,
+                    ),
                   const SizedBox(height: 8),
-                  Text(name, style: const TextStyle(fontSize: 13, color: Color(0xFF222222)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF222222),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),

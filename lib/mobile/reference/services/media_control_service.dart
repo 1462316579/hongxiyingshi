@@ -71,10 +71,7 @@ class MediaControlService {
 
     if (isIOS) {
       if (url == null || url.trim().isEmpty) {
-        throw PlatformException(
-          code: 'PIP_NO_URL',
-          message: '当前没有可画中画播放的地址',
-        );
+        throw PlatformException(code: 'PIP_NO_URL', message: '当前没有可画中画播放的地址');
       }
       arguments
         ..['url'] = url
@@ -83,13 +80,10 @@ class MediaControlService {
         ..['speed'] = speed ?? 1.0;
     }
 
-    final entered = await _pipChannel.invokeMethod<bool>('enterPip', arguments) ??
-        false;
+    final entered =
+        await _pipChannel.invokeMethod<bool>('enterPip', arguments) ?? false;
     if (!entered) {
-      throw PlatformException(
-        code: 'PIP_UNAVAILABLE',
-        message: '设备或系统不支持画中画',
-      );
+      throw PlatformException(code: 'PIP_UNAVAILABLE', message: '设备或系统不支持画中画');
     }
     return true;
   }

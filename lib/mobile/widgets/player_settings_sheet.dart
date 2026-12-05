@@ -142,8 +142,7 @@ Future<SkipRange?> showSkipRangeSheet(
                       icon: Icons.remove_rounded,
                       size: 36,
                       iconSize: 18,
-                      onTap: () =>
-                          onChanged((value - 5).clamp(0, 600)),
+                      onTap: () => onChanged((value - 5).clamp(0, 600)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -170,8 +169,7 @@ Future<SkipRange?> showSkipRangeSheet(
                       icon: Icons.add_rounded,
                       size: 36,
                       iconSize: 18,
-                      onTap: () =>
-                          onChanged((value + 5).clamp(0, 600)),
+                      onTap: () => onChanged((value + 5).clamp(0, 600)),
                     ),
                     const SizedBox(width: 8),
                     TextButton(
@@ -205,10 +203,7 @@ Future<SkipRange?> showSkipRangeSheet(
               const SizedBox(height: 4),
               const Text(
                 '0 表示不跳过。播放时自动跳过片头,片尾触发自动下一集。',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: GlassPalette.inkFaint,
-                ),
+                style: TextStyle(fontSize: 11, color: GlassPalette.inkFaint),
               ),
               const SizedBox(height: 18),
               buildStepper(
@@ -236,8 +231,9 @@ Future<SkipRange?> showSkipRangeSheet(
                     child: GradientButton(
                       label: '保存',
                       icon: Icons.check_rounded,
-                      onTap: () => Navigator.of(sheetContext)
-                          .pop(SkipRange(intro: intro, outro: outro)),
+                      onTap: () =>
+                          Navigator.of(sheetContext)
+                              .pop(SkipRange(intro: intro, outro: outro)),
                     ),
                   ),
                 ],

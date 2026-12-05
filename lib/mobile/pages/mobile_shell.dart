@@ -350,7 +350,9 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: isDramaTab ? Colors.black : Colors.white,
-        systemNavigationBarIconBrightness: isDramaTab ? Brightness.light : Brightness.dark,
+        systemNavigationBarIconBrightness: isDramaTab
+            ? Brightness.light
+            : Brightness.dark,
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(

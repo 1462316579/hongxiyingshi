@@ -91,7 +91,6 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
     _load();
   }
 
-
   Future<void> _load() async {
     final generation = ++_loadGeneration;
     setState(() {
@@ -466,8 +465,16 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     _scrollController.addListener(_onVerticalScroll);
     HardwareKeyboard.instance.addHandler(_handleVolumeKey);
     VolumeController.instance.showSystemUI = false;
-    VolumeController.instance.addListener(_onVolumeChanged, fetchInitialVolume: true);
-    VolumeController.instance.getVolume().then((v) { if (mounted) _savedVolume = v; }).catchError((_) {});
+    VolumeController.instance.addListener(
+      _onVolumeChanged,
+      fetchInitialVolume: true,
+    );
+    VolumeController.instance
+        .getVolume()
+        .then((v) {
+          if (mounted) _savedVolume = v;
+        })
+        .catchError((_) {});
     _loadReaderSettings();
     _bootstrap();
   }
@@ -478,20 +485,36 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       return;
     }
     if (widget.mangaId <= 0) {
-      setState(() { _loading = false; _error = '缺少漫画信息'; });
+      setState(() {
+        _loading = false;
+        _error = '缺少漫画信息';
+      });
       return;
     }
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final detail = await _api.fetchComicDetail(widget.mangaId);
       final chaptersRaw = await _api.fetchComicChapters(widget.mangaId);
       if (!mounted) return;
-      final sources = parseChapterSources(chaptersRaw, fallbackUnit: '话', baseUrl: _api.baseUrl);
-      final pic = asString(detail['manga_pic'] ?? detail['art_pic'] ?? detail['pic'] ?? widget.cover);
+      final sources = parseChapterSources(
+        chaptersRaw,
+        fallbackUnit: '话',
+        baseUrl: _api.baseUrl,
+      );
+      final pic = asString(
+        detail['manga_pic'] ??
+            detail['art_pic'] ??
+            detail['pic'] ??
+            widget.cover,
+      );
       var idx = widget.initialIndex;
       if (idx == 0) {
         for (final h in legacy_user.UserStore().watchHistory) {
-          if (h.mid == AppConfig.comicMid && h.videoId == widget.mangaId.toString()) {
+          if (h.mid == AppConfig.comicMid &&
+              h.videoId == widget.mangaId.toString()) {
             idx = h.episodeIndex;
             break;
           }
@@ -508,16 +531,20 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       _load();
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = e.toString(); });
+      setState(() {
+        _loading = false;
+        _error = e.toString();
+      });
     }
   }
-
 
   bool _handleVolumeKey(KeyEvent event) {
     if (!_volumeKeyPaging) return false;
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
     final key = event.logicalKey;
-    if (key != LogicalKeyboardKey.audioVolumeUp && key != LogicalKeyboardKey.audioVolumeDown) return false;
+    if (key != LogicalKeyboardKey.audioVolumeUp &&
+        key != LogicalKeyboardKey.audioVolumeDown)
+      return false;
     _suppressVolumeChange();
     _volumeTurn(next: key == LogicalKeyboardKey.audioVolumeDown);
     return true;
@@ -529,13 +556,18 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       return;
     }
     final saved = _savedVolume;
-    if (saved == null) { _savedVolume = v; return; }
+    if (saved == null) {
+      _savedVolume = v;
+      return;
+    }
     if (_volumeKeyHandling) return;
     if ((v - saved).abs() < 0.001) return;
     final next = v < saved;
     _volumeKeyHandling = true;
     VolumeController.instance.setVolume(saved);
-    Future.delayed(const Duration(milliseconds: 120), () { if (mounted) _volumeKeyHandling = false; });
+    Future.delayed(const Duration(milliseconds: 120), () {
+      if (mounted) _volumeKeyHandling = false;
+    });
     _volumeTurn(next: next);
   }
 
@@ -548,20 +580,30 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         final delta = _scrollController.position.viewportDimension * 0.85;
         final target = (_scrollController.offset + (next ? delta : -delta))
             .clamp(0.0, _scrollController.position.maxScrollExtent);
-        _scrollController.animateTo(target, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
+        _scrollController.animateTo(
+          target,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
       }
     } else {
       if (_pageController.hasClients) {
         final page = _pageController.page?.round() ?? _currentPage;
         if (next) {
           if (page < _images.length - 1) {
-            _pageController.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+            _pageController.nextPage(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+            );
           } else {
             _goChapter(1);
           }
         } else {
           if (page > 0) {
-            _pageController.previousPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+            _pageController.previousPage(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+            );
           } else {
             _goChapter(-1, goToEnd: true);
           }
@@ -577,15 +619,19 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     if (restore != null) {
       VolumeController.instance.setVolume(restore);
     } else {
-      VolumeController.instance.getVolume().then((v) {
-        _savedVolume = v;
-        VolumeController.instance.setVolume(v);
-      }).catchError((_) {});
+      VolumeController.instance
+          .getVolume()
+          .then((v) {
+            _savedVolume = v;
+            VolumeController.instance.setVolume(v);
+          })
+          .catchError((_) {});
     }
     Future.delayed(const Duration(milliseconds: 150), () {
       if (mounted) _volumeKeyHandling = false;
     });
   }
+
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
@@ -603,7 +649,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   Future<void> _openReaderSettings() async {
     final settings = ReaderSettings(
-      pageTurn: _readerSettings.pageTurn == ReaderPageTurn.simulation ? ReaderPageTurn.cover : _readerSettings.pageTurn,
+      pageTurn: _readerSettings.pageTurn == ReaderPageTurn.simulation
+          ? ReaderPageTurn.cover
+          : _readerSettings.pageTurn,
       japaneseMode: false,
     );
     await showGlassSheet<void>(
@@ -661,10 +709,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     );
   }
 
-
   void _saveHistory({int? page}) {
     if (widget.mangaId <= 0) return;
-    final p = (page ?? _currentPage).clamp(0, _images.isEmpty ? 0 : _images.length - 1);
+    final p = (page ?? _currentPage).clamp(
+      0,
+      _images.isEmpty ? 0 : _images.length - 1,
+    );
     unawaited(
       legacy_user.UserStore().addWatchHistory(
         legacy_user.WatchHistoryItem(
@@ -721,11 +771,15 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
           try {
             final decoded = jsonDecode(trimmed);
-            final content = decoded is Map ? (decoded['content'] ?? decoded['url'] ?? '') : '';
+            final content = decoded is Map
+                ? (decoded['content'] ?? decoded['url'] ?? '')
+                : '';
             if (content is String && content.trim().isNotEmpty) {
               images = parseChapterImages(content)
                   .map((e) => _api.imageUrl(e))
-                  .where((e) => e.startsWith('http://') || e.startsWith('https://'))
+                  .where(
+                    (e) => e.startsWith('http://') || e.startsWith('https://'),
+                  )
                   .toList(growable: false);
             }
           } catch (_) {}
@@ -765,7 +819,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       if (_scrollController.hasClients) {
         if (goToEnd && _images.isNotEmpty) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (_scrollController.hasClients) _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+            if (_scrollController.hasClients)
+              _scrollController.jumpTo(
+                _scrollController.position.maxScrollExtent,
+              );
           });
         } else {
           _scrollController.jumpTo(0);
@@ -781,7 +838,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   String _decodeChapterUrl(String rawUrl) {
     final value = rawUrl.trim();
-    final match = RegExp(r'^[A-Za-z0-9_-]+-base64\(([^()]*)\)$').firstMatch(value);
+    final match = RegExp(r'^[A-Za-z0-9_-]+-base64\(([^()]*)\)$')
+        .firstMatch(value);
     if (match != null) {
       try {
         var payload = match.group(1)!.replaceAll('-', '+').replaceAll('_', '/');
@@ -794,14 +852,16 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       var payload = value.replaceAll('-', '+').replaceAll('_', '/');
       payload += '=' * ((4 - payload.length % 4) % 4);
       final decoded = utf8.decode(base64.decode(payload));
-      if (decoded.startsWith('http://') || decoded.startsWith('https://')) return decoded;
+      if (decoded.startsWith('http://') || decoded.startsWith('https://'))
+        return decoded;
     } catch (_) {}
     return value;
   }
 
   Future<String> _resolveChapterClientSide(String rawUrl) async {
     final chapterUrl = _decodeChapterUrl(rawUrl);
-    if (!chapterUrl.startsWith('http://') && !chapterUrl.startsWith('https://')) {
+    if (!chapterUrl.startsWith('http://') &&
+        !chapterUrl.startsWith('https://')) {
       return '';
     }
     final html = await _api.fetchText(chapterUrl);
@@ -817,13 +877,21 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         if (uri != null) s = '${uri.scheme}://${uri.host}$s';
       }
       if (!s.startsWith('http://') && !s.startsWith('https://')) return;
-      if (RegExp(r'(logo|icon|avatar|favicon|loading|placeholder|\.svg|/cover/|/recommend/|/banner/|default_cover)', caseSensitive: false).hasMatch(s)) return;
+      if (RegExp(
+        r'(logo|icon|avatar|favicon|loading|placeholder|\.svg|/cover/|/recommend/|/banner/|default_cover)',
+        caseSensitive: false,
+      ).hasMatch(s))
+        return;
       if (seen.add(s)) images.add(s);
     }
+
     final patterns = [
       RegExp(r'''<amp-img[^>]+src=["']([^"']+)["']''', caseSensitive: false),
       RegExp(r'''<img[^>]+data-src=["']([^"']+)["']''', caseSensitive: false),
-      RegExp(r'''<img[^>]+data-original=["']([^"']+)["']''', caseSensitive: false),
+      RegExp(
+        r'''<img[^>]+data-original=["']([^"']+)["']''',
+        caseSensitive: false,
+      ),
       RegExp(r'''<img[^>]+src=["']([^"']+)["']''', caseSensitive: false),
     ];
     for (final re in patterns) {
@@ -833,7 +901,19 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       if (images.length >= 3) break;
     }
     // 如果过滤后太少，放宽但仍排除明显非内容
-    final contentImages = images.where((s) => RegExp(r'(bzcdn|baozimh|twmanga|comic|chapter|manga|scomic)', caseSensitive: false).hasMatch(s) && !RegExp(r'(/cover/|/recommend/|/banner/|default_cover)', caseSensitive: false).hasMatch(s)).toList();
+    final contentImages = images
+        .where(
+          (s) =>
+              RegExp(
+                r'(bzcdn|baozimh|twmanga|comic|chapter|manga|scomic)',
+                caseSensitive: false,
+              ).hasMatch(s) &&
+              !RegExp(
+                r'(/cover/|/recommend/|/banner/|default_cover)',
+                caseSensitive: false,
+              ).hasMatch(s),
+        )
+        .toList();
     final result = contentImages.length >= 2 ? contentImages : images;
     return result.join('\n');
   }
@@ -853,7 +933,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       showGlassMessage(context, delta < 0 ? '已经是第一话' : '已经是最后一话');
       return;
     }
-    setState(() { _index = next; _pendingGoToEnd = goToEnd; });
+    setState(() {
+      _index = next;
+      _pendingGoToEnd = goToEnd;
+    });
     _load();
   }
 
@@ -1025,19 +1108,38 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                                         .clamp(1, _images.length)
                                         .toDouble(),
                               min: _images.isEmpty ? 0 : 1,
-                              max: _images.isEmpty ? 1 : _images.length.toDouble(),
-                              divisions: _images.isEmpty ? null : (_images.length > 1 ? _images.length - 1 : 1),
-                              label: _images.isEmpty ? null : '${(_currentPage + 1).clamp(1, _images.length)}',
+                              max: _images.isEmpty
+                                  ? 1
+                                  : _images.length.toDouble(),
+                              divisions: _images.isEmpty
+                                  ? null
+                                  : (_images.length > 1
+                                        ? _images.length - 1
+                                        : 1),
+                              label: _images.isEmpty
+                                  ? null
+                                  : '${(_currentPage + 1).clamp(1, _images.length)}',
                               onChanged: _images.isEmpty
                                   ? null
                                   : (value) {
-                                      final target = value.round().clamp(1, _images.length) - 1;
-                                      if (_readerSettings.pageTurn == ReaderPageTurn.vertical) {
+                                      final target =
+                                          value.round().clamp(
+                                            1,
+                                            _images.length,
+                                          ) -
+                                          1;
+                                      if (_readerSettings.pageTurn ==
+                                          ReaderPageTurn.vertical) {
                                         if (_scrollController.hasClients) {
-                                          final pos = _scrollController.position;
+                                          final pos =
+                                              _scrollController.position;
                                           final maxExt = pos.maxScrollExtent;
-                                          final ratio = _images.length <= 1 ? 0.0 : target / (_images.length - 1);
-                                          _scrollController.jumpTo(ratio * maxExt);
+                                          final ratio = _images.length <= 1
+                                              ? 0.0
+                                              : target / (_images.length - 1);
+                                          _scrollController.jumpTo(
+                                            ratio * maxExt,
+                                          );
                                         }
                                         setState(() => _verticalIndex = target);
                                       } else if (_pageController.hasClients) {
@@ -1090,7 +1192,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     final pos = _scrollController.position;
     if (pos.maxScrollExtent <= 0) return;
     final ratio = (pos.pixels / pos.maxScrollExtent).clamp(0.0, 1.0);
-    final idx = (ratio * (_images.length - 1)).round().clamp(0, _images.length - 1);
+    final idx = (ratio * (_images.length - 1)).round().clamp(
+      0,
+      _images.length - 1,
+    );
     if (idx != _verticalIndex && mounted) {
       setState(() => _verticalIndex = idx);
       _saveHistory(page: idx);
@@ -1098,7 +1203,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   }
 
   int get _currentPage {
-    if (_readerSettings.pageTurn == ReaderPageTurn.vertical) return _verticalIndex;
+    if (_readerSettings.pageTurn == ReaderPageTurn.vertical)
+      return _verticalIndex;
     return _pageController.hasClients ? (_pageController.page ?? 0).round() : 0;
   }
 
@@ -1124,7 +1230,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   Widget _buildReader() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Colors.white70));
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white70),
+      );
     }
     if (_error != null) {
       return Center(
@@ -1157,7 +1265,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
           controller: _scrollController,
           padding: EdgeInsets.zero,
           itemCount: _images.length,
-          itemBuilder: (context, index) => _comicImage(_images[index], fit: BoxFit.fitWidth),
+          itemBuilder: (context, index) =>
+              _comicImage(_images[index], fit: BoxFit.fitWidth),
         ),
       );
     }
@@ -1167,13 +1276,19 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         if (n.overscroll > 0 && _currentPage <= 0 && _index > 0) {
           _chapterSwitching = true;
           _goChapter(-1, goToEnd: true);
-          Future.delayed(const Duration(milliseconds: 400), () { _chapterSwitching = false; });
+          Future.delayed(const Duration(milliseconds: 400), () {
+            _chapterSwitching = false;
+          });
           return true;
         }
-        if (n.overscroll < 0 && _currentPage >= _images.length - 1 && _index < _chapters.length - 1) {
+        if (n.overscroll < 0 &&
+            _currentPage >= _images.length - 1 &&
+            _index < _chapters.length - 1) {
           _chapterSwitching = true;
           _goChapter(1);
-          Future.delayed(const Duration(milliseconds: 400), () { _chapterSwitching = false; });
+          Future.delayed(const Duration(milliseconds: 400), () {
+            _chapterSwitching = false;
+          });
           return true;
         }
         return false;
@@ -1198,13 +1313,17 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                 animation: _pageController,
                 builder: (context, c) {
                   double pagePos = _currentPage.toDouble();
-                  if (_pageController.hasClients && _pageController.position.haveDimensions) {
+                  if (_pageController.hasClients &&
+                      _pageController.position.haveDimensions) {
                     pagePos = _pageController.page ?? pagePos;
                   }
                   final delta = pagePos - index;
                   if (delta > 0 && delta <= 1) {
                     return Transform.translate(
-                      offset: Offset(delta * MediaQuery.of(context).size.width, 0),
+                      offset: Offset(
+                        delta * MediaQuery.of(context).size.width,
+                        0,
+                      ),
                       child: c,
                     );
                   }
@@ -1223,24 +1342,26 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     );
   }
 
-  Widget _comicImage(String url, {BoxFit fit = BoxFit.contain}) => CachedNetworkImage(
-    imageUrl: url,
-    fit: fit,
-    width: double.infinity,
-    httpHeaders: const {
-      'Referer': 'https://www.baozimh.com/',
-      'User-Agent':
-          'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-    },
-    placeholder: (_, _) => const AspectRatio(
-      aspectRatio: 3 / 4,
-      child: Center(child: CircularProgressIndicator(color: Colors.white54)),
-    ),
-    errorWidget: (_, _, _) => const AspectRatio(
-      aspectRatio: 3 / 4,
-      child: Center(
-        child: Icon(Icons.broken_image_outlined, color: Colors.white38),
-      ),
-    ),
-  );
+  Widget _comicImage(String url, {BoxFit fit = BoxFit.contain}) =>
+      CachedNetworkImage(
+        imageUrl: url,
+        fit: fit,
+        width: double.infinity,
+        httpHeaders: const {
+          'Referer': 'https://www.baozimh.com/',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
+        },
+        placeholder: (_, _) => const AspectRatio(
+          aspectRatio: 3 / 4,
+          child: Center(
+            child: CircularProgressIndicator(color: Colors.white54),
+          ),
+        ),
+        errorWidget: (_, _, _) => const AspectRatio(
+          aspectRatio: 3 / 4,
+          child: Center(
+            child: Icon(Icons.broken_image_outlined, color: Colors.white38),
+          ),
+        ),
+      );
 }

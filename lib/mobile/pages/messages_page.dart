@@ -62,7 +62,7 @@ class _MessagesPageState extends State<MessagesPage>
     return GlassScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+        children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
             child: Row(
@@ -75,7 +75,7 @@ class _MessagesPageState extends State<MessagesPage>
                 ),
                 const SizedBox(width: 12),
                 const Text(
-                '消息中心',
+                  '消息中心',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
@@ -96,7 +96,8 @@ class _MessagesPageState extends State<MessagesPage>
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
                 labelColor: Colors.white,
-                unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.70),
+                unselectedLabelColor: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.70),
                 labelStyle: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -199,10 +200,7 @@ class _FeedbackTabState extends State<_FeedbackTab>
       );
     }
     if (_items.isEmpty) {
-      return const GlassEmpty(
-        message: '暂无反馈记录',
-        icon: Icons.feedback_outlined,
-      );
+      return const GlassEmpty(message: '暂无反馈记录', icon: Icons.feedback_outlined);
     }
     return RefreshIndicator(
       onRefresh: () => _load(refresh: true),
@@ -291,10 +289,7 @@ class _NoticeTabState extends State<_NoticeTab>
       return GlassErrorView(message: _error!, onRetry: _load);
     }
     if (_items.isEmpty) {
-      return const GlassEmpty(
-        message: '暂无公告',
-        icon: Icons.campaign_outlined,
-      );
+      return const GlassEmpty(message: '暂无公告', icon: Icons.campaign_outlined);
     }
     return RefreshIndicator(
       onRefresh: _load,
@@ -436,8 +431,8 @@ class _MessageTabState extends State<_MessageTab>
               icon: widget.type == 'like'
                   ? Icons.favorite_rounded
                   : widget.type == 'reply'
-                      ? Icons.chat_bubble_rounded
-                      : Icons.notifications_rounded,
+                  ? Icons.chat_bubble_rounded
+                  : Icons.notifications_rounded,
               onTap: vodId > 0
                   ? () => openGlassPage(context, DetailPage(vodId: vodId))
                   : null,
@@ -542,11 +537,7 @@ class _MessageCard extends StatelessWidget {
 
 /// 公告详情。
 class NoticeDetailPage extends StatefulWidget {
-  const NoticeDetailPage({
-    super.key,
-    required this.noticeId,
-    this.fallback,
-  });
+  const NoticeDetailPage({super.key, required this.noticeId, this.fallback});
 
   final int noticeId;
   final NoticeItem? fallback;

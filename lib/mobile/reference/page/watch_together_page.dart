@@ -46,14 +46,24 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
         '/v1/watch/list',
         queryParameters: {
           'limit': 50,
-          if (_searchController.text.trim().isNotEmpty) 'keyword': _searchController.text.trim(),
+          if (_searchController.text.trim().isNotEmpty)
+            'keyword': _searchController.text.trim(),
           if (widget.vodId != null && widget.vodId! > 0) 'vod_id': widget.vodId,
         },
       );
-      final rooms = resp is List ? resp : (resp is Map ? (resp['data'] ?? resp['list'] ?? <dynamic>[]) : <dynamic>[]);
+      final rooms = resp is List
+          ? resp
+          : (resp is Map
+                ? (resp['data'] ?? resp['list'] ?? <dynamic>[])
+                : <dynamic>[]);
       if (!mounted) return;
-      final visible = (rooms is List ? rooms : <dynamic>[]).where((r) => r is Map).toList();
-      setState(() { _rooms = visible; _isLoading = false; });
+      final visible = (rooms is List ? rooms : <dynamic>[])
+          .where((r) => r is Map)
+          .toList();
+      setState(() {
+        _rooms = visible;
+        _isLoading = false;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -70,45 +80,82 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(room['room_name']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              room['room_name']?.toString() ?? '',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 8),
-            Text('正在观看: ${room['vod_name'] ?? ''}', style: const TextStyle(color: Colors.grey)),
-            Text('在线人数: ${room['online_count'] ?? 0}', style: const TextStyle(color: Colors.grey)),
+            Text(
+              '正在观看: ${room['vod_name'] ?? ''}',
+              style: const TextStyle(color: Colors.grey),
+            ),
+            Text(
+              '在线人数: ${room['online_count'] ?? 0}',
+              style: const TextStyle(color: Colors.grey),
+            ),
             if (hasPassword) ...[
               const SizedBox(height: 12),
-              TextField(controller: passwordController, decoration: const InputDecoration(labelText: '请输入房间密码', border: OutlineInputBorder()), obscureText: true),
+              TextField(
+                controller: passwordController,
+                decoration: const InputDecoration(
+                  labelText: '请输入房间密码',
+                  border: OutlineInputBorder(),
+                ),
+                obscureText: true,
+              ),
             ],
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, passwordController.text), child: const Text('加入')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, passwordController.text),
+            child: const Text('加入'),
+          ),
         ],
       ),
     );
     if (password == null) return;
     try {
       final api = OvoApiManager();
-      final res = await api.post('/v1/watch/join', data: {'room_id': room['room_id'], 'password': password});
+      final res = await api.post(
+        '/v1/watch/join',
+        data: {'room_id': room['room_id'], 'password': password},
+      );
       final data = res is Map ? (res['data'] ?? res) : res;
       if (data is! Map) throw Exception('加入失败');
       if (!mounted) return;
       final r = data['room'] is Map ? data['room'] as Map : room;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => WatchRoomPage(
-        roomId: (room['room_id'] as num).toInt(),
-        roomName: (r['room_name'] ?? room['room_name'] ?? '').toString(),
-        wsUrl: (data['ws_url'] ?? '').toString(),
-        tcpHost: (data['tcp_host'] ?? '').toString(),
-        tcpPort: data['tcp_port'] is num ? (data['tcp_port'] as num).toInt() : 0,
-        password: password,
-        vodId: r['vod_id'] is num ? (r['vod_id'] as num).toInt() : null,
-        vodName: (r['vod_name'] ?? '').toString(),
-        initialSourceIndex: r['source_index'] is num ? (r['source_index'] as num).toInt() : 0,
-        initialEpisodeIndex: r['episode_index'] is num ? (r['episode_index'] as num).toInt() : 0,
-      )));
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => WatchRoomPage(
+            roomId: (room['room_id'] as num).toInt(),
+            roomName: (r['room_name'] ?? room['room_name'] ?? '').toString(),
+            wsUrl: (data['ws_url'] ?? '').toString(),
+            tcpHost: (data['tcp_host'] ?? '').toString(),
+            tcpPort: data['tcp_port'] is num
+                ? (data['tcp_port'] as num).toInt()
+                : 0,
+            password: password,
+            vodId: r['vod_id'] is num ? (r['vod_id'] as num).toInt() : null,
+            vodName: (r['vod_name'] ?? '').toString(),
+            initialSourceIndex: r['source_index'] is num
+                ? (r['source_index'] as num).toInt()
+                : 0,
+            initialEpisodeIndex: r['episode_index'] is num
+                ? (r['episode_index'] as num).toInt()
+                : 0,
+          ),
+        ),
+      );
       if (mounted) _loadRooms();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('加入失败: $e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('加入失败: $e')));
     }
   }
 
@@ -119,14 +166,35 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        title: const Text('一起看', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w700)),
+        title: const Text(
+          '一起看',
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w700),
+        ),
         iconTheme: const IconThemeData(color: Colors.black87),
         actions: [
-          IconButton(icon: const Icon(Icons.search_rounded), onPressed: () => setState(() => _showSearch = !_showSearch)),
-          IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadRooms),
-          IconButton(icon: const Icon(Icons.add_rounded), onPressed: () {
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => WatchCreateRoomPage(initialVodId: widget.vodId, initialVodName: widget.vodName))).then((_) => _loadRooms());
-          }),
+          IconButton(
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => setState(() => _showSearch = !_showSearch),
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _loadRooms,
+          ),
+          IconButton(
+            icon: const Icon(Icons.add_rounded),
+            onPressed: () {
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => WatchCreateRoomPage(
+                        initialVodId: widget.vodId,
+                        initialVodName: widget.vodName,
+                      ),
+                    ),
+                  )
+                  .then((_) => _loadRooms());
+            },
+          ),
         ],
       ),
       body: Column(
@@ -141,7 +209,10 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
                   fillColor: const Color(0xFFF5F6FA),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
                 onSubmitted: (_) => _loadRooms(),
               ),
@@ -150,19 +221,30 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _rooms.isEmpty
-                    ? const Center(child: Text('暂无房间', style: TextStyle(color: Colors.grey)))
-                    : RefreshIndicator(
-                        onRefresh: _loadRooms,
-                        child: GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.72),
-                          itemCount: _rooms.length,
-                          itemBuilder: (_, i) {
-                            final room = _rooms[i] as Map;
-                            return _RoomCard(room: room, onTap: () => _joinRoom(room));
-                          },
-                        ),
-                      ),
+                ? const Center(
+                    child: Text('暂无房间', style: TextStyle(color: Colors.grey)),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _loadRooms,
+                    child: GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 14,
+                            crossAxisSpacing: 14,
+                            childAspectRatio: 0.72,
+                          ),
+                      itemCount: _rooms.length,
+                      itemBuilder: (_, i) {
+                        final room = _rooms[i] as Map;
+                        return _RoomCard(
+                          room: room,
+                          onTap: () => _joinRoom(room),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -191,42 +273,202 @@ class _RoomCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 4))]),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
         clipBehavior: Clip.antiAlias,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Stack(fit: StackFit.expand, children: [
-              if (pic.isNotEmpty)
-                Image.network(pic, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: const Color(0xFFEDEFF3)))
-              else
-                Container(color: const Color(0xFFEDEFF3), child: const Icon(Icons.movie_rounded, color: Color(0xFFB8C0CC), size: 40)),
-              Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withValues(alpha: 0.15), Colors.transparent, Colors.black.withValues(alpha: 0.35)]))),
-              Positioned(top: 8, left: 8, right: 40, child: Align(alignment: Alignment.topLeft, child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(999)),
-                child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.black87)),
-              ))),
-              if (hasPassword) const Positioned(top: 8, right: 8, child: Icon(Icons.lock_rounded, color: Colors.white, size: 18)),
-              Center(child: Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.28), shape: BoxShape.circle), child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24))),
-              Positioned(left: 8, bottom: 8, right: 8, child: Text([source, episode].where((e) => e.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500))),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(vodName.isNotEmpty ? vodName : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.black87)),
-              const SizedBox(height: 6),
-              Row(children: [
-                CircleAvatar(radius: 10, backgroundColor: const Color(0xFFEDEFF3), backgroundImage: ownerAvatar.isNotEmpty ? NetworkImage(ownerAvatar) : null, child: ownerAvatar.isEmpty ? const Icon(Icons.person, size: 12, color: Colors.grey) : null),
-                const SizedBox(width: 6),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFF8A3D), borderRadius: BorderRadius.circular(6)), child: const Text('房主', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700))),
-                const SizedBox(width: 4),
-                Expanded(child: Text(owner, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.black54))),
-                Text('$online/$maxUsers', style: const TextStyle(fontSize: 10, color: Colors.black45)),
-              ]),
-            ]),
-          ),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (pic.isNotEmpty)
+                    Image.network(
+                      pic,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          Container(color: const Color(0xFFEDEFF3)),
+                    )
+                  else
+                    Container(
+                      color: const Color(0xFFEDEFF3),
+                      child: const Icon(
+                        Icons.movie_rounded,
+                        color: Color(0xFFB8C0CC),
+                        size: 40,
+                      ),
+                    ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.15),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.35),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    right: 40,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (hasPassword)
+                    const Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Icon(
+                        Icons.lock_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.28),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 8,
+                    bottom: 8,
+                    right: 8,
+                    child: Text(
+                      [source, episode].where((e) => e.isNotEmpty).join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    vodName.isNotEmpty ? vodName : name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 10,
+                        backgroundColor: const Color(0xFFEDEFF3),
+                        backgroundImage: ownerAvatar.isNotEmpty
+                            ? NetworkImage(ownerAvatar)
+                            : null,
+                        child: ownerAvatar.isEmpty
+                            ? const Icon(
+                                Icons.person,
+                                size: 12,
+                                color: Colors.grey,
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF8A3D),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          '房主',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          owner,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '$online/$maxUsers',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Colors.black45,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

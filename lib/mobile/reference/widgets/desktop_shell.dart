@@ -96,8 +96,9 @@ class _DesktopShellState extends State<DesktopShell> {
         children: <Widget>[
           SizedBox(height: compact ? 18 : 22),
           Row(
-            mainAxisAlignment:
-                compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+            mainAxisAlignment: compact
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
             children: <Widget>[
               Container(
                 width: 34,
@@ -234,8 +235,9 @@ class _DesktopShellState extends State<DesktopShell> {
     final compact = MediaQuery.sizeOf(context).width < 1100;
     final current = widget.items.isEmpty
         ? '首页'
-        : widget.items[
-            widget.selectedIndex.clamp(0, widget.items.length - 1)].label;
+        : widget
+              .items[widget.selectedIndex.clamp(0, widget.items.length - 1)]
+              .label;
 
     return Focus(
       autofocus: true,

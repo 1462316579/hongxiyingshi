@@ -111,8 +111,7 @@ class DownloadService extends ChangeNotifier {
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(minutes: 30),
       headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
       },
     ),
   );
@@ -137,14 +136,16 @@ class DownloadService extends ChangeNotifier {
 
   Future<void> _initialize() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_prefsKey) ?? prefs.getString('download_tasks_v1');
+    final raw =
+        prefs.getString(_prefsKey) ?? prefs.getString('download_tasks_v1');
     if (raw != null && raw.isNotEmpty) {
       try {
         final list = jsonDecode(raw) as List;
         for (final item in list) {
           if (item is Map) {
             final t = DownloadTask.fromJson(Map<String, dynamic>.from(item));
-            if (t.status == DownloadStatus.downloading || t.status == DownloadStatus.pending) {
+            if (t.status == DownloadStatus.downloading ||
+                t.status == DownloadStatus.pending) {
               t.status = DownloadStatus.paused;
             }
             tasks.add(t);
@@ -195,7 +196,9 @@ class DownloadService extends ChangeNotifier {
       } catch (_) {
         try {
           final external = await getExternalStorageDirectory();
-          root = Directory('${external?.path ?? '/storage/emulated/0/Download'}/$safe');
+          root = Directory(
+            '${external?.path ?? '/storage/emulated/0/Download'}/$safe',
+          );
           if (!await root.exists()) await root.create(recursive: true);
         } catch (_) {}
       }
@@ -218,7 +221,10 @@ class DownloadService extends ChangeNotifier {
 
   DownloadTask? getTask(int vodId, int episodeIndex, {int? mid}) {
     for (final t in tasks) {
-      if (t.vodId == vodId && t.episodeIndex == episodeIndex && (mid == null || t.mid == mid)) return t;
+      if (t.vodId == vodId &&
+          t.episodeIndex == episodeIndex &&
+          (mid == null || t.mid == mid))
+        return t;
     }
     return null;
   }
@@ -273,7 +279,16 @@ class DownloadService extends ChangeNotifier {
 
   String _guessExt(String url) {
     final lower = url.toLowerCase().split('?').first;
-    for (final ext in ['.mp4', '.mkv', '.avi', '.mov', '.flv', '.webm', '.ts', '.m4v']) {
+    for (final ext in [
+      '.mp4',
+      '.mkv',
+      '.avi',
+      '.mov',
+      '.flv',
+      '.webm',
+      '.ts',
+      '.m4v',
+    ]) {
       if (lower.endsWith(ext)) return ext;
     }
     return '.mp4';
@@ -292,9 +307,19 @@ class DownloadService extends ChangeNotifier {
     }
     final index = int.tryParse(episode);
     if (index == null || index < 0) {
-      throw ArgumentError.value(episode, 'episode', 'Must be a non-negative integer');
+      throw ArgumentError.value(
+        episode,
+        'episode',
+        'Must be a non-negative integer',
+      );
     }
-    return enqueue(vodId: parsedVodId, episodeIndex: index, name: name, url: url, poster: poster);
+    return enqueue(
+      vodId: parsedVodId,
+      episodeIndex: index,
+      name: name,
+      url: url,
+      poster: poster,
+    );
   }
 
   Future<DownloadTask> enqueueUrl({
@@ -309,7 +334,13 @@ class DownloadService extends ChangeNotifier {
       throw ArgumentError.value(vodId, 'vodId', 'Must be a positive integer');
     }
     final episodeIndex = int.tryParse(episode) ?? 0;
-    return enqueue(vodId: parsedVodId, episodeIndex: episodeIndex, name: '$name · $episode', url: url, poster: poster);
+    return enqueue(
+      vodId: parsedVodId,
+      episodeIndex: episodeIndex,
+      name: '$name · $episode',
+      url: url,
+      poster: poster,
+    );
   }
 
   /// 开始/恢复下载。
@@ -330,13 +361,15 @@ class DownloadService extends ChangeNotifier {
       } else {
         await _downloadDirect(task, cancelToken);
       }
-      if (task.status != DownloadStatus.failed && task.status != DownloadStatus.paused) {
+      if (task.status != DownloadStatus.failed &&
+          task.status != DownloadStatus.paused) {
         task.status = DownloadStatus.done;
         task.error = null;
       }
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
-        if (task.status != DownloadStatus.paused) task.status = DownloadStatus.paused;
+        if (task.status != DownloadStatus.paused)
+          task.status = DownloadStatus.paused;
       } else {
         task.status = DownloadStatus.failed;
         task.error = e.message ?? '下载失败';
@@ -351,7 +384,10 @@ class DownloadService extends ChangeNotifier {
     }
   }
 
-  Future<void> _downloadDirect(DownloadTask task, CancelToken cancelToken) async {
+  Future<void> _downloadDirect(
+    DownloadTask task,
+    CancelToken cancelToken,
+  ) async {
     await Directory(File(task.savePath).parent.path).create(recursive: true);
     await _dio.download(
       task.url,
@@ -367,9 +403,15 @@ class DownloadService extends ChangeNotifier {
   }
 
   Future<void> _downloadM3u8(DownloadTask task, CancelToken cancelToken) async {
-    final dir = Directory(task.savePath.replaceAll(RegExp(r'\.[^.]+$'), '_segments'));
+    final dir = Directory(
+      task.savePath.replaceAll(RegExp(r'\.[^.]+$'), '_segments'),
+    );
     if (!await dir.exists()) await dir.create(recursive: true);
-    final m3u8Resp = await _dio.get<String>(task.url, cancelToken: cancelToken, options: Options(responseType: ResponseType.plain));
+    final m3u8Resp = await _dio.get<String>(
+      task.url,
+      cancelToken: cancelToken,
+      options: Options(responseType: ResponseType.plain),
+    );
     final content = m3u8Resp.data ?? '';
     final baseUri = Uri.parse(task.url);
     final tsUrls = <String>[];
@@ -429,7 +471,9 @@ class DownloadService extends ChangeNotifier {
     }
 
     // merge
-    final mergedPath = task.savePath.endsWith('.mp4') ? task.savePath : '${task.savePath}.mp4';
+    final mergedPath = task.savePath.endsWith('.mp4')
+        ? task.savePath
+        : '${task.savePath}.mp4';
     final merged = File(mergedPath);
     final sink = merged.openWrite(mode: FileMode.write);
     try {
@@ -442,7 +486,9 @@ class DownloadService extends ChangeNotifier {
       await sink.flush();
       await sink.close();
     }
-    try { await dir.delete(recursive: true); } catch (_) {}
+    try {
+      await dir.delete(recursive: true);
+    } catch (_) {}
     task.savePath = mergedPath;
     task.total = await merged.length();
     task.received = task.total;
@@ -473,7 +519,9 @@ class DownloadService extends ChangeNotifier {
             await f.delete();
           }
           // also clean up possible segment dir
-          final segDir = Directory(p.replaceAll(RegExp(r'\.[^.]+$'), '_segments'));
+          final segDir = Directory(
+            p.replaceAll(RegExp(r'\.[^.]+$'), '_segments'),
+          );
           if (await segDir.exists()) await segDir.delete(recursive: true);
         }
       } catch (_) {}

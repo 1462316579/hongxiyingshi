@@ -161,33 +161,33 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
             child: _loading
                 ? const GlassLoading(label: '正在加载任务')
                 : _error != null
-                    ? GlassErrorView(message: _error!, onRetry: _load)
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView(
-                          physics: const AlwaysScrollableScrollPhysics(
-                            parent: BouncingScrollPhysics(),
-                          ),
-                          padding: const EdgeInsets.fromLTRB(18, 8, 18, 80),
-                          children: [
-                            _buildPointsCard(),
-                            const SizedBox(height: 14),
-                            _buildSignCard(),
-                            const SizedBox(height: 24),
-                            SectionHeader(
-                              title: '任务列表',
-                              subtitle: '今日已额外获得 $_todayEarned 积分',
-                            ),
-                            if (_tasks.isEmpty)
-                              const GlassEmpty(
-                                message: '暂无任务',
-                                icon: Icons.task_alt_rounded,
-                              )
-                            else
-                              ..._tasks.map(_buildTaskCard),
-                          ],
-                        ),
+                ? GlassErrorView(message: _error!, onRetry: _load)
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
                       ),
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 80),
+                      children: [
+                        _buildPointsCard(),
+                        const SizedBox(height: 14),
+                        _buildSignCard(),
+                        const SizedBox(height: 24),
+                        SectionHeader(
+                          title: '任务列表',
+                          subtitle: '今日已额外获得 $_todayEarned 积分',
+                        ),
+                        if (_tasks.isEmpty)
+                          const GlassEmpty(
+                            message: '暂无任务',
+                            icon: Icons.task_alt_rounded,
+                          )
+                        else
+                          ..._tasks.map(_buildTaskCard),
+                      ],
+                    ),
+                  ),
           ),
         ],
       ),
@@ -315,8 +315,8 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                   final color = status == 2
                       ? GlassPalette.mint
                       : status == 1
-                          ? GlassPalette.amber
-                          : GlassPalette.inkFaint;
+                      ? GlassPalette.amber
+                      : GlassPalette.inkFaint;
                   return GestureDetector(
                     onTap: status == 1 ? () => _claimMilestone(item) : null,
                     child: SizedBox(
@@ -461,10 +461,10 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
               label: claiming
                   ? '领取中…'
                   : status == 1
-                      ? '领取奖励'
-                      : status == 2
-                          ? '已完成'
-                          : '未完成',
+                  ? '领取奖励'
+                  : status == 2
+                  ? '已完成'
+                  : '未完成',
               icon: status == 2 ? Icons.check_rounded : null,
               compact: true,
               selected: status == 1,

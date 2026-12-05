@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../widgets/custom_ad_widget.dart';
+
 import 'package:idsfun/mobile/reference/page/models/banner.dart';
 import 'package:idsfun/mobile/reference/models/banner_model.dart';
 import 'package:idsfun/mobile/reference/page/models/classify.dart'; // 导入分类模块
@@ -332,59 +334,69 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 final header = Container(
                   color: Colors.white,
                   child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_noticeText.trim().isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                        child: GlassContainer(
-                          borderRadius: 12,
-                          blur: true,
-                          blurSigma: 10,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          child: Row(
-                            children: [
-                              Icon(Icons.campaign_outlined, size: 16, color: Theme.of(context).colorScheme.primary),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _noticeText,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.85),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_noticeText.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                          child: GlassContainer(
+                            borderRadius: 12,
+                            blur: true,
+                            blurSigma: 10,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.campaign_outlined,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _noticeText,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.85),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
+                      // 顶部导航栏 - 减小高度
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        child: _buildTopBar(),
                       ),
-                    // 顶部导航栏 - 减小高度
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: _buildTopBar(),
-                    ),
 
-                    // 分类Tab栏
-                    if (_loadingCategories)
-                      const SizedBox(
-                        height: 40,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.0,
-                            color: Colors.blue,
+                      // 分类Tab栏
+                      if (_loadingCategories)
+                        const SizedBox(
+                          height: 40,
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.0,
+                              color: Colors.blue,
+                            ),
                           ),
-                        ),
-                      )
-                    else
-                      _buildCategoryTabs(),
-                  ],
-                ),
+                        )
+                      else
+                        _buildCategoryTabs(),
+                    ],
+                  ),
                 );
                 return isMobilePlatform
                     ? header
@@ -593,7 +605,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // 自定义广告：首页轮播(position=2)
-                    CustomAdWidget(position: 2, height: 180, margin: EdgeInsets.fromLTRB(8, 8, 8, 0)),
+                    CustomAdWidget(
+                      position: 2,
+                      height: 180,
+                      margin: EdgeInsets.fromLTRB(8, 8, 8, 0),
+                    ),
                     // Banner区域：后端未配置轮播图/轮播图广告时不显示
                     if (_loadingBanners || _banners.isNotEmpty)
                       Padding(

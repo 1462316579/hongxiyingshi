@@ -43,7 +43,9 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
     var total = 0;
     await for (final entity in dir.list(recursive: true, followLinks: false)) {
       if (entity is File) {
-        try { total += await entity.length(); } catch (_) {}
+        try {
+          total += await entity.length();
+        } catch (_) {}
       }
     }
     return total;
@@ -52,7 +54,8 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
   String _formatSize(int bytes) {
     if (bytes < 1024) return '${bytes}B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)}KB';
-    if (bytes < 1024 * 1024 * 1024) return '${(bytes / 1024 / 1024).toStringAsFixed(1)}MB';
+    if (bytes < 1024 * 1024 * 1024)
+      return '${(bytes / 1024 / 1024).toStringAsFixed(1)}MB';
     return '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(2)}GB';
   }
 
@@ -79,7 +82,9 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
       final temp = await getTemporaryDirectory();
       if (await temp.exists()) {
         await for (final entity in temp.list(followLinks: false)) {
-          try { await entity.delete(recursive: true); } catch (_) {}
+          try {
+            await entity.delete(recursive: true);
+          } catch (_) {}
         }
       }
       final prefs = await SharedPreferences.getInstance();
@@ -88,12 +93,16 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
       await _loadCacheSize();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('缓存已清除'), duration: Duration(seconds: 1)),
+          const SnackBar(
+            content: Text('缓存已清除'),
+            duration: Duration(seconds: 1),
+          ),
         );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('清除缓存失败')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('清除缓存失败')));
       }
     }
   }
@@ -110,7 +119,11 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                 children: [
                   const SizedBox(width: 8),
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios, color: Colors.black87, size: 22),
+                    icon: const Icon(
+                      Icons.arrow_back_ios,
+                      color: Colors.black87,
+                      size: 22,
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -118,7 +131,13 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                   ),
                   const Expanded(
                     child: Center(
-                      child: Text('设置', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        '设置',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 44),
@@ -132,17 +151,27 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                 children: [
                   _buildSettingsItem(
                     title: '账户与安全',
-                    onTap: () => context.pushSafe(MaterialPageRoute(builder: (_) => const UserPage())),
+                    onTap: () => context.pushSafe(
+                      MaterialPageRoute(builder: (_) => const UserPage()),
+                    ),
                   ),
                   Divider(height: 1, indent: 16, color: Colors.grey.shade200),
                   _buildSettingsItem(
                     title: '修改密码',
-                    onTap: () => context.pushSafe(MaterialPageRoute(builder: (_) => const ChangePasswordPage())),
+                    onTap: () => context.pushSafe(
+                      MaterialPageRoute(
+                        builder: (_) => const ChangePasswordPage(),
+                      ),
+                    ),
                   ),
                   Divider(height: 1, indent: 16, color: Colors.grey.shade200),
                   _buildSettingsItem(
                     title: '登录设备管理',
-                    onTap: () => context.pushSafe(MaterialPageRoute(builder: (_) => const DeviceManagementPage())),
+                    onTap: () => context.pushSafe(
+                      MaterialPageRoute(
+                        builder: (_) => const DeviceManagementPage(),
+                      ),
+                    ),
                   ),
                   Divider(height: 1, indent: 16, color: Colors.grey.shade200),
                   _buildSettingsItem(
@@ -151,9 +180,19 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(_cacheSize, style: const TextStyle(fontSize: 14, color: Colors.grey)),
+                        Text(
+                          _cacheSize,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
                         const SizedBox(width: 6),
-                        const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: Colors.grey,
+                          size: 20,
+                        ),
                       ],
                     ),
                   ),
@@ -190,7 +229,10 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            Text(title, style: const TextStyle(fontSize: 16, color: Colors.black87)),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 16, color: Colors.black87),
+            ),
             const Spacer(),
             ?trailing,
             if (onTap != null && trailing == null)

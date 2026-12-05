@@ -48,7 +48,8 @@ class _MultiAdPageState extends State<MultiAdPage> {
       callBack: YFExpressCallBack(
         onLoad: () => debugPrint('第$n个信息流 onLoad'),
         onExposure: () => debugPrint('第$n个信息流 onExposure'),
-        onError: (code, message) => debugPrint('第$n个信息流 onError $code $message'),
+        onError: (code, message) =>
+            debugPrint('第$n个信息流 onError $code $message'),
         onClick: () => debugPrint('第$n个信息流 onClick'),
         onClose: () => debugPrint('第$n个信息流 onClose'),
       ),

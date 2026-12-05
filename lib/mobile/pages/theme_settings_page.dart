@@ -219,10 +219,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           ),
           Text(
             '当前 ${(_textScale * 100).round()}%',
-            style: const TextStyle(
-              fontSize: 12,
-              color: GlassPalette.inkSoft,
-            ),
+            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
           ),
         ],
       ),
@@ -246,10 +243,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           ),
           Text(
             '模糊 ${_blur.round()}',
-            style: const TextStyle(
-              fontSize: 12,
-              color: GlassPalette.inkSoft,
-            ),
+            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
           ),
         ],
       ),

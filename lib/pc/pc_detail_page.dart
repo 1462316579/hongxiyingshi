@@ -580,10 +580,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         player,
-                        SizedBox(
-                          height: 520,
-                          child: infoPanel,
-                        ),
+                        SizedBox(height: 520, child: infoPanel),
                       ],
                     ),
                   );
@@ -806,7 +803,9 @@ class _DetailMetaBlock extends StatelessWidget {
     final director = detail.director.trim();
     final actor = detail.actor.trim();
     final blurb = detail.blurb.trim();
-    final content = detail.content.trim().isNotEmpty ? detail.content.trim() : blurb;
+    final content = detail.content.trim().isNotEmpty
+        ? detail.content.trim()
+        : blurb;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -832,8 +831,10 @@ class _DetailMetaBlock extends StatelessWidget {
             children: [
               for (final t in tags)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: PcColors.surface,
                     borderRadius: BorderRadius.circular(999),
@@ -1329,8 +1330,10 @@ class _EpisodeHeader extends StatelessWidget {
                     ),
                 ],
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: PcColors.surface,
                     borderRadius: BorderRadius.circular(6),
@@ -1729,8 +1732,7 @@ class _BottomBar extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 '${fmt(Duration(milliseconds: posMs.round()))} / ${fmt(duration)}',
-                style:
-                    const TextStyle(color: PcColors.textFaint, fontSize: 12),
+                style: const TextStyle(color: PcColors.textFaint, fontSize: 12),
               ),
               if (!compact) ...[
                 const SizedBox(width: 8),
@@ -1784,8 +1786,8 @@ class _BottomBar extends StatelessWidget {
                 volume <= 0
                     ? Icons.volume_off_rounded
                     : (volume < 50
-                        ? Icons.volume_down_rounded
-                        : Icons.volume_up_rounded),
+                          ? Icons.volume_down_rounded
+                          : Icons.volume_up_rounded),
                 color: PcColors.textFaint,
                 size: 18,
               ),

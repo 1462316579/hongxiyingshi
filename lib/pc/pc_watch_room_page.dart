@@ -173,7 +173,8 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
       if (mounted) setState(() => _status = '连接已断开，请重新进入房间');
       return;
     }
-    final seconds = (_reconnectAttempts > 5 ? 10 : 2 * _reconnectAttempts).clamp(2, 10);
+    final seconds = (_reconnectAttempts > 5 ? 10 : 2 * _reconnectAttempts)
+        .clamp(2, 10);
     if (mounted) setState(() => _status = '连接已断开，$seconds秒后重连');
     _reconnectTimer = Timer(Duration(seconds: seconds), () {
       _reconnectTimer = null;
@@ -215,7 +216,8 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
           _messages.add({
             'user': asString(data['user_name'], '匿名'),
             'text': asString(data['message']),
-            'mine': asString(data['user_id']) ==
+            'mine':
+                asString(data['user_id']) ==
                 (Session.instance.user?.id.toString() ?? ''),
           });
         });
@@ -257,7 +259,12 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
   void _appendSystem(String text) {
     if (!mounted) return;
     setState(() {
-      _messages.add({'user': '系统', 'text': text, 'mine': false, 'system': true});
+      _messages.add({
+        'user': '系统',
+        'text': text,
+        'mine': false,
+        'system': true,
+      });
     });
     _scrollChatToBottom();
   }
@@ -364,7 +371,8 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
     final controller = _playerController;
     if (controller == null || !controller.value.isInitialized) return;
     final remoteUntil = _remoteSyncUntil;
-    if (_applyingRemoteSync || (remoteUntil != null && DateTime.now().isBefore(remoteUntil))) {
+    if (_applyingRemoteSync ||
+        (remoteUntil != null && DateTime.now().isBefore(remoteUntil))) {
       return;
     }
     final value = controller.value;
@@ -377,10 +385,14 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
       });
       return;
     }
-    final delta = value.position.inMilliseconds - _lastPlayerPosition.inMilliseconds;
+    final delta =
+        value.position.inMilliseconds - _lastPlayerPosition.inMilliseconds;
     if (delta.abs() >= 2500) {
       _lastPlayerPosition = value.position;
-      _send('sync', {'action': 'seek', 'time': value.position.inSeconds.toDouble()});
+      _send('sync', {
+        'action': 'seek',
+        'time': value.position.inSeconds.toDouble(),
+      });
     } else if (delta >= 0) {
       _lastPlayerPosition = value.position;
     }
@@ -393,7 +405,9 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
     _remoteSyncUntil = DateTime.now().add(const Duration(milliseconds: 1500));
     try {
       if (action == 'seek') {
-        await controller.seekTo(Duration(milliseconds: (seconds * 1000).round()));
+        await controller.seekTo(
+          Duration(milliseconds: (seconds * 1000).round()),
+        );
       } else if (action == 'play') {
         await controller.play();
       } else if (action == 'pause') {
@@ -472,10 +486,7 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
             left: 16,
             right: 16,
             bottom: 16,
-            child: _WatchControls(
-              controller: controller,
-              onSync: _sync,
-            ),
+            child: _WatchControls(controller: controller, onSync: _sync),
           ),
         ],
       ),
@@ -517,15 +528,23 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
                     child: Text(
                       text,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: PcColors.textFaint, fontSize: 12),
+                      style: const TextStyle(
+                        color: PcColors.textFaint,
+                        fontSize: 12,
+                      ),
                     ),
                   );
                 }
                 return Align(
-                  alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                  alignment: mine
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                     constraints: const BoxConstraints(maxWidth: 260),
                     decoration: BoxDecoration(
                       color: mine
@@ -547,7 +566,10 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
                         const SizedBox(height: 2),
                         Text(
                           text,
-                          style: const TextStyle(color: PcColors.text, fontSize: 13),
+                          style: const TextStyle(
+                            color: PcColors.text,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ),
@@ -638,7 +660,10 @@ class _RoomTopBar extends StatelessWidget {
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: PcColors.textFaint, fontSize: 11.5),
+                  style: const TextStyle(
+                    color: PcColors.textFaint,
+                    fontSize: 11.5,
+                  ),
                 ),
               ],
             ),
@@ -665,7 +690,9 @@ class _WatchControls extends StatelessWidget {
         final pos = value.position;
         final dur = value.duration;
         final maxMs = dur.inMilliseconds.toDouble();
-        final posMs = pos.inMilliseconds.clamp(0, maxMs <= 0 ? 0 : maxMs).toDouble();
+        final posMs = pos.inMilliseconds
+            .clamp(0, maxMs <= 0 ? 0 : maxMs)
+            .toDouble();
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
@@ -687,7 +714,9 @@ class _WatchControls extends StatelessWidget {
                         }
                       },
                 icon: Icon(
-                  value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  value.isPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
                   color: Colors.white,
                 ),
               ),
@@ -700,9 +729,7 @@ class _WatchControls extends StatelessWidget {
                       : (v) {
                           c.seekTo(Duration(milliseconds: v.round()));
                         },
-                  onChangeEnd: c == null
-                      ? null
-                      : (v) => onSync('seek'),
+                  onChangeEnd: c == null ? null : (v) => onSync('seek'),
                 ),
               ),
               Text(

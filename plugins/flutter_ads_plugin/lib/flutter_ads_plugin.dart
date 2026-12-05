@@ -53,17 +53,22 @@ class FlutterAdsPlugin {
   void initAd(String initId, int isPersonalizedAdvertisingOn) {
     methodChannel.invokeMethod<String>('init', {
       "initId": initId,
-      "isPersonalizedAdvertisingOn": isPersonalizedAdvertisingOn
+      "isPersonalizedAdvertisingOn": isPersonalizedAdvertisingOn,
     });
   }
 
   @override
-  void initAd2(String initId, int isPersonalizedAdvertisingOn, String csjAppId, String djxJsonName) {
+  void initAd2(
+    String initId,
+    int isPersonalizedAdvertisingOn,
+    String csjAppId,
+    String djxJsonName,
+  ) {
     methodChannel.invokeMethod<String>('init2', {
       "initId": initId,
       "isPersonalizedAdvertisingOn": isPersonalizedAdvertisingOn,
       "csjAppId": csjAppId,
-      "djxJsonName": djxJsonName
+      "djxJsonName": djxJsonName,
     });
   }
 

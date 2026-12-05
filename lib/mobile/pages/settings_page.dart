@@ -163,7 +163,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 6),
                 const Text(
                   '默认指向 maccms-go APP 接口，可按部署环境修改。',
-                  style: TextStyle(fontSize: 11.5, color: GlassPalette.inkFaint),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: GlassPalette.inkFaint,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 GlassTextField(

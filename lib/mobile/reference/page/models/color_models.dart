@@ -18,19 +18,11 @@ const Color kGlassBorderDark = Color(0x2EFFFFFF);
 const LinearGradient kGlassLightGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [
-    Color(0xFFEAF7FF),
-    Color(0xFFF7F3FF),
-    Color(0xFFFFF6EA),
-  ],
+  colors: [Color(0xFFEAF7FF), Color(0xFFF7F3FF), Color(0xFFFFF6EA)],
 );
 
 const LinearGradient kGlassDarkGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [
-    Color(0xFF0B1220),
-    Color(0xFF151C31),
-    Color(0xFF1C1428),
-  ],
+  colors: [Color(0xFF0B1220), Color(0xFF151C31), Color(0xFF1C1428)],
 );

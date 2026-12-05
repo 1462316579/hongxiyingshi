@@ -72,23 +72,43 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }
     try {
       if (_selectedMid == 0) {
-        final groups = await Future.wait(_modules.map((m) => _api.fetchFavorites(page: page, limit: 20, mid: m.$1)));
+        final groups = await Future.wait(
+          _modules.map(
+            (m) => _api.fetchFavorites(page: page, limit: 20, mid: m.$1),
+          ),
+        );
         if (generation != _loadGeneration) return;
         if (!mounted) return;
         final merged = <FavoriteItem>[];
-        for (final g in groups) { merged.addAll(g.items); }
+        for (final g in groups) {
+          merged.addAll(g.items);
+        }
         final seen = <String>{};
         final deduped = <FavoriteItem>[];
-        for (final it in merged) { if (seen.add('${it.mid}-${it.vodId}-${it.favoriteId}')) deduped.add(it); }
+        for (final it in merged) {
+          if (seen.add('${it.mid}-${it.vodId}-${it.favoriteId}'))
+            deduped.add(it);
+        }
         setState(() {
-          _items = page == 1 ? deduped : [..._items, ...deduped.where((it) => !_items.any((x) => x.favoriteId == it.favoriteId))];
+          _items = page == 1
+              ? deduped
+              : [
+                  ..._items,
+                  ...deduped.where(
+                    (it) => !_items.any((x) => x.favoriteId == it.favoriteId),
+                  ),
+                ];
           _page = page;
           _pages = 1;
           _loading = false;
           _loadingMore = false;
         });
       } else {
-        final result = await _api.fetchFavorites(page: page, limit: 20, mid: _selectedMid);
+        final result = await _api.fetchFavorites(
+          page: page,
+          limit: 20,
+          mid: _selectedMid,
+        );
         if (generation != _loadGeneration) return;
         if (!mounted) return;
         setState(() {

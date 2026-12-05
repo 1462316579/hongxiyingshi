@@ -225,7 +225,10 @@ class _PcHomePageState extends State<PcHomePage> {
       ),
       PcContentKind.video => PcDetailPage(vodId: item.id, autoPlay: autoPlay),
     };
-    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => page));
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute(builder: (_) => page));
   }
 
   void _openDetail(VideoItem item, {bool autoPlay = false}) {
@@ -843,6 +846,7 @@ class _PcNoticeBarState extends State<_PcNoticeBar> {
     super.initState();
     _load();
   }
+
   Future<void> _load() async {
     try {
       final res = await MobileApi.instance.fetchNotices(page: 1, limit: 1);
@@ -854,6 +858,7 @@ class _PcNoticeBarState extends State<_PcNoticeBar> {
       }
     } catch (_) {}
   }
+
   @override
   Widget build(BuildContext context) {
     if (_text.isEmpty) return const SizedBox.shrink();
@@ -868,9 +873,20 @@ class _PcNoticeBarState extends State<_PcNoticeBar> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.campaign_rounded, color: PcColors.accent, size: 18),
+            const Icon(
+              Icons.campaign_rounded,
+              color: PcColors.accent,
+              size: 18,
+            ),
             const SizedBox(width: 8),
-            Expanded(child: Text(_text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: PcColors.textSoft, fontSize: 13))),
+            Expanded(
+              child: Text(
+                _text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: PcColors.textSoft, fontSize: 13),
+              ),
+            ),
           ],
         ),
       ),

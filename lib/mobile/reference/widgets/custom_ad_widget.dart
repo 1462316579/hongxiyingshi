@@ -24,7 +24,10 @@ class CustomAdWidget extends StatelessWidget {
       valueListenable: AdsManager.instance.revision,
       builder: (context, _, __) {
         final dark = Theme.of(context).brightness == Brightness.dark;
-        final ads = AdsManager.instance.customAdvertsForPosition(position, dark: dark);
+        final ads = AdsManager.instance.customAdvertsForPosition(
+          position,
+          dark: dark,
+        );
         if (ads.isEmpty) return const SizedBox.shrink();
         if (ads.length == 1) return _item(context, ads.first);
         return Padding(
@@ -33,7 +36,8 @@ class CustomAdWidget extends StatelessWidget {
             height: height,
             child: PageView.builder(
               itemCount: ads.length,
-              itemBuilder: (context, i) => _item(context, ads[i], pad: EdgeInsets.zero),
+              itemBuilder: (context, i) =>
+                  _item(context, ads[i], pad: EdgeInsets.zero),
             ),
           ),
         );
@@ -41,7 +45,11 @@ class CustomAdWidget extends StatelessWidget {
     );
   }
 
-  Widget _item(BuildContext context, CustomAdvert ad, {EdgeInsetsGeometry? pad}) {
+  Widget _item(
+    BuildContext context,
+    CustomAdvert ad, {
+    EdgeInsetsGeometry? pad,
+  }) {
     return Padding(
       padding: pad ?? margin,
       child: GestureDetector(
@@ -54,7 +62,8 @@ class CustomAdWidget extends StatelessWidget {
             width: double.infinity,
             fit: BoxFit.cover,
             errorWidget: (_, __, ___) => const SizedBox.shrink(),
-            placeholder: (_, __) => Container(height: height, color: Colors.black12),
+            placeholder: (_, __) =>
+                Container(height: height, color: Colors.black12),
           ),
         ),
       ),
@@ -86,36 +95,62 @@ class CustomAdIconRow extends StatelessWidget {
       valueListenable: AdsManager.instance.revision,
       builder: (context, _, __) {
         final dark = Theme.of(context).brightness == Brightness.dark;
-        final ads = AdsManager.instance.customAdvertsForPosition(position, dark: dark);
+        final ads = AdsManager.instance.customAdvertsForPosition(
+          position,
+          dark: dark,
+        );
         if (ads.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Wrap(
             spacing: 16,
             runSpacing: 10,
-            children: ads.map((ad) => GestureDetector(
-              onTap: () async {
-                final link = ad.reqContent.trim();
-                if (link.isEmpty) return;
-                final uri = Uri.tryParse(link);
-                if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
-              },
-              child: SizedBox(
-                width: 56,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: CachedNetworkImage(imageUrl: ad.content, width: 44, height: 44, fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => Container(width: 44, height: 44, color: Colors.black12, child: const Icon(Icons.image, size: 20))),
+            children: ads
+                .map(
+                  (ad) => GestureDetector(
+                    onTap: () async {
+                      final link = ad.reqContent.trim();
+                      if (link.isEmpty) return;
+                      final uri = Uri.tryParse(link);
+                      if (uri != null)
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                    },
+                    child: SizedBox(
+                      width: 56,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: CachedNetworkImage(
+                              imageUrl: ad.content,
+                              width: 44,
+                              height: 44,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) => Container(
+                                width: 44,
+                                height: 44,
+                                color: Colors.black12,
+                                child: const Icon(Icons.image, size: 20),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            ad.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(ad.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
-                  ],
-                ),
-              ),
-            )).toList(),
+                  ),
+                )
+                .toList(),
           ),
         );
       },

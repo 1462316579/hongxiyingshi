@@ -214,140 +214,136 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
 
   Widget _buildScanner() {
     if (_checkingPermission) {
-      return const Center(child: CircularProgressIndicator(color: Colors.white));
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white),
+      );
     }
     if (!_cameraGranted) {
       return _CameraPermissionView(onRetry: _ensureCameraPermission);
     }
     return Stack(
-        fit: StackFit.expand,
-        children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-            errorBuilder: (context, error, child) => _CameraError(
-              error: error,
-              onRetry: _ensureCameraPermission,
+      fit: StackFit.expand,
+      children: [
+        MobileScanner(
+          controller: _controller,
+          onDetect: _onDetect,
+          errorBuilder: (context, error, child) =>
+              _CameraError(error: error, onRetry: _ensureCameraPermission),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x33000000), Color(0x00000000), Color(0x99000000)],
             ),
           ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x33000000),
-                  Color(0x00000000),
-                  Color(0x99000000),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-                child: Row(
-                  children: [
-                    GlassIconButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
-                      size: 40,
-                      iconSize: 18,
-                      onTap: () => Navigator.of(context).maybePop(),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'TV 扫码登录',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              child: Row(
+                children: [
+                  GlassIconButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    size: 40,
+                    iconSize: 18,
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'TV 扫码登录',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
                     ),
-                    GlassIconButton(
-                      icon: Icons.photo_library_outlined,
-                      size: 40,
-                      iconSize: 19,
-                      onTap: _pickImageAndScan,
-                    ),
-                    const SizedBox(width: 8),
-                    GlassIconButton(
-                      icon: Icons.flashlight_on_rounded,
-                      size: 40,
-                      iconSize: 19,
-                      onTap: _controller.toggleTorch,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Center(
-            child: IgnorePointer(
-              child: Container(
-                width: 250,
-                height: 250,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: GlassPalette.accent.withValues(alpha: 0.9),
-                    width: 2,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: GlassPalette.accent.withValues(alpha: 0.16),
-                      blurRadius: 28,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 28,
-            child: LiquidGlass(
-              radius: 18,
-              blur: 14,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              tint: Colors.black.withValues(alpha: 0.35),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.qr_code_scanner_rounded, size: 19),
-                  SizedBox(width: 9),
-                  Flexible(
-                    child: Text(
-                      '对准 TV 端登录二维码',
-                      style: TextStyle(fontSize: 12.5, color: Colors.white),
-                    ),
+                  GlassIconButton(
+                    icon: Icons.photo_library_outlined,
+                    size: 40,
+                    iconSize: 19,
+                    onTap: _pickImageAndScan,
+                  ),
+                  const SizedBox(width: 8),
+                  GlassIconButton(
+                    icon: Icons.flashlight_on_rounded,
+                    size: 40,
+                    iconSize: 19,
+                    onTap: _controller.toggleTorch,
                   ),
                 ],
               ),
             ),
           ),
-          if (_handling)
-            ColoredBox(
-              color: Colors.black.withValues(alpha: 0.45),
-              child: const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(strokeWidth: 2.4),
-                    SizedBox(height: 14),
-                    Text('正在校验二维码', style: TextStyle(color: Colors.white)),
-                  ],
+        ),
+        Center(
+          child: IgnorePointer(
+            child: Container(
+              width: 250,
+              height: 250,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: GlassPalette.accent.withValues(alpha: 0.9),
+                  width: 2,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: GlassPalette.accent.withValues(alpha: 0.16),
+                    blurRadius: 28,
+                  ),
+                ],
               ),
             ),
-        ],
+          ),
+        ),
+        Positioned(
+          left: 24,
+          right: 24,
+          bottom: 28,
+          child: LiquidGlass(
+            radius: 18,
+            blur: 14,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            tint: Colors.black.withValues(alpha: 0.35),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.qr_code_scanner_rounded, size: 19),
+                SizedBox(width: 9),
+                Flexible(
+                  child: Text(
+                    '对准 TV 端登录二维码',
+                    style: TextStyle(fontSize: 12.5, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_handling)
+          ColoredBox(
+            color: Colors.black.withValues(alpha: 0.45),
+            child: const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(strokeWidth: 2.4),
+                  SizedBox(height: 14),
+                  Text('正在校验二维码', style: TextStyle(color: Colors.white)),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -394,10 +390,7 @@ class _CameraError extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (onRetry != null)
-                    TextButton(
-                      onPressed: onRetry,
-                      child: const Text('重试'),
-                    ),
+                    TextButton(onPressed: onRetry, child: const Text('重试')),
                   TextButton(
                     onPressed: () => openAppSettings(),
                     child: const Text('去设置'),
@@ -447,7 +440,10 @@ class _CameraPermissionView extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   TextButton(onPressed: onRetry, child: const Text('授权相机')),
-                  TextButton(onPressed: () => openAppSettings(), child: const Text('去设置')),
+                  TextButton(
+                    onPressed: () => openAppSettings(),
+                    child: const Text('去设置'),
+                  ),
                 ],
               ),
             ],

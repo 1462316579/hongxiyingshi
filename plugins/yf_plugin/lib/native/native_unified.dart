@@ -14,10 +14,10 @@ class NativeUnifiedView extends StatefulWidget {
 
   const NativeUnifiedView(
       {Key? key,
-        required this.viewWidth,
-        required this.viewHeight,
-        required this.adId,
-        required this.callBack})
+      required this.viewWidth,
+      required this.viewHeight,
+      required this.adId,
+      required this.callBack})
       : super(key: key);
 
   @override
@@ -75,11 +75,11 @@ class _NativeUnifiedViewState extends State<NativeUnifiedView> {
 
   Future<dynamic> _platformHandler(MethodCall call) async {
     switch (call.method) {
-    //显示广告
+      //显示广告
       case AdMethod.onExposure:
         widget.callBack?.onExposure?.call();
         break;
-    //广告加载失败
+      //广告加载失败
       case AdMethod.onError:
         if (mounted) {
           setState(() {
@@ -89,11 +89,11 @@ class _NativeUnifiedViewState extends State<NativeUnifiedView> {
         Map map = call.arguments;
         widget.callBack?.onError?.call(map["code"], map["message"]);
         break;
-    //点击
+      //点击
       case AdMethod.onClick:
         widget.callBack?.onClick?.call();
         break;
-    //关闭
+      //关闭
       case AdMethod.onClose:
         if (mounted) {
           setState(() {

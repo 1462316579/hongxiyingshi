@@ -8,11 +8,32 @@ class VpnDetector {
   VpnDetector._();
 
   static const List<String> _namePatterns = [
-    'tun', 'tap', 'ppp', 'ipsec', 'l2tp', 'pptp',
-    'wg', 'wireguard', 'tailscale', 'zerotier', 'utun',
-    'nordlynx', 'nordvpn', 'mullvad', 'proton', 'surfshark',
-    'openvpn', 'clash', 'v2ray', 'sing-box', 'singbox', 'xray',
-    'warp', 'psiphon', 'shadowrocket', 'outline',
+    'tun',
+    'tap',
+    'ppp',
+    'ipsec',
+    'l2tp',
+    'pptp',
+    'wg',
+    'wireguard',
+    'tailscale',
+    'zerotier',
+    'utun',
+    'nordlynx',
+    'nordvpn',
+    'mullvad',
+    'proton',
+    'surfshark',
+    'openvpn',
+    'clash',
+    'v2ray',
+    'sing-box',
+    'singbox',
+    'xray',
+    'warp',
+    'psiphon',
+    'shadowrocket',
+    'outline',
   ];
 
   static bool _isVpnName(String name) {
@@ -43,7 +64,10 @@ class VpnDetector {
       return false;
     }
     // Exact/common VPN names.
-    if (lower == 'tun0' || lower == 'tun1' || lower.startsWith('ppp') || lower.startsWith('utun')) {
+    if (lower == 'tun0' ||
+        lower == 'tun1' ||
+        lower.startsWith('ppp') ||
+        lower.startsWith('utun')) {
       return true;
     }
     for (final p in _namePatterns) {

@@ -53,7 +53,9 @@ class _BannerWidgetState extends State<BannerWidget> {
               itemBuilder: (context, index) {
                 final banner = widget.banners[index];
                 // 确保URL已正确解码
-                final String imageUrl = Uri.decodeFull(banner.imageUrl.replaceAll(r'\/', '/'));
+                final String imageUrl = Uri.decodeFull(
+                  banner.imageUrl.replaceAll(r'\/', '/'),
+                );
 
                 return GestureDetector(
                   onTap: () {
@@ -92,7 +94,10 @@ class _BannerWidgetState extends State<BannerWidget> {
                         left: 0,
                         right: 0,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 16,
+                          ),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.bottomCenter,
@@ -107,7 +112,7 @@ class _BannerWidgetState extends State<BannerWidget> {
                           child: Text(
                             banner.vodName,
                             style: const TextStyle(
-                              color: Colors.white, 
+                              color: Colors.white,
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
                             ),
@@ -135,8 +140,8 @@ class _BannerWidgetState extends State<BannerWidget> {
                   height: 6,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: BoxDecoration(
-                    color: index == _currentPage.round() 
-                        ? Colors.white 
+                    color: index == _currentPage.round()
+                        ? Colors.white
                         : Colors.white.withValues(alpha: 0.5),
                     shape: BoxShape.circle,
                   ),

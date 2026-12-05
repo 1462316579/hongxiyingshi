@@ -14,11 +14,7 @@ class CustomIcons {
   }) {
     final asset = BuildConfig.customIcons[key];
     if (asset != null && asset.isNotEmpty) {
-      return ImageIcon(
-        AssetImage(asset),
-        size: size,
-        color: color,
-      );
+      return ImageIcon(AssetImage(asset), size: size, color: color);
     }
     return Icon(fallback, size: size, color: color);
   }
@@ -26,12 +22,7 @@ class CustomIcons {
   static Widget loading(String key, {double size = 42}) {
     final asset = BuildConfig.customIcons[key];
     if (asset != null && asset.isNotEmpty) {
-      return Image.asset(
-        asset,
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-      );
+      return Image.asset(asset, width: size, height: size, fit: BoxFit.contain);
     }
     return SizedBox(
       width: size,

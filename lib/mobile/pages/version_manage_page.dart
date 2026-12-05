@@ -74,7 +74,10 @@ class _VersionManagePageState extends State<VersionManagePage> {
                 return const GlassLoading();
               }
               if (snapshot.hasError) {
-                return GlassErrorView(message: '检查更新失败：${snapshot.error}', onRetry: _reload);
+                return GlassErrorView(
+                  message: '检查更新失败：${snapshot.error}',
+                  onRetry: _reload,
+                );
               }
               final data = snapshot.data ?? const <String, dynamic>{};
               final version = asString(data['version']);
@@ -85,22 +88,36 @@ class _VersionManagePageState extends State<VersionManagePage> {
               final uri = parsedUrl != null && parsedUrl.hasScheme
                   ? parsedUrl
                   : Uri.tryParse(MobileApi.instance.resolveUrl(rawUrl));
-              final validLink = uri != null &&
-                  (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty;
+              final validLink =
+                  uri != null &&
+                  (uri.scheme == 'https' || uri.scheme == 'http') &&
+                  uri.host.isNotEmpty;
               return ListView(
                 padding: const EdgeInsets.all(18),
                 children: [
-                  ListTile(title: const Text('当前版本'), subtitle: Text(_currentVersion)),
                   ListTile(
-                    title: Text(version.isEmpty ? '后台尚未发布此平台的版本' : '后台发布版本：$version'),
-                    subtitle: version.isEmpty ? null : Text(available
-                        ? (asBool(data['force_update']) ? '此版本要求更新' : '发现新版本')
-                        : '当前版本无需更新'),
+                    title: const Text('当前版本'),
+                    subtitle: Text(_currentVersion),
                   ),
-                  if (notes.isNotEmpty) Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: SelectableText(notes),
+                  ListTile(
+                    title: Text(
+                      version.isEmpty ? '后台尚未发布此平台的版本' : '后台发布版本：$version',
+                    ),
+                    subtitle: version.isEmpty
+                        ? null
+                        : Text(
+                            available
+                                ? (asBool(data['force_update'])
+                                      ? '此版本要求更新'
+                                      : '发现新版本')
+                                : '当前版本无需更新',
+                          ),
                   ),
+                  if (notes.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SelectableText(notes),
+                    ),
                   if (available && validLink)
                     GradientButton(label: '打开更新链接', onTap: () => _open(uri)),
                 ],

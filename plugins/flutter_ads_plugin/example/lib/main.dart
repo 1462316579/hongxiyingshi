@@ -103,21 +103,35 @@ class _MyAppState extends State<MyApp> {
     _flutterAdsPlugin.logd("loadSplash");
     _flutterAdsPlugin.loadSplash(
       '8184694064941594',
-      onSplashAdSuccessPresent: () {//开屏广告成功展示，媒体可在此记录曝光。
+      onSplashAdSuccessPresent: () {
+        //开屏广告成功展示，媒体可在此记录曝光。
         _flutterAdsPlugin.logd("loadSplash_onSplashAdSuccessPresent");
       },
-      onSplashAdSuccessLoad: (String placementId) {//开屏广告成功加载。参数说明：placementId（报错的广告位Id）。
-        _flutterAdsPlugin.logd("loadSplash_onSplashAdSuccessLoad=" + placementId);
+      onSplashAdSuccessLoad: (String placementId) {
+        //开屏广告成功加载。参数说明：placementId（报错的广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadSplash_onSplashAdSuccessLoad=" + placementId,
+        );
         //开屏广告成功加载回调中播放这条开屏广告
         showSplash();
       },
-      onSplashAdFailToLoad: (String code, String msg, String placementId) {//开屏广告加载失败。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
-        _flutterAdsPlugin.logd("loadSplash_onSplashAdFailToLoad=" + code + ":" + msg + ":" + placementId);
+      onSplashAdFailToLoad: (String code, String msg, String placementId) {
+        //开屏广告加载失败。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadSplash_onSplashAdFailToLoad=" +
+              code +
+              ":" +
+              msg +
+              ":" +
+              placementId,
+        );
       },
-      onSplashAdClicked: () {//开屏广告被点击。
+      onSplashAdClicked: () {
+        //开屏广告被点击。
         _flutterAdsPlugin.logd("loadSplash_onSplashAdClicked");
       },
-      onSplashClosed: () {//开屏广告关闭。
+      onSplashClosed: () {
+        //开屏广告关闭。
         _flutterAdsPlugin.logd("loadSplash_onSplashClosed");
       },
     );
@@ -136,19 +150,33 @@ class _MyAppState extends State<MyApp> {
     _flutterAdsPlugin.logd("loadAndShowSplash");
     _flutterAdsPlugin.loadAndShowSplash(
       '8184694064941594',
-      onSplashAdSuccessPresent: () {//开屏广告成功展示，媒体可在此记录曝光。
+      onSplashAdSuccessPresent: () {
+        //开屏广告成功展示，媒体可在此记录曝光。
         _flutterAdsPlugin.logd("loadAndShowSplash_onSplashAdSuccessPresent");
       },
-      onSplashAdSuccessLoad: (String placementId) {//开屏广告成功加载。参数说明：placementId（报错的广告位Id）。
-        _flutterAdsPlugin.logd("loadAndShowSplash_onSplashAdSuccessLoad=" + placementId);
+      onSplashAdSuccessLoad: (String placementId) {
+        //开屏广告成功加载。参数说明：placementId（报错的广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadAndShowSplash_onSplashAdSuccessLoad=" + placementId,
+        );
       },
-      onSplashAdFailToLoad: (String code, String msg, String placementId) {//开屏广告加载失败。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
-        _flutterAdsPlugin.logd("loadAndShowSplash_onSplashAdFailToLoad=" + code + ":" + msg + ":" + placementId);
+      onSplashAdFailToLoad: (String code, String msg, String placementId) {
+        //开屏广告加载失败。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadAndShowSplash_onSplashAdFailToLoad=" +
+              code +
+              ":" +
+              msg +
+              ":" +
+              placementId,
+        );
       },
-      onSplashAdClicked: () {//开屏广告被点击。
+      onSplashAdClicked: () {
+        //开屏广告被点击。
         _flutterAdsPlugin.logd("loadAndShowSplash_onSplashAdClicked");
       },
-      onSplashClosed: () {//开屏广告关闭。
+      onSplashClosed: () {
+        //开屏广告关闭。
         _flutterAdsPlugin.logd("loadAndShowSplash_onSplashClosed");
       },
     );
@@ -160,28 +188,51 @@ class _MyAppState extends State<MyApp> {
     _flutterAdsPlugin.logd("loadInterstitial");
     _flutterAdsPlugin.loadInterstitial(
       '8586650432385914',
-      onInterstitialAdLoadSuccess: (String placementId) {//广告成功加载。参数说明：placementId（广告位Id）。
-        _flutterAdsPlugin.logd("loadInterstitial_onInterstitialAdLoadSuccess=" + placementId);
+      onInterstitialAdLoadSuccess: (String placementId) {
+        //广告成功加载。参数说明：placementId（广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadInterstitial_onInterstitialAdLoadSuccess=" + placementId,
+        );
         //广告成功加载回调中播放这条广告
         showInterstitial();
       },
-      onInterstitialAdPlayStart: () {//广告成功展示，媒体可在此记录曝光。参数说明：adInfo（广告信息，具体可看其内部成员变量）。
+      onInterstitialAdPlayStart: () {
+        //广告成功展示，媒体可在此记录曝光。参数说明：adInfo（广告信息，具体可看其内部成员变量）。
         _flutterAdsPlugin.logd("loadInterstitial_onInterstitialAdPlayStart");
       },
-      onInterstitialAdPlayEnd: () {//广告播放结束。
+      onInterstitialAdPlayEnd: () {
+        //广告播放结束。
         _flutterAdsPlugin.logd("loadInterstitial_onInterstitialAdPlayEnd");
       },
-      onInterstitialAdClicked: () {//广告被点击。
+      onInterstitialAdClicked: () {
+        //广告被点击。
         _flutterAdsPlugin.logd("loadInterstitial_onInterstitialAdClicked");
       },
-      onInterstitialAdClosed: () {//广告关闭。
+      onInterstitialAdClosed: () {
+        //广告关闭。
         _flutterAdsPlugin.logd("loadInterstitial_onInterstitialAdClosed");
       },
-      onInterstitialAdLoadError: (String code, String msg, String placementId) {//广告加载失败。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
-        _flutterAdsPlugin.logd("loadInterstitial_onInterstitialAdLoadError=" + code + ":" + msg + ":" + placementId);
+      onInterstitialAdLoadError: (String code, String msg, String placementId) {
+        //广告加载失败。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadInterstitial_onInterstitialAdLoadError=" +
+              code +
+              ":" +
+              msg +
+              ":" +
+              placementId,
+        );
       },
-      onInterstitialAdPlayError: (String code, String msg, String placementId) {//广告播放出错。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
-        _flutterAdsPlugin.logd("loadInterstitial_onInterstitialAdPlayError=" + code + ":" + msg + ":" + placementId);
+      onInterstitialAdPlayError: (String code, String msg, String placementId) {
+        //广告播放出错。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadInterstitial_onInterstitialAdPlayError=" +
+              code +
+              ":" +
+              msg +
+              ":" +
+              placementId,
+        );
       },
     );
     setState(() {});
@@ -196,39 +247,61 @@ class _MyAppState extends State<MyApp> {
 
   //load激励视频广告
   Future<void> loadReward() async {
-    Map option = {
-      'test': 'test',
-    };
+    Map option = {'test': 'test'};
     _flutterAdsPlugin.logd("loadReward");
     _flutterAdsPlugin.loadReward(
       '2868305903877175',
       'userId',
       option,
-      onVideoAdLoadSuccess: (String placementId) {//广告成功加载。参数说明：placementId（广告位Id）。
-        _flutterAdsPlugin.logd("loadReward_onVideoAdLoadSuccess=" + placementId);
+      onVideoAdLoadSuccess: (String placementId) {
+        //广告成功加载。参数说明：placementId（广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadReward_onVideoAdLoadSuccess=" + placementId,
+        );
         //广告成功加载回调中播放这条广告
         showReward();
       },
-      onVideoAdPlayEnd: () {//广告播放结束。
+      onVideoAdPlayEnd: () {
+        //广告播放结束。
         _flutterAdsPlugin.logd("loadReward_onVideoAdPlayEnd");
       },
-      onVideoAdPlayStart: () {//广告成功展示，媒体可在此记录曝光。
+      onVideoAdPlayStart: () {
+        //广告成功展示，媒体可在此记录曝光。
         _flutterAdsPlugin.logd("loadReward_onVideoAdPlayStart");
       },
-      onVideoAdClicked: () {//广告被点击。
+      onVideoAdClicked: () {
+        //广告被点击。
         _flutterAdsPlugin.logd("loadReward_onVideoAdClicked");
       },
-      onVideoRewarded: (String transId) {//广告获取奖励。参数说明： transId（标识本次广告播放行为的唯一id）、RewardVerify：奖励对象
+      onVideoRewarded: (String transId) {
+        //广告获取奖励。参数说明： transId（标识本次广告播放行为的唯一id）、RewardVerify：奖励对象
         _flutterAdsPlugin.logd("loadReward_onVideoRewarded=" + transId);
       },
-      onVideoAdClosed: () {//广告关闭。
+      onVideoAdClosed: () {
+        //广告关闭。
         _flutterAdsPlugin.logd("loadReward_onVideoAdClosed");
       },
-      onVideoAdLoadError: (String code, String msg, String placementId) {//广告加载失败。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
-        _flutterAdsPlugin.logd("loadReward_onVideoAdLoadError=" + code + ":" + msg + ":" + placementId);
+      onVideoAdLoadError: (String code, String msg, String placementId) {
+        //广告加载失败。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadReward_onVideoAdLoadError=" +
+              code +
+              ":" +
+              msg +
+              ":" +
+              placementId,
+        );
       },
-      onVideoAdPlayError: (String code, String msg, String placementId) {//广告播放出错。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
-        _flutterAdsPlugin.logd("loadReward_onVideoAdPlayError=" + code + ":" + msg + ":" + placementId);
+      onVideoAdPlayError: (String code, String msg, String placementId) {
+        //广告播放出错。参数说明：error（报错信息，具体可看其内部code和message）、placementId（报错的广告位Id）。
+        _flutterAdsPlugin.logd(
+          "loadReward_onVideoAdPlayError=" +
+              code +
+              ":" +
+              msg +
+              ":" +
+              placementId,
+        );
       },
     );
     setState(() {});
@@ -237,10 +310,7 @@ class _MyAppState extends State<MyApp> {
   //show激励视频广告
   Future<void> showReward() async {
     _flutterAdsPlugin.logd("showReward");
-    Map option = {
-      "func_type": 1,
-      "key": "888"
-    };
+    Map option = {"func_type": 1, "key": "888"};
     _flutterAdsPlugin.showReward(option);
     setState(() {});
   }
@@ -249,9 +319,7 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
-        appBar: AppBar(
-          title: const Text('Plugin example app'),
-        ),
+        appBar: AppBar(title: const Text('Plugin example app')),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

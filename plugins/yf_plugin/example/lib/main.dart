@@ -19,7 +19,6 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -28,10 +27,8 @@ class MyApp extends StatelessWidget {
   }
 }
 
-
-class HomePage extends StatefulWidget{
+class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
-
 
   @override
   _MyAppState createState() => _MyAppState();
@@ -69,32 +66,30 @@ class _MyAppState extends State<HomePage> {
           onReward: () {
             print("激励回调");
           },
-        ),interstitialCallBack:YFInterstitialCallBack(
-      onLoad:() {
-        print("插屏广告读取");
-      },
-      onClick:(){
-        print("插屏广告点击");
-      },
-      onClose:(){
-        print("插屏广告关闭");
-      },
-      onError:(code,msg){
-        print("插屏广告错误");
-      },
-      onExposure:(){
-        print("插屏广告展示");
-      } ,
-
-    ));
+        ),
+        interstitialCallBack: YFInterstitialCallBack(
+          onLoad: () {
+            print("插屏广告读取");
+          },
+          onClick: () {
+            print("插屏广告点击");
+          },
+          onClose: () {
+            print("插屏广告关闭");
+          },
+          onError: (code, msg) {
+            print("插屏广告错误");
+          },
+          onExposure: () {
+            print("插屏广告展示");
+          },
+        ));
     initPlatformState();
   }
 
   // Platform messages are asynchronous, so we initialize in an async method.
   Future<void> initPlatformState() async {
     String platformVersion;
-
-
 
     // Platform messages may fail, so we use a try/catch PlatformException.
     // We also handle the message potentially returning null.
@@ -104,7 +99,6 @@ class _MyAppState extends State<HomePage> {
     } on PlatformException {
       platformVersion = 'Failed to get platform version.';
     }
-
 
     // If the widget was removed from the tree while the asynchronous platform
     // message was in flight, we want to discard the reply rather than calling
@@ -147,9 +141,9 @@ class _MyAppState extends State<HomePage> {
                 ),
                 MaterialButton(
                   onPressed: () async {
-                     Navigator.push(context, MaterialPageRoute(builder: (_) {
-                    return const SplashPage();
-                  }));
+                    Navigator.push(context, MaterialPageRoute(builder: (_) {
+                      return const SplashPage();
+                    }));
                   },
                   child: const Text('开屏广告'),
                   color: Colors.blue,
@@ -157,8 +151,10 @@ class _MyAppState extends State<HomePage> {
                 ),
                 MaterialButton(
                   onPressed: () async {
-                      _flutterPlugin.rewardWithExtra("aMHOLLrZ",{"key1": "value1", "key2": "value2"})
-                        .then((value) => print(value));
+                    _flutterPlugin.rewardWithExtra("aMHOLLrZ", {
+                      "key1": "value1",
+                      "key2": "value2"
+                    }).then((value) => print(value));
                   },
                   child: const Text('激励广告(服务器验证示例)'),
                   color: Colors.blue,
@@ -166,8 +162,9 @@ class _MyAppState extends State<HomePage> {
                 ),
                 MaterialButton(
                   onPressed: () async {
-                      await _flutterPlugin.reward("aMHOLLrZ")
-                      .then((value) => print(value));
+                    await _flutterPlugin
+                        .reward("aMHOLLrZ")
+                        .then((value) => print(value));
                   },
                   child: const Text('激励广告'),
                   color: Colors.blue,
@@ -191,9 +188,9 @@ class _MyAppState extends State<HomePage> {
                 ),
                 MaterialButton(
                   onPressed: () {
-                     Navigator.push(context, MaterialPageRoute(builder: (_) {
-                    return const BannerPage();
-                  }));
+                    Navigator.push(context, MaterialPageRoute(builder: (_) {
+                      return const BannerPage();
+                    }));
                   },
                   child: const Text('banner广告'),
                   color: Colors.blue,
@@ -201,9 +198,9 @@ class _MyAppState extends State<HomePage> {
                 ),
                 MaterialButton(
                   onPressed: () {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) {
-                    return const NativePage();
-                  }));
+                    Navigator.push(context, MaterialPageRoute(builder: (_) {
+                      return const NativePage();
+                    }));
                   },
                   child: const Text('信息流广告'),
                   color: Colors.blue,
@@ -211,9 +208,9 @@ class _MyAppState extends State<HomePage> {
                 ),
                 MaterialButton(
                   onPressed: () {
-                     Navigator.push(context, MaterialPageRoute(builder: (_) {
-                    return const NativeUnifiedPage();
-                  }));
+                    Navigator.push(context, MaterialPageRoute(builder: (_) {
+                      return const NativeUnifiedPage();
+                    }));
                   },
                   child: const Text('贴片广告'),
                   color: Colors.blue,

@@ -13,6 +13,7 @@ class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.standalone = false, this.pickMode = false});
 
   final bool standalone;
+
   /// 选片模式：点击结果返回 VideoItem，不进入详情页（用于一起看选视频等场景）。
   final bool pickMode;
 
@@ -94,16 +95,10 @@ class _SearchPageState extends State<SearchPage> {
       setState(() => _loadingMore = true);
     }
     try {
-      final result = await _api.search(
-        _query,
-        page: page,
-        limit: 18,
-      );
+      final result = await _api.search(_query, page: page, limit: 18);
       if (!mounted) return;
       setState(() {
-        _results = page == 1
-            ? result.items
-            : [..._results, ...result.items];
+        _results = page == 1 ? result.items : [..._results, ...result.items];
         _page = result.page;
         _pages = result.pages;
         _total = result.total;
@@ -145,9 +140,7 @@ class _SearchPageState extends State<SearchPage> {
       ],
     );
     if (!widget.standalone) return body;
-    return GlassScaffold(
-      child: SafeArea(bottom: false, child: body),
-    );
+    return GlassScaffold(child: SafeArea(bottom: false, child: body));
   }
 
   Widget _buildHeader() {
@@ -224,10 +217,7 @@ class _SearchPageState extends State<SearchPage> {
                 const SizedBox(height: 6),
                 const Text(
                   '支持影片名称模糊匹配',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: GlassPalette.inkFaint,
-                  ),
+                  style: TextStyle(fontSize: 12, color: GlassPalette.inkFaint),
                 ),
               ],
             ),
@@ -237,10 +227,7 @@ class _SearchPageState extends State<SearchPage> {
     }
 
     if (_error != null && _results.isEmpty) {
-      return GlassErrorView(
-        message: _error!,
-        onRetry: () => _search(page: 1),
-      );
+      return GlassErrorView(message: _error!, onRetry: () => _search(page: 1));
     }
 
     if (_results.isEmpty) {
@@ -285,10 +272,7 @@ class _SearchPageState extends State<SearchPage> {
                 );
               }
               final video = _results[index];
-              return PosterCard(
-                video: video,
-                onTap: () => _openDetail(video),
-              );
+              return PosterCard(video: video, onTap: () => _openDetail(video));
             },
           ),
         ),

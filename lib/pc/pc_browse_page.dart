@@ -378,7 +378,10 @@ class _PcBrowsePageState extends State<PcBrowsePage> {
       ),
       PcContentKind.video => PcDetailPage(vodId: item.id, autoPlay: autoPlay),
     };
-    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => page));
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute(builder: (_) => page));
   }
 
   @override

@@ -19,7 +19,9 @@ void main() {
     // 编号由 AdViewChannel 递增生成；这个文件里只建了一个横幅，逐个试，只有它自己的通道会处理
     for (var i = 1; i <= 20; i++) {
       await messenger.handlePlatformMessage(
-          'com.yufeng.flutter_plugin/BannerAdView/$i', codec.encodeMethodCall(const MethodCall('onLoaded', '')), (_) {});
+          'com.yufeng.flutter_plugin/BannerAdView/$i',
+          codec.encodeMethodCall(const MethodCall('onLoaded', '')),
+          (_) {});
     }
     expect(loaded, 1);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));

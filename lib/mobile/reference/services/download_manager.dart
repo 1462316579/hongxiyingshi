@@ -181,7 +181,9 @@ class DownloadManager extends ChangeNotifier {
       } catch (_) {
         try {
           final external = await getExternalStorageDirectory();
-          root = Directory('${external?.path ?? '/storage/emulated/0/Download'}/$safeName');
+          root = Directory(
+            '${external?.path ?? '/storage/emulated/0/Download'}/$safeName',
+          );
           if (!await root.exists()) await root.create(recursive: true);
         } catch (_) {}
       }
@@ -214,7 +216,9 @@ class DownloadManager extends ChangeNotifier {
     try {
       final saveDir = await _getSaveDir();
       final category = _categoryFolder(task);
-      final titleFolder = _safeFolderName(task.vodName.isNotEmpty ? task.vodName : task.vodId);
+      final titleFolder = _safeFolderName(
+        task.vodName.isNotEmpty ? task.vodName : task.vodId,
+      );
       final vodDir = Directory('$saveDir/$category/$titleFolder');
       if (!await vodDir.exists()) {
         await vodDir.create(recursive: true);
@@ -330,13 +334,17 @@ class DownloadManager extends ChangeNotifier {
         await Future.wait(futures);
         if (!hasError && completed == tsUrls.length) {
           // Merge TS segments into a single playable video file.
-          final mergedName = _safeFolderName(task.episode.isNotEmpty ? task.episode : 'video');
+          final mergedName = _safeFolderName(
+            task.episode.isNotEmpty ? task.episode : 'video',
+          );
           final mergedPath = '${episodeDir.path}/$mergedName.mp4';
           final mergedFile = File(mergedPath);
           final sink = mergedFile.openWrite(mode: FileMode.write);
           try {
             for (int i = 0; i < tsUrls.length; i++) {
-              final segFile = File('${episodeDir.path}/seg_${i.toString().padLeft(5, '0')}.ts');
+              final segFile = File(
+                '${episodeDir.path}/seg_${i.toString().padLeft(5, '0')}.ts',
+              );
               if (await segFile.exists()) {
                 await sink.addStream(segFile.openRead());
               }
@@ -347,7 +355,9 @@ class DownloadManager extends ChangeNotifier {
           }
           try {
             for (int i = 0; i < tsUrls.length; i++) {
-              final segFile = File('${episodeDir.path}/seg_${i.toString().padLeft(5, '0')}.ts');
+              final segFile = File(
+                '${episodeDir.path}/seg_${i.toString().padLeft(5, '0')}.ts',
+              );
               if (await segFile.exists()) await segFile.delete();
             }
             final idx = File('${episodeDir.path}/index.m3u8');

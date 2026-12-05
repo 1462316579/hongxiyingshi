@@ -194,10 +194,7 @@ class _NoticesPageState extends State<NoticesPage> {
       return GlassErrorView(message: _error!, onRetry: () => _fetch(1));
     }
     if (_items.isEmpty) {
-      return const GlassEmpty(
-        message: '暂无公告',
-        icon: Icons.campaign_outlined,
-      );
+      return const GlassEmpty(message: '暂无公告', icon: Icons.campaign_outlined);
     }
 
     return RefreshIndicator(

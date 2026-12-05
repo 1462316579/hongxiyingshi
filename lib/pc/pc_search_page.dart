@@ -165,17 +165,31 @@ class _PcSearchPageState extends State<PcSearchPage> {
                   children: [
                     const Padding(
                       padding: EdgeInsets.only(right: 4),
-                      child: Text('热门搜索：', style: TextStyle(color: PcColors.textFaint, fontSize: 13, fontWeight: FontWeight.w600)),
+                      child: Text(
+                        '热门搜索：',
+                        style: TextStyle(
+                          color: PcColors.textFaint,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                     for (final word in _hotWords)
                       ActionChip(
                         label: Text(word),
-                        labelStyle: const TextStyle(color: PcColors.text, fontSize: 12),
+                        labelStyle: const TextStyle(
+                          color: PcColors.text,
+                          fontSize: 12,
+                        ),
                         backgroundColor: PcColors.surface,
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.10),
+                        ),
                         onPressed: () {
                           Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(builder: (_) => PcSearchPage(keyword: word)),
+                            MaterialPageRoute(
+                              builder: (_) => PcSearchPage(keyword: word),
+                            ),
                           );
                         },
                       ),

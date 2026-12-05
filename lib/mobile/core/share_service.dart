@@ -21,10 +21,7 @@ Future<void> shareVideo({
     buffer.write('\n$link');
     if (vodId > 0) buffer.write('/detail/$vodId');
   }
-  await Share.share(
-    buffer.toString(),
-    subject: title,
-  );
+  await Share.share(buffer.toString(), subject: title);
 }
 
 String _siteLink(String baseUrl) {

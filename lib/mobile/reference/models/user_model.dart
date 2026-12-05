@@ -203,7 +203,8 @@ class UserStore extends ChangeNotifier {
 
   Future<void> addWatchHistory(WatchHistoryItem item) async {
     _watchHistory.removeWhere(
-      (previous) => previous.videoId == item.videoId && previous.mid == item.mid,
+      (previous) =>
+          previous.videoId == item.videoId && previous.mid == item.mid,
     );
     _watchHistory.insert(0, item);
     if (_watchHistory.length > 100) {
@@ -241,14 +242,20 @@ class UserStore extends ChangeNotifier {
     if (raw == null || raw.isEmpty) return;
     final entries = jsonDecode(raw);
     if (entries is! List) return;
-    final loaded = entries.whereType<Map>().map(
-      (entry) => WatchHistoryItem.fromJson(Map<String, dynamic>.from(entry)),
-    ).toList();
+    final loaded = entries
+        .whereType<Map>()
+        .map(
+          (entry) =>
+              WatchHistoryItem.fromJson(Map<String, dynamic>.from(entry)),
+        )
+        .toList();
     final deduped = <String, WatchHistoryItem>{};
     for (final item in loaded) {
       final key = '${item.mid}:${item.videoId}';
       final prev = deduped[key];
-      if (prev == null || !item.timestamp.isBefore(prev.timestamp) || item.episodeIndex > prev.episodeIndex) {
+      if (prev == null ||
+          !item.timestamp.isBefore(prev.timestamp) ||
+          item.episodeIndex > prev.episodeIndex) {
         deduped[key] = item;
       }
     }

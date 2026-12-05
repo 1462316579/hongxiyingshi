@@ -19,9 +19,8 @@ typedef TOnReward = void Function();
 //视频播放完成
 typedef TOnVideoComplete = void Function();
 
-
 //激励
-class YFRewardCallBack{
+class YFRewardCallBack {
   TOnLoad? onLoad;
   TOnClick? onClick;
   TOnClose? onClose;
@@ -38,12 +37,11 @@ class YFRewardCallBack{
     this.onClick,
     this.onVideoComplete,
     this.onReward,
-});
-
+  });
 }
 
 //插屏
-class YFInterstitialCallBack{
+class YFInterstitialCallBack {
   TOnLoad? onLoad;
   TOnClick? onClick;
   TOnClose? onClose;
@@ -56,11 +54,11 @@ class YFInterstitialCallBack{
     this.onExposure,
     this.onClose,
     this.onClick,
-});
+  });
 }
 
 //banner
-class YFBannerCallBack{
+class YFBannerCallBack {
   TOnLoad? onLoad;
   TOnClick? onClick;
   TOnClose? onClose;
@@ -72,11 +70,11 @@ class YFBannerCallBack{
     this.onExposure,
     this.onClose,
     this.onClick,
-});
+  });
 }
 
 //开屏
-class YFSplashCallBack{
+class YFSplashCallBack {
   TOnLoad? onLoad;
   TOnClick? onClick;
   TOnClose? onClose;
@@ -88,13 +86,11 @@ class YFSplashCallBack{
     this.onExposure,
     this.onClose,
     this.onClick,
-
-});
-
+  });
 }
 
 //信息流
-class YFExpressCallBack{
+class YFExpressCallBack {
   TOnLoad? onLoad;
   TOnClick? onClick;
   TOnClose? onClose;
@@ -107,8 +103,7 @@ class YFExpressCallBack{
     this.onExposure,
     this.onClose,
     this.onClick,
-});
-
+  });
 }
 
 class FlutterAdType {
@@ -119,7 +114,4 @@ class FlutterAdType {
 
   ///插屏广告
   static const String fullUnifiedInterstitialAd = "UnifiedInterstitialAd";
-
 }
-
-

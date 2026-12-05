@@ -36,7 +36,8 @@ class AppUser {
     return '用户$id';
   }
 
-  bool get isVip => groupId > 1 || endTime > DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  bool get isVip =>
+      groupId > 1 || endTime > DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
   String get groupLabel {
     if (isVip) return 'VIP 会员';
@@ -54,7 +55,9 @@ class AppUser {
       qq: asString(json['qq'] ?? json['user_qq']),
       email: asString(json['email'] ?? json['user_email']),
       phone: asString(json['phone'] ?? json['user_phone']),
-      gender: asString(json['gender'] ?? json['user_gender'] ?? json['user_sex']),
+      gender: asString(
+        json['gender'] ?? json['user_gender'] ?? json['user_sex'],
+      ),
       birthday: asString(json['birthday'] ?? json['user_birthday']),
       points: asInt(json['user_points'] ?? json['points']),
       groupId: asInt(json['group_id'] ?? json['groupId']),

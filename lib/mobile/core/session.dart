@@ -156,8 +156,18 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateProfile({String? nickname, String? qq, String? email, String? phone}) async {
-    final updated = await _api.updateProfile(nickname: nickname, qq: qq, email: email, phone: phone);
+  Future<void> updateProfile({
+    String? nickname,
+    String? qq,
+    String? email,
+    String? phone,
+  }) async {
+    final updated = await _api.updateProfile(
+      nickname: nickname,
+      qq: qq,
+      email: email,
+      phone: phone,
+    );
     _user = updated;
     await AppStorage.instance.setUserJson(jsonEncode(_user!.toJson()));
     notifyListeners();

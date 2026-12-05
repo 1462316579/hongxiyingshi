@@ -86,7 +86,8 @@ class _AuthDialogState extends State<_AuthDialog> {
         _needInvite = _asBool(
           cfg['invite_required'] ?? cfg['invite'] ?? cfg['user_invite'],
         );
-        _needEmail = !_needPhone && _asBool(cfg['email'] ?? cfg['email_register']);
+        _needEmail =
+            !_needPhone && _asBool(cfg['email'] ?? cfg['email_register']);
         _needCode = _needPhone || _needEmail;
       });
     } catch (_) {
@@ -115,7 +116,9 @@ class _AuthDialogState extends State<_AuthDialog> {
 
   Future<void> _sendCode() async {
     final target = _needPhone ? _phone.text.trim() : _email.text.trim();
-    if (target.isEmpty || (_needEmail && !target.contains('@')) || (_needPhone && target.length < 6)) {
+    if (target.isEmpty ||
+        (_needEmail && !target.contains('@')) ||
+        (_needPhone && target.length < 6)) {
       setState(() => _error = _needPhone ? '请输入有效手机号' : '请输入有效邮箱');
       return;
     }
@@ -124,9 +127,13 @@ class _AuthDialogState extends State<_AuthDialog> {
       _error = null;
     });
     try {
-      await MobileApi.instance.sendVerifyCode(ac: _needPhone ? 'phone' : 'email', to: target);
+      await MobileApi.instance.sendVerifyCode(
+        ac: _needPhone ? 'phone' : 'email',
+        to: target,
+      );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('验证码已发送')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('验证码已发送')));
       _startCountdown();
     } catch (e) {
       if (!mounted) return;
@@ -179,7 +186,8 @@ class _AuthDialogState extends State<_AuthDialog> {
       setState(() => _error = '两次密码输入不一致');
       return;
     }
-    if ((_needEmail && (email.isEmpty || !email.contains('@'))) || (_needPhone && phone.length < 6)) {
+    if ((_needEmail && (email.isEmpty || !email.contains('@'))) ||
+        (_needPhone && phone.length < 6)) {
       setState(() => _error = _needPhone ? '请填写有效手机号' : '请填写有效邮箱');
       return;
     }
@@ -299,8 +307,12 @@ class _AuthDialogState extends State<_AuthDialog> {
                       SizedBox(
                         height: 48,
                         child: OutlinedButton(
-                          onPressed: (_loading || _codeCountdown > 0) ? null : _sendCode,
-                          child: Text(_codeCountdown > 0 ? '${_codeCountdown}s' : '获取验证码'),
+                          onPressed: (_loading || _codeCountdown > 0)
+                              ? null
+                              : _sendCode,
+                          child: Text(
+                            _codeCountdown > 0 ? '${_codeCountdown}s' : '获取验证码',
+                          ),
                         ),
                       ),
                     ],
@@ -322,7 +334,9 @@ class _AuthDialogState extends State<_AuthDialog> {
               TextField(
                 controller: _password,
                 obscureText: true,
-                textInputAction: _isRegister ? TextInputAction.next : TextInputAction.done,
+                textInputAction: _isRegister
+                    ? TextInputAction.next
+                    : TextInputAction.done,
                 decoration: const InputDecoration(
                   labelText: '密码',
                   prefixIcon: Icon(Icons.lock_outline_rounded),
@@ -348,14 +362,28 @@ class _AuthDialogState extends State<_AuthDialog> {
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: PcColors.danger, fontSize: 13)),
+                Text(
+                  _error!,
+                  style: const TextStyle(color: PcColors.danger, fontSize: 13),
+                ),
               ],
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: _loading ? null : (_isRegister ? _submitRegister : _submitLogin),
+                onPressed: _loading
+                    ? null
+                    : (_isRegister ? _submitRegister : _submitLogin),
                 icon: _loading
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Icon(_isRegister ? Icons.person_add_alt_1_rounded : Icons.login_rounded, size: 18),
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        _isRegister
+                            ? Icons.person_add_alt_1_rounded
+                            : Icons.login_rounded,
+                        size: 18,
+                      ),
                 label: Text(_isRegister ? '注册并登录' : '登录'),
               ),
               const SizedBox(height: 8),

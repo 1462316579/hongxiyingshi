@@ -74,14 +74,27 @@ class _ModuleContentListState extends State<ModuleContentList> {
       return;
     }
     try {
-      final res = await _api.fetchVodExtends(typeId: _category, mid: widget.mid);
+      final res = await _api.fetchVodExtends(
+        typeId: _category,
+        mid: widget.mid,
+      );
       if (!mounted) return;
       List<String> pick(String key) {
         final raw = res[key];
-        if (raw is List) return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
-        if (raw is String && raw.isNotEmpty) return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        if (raw is List)
+          return raw
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList();
+        if (raw is String && raw.isNotEmpty)
+          return raw
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
         return const [];
       }
+
       setState(() {
         _extendOptions = {
           'area': pick('area'),
@@ -251,20 +264,47 @@ class _ModuleContentListState extends State<ModuleContentList> {
                         controller: _search,
                         textInputAction: TextInputAction.search,
                         onSubmitted: _searchFor,
-                        style: TextStyle(color: theme.colorScheme.onSurface, fontSize: 14),
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontSize: 14,
+                        ),
                         decoration: InputDecoration(
                           hintText: '搜索${widget.title}',
-                          hintStyle: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.45), fontSize: 14),
-                          prefixIcon: Icon(Icons.search_rounded, size: 20, color: theme.colorScheme.onSurface.withValues(alpha: 0.55)),
+                          hintStyle: TextStyle(
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.45,
+                            ),
+                            fontSize: 14,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            size: 20,
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.55,
+                            ),
+                          ),
                           filled: true,
-                          fillColor: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF2F3F5),
-                          contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                          fillColor: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : const Color(0xFFF2F3F5),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 0,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
                           suffixIcon: _search.text.isEmpty
                               ? null
                               : IconButton(
-                                  onPressed: () { _search.clear(); _searchFor(''); },
-                                  icon: const Icon(Icons.close_rounded, size: 18),
+                                  onPressed: () {
+                                    _search.clear();
+                                    _searchFor('');
+                                  },
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
                                 ),
                         ),
                         onChanged: (_) => setState(() {}),
@@ -304,30 +344,80 @@ class _ModuleContentListState extends State<ModuleContentList> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: selected ? GlassPalette.accent : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+            color: selected
+                ? GlassPalette.accent
+                : theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.45,
+                  ),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Text(text, style: TextStyle(fontSize: 12, color: selected ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.8))),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              color: selected
+                  ? Colors.white
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.8),
+            ),
+          ),
         ),
       );
     }
-    Widget row(String selected, List<String> options, ValueChanged<String> onChanged) {
+
+    Widget row(
+      String selected,
+      List<String> options,
+      ValueChanged<String> onChanged,
+    ) {
       final all = ['全部', ...options.where((e) => e != '全部')];
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(children: [for (final opt in all) Padding(padding: const EdgeInsets.only(right: 6), child: chip(opt, selected == opt, () { if (selected != opt) onChanged(opt); }))]),
+        child: Row(
+          children: [
+            for (final opt in all)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: chip(opt, selected == opt, () {
+                  if (selected != opt) onChanged(opt);
+                }),
+              ),
+          ],
+        ),
       );
     }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if ((_extendOptions['area'] ?? []).isNotEmpty) ...[row(_selectedArea, _extendOptions['area']!, (v) { setState(() => _selectedArea = v); _load(refresh: true); }), const SizedBox(height: 6)],
-          if ((_extendOptions['class'] ?? []).isNotEmpty) ...[row(_selectedClass, _extendOptions['class']!, (v) { setState(() => _selectedClass = v); _load(refresh: true); }), const SizedBox(height: 6)],
-          if ((_extendOptions['lang'] ?? []).isNotEmpty) ...[row(_selectedLang, _extendOptions['lang']!, (v) { setState(() => _selectedLang = v); _load(refresh: true); }), const SizedBox(height: 6)],
-          if ((_extendOptions['year'] ?? []).isNotEmpty) row(_selectedYear, _extendOptions['year']!, (v) { setState(() => _selectedYear = v); _load(refresh: true); }),
+          if ((_extendOptions['area'] ?? []).isNotEmpty) ...[
+            row(_selectedArea, _extendOptions['area']!, (v) {
+              setState(() => _selectedArea = v);
+              _load(refresh: true);
+            }),
+            const SizedBox(height: 6),
+          ],
+          if ((_extendOptions['class'] ?? []).isNotEmpty) ...[
+            row(_selectedClass, _extendOptions['class']!, (v) {
+              setState(() => _selectedClass = v);
+              _load(refresh: true);
+            }),
+            const SizedBox(height: 6),
+          ],
+          if ((_extendOptions['lang'] ?? []).isNotEmpty) ...[
+            row(_selectedLang, _extendOptions['lang']!, (v) {
+              setState(() => _selectedLang = v);
+              _load(refresh: true);
+            }),
+            const SizedBox(height: 6),
+          ],
+          if ((_extendOptions['year'] ?? []).isNotEmpty)
+            row(_selectedYear, _extendOptions['year']!, (v) {
+              setState(() => _selectedYear = v);
+              _load(refresh: true);
+            }),
         ],
       ),
     );
@@ -455,7 +545,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.6),
                         fontSize: 10,
                       ),
                     ),
@@ -490,7 +581,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.65),
                                   fontSize: 11,
                                 ),
                               ),

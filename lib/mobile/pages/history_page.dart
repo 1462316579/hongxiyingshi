@@ -69,8 +69,7 @@ class _HistoryPageState extends State<HistoryPage> {
           if (item.mid > 0 && item.mid != requestedMid) continue;
           final duplicate = merged.indexWhere(
             (row) =>
-                row.mid == requestedMid &&
-                row.videoId == item.vodId.toString(),
+                row.mid == requestedMid && row.videoId == item.vodId.toString(),
           );
           final fallback = duplicate < 0 ? null : merged[duplicate];
           final local = _historyFromServer(
@@ -81,7 +80,8 @@ class _HistoryPageState extends State<HistoryPage> {
           if (duplicate < 0) {
             merged.add(local);
           } else {
-            final shouldReplace = !local.timestamp.isBefore(fallback!.timestamp) ||
+            final shouldReplace =
+                !local.timestamp.isBefore(fallback!.timestamp) ||
                 local.episodeIndex > fallback.episodeIndex;
             if (shouldReplace) merged[duplicate] = local;
           }
@@ -120,8 +120,9 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  List<legacy_user.WatchHistoryItem> get _selectedHistory =>
-      _selectedMid == 0 ? List<legacy_user.WatchHistoryItem>.from(_allHistory) : _allHistory.where((item) => item.mid == _selectedMid).toList();
+  List<legacy_user.WatchHistoryItem> get _selectedHistory => _selectedMid == 0
+      ? List<legacy_user.WatchHistoryItem>.from(_allHistory)
+      : _allHistory.where((item) => item.mid == _selectedMid).toList();
 
   @override
   void dispose() {
@@ -153,15 +154,33 @@ class _HistoryPageState extends State<HistoryPage> {
       Paged<HistoryItem> result;
       List<HistoryItem> incoming;
       if (_selectedMid == 0) {
-        final groups = await Future.wait(_modules.map((m) => _api.fetchHistoryForModule(mid: m.$1, page: page, limit: 20)));
+        final groups = await Future.wait(
+          _modules.map(
+            (m) => _api.fetchHistoryForModule(mid: m.$1, page: page, limit: 20),
+          ),
+        );
         final merged = <HistoryItem>[];
-        for (final g in groups) { merged.addAll(g.items); }
+        for (final g in groups) {
+          merged.addAll(g.items);
+        }
         merged.sort((a, b) => b.time.compareTo(a.time));
         incoming = merged;
-        result = Paged<HistoryItem>(items: merged, page: page, limit: 20, total: merged.length, pages: 1);
+        result = Paged<HistoryItem>(
+          items: merged,
+          page: page,
+          limit: 20,
+          total: merged.length,
+          pages: 1,
+        );
       } else {
-        result = await _api.fetchHistoryForModule(mid: _selectedMid, page: page, limit: 20);
-        incoming = result.items.where((i) => i.mid == _selectedMid).toList(growable: false);
+        result = await _api.fetchHistoryForModule(
+          mid: _selectedMid,
+          page: page,
+          limit: 20,
+        );
+        incoming = result.items
+            .where((i) => i.mid == _selectedMid)
+            .toList(growable: false);
       }
       if (generation != _loadGeneration) return;
       if (!mounted) return;
@@ -368,7 +387,9 @@ class _HistoryPageState extends State<HistoryPage> {
                       icon: Icons.delete_outline_rounded,
                       compact: true,
                       onTap:
-                          _items.isEmpty && _selectedHistory.isEmpty && _pages == 0
+                          _items.isEmpty &&
+                              _selectedHistory.isEmpty &&
+                              _pages == 0
                           ? null
                           : _clearAll,
                     ),
@@ -394,7 +415,9 @@ class _HistoryPageState extends State<HistoryPage> {
         onRefresh: _loadAllHistory,
         child: ListView.separated(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
           itemCount: _selectedHistory.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
@@ -455,8 +478,7 @@ class _HistoryPageState extends State<HistoryPage> {
           final item = _items[index];
           final matches = _selectedHistory.where(
             (row) =>
-                row.mid == _selectedMid &&
-                row.videoId == item.vodId.toString(),
+                row.mid == _selectedMid && row.videoId == item.vodId.toString(),
           );
           final localRecord = matches.isEmpty ? null : matches.first;
           final serverRecord = _historyFromServer(

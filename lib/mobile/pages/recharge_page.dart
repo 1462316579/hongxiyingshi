@@ -348,44 +348,44 @@ class _RechargePageState extends State<RechargePage> {
             child: _loading
                 ? const GlassLoading(label: '正在加载支付配置')
                 : _error != null
-                    ? GlassErrorView(message: _error!, onRetry: _loadConfig)
-                    : ListView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 80),
-                        children: [
-                          _buildBalanceCard(),
-                          const SizedBox(height: 14),
-                          _buildAmountCard(),
-                          const SizedBox(height: 14),
-                          _buildMethodCard(),
-                          const SizedBox(height: 18),
-                          GradientButton(
-                            label: _paid ? '支付已完成' : '立即充值',
-                            icon: _paid
-                                ? Icons.check_circle_rounded
-                                : Icons.payment_rounded,
-                            loading: _submitting,
-                            onTap: _submitting || _paid ? null : _createOrder,
-                          ),
-                          if (_orderCode != null) ...[
-                            const SizedBox(height: 16),
-                            _buildOrderCard(),
-                          ],
-                          if (_message.isNotEmpty) ...[
-                            const SizedBox(height: 14),
-                            Text(
-                              _message,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: _paid
-                                    ? GlassPalette.mint
-                                    : GlassPalette.inkSoft,
-                              ),
-                            ),
-                          ],
-                        ],
+                ? GlassErrorView(message: _error!, onRetry: _loadConfig)
+                : ListView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 80),
+                    children: [
+                      _buildBalanceCard(),
+                      const SizedBox(height: 14),
+                      _buildAmountCard(),
+                      const SizedBox(height: 14),
+                      _buildMethodCard(),
+                      const SizedBox(height: 18),
+                      GradientButton(
+                        label: _paid ? '支付已完成' : '立即充值',
+                        icon: _paid
+                            ? Icons.check_circle_rounded
+                            : Icons.payment_rounded,
+                        loading: _submitting,
+                        onTap: _submitting || _paid ? null : _createOrder,
                       ),
+                      if (_orderCode != null) ...[
+                        const SizedBox(height: 16),
+                        _buildOrderCard(),
+                      ],
+                      if (_message.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          _message,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: _paid
+                                ? GlassPalette.mint
+                                : GlassPalette.inkSoft,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
           ),
         ],
       ),
@@ -413,10 +413,7 @@ class _RechargePageState extends State<RechargePage> {
           ),
           Text(
             '1 元 ≈ ${_scale.toStringAsFixed(2)} 积分',
-            style: const TextStyle(
-              fontSize: 11,
-              color: GlassPalette.inkFaint,
-            ),
+            style: const TextStyle(fontSize: 11, color: GlassPalette.inkFaint),
           ),
         ],
       ),
@@ -462,10 +459,7 @@ class _RechargePageState extends State<RechargePage> {
           const SizedBox(height: 12),
           Text(
             '预计到账 $_estimatedPoints 积分',
-            style: const TextStyle(
-              fontSize: 12,
-              color: GlassPalette.mint,
-            ),
+            style: const TextStyle(fontSize: 12, color: GlassPalette.mint),
           ),
         ],
       ),

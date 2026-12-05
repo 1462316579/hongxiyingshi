@@ -1,9 +1,7 @@
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:yf_plugin/callback/ad_callback.dart';
 import 'package:yf_plugin/yf_plugin.dart';
-
 
 class NativeUnifiedPage extends StatefulWidget {
   const NativeUnifiedPage({Key? key}) : super(key: key);

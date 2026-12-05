@@ -49,10 +49,14 @@ class _SchedulePageState extends State<SchedulePage>
     _weekOffset = isSunday ? 1 : 0;
     final selectedTab = isSunday ? 0 : today.weekday - DateTime.monday;
     final startDay = isSunday ? today.day + 1 : today.day - selectedTab;
-    _dates = List.generate(7, (i) => DateTime(today.year, today.month, startDay + i));
+    _dates = List.generate(
+      7,
+      (i) => DateTime(today.year, today.month, startDay + i),
+    );
     _tab = TabController(length: 7, vsync: this, initialIndex: selectedTab);
     final cachedAt = _cachedAt;
-    if (_cachedBase == _api.baseUrl && _cachedWeekOffset == _weekOffset &&
+    if (_cachedBase == _api.baseUrl &&
+        _cachedWeekOffset == _weekOffset &&
         cachedAt != null &&
         DateTime.now().difference(cachedAt) < _cacheTtl) {
       _data = _cachedData;
@@ -104,14 +108,18 @@ class _SchedulePageState extends State<SchedulePage>
     if (count < 2) return;
     if (!_bannerController.hasClients) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _bannerController.hasClients && _bannerController.page == 0) {
+        if (mounted &&
+            _bannerController.hasClients &&
+            _bannerController.page == 0) {
           _bannerController.jumpToPage(count * 5000);
         }
       });
     }
     _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted) return;
-      if (!_bannerController.hasClients || ModalRoute.of(context)?.isCurrent != true) return;
+      if (!_bannerController.hasClients ||
+          ModalRoute.of(context)?.isCurrent != true)
+        return;
       if ((_bannerController.page ?? 0) >= count * 9999) {
         _bannerController.jumpToPage(count * 5000);
       }
@@ -143,7 +151,9 @@ class _SchedulePageState extends State<SchedulePage>
             if (_bannerCount > 1 && index >= _bannerCount * 9999) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted && _bannerController.hasClients) {
-                  _bannerController.jumpToPage(_bannerCount * 5000 + index % _bannerCount);
+                  _bannerController.jumpToPage(
+                    _bannerCount * 5000 + index % _bannerCount,
+                  );
                 }
               });
             }
@@ -157,16 +167,24 @@ class _SchedulePageState extends State<SchedulePage>
                 fit: StackFit.expand,
                 children: [
                   const ColoredBox(color: Colors.black54),
-                  if (url.isNotEmpty) Image.network(url, fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                  if (url.isNotEmpty)
+                    Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
                   Align(
                     alignment: Alignment.bottomLeft,
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       color: Colors.black54,
-                      child: Text(video.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white)),
+                      child: Text(
+                        video.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white),
+                      ),
                     ),
                   ),
                 ],
@@ -184,7 +202,15 @@ class _SchedulePageState extends State<SchedulePage>
       key,
       'weekday$key',
       'week_$key',
-      const ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][dayIndex],
+      const [
+        'monday',
+        'tuesday',
+        'wednesday',
+        'thursday',
+        'friday',
+        'saturday',
+        'sunday',
+      ][dayIndex],
       _weekdayNames[dayIndex],
     ];
     for (final k in candidates) {
@@ -222,7 +248,8 @@ class _SchedulePageState extends State<SchedulePage>
               ],
             ),
           ),
-          if (_data['banner']?.isNotEmpty == true) _buildBanner(_data['banner']!),
+          if (_data['banner']?.isNotEmpty == true)
+            _buildBanner(_data['banner']!),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TabBar(
@@ -231,7 +258,8 @@ class _SchedulePageState extends State<SchedulePage>
               labelPadding: EdgeInsets.zero,
               indicatorSize: TabBarIndicatorSize.label,
               labelColor: GlassPalette.accent,
-              unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
+              unselectedLabelColor: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.72),
               indicatorColor: GlassPalette.accent,
               dividerColor: Colors.transparent,
               tabs: [
@@ -241,9 +269,18 @@ class _SchedulePageState extends State<SchedulePage>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(_weekdayNames[i], style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        Text(
+                          _weekdayNames[i],
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text('${_dates[i].month}/${_dates[i].day}', style: const TextStyle(fontSize: 10.5)),
+                        Text(
+                          '${_dates[i].month}/${_dates[i].day}',
+                          style: const TextStyle(fontSize: 10.5),
+                        ),
                       ],
                     ),
                   ),
@@ -254,13 +291,13 @@ class _SchedulePageState extends State<SchedulePage>
             child: _loading
                 ? const GlassLoading()
                 : _error != null
-                    ? GlassErrorView(message: _error!, onRetry: _load)
-                    : TabBarView(
-                        controller: _tab,
-                        children: [
-                          for (var i = 0; i < 7; i++) _buildDay(_scheduleKey(i)),
-                        ],
-                      ),
+                ? GlassErrorView(message: _error!, onRetry: _load)
+                : TabBarView(
+                    controller: _tab,
+                    children: [
+                      for (var i = 0; i < 7; i++) _buildDay(_scheduleKey(i)),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -274,7 +311,9 @@ class _SchedulePageState extends State<SchedulePage>
         onRefresh: _refreshSchedule,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [GlassEmpty(message: '当日暂无更新', icon: Icons.calendar_today_outlined)],
+          children: const [
+            GlassEmpty(message: '当日暂无更新', icon: Icons.calendar_today_outlined),
+          ],
         ),
       );
     }

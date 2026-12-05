@@ -272,11 +272,7 @@ class RankPosterCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: _scoreBadge(video),
-                    ),
+                    Positioned(right: 8, top: 8, child: _scoreBadge(video)),
                   ],
                 ),
               ),

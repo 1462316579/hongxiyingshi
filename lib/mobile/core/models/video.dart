@@ -39,9 +39,7 @@ class VideoItem {
             json['image'] ??
             json['img'],
       ),
-      remarks: asString(
-        json['vod_remarks'] ?? json['remarks'] ?? json['note'],
-      ),
+      remarks: asString(json['vod_remarks'] ?? json['remarks'] ?? json['note']),
       score: asDouble(json['vod_score'] ?? json['score']),
       year: asString(json['vod_year']),
       area: asString(json['vod_area']),
@@ -213,10 +211,8 @@ class VideoDetail {
   final List<PlaySource> playSources;
   final List<PlaySource> downSources;
 
-  String get content => asString(raw['vod_content']).replaceAll(
-    RegExp(r'<[^>]+>'),
-    '',
-  );
+  String get content =>
+      asString(raw['vod_content']).replaceAll(RegExp(r'<[^>]+>'), '');
   String get actor => asString(raw['vod_actor']);
   String get director => asString(raw['vod_director']);
   String get blurb => asString(raw['vod_blurb']);

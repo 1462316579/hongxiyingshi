@@ -220,7 +220,11 @@ class OvoApiManager {
 
     final joined = await post(
       '/v1/watch/join',
-      data: {'room_id': roomId, 'password': password, if (userId > 0) 'user_id': userId},
+      data: {
+        'room_id': roomId,
+        'password': password,
+        if (userId > 0) 'user_id': userId,
+      },
     );
     final joinInfo = joined is Map
         ? Map<String, dynamic>.from(

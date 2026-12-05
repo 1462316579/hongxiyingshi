@@ -163,12 +163,16 @@ class _LivePageState extends State<LivePage> {
                 itemBuilder: (context, index) {
                   final id = index == 0
                       ? 0
-                      : asInt(_categories[index - 1]['cate_id'] ??
-                          _categories[index - 1]['id']);
+                      : asInt(
+                          _categories[index - 1]['cate_id'] ??
+                              _categories[index - 1]['id'],
+                        );
                   final name = index == 0
                       ? '全部'
-                      : asString(_categories[index - 1]['cate_name'] ??
-                          _categories[index - 1]['name']);
+                      : asString(
+                          _categories[index - 1]['cate_name'] ??
+                              _categories[index - 1]['name'],
+                        );
                   final selected = id == _categoryId;
                   return GlassPill(
                     label: name,
@@ -190,10 +194,7 @@ class _LivePageState extends State<LivePage> {
       return const GlassLoading();
     }
     if (_error != null && _channels.isEmpty) {
-      return GlassErrorView(
-        message: _error!,
-        onRetry: _loadCategories,
-      );
+      return GlassErrorView(message: _error!, onRetry: _loadCategories);
     }
     if (_channels.isEmpty) {
       return GlassEmpty(
@@ -244,13 +245,10 @@ class _ChannelCard extends StatelessWidget {
         onTap: lines.isEmpty
             ? null
             : () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => LivePlayerPage(
-                      title: name,
-                      lines: lines,
-                    ),
-                  ),
+                MaterialPageRoute<void>(
+                  builder: (_) => LivePlayerPage(title: name, lines: lines),
                 ),
+              ),
         borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
         child: Stack(
           fit: StackFit.expand,
@@ -307,10 +305,7 @@ class _ChannelCard extends StatelessWidget {
                           viewers >= 10000
                               ? '${(viewers / 10000).toStringAsFixed(1)}w'
                               : '$viewers',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Colors.white70,
-                          ),
+                          style: TextStyle(fontSize: 10, color: Colors.white70),
                         ),
                     ],
                   ),
@@ -344,10 +339,12 @@ List<LiveLine> _lines(Map<String, dynamic> channel) {
       if (item is! Map) continue;
       final url = asString(item['url']);
       if (url.isEmpty) continue;
-      result.add(LiveLine(
-        name: asString(item['name'], '线路${result.length + 1}'),
-        url: url,
-      ));
+      result.add(
+        LiveLine(
+          name: asString(item['name'], '线路${result.length + 1}'),
+          url: url,
+        ),
+      );
     }
     if (result.isNotEmpty) return result;
   }
@@ -393,8 +390,8 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   bool _initializing = true;
   int _lineIndex = 0;
 
-  LiveLine get _line => widget.lines[
-      _lineIndex.clamp(0, widget.lines.length - 1).toInt()];
+  LiveLine get _line =>
+      widget.lines[_lineIndex.clamp(0, widget.lines.length - 1).toInt()];
 
   @override
   void initState() {
@@ -550,10 +547,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                           const SizedBox(width: 4),
                           Text(
                             _line.name,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white,
-                            ),
+                            style: TextStyle(fontSize: 12, color: Colors.white),
                           ),
                         ],
                       ),

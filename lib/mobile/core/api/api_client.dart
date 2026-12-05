@@ -38,12 +38,16 @@ class ApiClient {
         },
       ),
     );
-    _dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
-      if (VpnGuard.vpnActive.value) {
-        options.headers['X-Network-Vpn'] = '1';
-      }
-      handler.next(options);
-    }));
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (VpnGuard.vpnActive.value) {
+            options.headers['X-Network-Vpn'] = '1';
+          }
+          handler.next(options);
+        },
+      ),
+    );
   }
 
   static final ApiClient instance = ApiClient._();

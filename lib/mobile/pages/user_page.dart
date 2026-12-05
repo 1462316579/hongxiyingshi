@@ -43,7 +43,11 @@ class _UserPageState extends State<UserPage> {
     if (mounted) setState(() {});
   }
 
-  bool _asBool(dynamic v) => v == true || v == 1 || v?.toString() == '1' || v?.toString().toLowerCase() == 'true';
+  bool _asBool(dynamic v) =>
+      v == true ||
+      v == 1 ||
+      v?.toString() == '1' ||
+      v?.toString().toLowerCase() == 'true';
 
   Future<void> _loadConfig() async {
     try {
@@ -57,7 +61,10 @@ class _UserPageState extends State<UserPage> {
         final oauth = await _api.fetchOAuthConfig();
         final list = oauth['providers'];
         if (list is List) {
-          providers = list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+          providers = list
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
         }
       } catch (_) {}
       if (!mounted) return;
@@ -74,7 +81,11 @@ class _UserPageState extends State<UserPage> {
     }
   }
 
-  Future<void> _bindField({required String title, required String field, required String current}) async {
+  Future<void> _bindField({
+    required String title,
+    required String field,
+    required String current,
+  }) async {
     var input = current;
     final result = await showDialog<String>(
       context: context,
@@ -84,13 +95,23 @@ class _UserPageState extends State<UserPage> {
           content: TextFormField(
             autofocus: true,
             initialValue: current,
-            keyboardType: field == 'phone' ? TextInputType.phone : TextInputType.emailAddress,
+            keyboardType: field == 'phone'
+                ? TextInputType.phone
+                : TextInputType.emailAddress,
             decoration: InputDecoration(hintText: '请输入$title'),
             onChanged: (text) => setState(() => input = text.trim()),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
-            FilledButton(onPressed: input.isEmpty ? null : () => Navigator.pop(context, input), child: const Text('确认')),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: input.isEmpty
+                  ? null
+                  : () => Navigator.pop(context, input),
+              child: const Text('确认'),
+            ),
           ],
         ),
       ),
@@ -102,9 +123,13 @@ class _UserPageState extends State<UserPage> {
       } else if (field == 'email') {
         await Session.instance.updateProfile(email: result);
       }
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title已保存')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$title已保存')));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('保存失败：$e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('保存失败：$e')));
     }
   }
 
@@ -112,7 +137,8 @@ class _UserPageState extends State<UserPage> {
     final name = '${provider['provider'] ?? ''}';
     final enabled = provider['enabled'] == true;
     if (!enabled) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('该第三方登录未启用')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('该第三方登录未启用')));
       return;
     }
     try {
@@ -126,16 +152,21 @@ class _UserPageState extends State<UserPage> {
         throw Exception('授权地址无效');
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('无法打开授权：$e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('无法打开授权：$e')));
     }
   }
-
 
   Future<void> _pickAvatar() async {
     if (!_portraitEnabled || _avatarUploading) return;
     try {
       final picker = ImagePicker();
-      final xfile = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1024, imageQuality: 92);
+      final xfile = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        imageQuality: 92,
+      );
       if (xfile == null || !mounted) return;
       final bytes = await xfile.readAsBytes();
 
@@ -155,7 +186,8 @@ class _UserPageState extends State<UserPage> {
             img.dispose();
             if (w > mw || h > mh) {
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('头像尺寸不能超过${mw}x$mh')));
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text('头像尺寸不能超过${mw}x$mh')));
               }
               return;
             }
@@ -165,24 +197,43 @@ class _UserPageState extends State<UserPage> {
 
       if (!mounted) return;
       setState(() => _avatarUploading = true);
-      await Session.instance.updateAvatar(bytes, xfile.name.isNotEmpty ? xfile.name : 'avatar.jpg');
+      await Session.instance.updateAvatar(
+        bytes,
+        xfile.name.isNotEmpty ? xfile.name : 'avatar.jpg',
+      );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('头像上传成功')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('头像上传成功')));
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('头像上传失败：$e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('头像上传失败：$e')));
     } finally {
       if (mounted) setState(() => _avatarUploading = false);
     }
   }
-  Future<void> _saveProfile({String? nickname, String? gender, String? birthday}) async {
+
+  Future<void> _saveProfile({
+    String? nickname,
+    String? gender,
+    String? birthday,
+  }) async {
     try {
-      await _api.updateProfile(nickname: nickname, gender: gender, birthday: birthday);
+      await _api.updateProfile(
+        nickname: nickname,
+        gender: gender,
+        birthday: birthday,
+      );
       await Session.instance.refreshProfile();
       if (mounted) setState(() {});
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('保存成功')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('保存成功')));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('保存失败：$e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('保存失败：$e')));
     }
   }
 
@@ -192,10 +243,20 @@ class _UserPageState extends State<UserPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('修改昵称'),
-        content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(hintText: '请输入昵称')),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: '请输入昵称'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('保存')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: const Text('保存'),
+          ),
         ],
       ),
     );
@@ -208,15 +269,33 @@ class _UserPageState extends State<UserPage> {
     final result = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(padding: EdgeInsets.all(16), child: Text('选择性别', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                '选择性别',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
             for (final o in options)
               ListTile(
-                title: Center(child: Text(o, style: TextStyle(color: o == current ? Colors.blue : Colors.black87, fontWeight: o == current ? FontWeight.w600 : FontWeight.w400))),
+                title: Center(
+                  child: Text(
+                    o,
+                    style: TextStyle(
+                      color: o == current ? Colors.blue : Colors.black87,
+                      fontWeight: o == current
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                    ),
+                  ),
+                ),
                 onTap: () => Navigator.pop(ctx, o),
               ),
             const SizedBox(height: 8),
@@ -245,9 +324,12 @@ class _UserPageState extends State<UserPage> {
 
     final years = [for (int y = 1950; y <= now.year; y++) y];
     final months = [for (int m = 1; m <= 12; m++) m];
-    List<int> daysIn(int y, int m) => [for (int d = 1; d <= DateTime(y, m + 1, 0).day; d++) d];
+    List<int> daysIn(int y, int m) => [
+      for (int d = 1; d <= DateTime(y, m + 1, 0).day; d++) d,
+    ];
 
-    int yIdx = years.indexOf(year); if (yIdx < 0) yIdx = years.length - 1;
+    int yIdx = years.indexOf(year);
+    if (yIdx < 0) yIdx = years.length - 1;
     int mIdx = month - 1;
     int dIdx = (day - 1).clamp(0, daysIn(year, month).length - 1);
 
@@ -259,69 +341,143 @@ class _UserPageState extends State<UserPage> {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
       builder: (ctx) {
-        return StatefulBuilder(builder: (ctx, setSheet) {
-          final days = daysIn(years[yIdx], months[mIdx]);
-          if (dIdx >= days.length) dIdx = days.length - 1;
-          Widget col(List<int> items, FixedExtentScrollController ctrl, int selected, String suffix, void Function(int) onChanged) {
-            return Expanded(
-              child: ListWheelScrollView.useDelegate(
-                controller: ctrl,
-                itemExtent: 40,
-                physics: const FixedExtentScrollPhysics(),
-                onSelectedItemChanged: onChanged,
-                childDelegate: ListWheelChildBuilderDelegate(
-                  childCount: items.length,
-                  builder: (_, i) {
-                    final sel = i == selected;
-                    return Center(child: Text('${items[i].toString().padLeft(2, '0')}$suffix', style: TextStyle(fontSize: sel ? 18 : 15, fontWeight: sel ? FontWeight.w600 : FontWeight.w400, color: sel ? Colors.black87 : Colors.grey)));
-                  },
-                ),
-              ),
-            );
-          }
-          return SafeArea(
-            child: SizedBox(
-              height: 320,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(
-                      children: [
-                        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-                        const Expanded(child: Center(child: Text('选择生日', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)))),
-                        TextButton(onPressed: () {
-                          final d = daysIn(years[yIdx], months[mIdx]);
-                          final dd = d[dIdx.clamp(0, d.length - 1)];
-                          result = '${years[yIdx]}-${months[mIdx].toString().padLeft(2, '0')}-${dd.toString().padLeft(2, '0')}';
-                          Navigator.pop(ctx);
-                        }, child: const Text('确定')),
-                      ],
-                    ),
+        return StatefulBuilder(
+          builder: (ctx, setSheet) {
+            final days = daysIn(years[yIdx], months[mIdx]);
+            if (dIdx >= days.length) dIdx = days.length - 1;
+            Widget col(
+              List<int> items,
+              FixedExtentScrollController ctrl,
+              int selected,
+              String suffix,
+              void Function(int) onChanged,
+            ) {
+              return Expanded(
+                child: ListWheelScrollView.useDelegate(
+                  controller: ctrl,
+                  itemExtent: 40,
+                  physics: const FixedExtentScrollPhysics(),
+                  onSelectedItemChanged: onChanged,
+                  childDelegate: ListWheelChildBuilderDelegate(
+                    childCount: items.length,
+                    builder: (_, i) {
+                      final sel = i == selected;
+                      return Center(
+                        child: Text(
+                          '${items[i].toString().padLeft(2, '0')}$suffix',
+                          style: TextStyle(
+                            fontSize: sel ? 18 : 15,
+                            fontWeight: sel ? FontWeight.w600 : FontWeight.w400,
+                            color: sel ? Colors.black87 : Colors.grey,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                ),
+              );
+            }
+
+            return SafeArea(
+              child: SizedBox(
+                height: 320,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       child: Row(
                         children: [
-                          col(years, yCtrl, yIdx, '年', (i) => setSheet(() { yIdx = i; final ds = daysIn(years[yIdx], months[mIdx]); if (dIdx >= ds.length) { dIdx = ds.length - 1; dCtrl.jumpToItem(dIdx); } })),
-                          col(months, mCtrl, mIdx, '月', (i) => setSheet(() { mIdx = i; final ds = daysIn(years[yIdx], months[mIdx]); if (dIdx >= ds.length) { dIdx = ds.length - 1; dCtrl.jumpToItem(dIdx); } })),
-                          col(days, dCtrl, dIdx, '日', (i) => setSheet(() => dIdx = i)),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('取消'),
+                          ),
+                          const Expanded(
+                            child: Center(
+                              child: Text(
+                                '选择生日',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              final d = daysIn(years[yIdx], months[mIdx]);
+                              final dd = d[dIdx.clamp(0, d.length - 1)];
+                              result =
+                                  '${years[yIdx]}-${months[mIdx].toString().padLeft(2, '0')}-${dd.toString().padLeft(2, '0')}';
+                              Navigator.pop(ctx);
+                            },
+                            child: const Text('确定'),
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                ],
+                    const Divider(height: 1),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Row(
+                          children: [
+                            col(
+                              years,
+                              yCtrl,
+                              yIdx,
+                              '年',
+                              (i) => setSheet(() {
+                                yIdx = i;
+                                final ds = daysIn(years[yIdx], months[mIdx]);
+                                if (dIdx >= ds.length) {
+                                  dIdx = ds.length - 1;
+                                  dCtrl.jumpToItem(dIdx);
+                                }
+                              }),
+                            ),
+                            col(
+                              months,
+                              mCtrl,
+                              mIdx,
+                              '月',
+                              (i) => setSheet(() {
+                                mIdx = i;
+                                final ds = daysIn(years[yIdx], months[mIdx]);
+                                if (dIdx >= ds.length) {
+                                  dIdx = ds.length - 1;
+                                  dCtrl.jumpToItem(dIdx);
+                                }
+                              }),
+                            ),
+                            col(
+                              days,
+                              dCtrl,
+                              dIdx,
+                              '日',
+                              (i) => setSheet(() => dIdx = i),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        });
+            );
+          },
+        );
       },
     );
-    yCtrl.dispose(); mCtrl.dispose(); dCtrl.dispose();
+    yCtrl.dispose();
+    mCtrl.dispose();
+    dCtrl.dispose();
     if (result == null) return;
     await _saveProfile(birthday: result);
   }
@@ -346,11 +502,23 @@ class _UserPageState extends State<UserPage> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios, color: Colors.black87, size: 22),
+                    icon: const Icon(
+                      Icons.arrow_back_ios,
+                      color: Colors.black87,
+                      size: 22,
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const Expanded(
-                    child: Center(child: Text('账户与安全', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+                    child: Center(
+                      child: Text(
+                        '账户与安全',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 48),
                 ],
@@ -370,15 +538,23 @@ class _UserPageState extends State<UserPage> {
                               children: [
                                 CircleAvatar(
                                   radius: 36,
-                                  backgroundImage: const AssetImage('assets/image/touxiang.jpg'),
-                                  foregroundImage: avatar.isEmpty ? null : NetworkImage(avatar),
-                                  onForegroundImageError: avatar.isEmpty ? null : (_, __) {},
+                                  backgroundImage: const AssetImage(
+                                    'assets/image/touxiang.jpg',
+                                  ),
+                                  foregroundImage: avatar.isEmpty
+                                      ? null
+                                      : NetworkImage(avatar),
+                                  onForegroundImageError: avatar.isEmpty
+                                      ? null
+                                      : (_, __) {},
                                 ),
                                 if (_avatarUploading)
                                   const SizedBox(
                                     width: 72,
                                     height: 72,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
                                   ),
                               ],
                             ),
@@ -386,24 +562,55 @@ class _UserPageState extends State<UserPage> {
                         ),
                         const SizedBox(height: 18),
                         _divider(),
-                        _tile('昵称', nickname.isEmpty ? '未设置' : nickname, onTap: () => _editNickname(nickname)),
+                        _tile(
+                          '昵称',
+                          nickname.isEmpty ? '未设置' : nickname,
+                          onTap: () => _editNickname(nickname),
+                        ),
                         _divider(),
-                        _tile('性别', gender.isEmpty ? '保密' : gender, onTap: () => _editGender(gender.isEmpty ? '保密' : gender)),
+                        _tile(
+                          '性别',
+                          gender.isEmpty ? '保密' : gender,
+                          onTap: () =>
+                              _editGender(gender.isEmpty ? '保密' : gender),
+                        ),
                         _divider(),
-                        _tile('生日', birthday.isEmpty ? '未设置' : birthday, onTap: () => _editBirthday(birthday)),
+                        _tile(
+                          '生日',
+                          birthday.isEmpty ? '未设置' : birthday,
+                          onTap: () => _editBirthday(birthday),
+                        ),
                         if (_phoneEnabled) ...[
                           _divider(),
-                          _tile('手机号', phone.isEmpty ? '未绑定' : phone,
-                              trailingText: phone.isEmpty ? '绑定' : '已绑定',
-                              trailingColor: phone.isEmpty ? Colors.blue : Colors.grey,
-                              onTap: () => _bindField(title: '手机号', field: 'phone', current: phone)),
+                          _tile(
+                            '手机号',
+                            phone.isEmpty ? '未绑定' : phone,
+                            trailingText: phone.isEmpty ? '绑定' : '已绑定',
+                            trailingColor: phone.isEmpty
+                                ? Colors.blue
+                                : Colors.grey,
+                            onTap: () => _bindField(
+                              title: '手机号',
+                              field: 'phone',
+                              current: phone,
+                            ),
+                          ),
                         ],
                         if (_emailEnabled) ...[
                           _divider(),
-                          _tile('邮箱', email.isEmpty ? '未绑定' : email,
-                              trailingText: email.isEmpty ? '绑定' : '已绑定',
-                              trailingColor: email.isEmpty ? Colors.blue : Colors.grey,
-                              onTap: () => _bindField(title: '邮箱', field: 'email', current: email)),
+                          _tile(
+                            '邮箱',
+                            email.isEmpty ? '未绑定' : email,
+                            trailingText: email.isEmpty ? '绑定' : '已绑定',
+                            trailingColor: email.isEmpty
+                                ? Colors.blue
+                                : Colors.grey,
+                            onTap: () => _bindField(
+                              title: '邮箱',
+                              field: 'email',
+                              current: email,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -414,9 +621,16 @@ class _UserPageState extends State<UserPage> {
     );
   }
 
-  Widget _divider() => Divider(height: 1, indent: 16, color: Colors.grey.shade200);
+  Widget _divider() =>
+      Divider(height: 1, indent: 16, color: Colors.grey.shade200);
 
-  Widget _tile(String title, String value, {VoidCallback? onTap, String? trailingText, Color? trailingColor}) {
+  Widget _tile(
+    String title,
+    String value, {
+    VoidCallback? onTap,
+    String? trailingText,
+    Color? trailingColor,
+  }) {
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -424,12 +638,28 @@ class _UserPageState extends State<UserPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            Text(title, style: const TextStyle(fontSize: 16, color: Colors.black87)),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 16, color: Colors.black87),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: Text(value, textAlign: TextAlign.right, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: Colors.grey))),
+            Expanded(
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+            ),
             if (trailingText != null) ...[
               const SizedBox(width: 8),
-              Text(trailingText, style: TextStyle(fontSize: 14, color: trailingColor ?? Colors.grey)),
+              Text(
+                trailingText,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: trailingColor ?? Colors.grey,
+                ),
+              ),
             ],
             if (onTap != null) ...[
               const SizedBox(width: 4),

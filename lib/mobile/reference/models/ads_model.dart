@@ -20,7 +20,16 @@ class CustomAdvert {
   final String reqContent; // click link
   final int sort;
   final int uiMode;
-  const CustomAdvert({required this.id, required this.name, required this.position, required this.content, required this.reqType, required this.reqContent, required this.sort, required this.uiMode});
+  const CustomAdvert({
+    required this.id,
+    required this.name,
+    required this.position,
+    required this.content,
+    required this.reqType,
+    required this.reqContent,
+    required this.sort,
+    required this.uiMode,
+  });
   factory CustomAdvert.fromJson(Map<String, dynamic> j) => CustomAdvert(
     id: int.tryParse('${j['id'] ?? 0}') ?? 0,
     name: (j['name'] ?? '').toString(),
@@ -61,14 +70,36 @@ class AdsManager {
 
   List<CustomAdvert> _customAdverts = const [];
   List<CustomAdvert> get customAdverts => _customAdverts;
-  List<CustomAdvert> customAdvertsForPosition(int position, {bool dark = false}) {
+  List<CustomAdvert> customAdvertsForPosition(
+    int position, {
+    bool dark = false,
+  }) {
     final mode = dark ? 2 : 1;
-    return _customAdverts.where((a) => a.position == position && (a.uiMode == 0 || a.uiMode == mode) && a.content.trim().isNotEmpty).toList();
+    return _customAdverts
+        .where(
+          (a) =>
+              a.position == position &&
+              (a.uiMode == 0 || a.uiMode == mode) &&
+              a.content.trim().isNotEmpty,
+        )
+        .toList();
   }
 
-  bool get enableBanner => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
-  bool get enableReward => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
-  bool get enableSplash => !isDesktopPlatform && (AdsConfig.pangleEnabled || AdsConfig.yfEnabled || AdsConfig.adMillEnabled);
+  bool get enableBanner =>
+      !isDesktopPlatform &&
+      (AdsConfig.pangleEnabled ||
+          AdsConfig.yfEnabled ||
+          AdsConfig.adMillEnabled);
+  bool get enableReward =>
+      !isDesktopPlatform &&
+      (AdsConfig.pangleEnabled ||
+          AdsConfig.yfEnabled ||
+          AdsConfig.adMillEnabled);
+  bool get enableSplash =>
+      !isDesktopPlatform &&
+      (AdsConfig.pangleEnabled ||
+          AdsConfig.yfEnabled ||
+          AdsConfig.adMillEnabled);
 
   /// 拉取广告配置并注册广告 SDK。任何失败都不影响 APP 启动。
   Future<void> init() async {
@@ -76,11 +107,14 @@ class AdsManager {
       debugPrint('桌面端跳过广告 SDK');
       return;
     }
-    if (AdsConfig.loaded && (_initialized || _yfInitialized || _adMillInitialized)) {
+    if (AdsConfig.loaded &&
+        (_initialized || _yfInitialized || _adMillInitialized)) {
       // 已初始化过，仍允许后续重试未初始化的 SDK
     }
     try {
-      final data = await MobileApi.instance.getLegacy('/v1/advert/config?platform=mobile');
+      final data = await MobileApi.instance.getLegacy(
+        '/v1/advert/config?platform=mobile',
+      );
       if (data is Map) {
         final cfg = data['config'];
         if (cfg is Map) AdsConfig.applyConfig(cfg);
@@ -88,7 +122,10 @@ class AdsManager {
         if (configs is List) AdsConfig.apply(configs);
         final adv = data['adverts'];
         if (adv is List) {
-          _customAdverts = adv.whereType<Map>().map((e) => CustomAdvert.fromJson(Map<String, dynamic>.from(e))).toList();
+          _customAdverts = adv
+              .whereType<Map>()
+              .map((e) => CustomAdvert.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
         }
       } else if (data is List) {
         AdsConfig.apply(data);
@@ -218,7 +255,8 @@ class AdsManager {
             viewHeight: 120,
             adId: yfId,
             callBack: YFBannerCallBack(
-              onError: (code, message) => debugPrint('雨枫banner错误: $code $message'),
+              onError: (code, message) =>
+                  debugPrint('雨枫banner错误: $code $message'),
             ),
           ),
         ),
@@ -226,7 +264,8 @@ class AdsManager {
     }
     final adMillBannerId = AdsConfig.slot(AdsConfig.adMillBannerId);
     if (_adMillInitialized && adMillBannerId.isNotEmpty) {
-      final channelName = 'flutter_ads_plugin/bannerview_callback_${DateTime.now().millisecondsSinceEpoch}';
+      final channelName =
+          'flutter_ads_plugin/bannerview_callback_${DateTime.now().millisecondsSinceEpoch}';
       return Center(
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 8),
@@ -235,7 +274,10 @@ class AdsManager {
           alignment: Alignment.center,
           child: AndroidView(
             viewType: 'flutter_ads_plugin/bannerview',
-            creationParams: {'codeId': adMillBannerId, 'channelName': channelName},
+            creationParams: {
+              'codeId': adMillBannerId,
+              'channelName': channelName,
+            },
             creationParamsCodec: const StandardMessageCodec(),
           ),
         ),
@@ -263,7 +305,8 @@ class AdsManager {
 
   /// 开屏广告。未配置或后端关闭时返回空。
   Widget splashAdWidget({YFSplashCallBack? callBack}) {
-    if (isDesktopPlatform || !AdsConfig.adSplashEnabled) return const SizedBox.shrink();
+    if (isDesktopPlatform || !AdsConfig.adSplashEnabled)
+      return const SizedBox.shrink();
     final yfId = AdsConfig.slot(AdsConfig.yfSplashId);
     if (_yfInitialized && yfId.isNotEmpty) {
       return _yfPlugin.splashAdView(adId: yfId, callBack: callBack);
@@ -271,9 +314,11 @@ class AdsManager {
     final adMillId = AdsConfig.slot(AdsConfig.adMillSplashId);
     if (_adMillInitialized && adMillId.isNotEmpty) {
       // Ad-Mill 开屏为原生全屏调用，无 Flutter widget。
-      _adMillPlugin.loadAndShowSplash(adMillId,
+      _adMillPlugin.loadAndShowSplash(
+        adMillId,
         onSplashClosed: () => debugPrint('Ad-Mill开屏关闭'),
-        onSplashAdFailToLoad: (code, msg, pid) => debugPrint('Ad-Mill开屏失败: $code $msg'),
+        onSplashAdFailToLoad: (code, msg, pid) =>
+            debugPrint('Ad-Mill开屏失败: $code $msg'),
       );
     }
     return const SizedBox.shrink();
@@ -335,9 +380,14 @@ class AdsManager {
       if (!_adMillInitialized) await _initAdMill();
       if (_adMillInitialized) {
         try {
-          _adMillPlugin.loadReward(adMillId, '', extra ?? <String, String>{},
-            onVideoAdLoadSuccess: (_) => _adMillPlugin.showReward(<String, dynamic>{}),
-            onVideoAdLoadError: (code, msg, pid) => debugPrint('Ad-Mill激励加载失败: $code $msg'),
+          _adMillPlugin.loadReward(
+            adMillId,
+            '',
+            extra ?? <String, String>{},
+            onVideoAdLoadSuccess: (_) =>
+                _adMillPlugin.showReward(<String, dynamic>{}),
+            onVideoAdLoadError: (code, msg, pid) =>
+                debugPrint('Ad-Mill激励加载失败: $code $msg'),
           );
           return;
         } catch (e) {
@@ -385,9 +435,12 @@ class AdsManager {
     ]) {
       if (_adMillInitialized && adMillId.isNotEmpty) {
         try {
-          _adMillPlugin.loadInterstitial(adMillId,
-            onInterstitialAdLoadSuccess: (_) => _adMillPlugin.showInterstitial(),
-            onInterstitialAdLoadError: (code, msg, pid) => debugPrint('Ad-Mill插屏失败: $code $msg'),
+          _adMillPlugin.loadInterstitial(
+            adMillId,
+            onInterstitialAdLoadSuccess: (_) =>
+                _adMillPlugin.showInterstitial(),
+            onInterstitialAdLoadError: (code, msg, pid) =>
+                debugPrint('Ad-Mill插屏失败: $code $msg'),
           );
           return;
         } catch (e) {
@@ -398,15 +451,25 @@ class AdsManager {
   }
 
   /// 信息流广告（NativeExpress）。未配置时返回空组件。
-  Widget nativeAdWidget({double viewWidth = 360, double viewHeight = 200, YFExpressCallBack? callBack}) {
+  Widget nativeAdWidget({
+    double viewWidth = 360,
+    double viewHeight = 200,
+    YFExpressCallBack? callBack,
+  }) {
     if (isDesktopPlatform) return const SizedBox.shrink();
     final yfId = AdsConfig.slot(AdsConfig.yfNativeId);
     if (_yfInitialized && yfId.isNotEmpty) {
-      return _yfPlugin.nativeAdVIew(viewWidth: viewWidth, viewHeight: viewHeight, adId: yfId, callBack: callBack);
+      return _yfPlugin.nativeAdVIew(
+        viewWidth: viewWidth,
+        viewHeight: viewHeight,
+        adId: yfId,
+        callBack: callBack,
+      );
     }
     final adMillId = AdsConfig.slot(AdsConfig.adMillNativeId);
     if (_adMillInitialized && adMillId.isNotEmpty) {
-      final channelName = 'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
+      final channelName =
+          'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
       return SizedBox(
         width: viewWidth,
         height: viewHeight,
@@ -421,15 +484,25 @@ class AdsManager {
   }
 
   /// 贴片/原生统一广告（NativeUnified）。未配置时返回空组件。
-  Widget patchAdWidget({double viewWidth = 360, double viewHeight = 200, YFExpressCallBack? callBack}) {
+  Widget patchAdWidget({
+    double viewWidth = 360,
+    double viewHeight = 200,
+    YFExpressCallBack? callBack,
+  }) {
     if (isDesktopPlatform) return const SizedBox.shrink();
     final yfId = AdsConfig.slot(AdsConfig.yfPatchId);
     if (_yfInitialized && yfId.isNotEmpty) {
-      return _yfPlugin.nativeUnifiedAdVIew(viewWidth: viewWidth, viewHeight: viewHeight, adId: yfId, callBack: callBack);
+      return _yfPlugin.nativeUnifiedAdVIew(
+        viewWidth: viewWidth,
+        viewHeight: viewHeight,
+        adId: yfId,
+        callBack: callBack,
+      );
     }
     final adMillId = AdsConfig.slot(AdsConfig.adMillPatchId);
     if (_adMillInitialized && adMillId.isNotEmpty) {
-      final channelName = 'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
+      final channelName =
+          'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
       return SizedBox(
         width: viewWidth,
         height: viewHeight,

@@ -49,7 +49,9 @@ class _SplashPageState extends State<SplashPage> {
     final minDelay = Future<void>.delayed(const Duration(seconds: 2));
     final permFuture = _requestBasePermissions();
     try {
-      _modules = await MobileApi.instance.fetchModuleConfig().timeout(const Duration(seconds: 6));
+      _modules = await MobileApi.instance.fetchModuleConfig().timeout(
+        const Duration(seconds: 6),
+      );
     } catch (_) {
       _modules = null;
     }
@@ -63,7 +65,8 @@ class _SplashPageState extends State<SplashPage> {
 
     if (!mounted || _navigated) return;
 
-    final canShowYfSplash = AdsConfig.adSplashEnabled &&
+    final canShowYfSplash =
+        AdsConfig.adSplashEnabled &&
         AdsConfig.yfEnabled &&
         AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty &&
         AdsManager.instance.yfInitialized;
@@ -85,7 +88,8 @@ class _SplashPageState extends State<SplashPage> {
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => MobileShell(initialModules: _modules),
         transitionDuration: const Duration(milliseconds: 250),
-        transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
@@ -112,7 +116,8 @@ class _SplashPageState extends State<SplashPage> {
                 'assets/image/launch_image.jpg',
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
-                errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black),
+                errorBuilder: (_, _, _) =>
+                    const ColoredBox(color: Colors.black),
               ),
               Positioned.fill(child: ad),
             ],

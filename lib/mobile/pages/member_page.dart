@@ -105,31 +105,31 @@ class _MemberPageState extends State<MemberPage> {
             child: _loading
                 ? const GlassLoading(label: '正在加载会员信息')
                 : _error != null
-                    ? GlassErrorView(message: _error!, onRetry: _load)
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView(
-                          physics: const AlwaysScrollableScrollPhysics(
-                            parent: BouncingScrollPhysics(),
-                          ),
-                          padding: const EdgeInsets.fromLTRB(18, 8, 18, 80),
-                          children: [
-                            _buildCurrentCard(),
-                            const SizedBox(height: 24),
-                            const SectionHeader(
-                              title: '会员套餐',
-                              subtitle: '套餐与积分价格由站点后台配置',
-                            ),
-                            if (_levels.isEmpty)
-                              const GlassEmpty(
-                                message: '暂无会员套餐',
-                                icon: Icons.workspace_premium_outlined,
-                              )
-                            else
-                              ..._levels.map(_buildLevelCard),
-                          ],
-                        ),
+                ? GlassErrorView(message: _error!, onRetry: _load)
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
                       ),
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 80),
+                      children: [
+                        _buildCurrentCard(),
+                        const SizedBox(height: 24),
+                        const SectionHeader(
+                          title: '会员套餐',
+                          subtitle: '套餐与积分价格由站点后台配置',
+                        ),
+                        if (_levels.isEmpty)
+                          const GlassEmpty(
+                            message: '暂无会员套餐',
+                            icon: Icons.workspace_premium_outlined,
+                          )
+                        else
+                          ..._levels.map(_buildLevelCard),
+                      ],
+                    ),
+                  ),
           ),
         ],
       ),
@@ -247,11 +247,7 @@ class _MemberPageState extends State<MemberPage> {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const Icon(
-            Icons.stars_rounded,
-            color: GlassPalette.amber,
-            size: 25,
-          ),
+          const Icon(Icons.stars_rounded, color: GlassPalette.amber, size: 25),
           const SizedBox(width: 13),
           Expanded(
             child: Column(

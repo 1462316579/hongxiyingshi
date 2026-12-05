@@ -25,13 +25,8 @@ class _Filters {
       className.isEmpty &&
       sort.isEmpty;
 
-  int get activeCount => [
-        area,
-        year,
-        lang,
-        className,
-        sort,
-      ].where((e) => e.isNotEmpty).length;
+  int get activeCount =>
+      [area, year, lang, className, sort].where((e) => e.isNotEmpty).length;
 
   _Filters copy() {
     return _Filters()
@@ -201,12 +196,14 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                     const Spacer(),
                     TextButton(
                       onPressed: () {
-                        setSheetState(() => draft
-                          ..area = ''
-                          ..year = ''
-                          ..lang = ''
-                          ..className = ''
-                          ..sort = '');
+                        setSheetState(
+                          () => draft
+                            ..area = ''
+                            ..year = ''
+                            ..lang = ''
+                            ..className = ''
+                            ..sort = '',
+                        );
                       },
                       child: const Text('重置'),
                     ),
@@ -236,27 +233,21 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                       if (_options['area']?.isNotEmpty ?? false)
                         _filterGroup(
                           '地区',
-                          _options['area']!
-                              .map((e) => MapEntry(e, e))
-                              .toList(),
+                          _options['area']!.map((e) => MapEntry(e, e)).toList(),
                           draft.area,
                           (value) => setSheetState(() => draft.area = value),
                         ),
                       if (_options['year']?.isNotEmpty ?? false)
                         _filterGroup(
                           '年份',
-                          _options['year']!
-                              .map((e) => MapEntry(e, e))
-                              .toList(),
+                          _options['year']!.map((e) => MapEntry(e, e)).toList(),
                           draft.year,
                           (value) => setSheetState(() => draft.year = value),
                         ),
                       if (_options['lang']?.isNotEmpty ?? false)
                         _filterGroup(
                           '语言',
-                          _options['lang']!
-                              .map((e) => MapEntry(e, e))
-                              .toList(),
+                          _options['lang']!.map((e) => MapEntry(e, e)).toList(),
                           draft.lang,
                           (value) => setSheetState(() => draft.lang = value),
                         ),
@@ -302,7 +293,8 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.72),
             ),
           ),
         ),

@@ -40,7 +40,8 @@ class MethodChannelFlutterPlugin extends FlutterPluginPlatform {
   }
 
   @override
-  Future<bool?> initSdk(String appId, {Duration? timeout, bool? noFillBackoff}) async {
+  Future<bool?> initSdk(String appId,
+      {Duration? timeout, bool? noFillBackoff}) async {
     // 不传可选参数时只带 appId，与原来完全一样
     final args = <String, dynamic>{"appId": appId};
     if (timeout != null) {

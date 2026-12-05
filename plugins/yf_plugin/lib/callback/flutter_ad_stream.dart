@@ -1,5 +1,3 @@
-
-
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -9,17 +7,17 @@ import '../callback/ad_callback.dart';
 import '../ad_code.dart';
 
 const EventChannel adEventEvent =
-EventChannel("com.yufeng.flutter_plugin/adEvent");
+    EventChannel("com.yufeng.flutter_plugin/adEvent");
 
 class FlutterAdStream {
-  static StreamSubscription initAdStream(
-      {YFRewardCallBack? flutterRewardCallback,
-        YFInterstitialCallBack? interstitialCallBack,
-       }) {
+  static StreamSubscription initAdStream({
+    YFRewardCallBack? flutterRewardCallback,
+    YFInterstitialCallBack? interstitialCallBack,
+  }) {
     StreamSubscription _adStream =
-    adEventEvent.receiveBroadcastStream().listen((event) {
+        adEventEvent.receiveBroadcastStream().listen((event) {
       switch (event[FlutterAdType.adType]) {
-      //激励广告
+        //激励广告
         case FlutterAdType.rewardAd:
           switch (event[AdMethod.onAdMethod]) {
             case AdMethod.onLoaded:
@@ -60,7 +58,7 @@ class FlutterAdStream {
               break;
           }
           break;
-      //插屏广告
+        //插屏广告
         case FlutterAdType.fullUnifiedInterstitialAd:
           switch (event[AdMethod.onAdMethod]) {
             case AdMethod.onExposure:
@@ -90,7 +88,6 @@ class FlutterAdStream {
               }
           }
           break;
-
       }
     });
 

@@ -35,8 +35,7 @@ class _NativePageState extends State<NativePage> {
                   print("信息流广告关闭");
                 }, onLoad: () {
                   print("信息流广告加载");
-                })
-            )
+                }))
           ],
         ),
       ),

@@ -76,7 +76,8 @@ class AdsConfig {
       if (sdkId != '2' && sdkId != '4' && sdkId != '5') continue;
 
       String raw(String key) => item[key]?.toString().trim() ?? '';
-      final enabled = item['enabled'] == true || item['enabled']?.toString() == '1';
+      final enabled =
+          item['enabled'] == true || item['enabled']?.toString() == '1';
       final appId = raw('app_id');
 
       if (sdkId == '2') {
@@ -133,18 +134,38 @@ class AdsConfig {
       if (v == null || v.isEmpty) return def;
       return v == '1' || v.toLowerCase() == 'true';
     }
-    int i(String k, int def) => int.tryParse(cfg[k]?.toString().trim() ?? '') ?? def;
+
+    int i(String k, int def) =>
+        int.tryParse(cfg[k]?.toString().trim() ?? '') ?? def;
 
     adSplashEnabled = b('ad_splash_status', adSplashEnabled);
     adHomeInsertEnabled = b('ad_home_page_insert_status', adHomeInsertEnabled);
     adMineBannerEnabled = b('ad_mine_page_banner_status', adMineBannerEnabled);
-    adDetailBannerEnabled = b('ad_detail_page_banner_status', adDetailBannerEnabled);
-    adSearchBannerEnabled = b('ad_search_page_banner_status', adSearchBannerEnabled);
-    adBackInsertIntervalSeconds = i('ad_back_insert_interval_time', adBackInsertIntervalSeconds);
-    adDetailRewardIntervalSeconds = i('ad_detail_page_reward_interval_time', adDetailRewardIntervalSeconds);
+    adDetailBannerEnabled = b(
+      'ad_detail_page_banner_status',
+      adDetailBannerEnabled,
+    );
+    adSearchBannerEnabled = b(
+      'ad_search_page_banner_status',
+      adSearchBannerEnabled,
+    );
+    adBackInsertIntervalSeconds = i(
+      'ad_back_insert_interval_time',
+      adBackInsertIntervalSeconds,
+    );
+    adDetailRewardIntervalSeconds = i(
+      'ad_detail_page_reward_interval_time',
+      adDetailRewardIntervalSeconds,
+    );
     adDetailInsertTimes = i('ad_detail_page_insert_times', adDetailInsertTimes);
-    adDownloadRewardIntervalSeconds = i('ad_detail_page_download_reward_interval_time', adDownloadRewardIntervalSeconds);
-    adCuigengRewardIntervalSeconds = i('ad_detail_page_cuigeng_reward_interval_time', adCuigengRewardIntervalSeconds);
+    adDownloadRewardIntervalSeconds = i(
+      'ad_detail_page_download_reward_interval_time',
+      adDownloadRewardIntervalSeconds,
+    );
+    adCuigengRewardIntervalSeconds = i(
+      'ad_detail_page_cuigeng_reward_interval_time',
+      adCuigengRewardIntervalSeconds,
+    );
     adWatchRewardPoints = i('ad_watch_reward_points', adWatchRewardPoints);
     adWatchRewardTimes = i('ad_watch_reward_times', adWatchRewardTimes);
   }
