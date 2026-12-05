@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="tv_bg">#0B0F17</color>
-    <color name="tv_bg_soft">#121826</color>
-    <color name="tv_panel">#182032</color>
-    <color name="tv_panel_2">#1E2940</color>
+    <color name="tv_bg">#0B1018</color>
+    <color name="tv_bg_soft">#121926</color>
+    <color name="tv_panel">#182233</color>
+    <color name="tv_panel_2">#1E2B40</color>
     <color name="tv_accent">#5B8CFF</color>
     <color name="tv_accent_2">#7C5CFF</color>
-    <color name="tv_text">#F2F5FA</color>
-    <color name="tv_text_muted">#9AA7BD</color>
-    <color name="tv_line">#26324A</color>
-    <color name="tv_focus">#7DD3FC</color>
+    <color name="tv_text">#F5F7FB</color>
+    <color name="tv_text_muted">#B6C2D6</color>
+    <color name="tv_line">#2A3952</color>
+    <color name="tv_focus">#8FD3FF</color>
+    <color name="tv_focus_fill">#2A3F63</color>
     <color name="tv_danger">#FF6B6B</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>

@@ -36,8 +36,8 @@ class MainActivity : FragmentActivity() {
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockTick = object : Runnable {
         override fun run() {
-            findViewById<TextView>(R.id.tv_clock)?.text = SimpleDateFormat("HH:mm  yyyy-MM-dd", Locale.getDefault()).format(Date())
-            clockHandler.postDelayed(this, 30_000)
+            // 顶部系统状态栏已显示时间，应用内不重复显示。
+            clockHandler.postDelayed(this, 60_000)
         }
     }
 
@@ -74,8 +74,14 @@ class MainActivity : FragmentActivity() {
         for (i in 0 until tabs.childCount) {
             val v = tabs.getChildAt(i)
             val selected = (v.tag as? Int) == selectedTabId || (selectedTabId == -1 && v.id == R.id.tab_recommend)
-            v.alpha = if (selected) 1.0f else 0.72f
-            if (v is TextView) v.setTextColor(resources.getColor(if (selected) R.color.tv_text else R.color.tv_text_muted, theme))
+            v.isSelected = selected
+            if (v is TextView) {
+                v.setTextColor(resources.getColor(if (selected) R.color.tv_text else R.color.tv_text_muted, theme))
+                v.alpha = 1.0f
+                v.paint.isFakeBoldText = selected
+                v.scaleX = if (selected && !v.isFocused) 1.02f else 1.0f
+                v.scaleY = if (selected && !v.isFocused) 1.02f else 1.0f
+            }
         }
     }
 
@@ -139,16 +145,27 @@ class MainActivity : FragmentActivity() {
             tv.text = category.typeName
             tv.tag = category.typeId
             tv.setBackgroundResource(R.drawable.tv_focus_bg)
-            tv.setPadding(32, 18, 32, 18)
-            tv.textSize = 18f
+            tv.setPadding(36, 20, 36, 20)
+            tv.textSize = 22f
             tv.setTextColor(resources.getColor(R.color.tv_text_muted, theme))
             tv.isFocusable = true
             tv.isFocusableInTouchMode = true
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            lp.marginStart = 12
+            lp.marginStart = 14
             tv.layoutParams = lp
+            tv.setOnFocusChangeListener { view, hasFocus ->
+                view.animate().scaleX(if (hasFocus) 1.08f else 1.0f).scaleY(if (hasFocus) 1.08f else 1.0f).setDuration(120).start()
+                val isCurrent = (view.tag as? Int) == selectedTabId
+                (view as? TextView)?.setTextColor(resources.getColor(if (hasFocus || isCurrent) R.color.tv_text else R.color.tv_text_muted, theme))
+            }
             tv.setOnClickListener { selectedTabId = category.typeId; highlightTabs(); loadCategory(category.typeId) }
             tabs.addView(tv)
+        }
+        val rec = findViewById<TextView>(R.id.tab_recommend)
+        rec.setOnFocusChangeListener { view, hasFocus ->
+            view.animate().scaleX(if (hasFocus) 1.08f else 1.0f).scaleY(if (hasFocus) 1.08f else 1.0f).setDuration(120).start()
+            val isCurrent = selectedTabId == -1
+            (view as? TextView)?.setTextColor(resources.getColor(if (hasFocus || isCurrent) R.color.tv_text else R.color.tv_text_muted, theme))
         }
         highlightTabs()
     }
