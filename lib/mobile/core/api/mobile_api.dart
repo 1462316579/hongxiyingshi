@@ -197,7 +197,7 @@ class MobileApi {
       return url;
     }
 
-    // 解析状态开启：只走解析接口。
+    // 解析状态开启：优先走解析接口，失败后回退原始地址。
     // 1) 优先使用播放器自带解析地址
     if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
       try {
@@ -219,10 +219,11 @@ class MobileApi {
       final value = asString(asMap(data)['url']);
       if (value.isNotEmpty) return value;
     } catch (_) {
-      // 解析失败时返回空，由上层提示。
+      // 继续回退原始地址。
     }
 
-    return null;
+    // 3) 解析失败时回退原始地址（部分源可直放）
+    return url;
   }
 
   bool _looksLikeMedia(String url) {
