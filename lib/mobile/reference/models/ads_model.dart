@@ -476,20 +476,7 @@ class AdsManager {
         } catch (e) {
           debugPrint('穿山甲全屏视频插屏展示失败: $e');
         }
-        try {
-          final loaded = await FlutterUnionad.loadNewInterstitialAdInteraction(
-            androidCodeId: pangleId,
-            iosCodeId: pangleId,
-            expressViewWidth: 0,
-            expressViewHeight: 0,
-          );
-          if (loaded == true) {
-            await FlutterUnionad.showNewInterstitialAdInteraction();
-            return;
-          }
-        } catch (e) {
-          debugPrint('穿山甲新插屏展示失败: $e');
-        }
+
       }
     }
     for (final adMillId in [
