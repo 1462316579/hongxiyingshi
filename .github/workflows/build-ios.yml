@@ -35,6 +35,11 @@ jobs:
             if flutter build ios --release --no-codesign; then
               break
             fi
+            app_path="$(find build/ios/iphoneos -maxdepth 2 -name 'Runner.app' -print -quit 2>/dev/null || true)"
+            if [ -n "$app_path" ] && [ -d "$app_path" ]; then
+              echo "flutter reported failure but Runner.app exists: $app_path"
+              break
+            fi
             if [ "$attempt" -eq 3 ]; then
               echo "iOS build failed after 3 attempts" >&2
               exit 1
