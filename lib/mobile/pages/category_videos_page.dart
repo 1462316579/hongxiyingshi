@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/video.dart';
-import '../core/navigation.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
@@ -441,10 +440,10 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                       );
                     }
                     return PosterCard(
-                      item: _items[index],
+                      video: _items[index],
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => VedioDetailPage(id: _items[index].id),
+                          builder: (_) => DetailPage(vodId: _items[index].id),
                         ),
                       ),
                     );
@@ -452,156 +451,6 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                 ),
               ),
             ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _filterGroup(
-    String title,
-    List<MapEntry<String, String>> options,
-    String selected,
-    ValueChanged<String> onSelect,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 14, bottom: 8),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.onSurface
-                  .withValues(alpha: 0.72),
-            ),
-          ),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final option in options)
-              GlassPill(
-                label: option.value,
-                selected: selected == option.key,
-                compact: true,
-                onTap: () => onSelect(option.key),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  String get _filterLabel {
-    if (_filters.isEmpty) return '筛选';
-    return '筛选 ${_filters.activeCount}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassScaffold(child: _buildBody());
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 18, 8),
-      child: Row(
-        children: [
-          GlassIconButton(
-            icon: Icons.arrow_back_ios_new_rounded,
-            size: 40,
-            iconSize: 18,
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.typeName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _items.isEmpty ? '片单加载中' : '共 ${_items.length} 部已加载',
-                  style: TextStyle(fontSize: 11, color: GlassPalette.inkFaint),
-                ),
-              ],
-            ),
-          ),
-          GlassPill(
-            label: _filterLabel,
-            icon: Icons.tune_rounded,
-            compact: true,
-            selected: !_filters.isEmpty,
-            onTap: _openFilters,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBody() {
-    if (_loading) return const GlassLoading(label: '正在加载片单');
-    if (_error != null && _items.isEmpty) {
-      return GlassErrorView(message: _error!, onRetry: () => _fetch(1));
-    }
-    if (_items.isEmpty) {
-      return const GlassEmpty(message: '该分类暂时没有片源');
-    }
-
-    return RefreshIndicator(
-      onRefresh: () => _fetch(1),
-      color: GlassPalette.accent,
-      backgroundColor: const Color(0xFF0B1224),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 720
-              ? 6
-              : (constraints.maxWidth >= 560
-                    ? 5
-                    : (constraints.maxWidth >= 420 ? 4 : 3));
-          return GridView.builder(
-            controller: _controller,
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 16,
-              childAspectRatio: 0.55,
-            ),
-            itemCount: _items.length + (_loadingMore ? 2 : 0),
-            itemBuilder: (context, index) {
-              if (index >= _items.length) {
-                return const Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                );
-              }
-              final video = _items[index];
-              return PosterCard(
-                video: video,
-                onTap: () =>
-                    openGlassPage(context, DetailPage(vodId: video.id)),
-              );
-            },
           );
         },
       ),
