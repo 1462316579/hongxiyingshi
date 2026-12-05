@@ -328,7 +328,8 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
       }
       if (rawUrl == null || rawUrl.isEmpty) throw Exception('该影片暂无可播放地址');
       final lower = rawUrl.toLowerCase();
-      final needParse = needsParse ||
+      final needParse =
+          needsParse ||
           lower.contains('player-code-') ||
           lower.startsWith('section:') ||
           lower.startsWith('cycani_section:');

@@ -19,7 +19,24 @@ class PcPlayResolver {
 
   bool _isDirectMediaUrl(String url) {
     final lower = url.toLowerCase().split('?').first.split('#').first;
-    const exts = ['.m3u8', '.mp4', '.m4v', '.mov', '.mkv', '.webm', '.flv', '.f4v', '.ts', '.m2ts', '.mpd', '.avi', '.wmv', '.mpg', '.mpeg', '.3gp'];
+    const exts = [
+      '.m3u8',
+      '.mp4',
+      '.m4v',
+      '.mov',
+      '.mkv',
+      '.webm',
+      '.flv',
+      '.f4v',
+      '.ts',
+      '.m2ts',
+      '.mpd',
+      '.avi',
+      '.wmv',
+      '.mpg',
+      '.mpeg',
+      '.3gp',
+    ];
     return exts.any(lower.endsWith);
   }
 
@@ -41,7 +58,10 @@ class PcPlayResolver {
     return ct.isEmpty;
   }
 
-  Future<http.Response?> _probe(String candidate, Map<String, String> headers) async {
+  Future<http.Response?> _probe(
+    String candidate,
+    Map<String, String> headers,
+  ) async {
     final value = candidate.trim().replaceAll(' ', '%20');
     final lower = value.toLowerCase();
     if (lower.contains('player-code-') ||
@@ -50,21 +70,24 @@ class PcPlayResolver {
       return null;
     }
     final uri = Uri.tryParse(value);
-    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) return null;
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https'))
+      return null;
     try {
       return await http
-          .get(uri, headers: {
-            ...headers,
-            'User-Agent': _ua,
-            'Range': 'bytes=0-0',
-          })
+          .get(
+            uri,
+            headers: {...headers, 'User-Agent': _ua, 'Range': 'bytes=0-0'},
+          )
           .timeout(const Duration(seconds: 8));
     } catch (_) {
       return null;
     }
   }
 
-  Future<String> _fetchFullBody(String candidate, Map<String, String> headers) async {
+  Future<String> _fetchFullBody(
+    String candidate,
+    Map<String, String> headers,
+  ) async {
     final uri = Uri.tryParse(candidate.trim().replaceAll(' ', '%20'));
     if (uri == null) return '';
     try {
@@ -91,13 +114,17 @@ class PcPlayResolver {
     return found;
   }
 
-  Future<String?> _tryCandidate(String candidate, Map<String, String> headers) async {
+  Future<String?> _tryCandidate(
+    String candidate,
+    Map<String, String> headers,
+  ) async {
     if (_isDirectMediaUrl(candidate)) return candidate;
     final response = await _probe(candidate, headers);
     if (response == null) return null;
     if (_isPlayableHttpResponse(response)) return candidate;
     final contentType = (response.headers['content-type'] ?? '').toLowerCase();
-    if (!contentType.contains('html') && !contentType.contains('json')) return null;
+    if (!contentType.contains('html') && !contentType.contains('json'))
+      return null;
     final body = await _fetchFullBody(candidate, headers);
     for (final embedded in _extractEmbeddedMediaUrls(body, candidate)) {
       final embeddedResp = await _probe(embedded, headers);
@@ -116,7 +143,9 @@ class PcPlayResolver {
     String? referer,
   }) async {
     final normalized = rawUrl.trim().replaceAll(r'\/', '/');
-    final headers = <String, String>{if ((referer ?? '').isNotEmpty) 'Referer': referer!.trim()};
+    final headers = <String, String>{
+      if ((referer ?? '').isNotEmpty) 'Referer': referer!.trim(),
+    };
 
     final parseApi = (customParseUrl ?? '').trim();
     final needsParse = sourceNeedsParse && parseApi.isNotEmpty;
@@ -127,7 +156,8 @@ class PcPlayResolver {
 
     if (!needsParse) {
       final playable = await _tryCandidate(normalized, headers);
-      if (playable != null) return PcResolvedPlay(url: playable, headers: headers);
+      if (playable != null)
+        return PcResolvedPlay(url: playable, headers: headers);
       // 不可探测但可能是可播直链，回退原地址
       return PcResolvedPlay(url: normalized, headers: headers);
     }
@@ -143,18 +173,28 @@ class PcPlayResolver {
       if (resp.statusCode == 200) {
         final data = json.decode(resp.body);
         final resolved = (data is Map ? data['url'] : null)?.toString() ?? '';
-        final playable = resolved.isEmpty ? null : await _tryCandidate(resolved, headers);
-        if (playable != null) return PcResolvedPlay(url: playable, headers: headers);
+        final playable = resolved.isEmpty
+            ? null
+            : await _tryCandidate(resolved, headers);
+        if (playable != null)
+          return PcResolvedPlay(url: playable, headers: headers);
       }
     } catch (_) {}
 
     // 2) 后端 /v1/parse
     try {
-      final parsed = await _api.getLegacy('/v1/parse', queryParameters: {'url': normalized});
+      final parsed = await _api.getLegacy(
+        '/v1/parse',
+        queryParameters: {'url': normalized},
+      );
       final resolved = (parsed is Map ? parsed['url'] : null)?.toString() ?? '';
-      final playable = resolved.isEmpty ? null : await _tryCandidate(resolved, headers);
-      if (playable != null) return PcResolvedPlay(url: playable, headers: headers);
-      if (resolved.isNotEmpty) return PcResolvedPlay(url: resolved, headers: headers);
+      final playable = resolved.isEmpty
+          ? null
+          : await _tryCandidate(resolved, headers);
+      if (playable != null)
+        return PcResolvedPlay(url: playable, headers: headers);
+      if (resolved.isNotEmpty)
+        return PcResolvedPlay(url: resolved, headers: headers);
     } catch (_) {}
 
     // 3) 最后回退原地址

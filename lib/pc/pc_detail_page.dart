@@ -37,7 +37,8 @@ class _PcDetailPageState extends State<PcDetailPage> {
   late final VideoController _videoController = VideoController(_player.player);
   final TextEditingController _commentCtrl = TextEditingController();
   final TextEditingController _danmakuCtrl = TextEditingController();
-  final GlobalKey<PlayerDanmakuState> _danmakuKey = GlobalKey<PlayerDanmakuState>();
+  final GlobalKey<PlayerDanmakuState> _danmakuKey =
+      GlobalKey<PlayerDanmakuState>();
 
   VideoDetail? _detail;
   bool _loading = true;
@@ -155,7 +156,8 @@ class _PcDetailPageState extends State<PcDetailPage> {
       final resolved = await _resolver.resolve(
         rawUrl: ep.url,
         playFromCode: source.code,
-        sourceNeedsParse: source.needsParse ||
+        sourceNeedsParse:
+            source.needsParse ||
             ep.url.toLowerCase().contains('player-code-') ||
             ep.url.toLowerCase().startsWith('section:') ||
             ep.url.toLowerCase().startsWith('cycani_section:'),
@@ -315,22 +317,26 @@ class _PcDetailPageState extends State<PcDetailPage> {
     _danmakuCtrl.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     final body = _loading
         ? const Center(child: CircularProgressIndicator())
         : (_error != null || _detail == null)
-            ? Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_error ?? '加载失败', style: const TextStyle(color: PcColors.textSoft)),
-                    const SizedBox(height: 12),
-                    FilledButton(onPressed: _load, child: const Text('重试')),
-                  ],
+        ? Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _error ?? '加载失败',
+                  style: const TextStyle(color: PcColors.textSoft),
                 ),
-              )
-            : _buildContent(_detail!);
+                const SizedBox(height: 12),
+                FilledButton(onPressed: _load, child: const Text('重试')),
+              ],
+            ),
+          )
+        : _buildContent(_detail!);
 
     if (_fullscreen && _detail != null) {
       return Scaffold(
@@ -379,13 +385,21 @@ class _PcDetailPageState extends State<PcDetailPage> {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: PcColors.text, fontSize: 16, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: PcColors.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           IconButton(
             onPressed: _toggleFavorite,
-            icon: Icon(_favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                color: _favorite ? Colors.redAccent : PcColors.textSoft),
+            icon: Icon(
+              _favorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: _favorite ? Colors.redAccent : PcColors.textSoft,
+            ),
             tooltip: _favorite ? '取消收藏' : '收藏',
           ),
           IconButton(
@@ -473,7 +487,11 @@ class _PcDetailPageState extends State<PcDetailPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 42),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: Colors.redAccent,
+                      size: 42,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       _playerErrorMessage ?? '播放失败',
@@ -481,7 +499,10 @@ class _PcDetailPageState extends State<PcDetailPage> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
-                    FilledButton(onPressed: () => _openCurrent(autoPlay: true), child: const Text('重试')),
+                    FilledButton(
+                      onPressed: () => _openCurrent(autoPlay: true),
+                      child: const Text('重试'),
+                    ),
                   ],
                 ),
               ),
@@ -492,16 +513,24 @@ class _PcDetailPageState extends State<PcDetailPage> {
               left: 12,
               child: IconButton(
                 onPressed: () => setState(() => _fullscreen = false),
-                icon: const Icon(Icons.fullscreen_exit_rounded, color: Colors.white),
+                icon: const Icon(
+                  Icons.fullscreen_exit_rounded,
+                  color: Colors.white,
+                ),
               ),
             ),
         ],
       ),
     );
   }
+
   Widget _buildControlBar({required bool compact}) {
-    final maxMs = (_duration.inMilliseconds <= 0 ? 1 : _duration.inMilliseconds).toDouble();
-    final value = _position.inMilliseconds.toDouble().clamp(0, maxMs).toDouble();
+    final maxMs = (_duration.inMilliseconds <= 0 ? 1 : _duration.inMilliseconds)
+        .toDouble();
+    final value = _position.inMilliseconds
+        .toDouble()
+        .clamp(0, maxMs)
+        .toDouble();
     return Container(
       color: const Color(0xFF111318),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
@@ -512,19 +541,33 @@ class _PcDetailPageState extends State<PcDetailPage> {
             children: [
               IconButton(
                 onPressed: _player.playOrPause,
-                icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
+                icon: Icon(
+                  _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  color: Colors.white,
+                ),
               ),
-              Text(_fmt(_position), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(
+                _fmt(_position),
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
               Expanded(
                 child: Slider(
                   value: value,
                   max: maxMs,
-                  onChanged: (v) => _player.seekTo(Duration(milliseconds: v.toInt())),
+                  onChanged: (v) =>
+                      _player.seekTo(Duration(milliseconds: v.toInt())),
                 ),
               ),
-              Text(_fmt(_duration), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(
+                _fmt(_duration),
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
               const SizedBox(width: 8),
-              const Icon(Icons.volume_up_rounded, color: Colors.white70, size: 20),
+              const Icon(
+                Icons.volume_up_rounded,
+                color: Colors.white70,
+                size: 20,
+              ),
               SizedBox(
                 width: 110,
                 child: Slider(
@@ -540,7 +583,12 @@ class _PcDetailPageState extends State<PcDetailPage> {
               IconButton(
                 tooltip: _fullscreen ? '退出全屏' : '全屏',
                 onPressed: () => setState(() => _fullscreen = !_fullscreen),
-                icon: Icon(_fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white),
+                icon: Icon(
+                  _fullscreen
+                      ? Icons.fullscreen_exit_rounded
+                      : Icons.fullscreen_rounded,
+                  color: Colors.white,
+                ),
               ),
             ],
           ),
@@ -549,9 +597,12 @@ class _PcDetailPageState extends State<PcDetailPage> {
             children: [
               IconButton(
                 tooltip: _danmakuEnabled ? '关闭弹幕' : '开启弹幕',
-                onPressed: () => setState(() => _danmakuEnabled = !_danmakuEnabled),
+                onPressed: () =>
+                    setState(() => _danmakuEnabled = !_danmakuEnabled),
                 icon: Icon(
-                  _danmakuEnabled ? Icons.subtitles_rounded : Icons.subtitles_off_rounded,
+                  _danmakuEnabled
+                      ? Icons.subtitles_rounded
+                      : Icons.subtitles_off_rounded,
                   color: _danmakuEnabled ? PcColors.accent : Colors.white54,
                 ),
               ),
@@ -563,11 +614,20 @@ class _PcDetailPageState extends State<PcDetailPage> {
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                     decoration: InputDecoration(
                       hintText: '发送弹幕...',
-                      hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                      hintStyle: const TextStyle(
+                        color: Colors.white38,
+                        fontSize: 13,
+                      ),
                       filled: true,
                       fillColor: const Color(0xFF1A1D24),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 0,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                     onSubmitted: (_) => _sendDanmaku(),
                   ),
@@ -581,6 +641,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
       ),
     );
   }
+
   Widget _buildRightPanel(VideoDetail detail) {
     final item = detail.item;
     final cover = item.pic;
@@ -589,7 +650,9 @@ class _PcDetailPageState extends State<PcDetailPage> {
     final source = _source;
     final ep = _episode;
     final total = source?.episodes.length ?? 0;
-    final updateText = item.remarks.isNotEmpty ? item.remarks : (total > 0 ? '更新至$total集' : '');
+    final updateText = item.remarks.isNotEmpty
+        ? item.remarks
+        : (total > 0 ? '更新至$total集' : '');
 
     return Container(
       decoration: BoxDecoration(
@@ -626,24 +689,37 @@ class _PcDetailPageState extends State<PcDetailPage> {
                       item.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: PcColors.text, fontSize: 20, fontWeight: FontWeight.w800),
+                      style: const TextStyle(
+                        color: PcColors.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        if ((detail.year.isNotEmpty ? detail.year : item.year).isNotEmpty)
-                          _tag(detail.year.isNotEmpty ? detail.year : item.year),
-                        if ((detail.area.isNotEmpty ? detail.area : item.area).isNotEmpty)
-                          _tag(detail.area.isNotEmpty ? detail.area : item.area),
+                        if ((detail.year.isNotEmpty ? detail.year : item.year)
+                            .isNotEmpty)
+                          _tag(
+                            detail.year.isNotEmpty ? detail.year : item.year,
+                          ),
+                        if ((detail.area.isNotEmpty ? detail.area : item.area)
+                            .isNotEmpty)
+                          _tag(
+                            detail.area.isNotEmpty ? detail.area : item.area,
+                          ),
                         if (typeName.isNotEmpty) _tag(typeName),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
                       updateText,
-                      style: const TextStyle(color: PcColors.textSoft, fontSize: 12),
+                      style: const TextStyle(
+                        color: PcColors.textSoft,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -655,7 +731,11 @@ class _PcDetailPageState extends State<PcDetailPage> {
             intro.isNotEmpty ? intro : '暂无简介',
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: PcColors.textSoft, fontSize: 13, height: 1.6),
+            style: const TextStyle(
+              color: PcColors.textSoft,
+              fontSize: 13,
+              height: 1.6,
+            ),
           ),
           const SizedBox(height: 12),
           Container(
@@ -665,10 +745,16 @@ class _PcDetailPageState extends State<PcDetailPage> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              ep != null ? '当前播放：${ep.name} · ${source?.show ?? ""}' : '当前播放：暂无',
+              ep != null
+                  ? '当前播放：${ep.name} · ${source?.show ?? ""}'
+                  : '当前播放：暂无',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: PcColors.accent, fontSize: 12, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                color: PcColors.accent,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -680,7 +766,10 @@ class _PcDetailPageState extends State<PcDetailPage> {
             ],
           ),
           const SizedBox(height: 12),
-          if (_rightTab == 0) _buildEpisodePanel(detail) else _buildDiscussionPanel(),
+          if (_rightTab == 0)
+            _buildEpisodePanel(detail)
+          else
+            _buildDiscussionPanel(),
         ],
       ),
     );
@@ -690,7 +779,11 @@ class _PcDetailPageState extends State<PcDetailPage> {
     return Container(
       color: PcColors.surfaceHover,
       alignment: Alignment.center,
-      child: const Icon(Icons.movie_rounded, color: PcColors.textSoft, size: 28),
+      child: const Icon(
+        Icons.movie_rounded,
+        color: PcColors.textSoft,
+        size: 28,
+      ),
     );
   }
 
@@ -711,7 +804,14 @@ class _PcDetailPageState extends State<PcDetailPage> {
       children: [
         Row(
           children: [
-            const Text('选集', style: TextStyle(color: PcColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
+            const Text(
+              '选集',
+              style: TextStyle(
+                color: PcColors.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const Spacer(),
             Text(
               source == null ? '' : '更新至${source.episodes.length}集',
@@ -729,7 +829,9 @@ class _PcDetailPageState extends State<PcDetailPage> {
             children: [
               for (int i = 0; i < sources.length; i++)
                 ChoiceChip(
-                  label: Text(sources[i].show.isEmpty ? '播放源${i + 1}' : sources[i].show),
+                  label: Text(
+                    sources[i].show.isEmpty ? '播放源${i + 1}' : sources[i].show,
+                  ),
                   selected: i == _sourceIndex,
                   onSelected: (_) => _selectSource(i),
                 ),
@@ -745,7 +847,11 @@ class _PcDetailPageState extends State<PcDetailPage> {
               children: [
                 for (int i = 0; i < source.episodes.length; i++)
                   ChoiceChip(
-                    label: Text(source.episodes[i].name.isEmpty ? '第${i + 1}集' : source.episodes[i].name),
+                    label: Text(
+                      source.episodes[i].name.isEmpty
+                          ? '第${i + 1}集'
+                          : source.episodes[i].name,
+                    ),
                     selected: i == _episodeIndex,
                     onSelected: (_) => _selectEpisode(i),
                   ),
@@ -774,8 +880,14 @@ class _PcDetailPageState extends State<PcDetailPage> {
                     filled: true,
                     fillColor: PcColors.surfaceHover,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: PcColors.line)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: PcColors.line)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: PcColors.line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: PcColors.line),
+                    ),
                   ),
                   onSubmitted: (_) => _sendComment(),
                 ),
@@ -785,38 +897,71 @@ class _PcDetailPageState extends State<PcDetailPage> {
             FilledButton(
               onPressed: _commentSending ? null : _sendComment,
               child: _commentSending
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('发送'),
             ),
           ],
         ),
         const SizedBox(height: 12),
         if (_commentsLoading)
-          const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          )
         else if (_comments.isEmpty)
-          const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('还没有评论', style: TextStyle(color: PcColors.textSoft)))
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Text('还没有评论', style: TextStyle(color: PcColors.textSoft)),
+          )
         else
-          ..._comments.map((c) => Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: PcColors.line))),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(c.name.isNotEmpty ? c.name : '用户', style: const TextStyle(color: PcColors.text, fontWeight: FontWeight.w600)),
-                        const SizedBox(width: 8),
-                        Text(
-                          c.time > 0 ? DateTime.fromMillisecondsSinceEpoch(c.time * 1000).toString().substring(0, 16) : '',
-                          style: const TextStyle(color: PcColors.textSoft, fontSize: 12),
+          ..._comments.map(
+            (c) => Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: PcColors.line)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        c.name.isNotEmpty ? c.name : '用户',
+                        style: const TextStyle(
+                          color: PcColors.text,
+                          fontWeight: FontWeight.w600,
                         ),
-                      ],
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        c.time > 0
+                            ? DateTime.fromMillisecondsSinceEpoch(c.time * 1000)
+                                  .toString()
+                                  .substring(0, 16)
+                            : '',
+                        style: const TextStyle(
+                          color: PcColors.textSoft,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    c.content,
+                    style: const TextStyle(
+                      color: PcColors.textSoft,
+                      height: 1.5,
                     ),
-                    const SizedBox(height: 6),
-                    Text(c.content, style: const TextStyle(color: PcColors.textSoft, height: 1.5)),
-                  ],
-                ),
-              )),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -829,7 +974,10 @@ class _PcDetailPageState extends State<PcDetailPage> {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: PcColors.line),
       ),
-      child: Text(text, style: const TextStyle(color: PcColors.textSoft, fontSize: 12)),
+      child: Text(
+        text,
+        style: const TextStyle(color: PcColors.textSoft, fontSize: 12),
+      ),
     );
   }
 }

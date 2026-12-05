@@ -94,7 +94,8 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
     try {
       final raw = episode.url;
       final lower = raw.toLowerCase();
-      final needsParse = source.needsParse ||
+      final needsParse =
+          source.needsParse ||
           lower.contains('player-code-') ||
           lower.startsWith('section:') ||
           lower.startsWith('cycani_section:');
@@ -285,21 +286,29 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                                 aspectRatio: value.aspectRatio,
                               ),
                             ),
-                            if (_resolving || (value.isBuffering && !_resolving))
-                              const CircularProgressIndicator(color: Colors.white),
+                            if (_resolving ||
+                                (value.isBuffering && !_resolving))
+                              const CircularProgressIndicator(
+                                color: Colors.white,
+                              ),
                             if (_errorMessage != null)
                               Padding(
                                 padding: const EdgeInsets.all(24),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.error_outline_rounded,
-                                        color: Colors.white70, size: 40),
+                                    const Icon(
+                                      Icons.error_outline_rounded,
+                                      color: Colors.white70,
+                                      size: 40,
+                                    ),
                                     const SizedBox(height: 12),
                                     Text(
                                       _errorMessage!,
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(color: Colors.white),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                      ),
                                     ),
                                     const SizedBox(height: 16),
                                     FilledButton(
@@ -343,7 +352,10 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
         children: [
           Row(
             children: [
-              Text(_format(position), style: const TextStyle(color: PcColors.textSoft, fontSize: 12)),
+              Text(
+                _format(position),
+                style: const TextStyle(color: PcColors.textSoft, fontSize: 12),
+              ),
               Expanded(
                 child: Slider(
                   value: positionMs,
@@ -360,7 +372,10 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                         },
                 ),
               ),
-              Text(_format(duration), style: const TextStyle(color: PcColors.textSoft, fontSize: 12)),
+              Text(
+                _format(duration),
+                style: const TextStyle(color: PcColors.textSoft, fontSize: 12),
+              ),
             ],
           ),
           Row(
@@ -372,7 +387,11 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
               ),
               IconButton(
                 onPressed: () => _controller.playOrPause(),
-                icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded),
+                icon: Icon(
+                  playing
+                      ? Icons.pause_circle_filled_rounded
+                      : Icons.play_circle_fill_rounded,
+                ),
                 iconSize: 36,
                 color: PcColors.accent,
                 tooltip: playing ? '暂停' : '播放',
@@ -383,7 +402,11 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                 tooltip: '下一集',
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.volume_up_rounded, size: 20, color: PcColors.textSoft),
+              const Icon(
+                Icons.volume_up_rounded,
+                size: 20,
+                color: PcColors.textSoft,
+              ),
               SizedBox(
                 width: 140,
                 child: Slider(
@@ -396,7 +419,11 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
               const Spacer(),
               IconButton(
                 onPressed: _toggleFullscreen,
-                icon: Icon(_isFullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
+                icon: Icon(
+                  _isFullscreen
+                      ? Icons.fullscreen_exit_rounded
+                      : Icons.fullscreen_rounded,
+                ),
                 tooltip: _isFullscreen ? '退出全屏' : '全屏',
               ),
             ],
@@ -424,7 +451,11 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
         children: [
           const Text(
             '播放源',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: PcColors.text),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: PcColors.text,
+            ),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -442,7 +473,11 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
           const SizedBox(height: 18),
           Text(
             '选集（${_episodes.length}）',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: PcColors.text),
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: PcColors.text,
+            ),
           ),
           const SizedBox(height: 10),
           Expanded(
@@ -462,9 +497,13 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                   child: Container(
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: selected ? PcColors.accentDeep : PcColors.surfaceHover,
+                      color: selected
+                          ? PcColors.accentDeep
+                          : PcColors.surfaceHover,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: selected ? PcColors.accentDeep : PcColors.line),
+                      border: Border.all(
+                        color: selected ? PcColors.accentDeep : PcColors.line,
+                      ),
                     ),
                     child: Text(
                       _episodes[index].name,

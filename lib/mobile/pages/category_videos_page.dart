@@ -361,10 +361,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                 const SizedBox(height: 2),
                 Text(
                   _items.isEmpty ? '片单加载中' : '共 ${_items.length} 部已加载',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: GlassPalette.inkFaint,
-                  ),
+                  style: TextStyle(fontSize: 11, color: GlassPalette.inkFaint),
                 ),
               ],
             ),
@@ -506,9 +503,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
-      child: _buildBody(),
-    );
+    return GlassScaffold(child: _buildBody());
   }
 
   Widget _buildHeader() {
@@ -540,10 +535,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                 const SizedBox(height: 2),
                 Text(
                   _items.isEmpty ? '片单加载中' : '共 ${_items.length} 部已加载',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: GlassPalette.inkFaint,
-                  ),
+                  style: TextStyle(fontSize: 11, color: GlassPalette.inkFaint),
                 ),
               ],
             ),

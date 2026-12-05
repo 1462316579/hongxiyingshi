@@ -238,7 +238,9 @@ class MobileApi {
     }
 
     // 后端解析失败时，对需要解析的源回退播放器自带解析接口（兼容移动端行为）。
-    if (needsParse && customParseUrl != null && customParseUrl.trim().isNotEmpty) {
+    if (needsParse &&
+        customParseUrl != null &&
+        customParseUrl.trim().isNotEmpty) {
       try {
         final endpoint = customParseUrl.trim();
         final requestUrl = endpoint.contains('{url}')
