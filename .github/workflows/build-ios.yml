@@ -35,11 +35,17 @@ jobs:
             if flutter build ios --release --no-codesign; then
               break
             fi
-            app_path="$(find build/ios -maxdepth 4 -type d -name '*.app' -print -quit 2>/dev/null || true)"
-            if [ -n "$app_path" ] && [ -d "$app_path" ]; then
-              echo "flutter reported failure but app exists: $app_path"
+            app_path="$(find build/ios/iphoneos -maxdepth 2 -type d -name 'Runner.app' -print -quit 2>/dev/null || true)"
+            if [ -z "$app_path" ]; then
+              app_path="$(find build/ios -maxdepth 4 -type d -name 'Runner.app' -print -quit 2>/dev/null || true)"
+            fi
+            if [ -n "$app_path" ] && [ -d "$app_path" ] && [ -f "$app_path/Info.plist" ]; then
+              echo "flutter reported failure but Runner.app exists: $app_path"
+              ls -la "$app_path" | head -20 || true
               break
             fi
+            echo "Build attempt $attempt failed and no valid Runner.app found"
+            find build/ios -maxdepth 4 -type d -name '*.app' -print 2>/dev/null || true
             if [ "$attempt" -eq 3 ]; then
               echo "iOS build failed after 3 attempts" >&2
               exit 1
@@ -49,13 +55,20 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          app_path="$(find build/ios/iphoneos -maxdepth 2 -type d -name '*.app' -print -quit 2>/dev/null || true)"
+          app_path="$(find build/ios/iphoneos -maxdepth 2 -type d -name 'Runner.app' -print -quit 2>/dev/null || true)"
           if [ -z "$app_path" ]; then
-            app_path="$(find build/ios -maxdepth 4 -type d -name '*.app' -print -quit 2>/dev/null || true)"
+            app_path="$(find build/ios -maxdepth 5 -type d -name 'Runner.app' -print -quit 2>/dev/null || true)"
           fi
-          test -n "$app_path"
+          if [ -z "$app_path" ]; then
+            echo "Runner.app not found; available .app bundles:" >&2
+            find build/ios -maxdepth 5 -type d -name '*.app' -print >&2 || true
+            exit 1
+          fi
           test -d "$app_path"
+          test -f "$app_path/Info.plist"
           echo "Using app: $app_path"
+          du -sh "$app_path" || true
+          ls -la "$app_path" | head -30 || true
           mkdir -p build/ios/unsigned-ipa/Payload dist
           cp -R "$app_path" build/ios/unsigned-ipa/Payload/
           app_name="$(basename "$app_path" .app)"
@@ -63,6 +76,7 @@ jobs:
             cd build/ios/unsigned-ipa
             /usr/bin/zip -qry "$GITHUB_WORKSPACE/dist/${app_name}-unsigned.ipa" Payload
           )
+          ls -lh dist/*.ipa
       - name: Upload unsigned iOS IPA
         uses: actions/upload-artifact@v6
         with:
