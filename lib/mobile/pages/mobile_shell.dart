@@ -341,48 +341,45 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     }
 
     final isDramaTab = _selectedTab == '短剧';
-    final navBg = isDramaTab ? Colors.black : Colors.transparent;
+    final navBg = isDramaTab ? Colors.black : Colors.white;
     final navSelected = isDramaTab ? Colors.white : kPrimaryColor;
     final navUnselected = isDramaTab
         ? Colors.white.withValues(alpha: 0.6)
-        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+        : const Color(0xFF8A9099);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        systemNavigationBarColor: isDramaTab ? Colors.black : Colors.white,
-        systemNavigationBarIconBrightness: isDramaTab
-            ? Brightness.light
-            : Brightness.dark,
+        systemNavigationBarColor: navBg,
+        systemNavigationBarIconBrightness:
+            isDramaTab ? Brightness.light : Brightness.dark,
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(
         backgroundColor: isDramaTab ? Colors.black : Colors.white,
         body: content,
         bottomNavigationBar: GlassContainer(
+          color: navBg,
           borderRadius: isDramaTab ? 0 : 20,
-          blur: !isDramaTab,
-          blurSigma: 18,
-          includeFocusBorder: !isDramaTab,
+          blur: false,
+          includeFocusBorder: false,
           padding: const EdgeInsets.only(bottom: 4),
-          child: ColoredBox(
-            color: navBg,
-            child: BottomNavigationBar(
-              backgroundColor: navBg,
-              items: entries
-                  .map(
-                    (e) => BottomNavigationBarItem(
-                      icon: _navIcon(e, selected: false),
-                      activeIcon: _navIcon(e, selected: true),
-                      label: e.label,
-                    ),
-                  )
-                  .toList(),
-              currentIndex: selectedIndex,
-              selectedItemColor: navSelected,
-              unselectedItemColor: navUnselected,
-              onTap: _onItemTapped,
-              type: BottomNavigationBarType.fixed,
-            ),
+          child: BottomNavigationBar(
+            elevation: 0,
+            backgroundColor: navBg,
+            items: entries
+                .map(
+                  (e) => BottomNavigationBarItem(
+                    icon: _navIcon(e, selected: false),
+                    activeIcon: _navIcon(e, selected: true),
+                    label: e.label,
+                  ),
+                )
+                .toList(),
+            currentIndex: selectedIndex,
+            selectedItemColor: navSelected,
+            unselectedItemColor: navUnselected,
+            onTap: _onItemTapped,
+            type: BottomNavigationBarType.fixed,
           ),
         ),
       ),
