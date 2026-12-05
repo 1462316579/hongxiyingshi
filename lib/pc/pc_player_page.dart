@@ -136,17 +136,22 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
       final url = await _api.resolvePlayUrl(
         episode.url,
         customParseUrl: source.needsParse ? source.parseUrl : null,
+        needsParse: source.needsParse,
       );
       if (!mounted) return;
       if (url == null || url.trim().isEmpty) {
         throw StateError('解析失败，没有可用的播放地址');
+      }
+      final uri = Uri.tryParse(url.trim());
+      if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+        throw StateError('播放地址无效或未解析成功');
       }
       final headers = <String, String>{
         if (source.referer.isNotEmpty) 'Referer': source.referer,
       };
       await _player.open(
         Media(url, httpHeaders: headers.isEmpty ? null : headers),
-        play: true,
+        play: false,
       );
       await _player.setVolume(_volume);
       _reportHistory();

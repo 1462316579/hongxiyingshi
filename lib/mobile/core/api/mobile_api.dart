@@ -172,6 +172,19 @@ class MobileApi {
     final direct = _looksLikeMedia(url);
     if (direct) return url;
 
+    // 非 http(s) 的原始值（例如加密串）不能直接交给播放器。
+    final uri = Uri.tryParse(url);
+    final isHttp = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    if (!isHttp) {
+      // 仍尝试走解析接口（有些源即使未标记 needsParse 也需要后端解析）
+      try {
+        final data = await _client.get('/v1/parse', query: {'url': url});
+        final value = asString(asMap(data)['url']);
+        if (value.isNotEmpty) return value;
+      } catch (_) {}
+      return null;
+    }
+
     // 解析状态关闭：不使用解析接口，直接返回原地址。
     if (!needsParse) return url;
 

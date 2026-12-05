@@ -634,37 +634,6 @@ class _FilterBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Text(
-              '分类',
-              style: TextStyle(
-                color: PcColors.textSoft,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final c in typeChips)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: _Chip(
-                          label: c.name,
-                          selected: selectedType == c.id,
-                          onTap: () => onTypeSelected(c.id),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
         if (kind == PcContentKind.video) ...[
           const SizedBox(height: 8),
           _FilterGroup(
