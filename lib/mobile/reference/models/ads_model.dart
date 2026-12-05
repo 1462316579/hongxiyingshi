@@ -102,7 +102,7 @@ class AdsManager {
           AdsConfig.adMillEnabled);
 
   /// 拉取广告配置并注册广告 SDK。任何失败都不影响 APP 启动。
-  void _ensureYfInterstitialStream() {
+  void _ensureYfAdStream() {
     _yfAdStream ??= FlutterAdStream.initAdStream(
       interstitialCallBack: YFInterstitialCallBack(
         onLoad: () => debugPrint('雨枫插屏广告读取'),
@@ -110,6 +110,15 @@ class AdsManager {
         onClose: () => debugPrint('雨枫插屏广告关闭'),
         onError: (code, msg) => debugPrint('雨枫插屏广告错误: $code $msg'),
         onExposure: () => debugPrint('雨枫插屏广告展示'),
+      ),
+      flutterRewardCallback: YFRewardCallBack(
+        onLoad: () => debugPrint('激励广告读取'),
+        onExposure: () => debugPrint('激励广告展示'),
+        onClick: () => debugPrint('激励广告点击'),
+        onClose: () => debugPrint('激励广告关闭'),
+        onError: (code, message) => debugPrint('激励广告错误，code:$code,msg:$message'),
+        onVideoComplete: () => debugPrint('激励播放完成'),
+        onReward: () => debugPrint('激励回调'),
       ),
     );
   }
@@ -375,6 +384,7 @@ class AdsManager {
       if (!_yfInitialized) await _initYf();
       if (_yfInitialized) {
         try {
+          _ensureYfAdStream();
           final res = extra != null && extra.isNotEmpty
               ? await _yfPlugin.rewardWithExtra(yfId, extra)
               : await _yfPlugin.reward(yfId);
@@ -434,7 +444,7 @@ class AdsManager {
     ]) {
       if (_yfInitialized && yfId.isNotEmpty) {
         try {
-          _ensureYfInterstitialStream();
+          _ensureYfAdStream();
           await _yfPlugin.unifiedInterstitialAd(yfId);
           return;
         } catch (e) {
