@@ -520,7 +520,14 @@ class _PcDetailPageState extends State<PcDetailPage> {
               enabled: _danmakuEnabled,
             ),
           if (_resolving || _buffering)
-            const Center(child: CircularProgressIndicator(color: Colors.white)),
+            Center(
+              child: Image.asset(
+                'assets/image/loading.gif',
+                width: 96,
+                height: 96,
+                fit: BoxFit.contain,
+              ),
+            ),
           if (_playerError)
             Center(
               child: Padding(

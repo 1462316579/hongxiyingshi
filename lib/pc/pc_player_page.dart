@@ -288,8 +288,11 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                             ),
                             if (_resolving ||
                                 (value.isBuffering && !_resolving))
-                              const CircularProgressIndicator(
-                                color: Colors.white,
+                              Image.asset(
+                                'assets/image/loading.gif',
+                                width: 96,
+                                height: 96,
+                                fit: BoxFit.contain,
                               ),
                             if (_errorMessage != null)
                               Padding(

@@ -3191,8 +3191,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         if (_isLoading && !_isInPip)
           Positioned.fill(
             child: Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(_primaryColor),
+              child: Image.asset(
+                'assets/image/loading.gif',
+                width: 96,
+                height: 96,
+                fit: BoxFit.contain,
               ),
             ),
           ),

@@ -7,7 +7,7 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.widget.ImageButton
-import android.widget.ProgressBar
+import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -16,15 +16,19 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import com.google.gson.reflect.TypeToken
+import com.bumptech.glide.Glide
 import hongxi.flutter.tv.R
 import hongxi.flutter.tv.api.ApiClient
 import hongxi.flutter.tv.api.TvApi
 import hongxi.flutter.tv.data.PlaySource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -32,7 +36,7 @@ import java.util.Locale
 class PlayerActivity : FragmentActivity() {
     private lateinit var playerView: PlayerView
     private var player: ExoPlayer? = null
-    private lateinit var progress: ProgressBar
+    private lateinit var progress: ImageView
     private lateinit var tvError: TextView
     private lateinit var tvName: TextView
     private lateinit var tvClock: TextView
@@ -55,6 +59,8 @@ class PlayerActivity : FragmentActivity() {
     private var skipIntro = 0
     private var skipOutro = 0
     private var dragging = false
+    private var playGeneration = 0
+    private lateinit var httpFactory: DefaultHttpDataSource.Factory
     private val handler = Handler(Looper.getMainLooper())
     private val hideRunnable = Runnable { setControlsVisible(false) }
     private val tick = object : Runnable {
@@ -69,6 +75,7 @@ class PlayerActivity : FragmentActivity() {
         setContentView(R.layout.activity_player)
         playerView = findViewById(R.id.player_view)
         progress = findViewById(R.id.progress)
+        Glide.with(this).asGif().load(R.drawable.loading).into(progress)
         tvError = findViewById(R.id.tv_error)
         tvName = findViewById(R.id.tv_name)
         tvClock = findViewById(R.id.tv_clock)
@@ -117,7 +124,12 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun initPlayer() {
-        val p = ExoPlayer.Builder(this).build()
+        httpFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setUserAgent("Mozilla/5.0 (Linux; Android 10; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36")
+        val p = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            .build()
         player = p
         playerView.player = p
         p.setPlaybackSpeed(speed)
@@ -139,7 +151,15 @@ class PlayerActivity : FragmentActivity() {
             override fun onPlayerError(error: PlaybackException) {
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
-                tvError.text = "播放失败：${error.errorCodeName}"
+                tvError.text = when (error.errorCode) {
+                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+                        "播放失败：资源返回异常状态(HTTP)，请检查解析接口与播放源"
+                    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
+                        "播放失败：资源不存在"
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
+                        "播放失败：网络连接失败"
+                    else -> "播放失败：${error.errorCodeName}"
+                }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { updatePlayIcon() }
         })
@@ -147,18 +167,40 @@ class PlayerActivity : FragmentActivity() {
 
     private fun currentEpisode() = sources.getOrNull(sourceIndex)?.episodes?.getOrNull(episodeIndex)
 
+    private fun currentSource() = sources.getOrNull(sourceIndex)
+
     private fun playCurrent() {
         val ep = currentEpisode()
         if (ep == null) { tvError.visibility = View.VISIBLE; tvError.text = "没有可播放的剧集"; progress.visibility = View.GONE; return }
-        val url = ApiClient.resolveMediaUrl(this, ep.url)
-        if (url.isBlank()) { tvError.visibility = View.VISIBLE; tvError.text = "播放地址为空"; progress.visibility = View.GONE; return }
-        progress.visibility = View.VISIBLE; tvError.visibility = View.GONE
+        val source = currentSource()
+        progress.visibility = View.VISIBLE
+        tvError.visibility = View.GONE
         updateTitle()
-        val p = player ?: return
-        p.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
-        p.prepare()
-        p.playWhenReady = true
-        saveHistory(0, 0)
+        val generation = ++playGeneration
+        lifecycleScope.launch {
+            // 与移动端一致：非直链先调用后端 /v1/parse，再交给播放器。
+            val resolved = withContext(Dispatchers.IO) {
+                runCatching { TvApi.resolvePlay(this@PlayerActivity, source, ep.url) }.getOrElse { "" }
+            }
+            if (generation != playGeneration || isFinishing || isDestroyed) return@launch
+            val url = ApiClient.resolveMediaUrl(this@PlayerActivity, resolved)
+            val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
+            if (url.isBlank() || !isHttp) {
+                progress.visibility = View.GONE
+                tvError.visibility = View.VISIBLE
+                tvError.text = "解析失败：未获取到可播放地址"
+                return@launch
+            }
+            val referer = source?.referer.orEmpty()
+            httpFactory.setDefaultRequestProperties(
+                if (referer.isBlank()) emptyMap() else mapOf("Referer" to referer)
+            )
+            val p = player ?: return@launch
+            p.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
+            p.prepare()
+            p.playWhenReady = true
+            saveHistory(0, 0)
+        }
     }
 
     private fun applyIntroSkip() {
