@@ -359,7 +359,43 @@ class _PcDetailPageState extends State<PcDetailPage> {
     }
 
     if (!_loading && _error == null && _detail != null) {
-      return Scaffold(backgroundColor: Colors.black, body: body);
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          children: [
+            Positioned.fill(child: body),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: _CircleOverlayButton(
+                icon: Icons.arrow_back_rounded,
+                tooltip: '返回',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _CircleOverlayButton(
+                    icon: Session.instance.isLoggedIn
+                        ? Icons.account_circle_rounded
+                        : Icons.person_outline_rounded,
+                    tooltip: Session.instance.isLoggedIn ? '账号' : '登录',
+                    onPressed: () {
+                      showDialog(context: context, builder: (_) => const PcAccountDialog());
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  const PcWindowControls(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     return Scaffold(
@@ -1117,6 +1153,49 @@ class _PcDetailPageState extends State<PcDetailPage> {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _CircleOverlayButton extends StatefulWidget {
+  const _CircleOverlayButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  State<_CircleOverlayButton> createState() => _CircleOverlayButtonState();
+}
+
+class _CircleOverlayButtonState extends State<_CircleOverlayButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Tooltip(
+        message: widget.tooltip,
+        child: Material(
+          color: _hover ? Colors.black.withValues(alpha: 0.65) : Colors.black.withValues(alpha: 0.35),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: widget.onPressed,
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(widget.icon, color: Colors.white, size: 22),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
