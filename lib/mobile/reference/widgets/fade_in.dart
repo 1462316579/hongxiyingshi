@@ -139,11 +139,29 @@ class _FadeInItemState extends State<FadeInItem>
     _startIfRevealed();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _startIfRevealed();
+  }
+
   void _startIfRevealed() {
     if (!mounted || _controller.isAnimating || _controller.isCompleted) return;
     final scope = FadeInScope.maybeOf(context);
     final revealed = scope == null || scope.value.contains(widget.index);
-    if (!revealed) return;
+    if (!revealed) {
+      // GridView.builder 只会构建视口附近的 item；若尚未被滚动计算标记为可见，
+      // 在下一帧主动标记，避免加载更多后出现“空白但数据已存在”的问题。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final s = FadeInScope.maybeOf(context);
+        if (s != null && !s.value.contains(widget.index)) {
+          s.reveal(widget.index);
+        }
+        _startIfRevealed();
+      });
+      return;
+    }
     final stagger = Duration(
       milliseconds: (widget.index % 8) * widget.delay.inMilliseconds,
     );

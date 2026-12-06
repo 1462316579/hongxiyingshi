@@ -390,6 +390,8 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
   final int _pageSize = 20;
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
+  bool _showFilter = true;
+  double _lastScrollOffset = 0;
   // 扩展分类相关
   Map<String, List<String>> _extendOptions = {};
   String _selectedArea = '全部';
@@ -473,8 +475,15 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent * 0.8 &&
+    final pixels = _scrollController.position.pixels;
+    final delta = pixels - _lastScrollOffset;
+    if (delta > 10 && _showFilter && pixels > 80) {
+      setState(() => _showFilter = false);
+    } else if (delta < -10 && !_showFilter) {
+      setState(() => _showFilter = true);
+    }
+    _lastScrollOffset = pixels;
+    if (pixels >= _scrollController.position.maxScrollExtent * 0.8 &&
         !_isLoading &&
         !_isLoadingMore &&
         _hasMore) {
@@ -655,7 +664,14 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
                 ],
               );
               return isMobilePlatform
-                  ? header
+                  ? AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: _showFilter
+                          ? header
+                          : const SizedBox(width: double.infinity),
+                    )
                   : ScrollAwayHeader(child: header);
             }(),
 
@@ -1074,6 +1090,8 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
   final int _pageSize = 20;
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
+  bool _showFilter = true;
+  double _lastScrollOffset = 0;
   Map<String, List<String>> _extendOptions = {};
   String _selectedArea = '全部';
   String _selectedLang = '全部';
@@ -1157,8 +1175,15 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent * 0.8 &&
+    final pixels = _scrollController.position.pixels;
+    final delta = pixels - _lastScrollOffset;
+    if (delta > 10 && _showFilter && pixels > 80) {
+      setState(() => _showFilter = false);
+    } else if (delta < -10 && !_showFilter) {
+      setState(() => _showFilter = true);
+    }
+    _lastScrollOffset = pixels;
+    if (pixels >= _scrollController.position.maxScrollExtent * 0.8 &&
         !_isLoading &&
         !_isLoadingMore &&
         _hasMore) {
@@ -1673,7 +1698,14 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
       children: [
         if (_extendOptions.isNotEmpty)
           isMobilePlatform
-              ? _buildExtendSelector()
+              ? AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.topCenter,
+                  child: _showFilter
+                      ? _buildExtendSelector()
+                      : const SizedBox(width: double.infinity),
+                )
               : ScrollAwayHeader(child: _buildExtendSelector()),
         Expanded(child: _buildContent()),
       ],
