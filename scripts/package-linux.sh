@@ -134,15 +134,24 @@ copy_outputs() {
     fi
     case "$f" in
       *.deb)
-        cp -f "$f" "$out_dir/宏曦影视-${VERSION}-linux-${arch}.deb"
+        target="$out_dir/宏曦影视-${VERSION}-linux-${arch}.deb"
         ;;
       *.rpm)
-        cp -f "$f" "$out_dir/宏曦影视-${VERSION}-linux-${arch}.rpm"
+        target="$out_dir/宏曦影视-${VERSION}-linux-${arch}.rpm"
         ;;
       *.AppImage)
-        cp -f "$f" "$out_dir/宏曦影视-${VERSION}-linux-${arch}.AppImage"
+        target="$out_dir/宏曦影视-${VERSION}-linux-${arch}.AppImage"
+        ;;
+      *)
+        target=""
         ;;
     esac
+    if [[ -n "$target" ]]; then
+      target_path="$(realpath -m "$target")"
+      if [[ "$src_path" != "$target_path" ]]; then
+        cp -f "$f" "$target"
+      fi
+    fi
   done < <(find dist -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) | sort)
 }
 

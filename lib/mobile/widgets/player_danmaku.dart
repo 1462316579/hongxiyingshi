@@ -173,18 +173,27 @@ class PlayerDanmakuState extends State<PlayerDanmaku> {
       child: IgnorePointer(
         child: Opacity(
           opacity: widget.opacity,
-          child: DanmakuScreen(
-            createdController: (c) => _controller = c,
-            option: DanmakuOption(
-              fontSize: widget.fontSize,
-              duration: 10,
-              massiveMode: false,
-              hideScroll: false,
-              hideTop: false,
-              hideBottom: false,
-              safeArea: false,
-            ),
-            size: Size.infinite,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              final h = constraints.maxHeight;
+              if (!w.isFinite || !h.isFinite || w <= 0 || h <= 0) {
+                return const SizedBox.shrink();
+              }
+              return DanmakuScreen(
+                createdController: (c) => _controller = c,
+                option: DanmakuOption(
+                  fontSize: widget.fontSize,
+                  duration: 10,
+                  massiveMode: false,
+                  hideScroll: false,
+                  hideTop: false,
+                  hideBottom: false,
+                  safeArea: false,
+                ),
+                size: Size(w, h),
+              );
+            },
           ),
         ),
       ),
