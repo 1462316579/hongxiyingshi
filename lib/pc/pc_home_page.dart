@@ -348,6 +348,7 @@ class _PcHomeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!loading && items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
       child: Column(
@@ -361,11 +362,6 @@ class _PcHomeSection extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
               child: Center(child: CircularProgressIndicator()),
-            )
-          else if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32, horizontal: 32),
-              child: Text('暂无内容', style: TextStyle(color: PcColors.textFaint)),
             )
           else
             _GenericGrid(items: items, kind: kind, onOpen: onOpen),
