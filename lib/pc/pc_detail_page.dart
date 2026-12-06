@@ -12,6 +12,7 @@ import '../mobile/widgets/player_danmaku.dart';
 import 'pc_play_resolver.dart';
 import 'pc_theme.dart';
 import 'pc_window_controls.dart';
+import 'pc_login_dialog.dart';
 
 class PcDetailPage extends StatefulWidget {
   const PcDetailPage({
@@ -411,6 +412,18 @@ class _PcDetailPageState extends State<PcDetailPage> {
             },
             icon: const Icon(Icons.share_outlined, color: PcColors.textSoft),
             tooltip: '分享',
+          ),
+          IconButton(
+            onPressed: () {
+              showDialog(context: context, builder: (_) => const PcAccountDialog());
+            },
+            icon: Icon(
+              Session.instance.isLoggedIn
+                  ? Icons.account_circle_rounded
+                  : Icons.person_outline_rounded,
+              color: Session.instance.isLoggedIn ? PcColors.accent : PcColors.textSoft,
+            ),
+            tooltip: Session.instance.isLoggedIn ? '账号' : '登录',
           ),
           const SizedBox(width: 8),
           const PcWindowControls(),

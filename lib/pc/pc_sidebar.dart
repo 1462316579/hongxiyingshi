@@ -171,14 +171,6 @@ class _NavTileState extends State<_NavTile> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              Icon(
-                selected ? widget.entry.activeIcon : widget.entry.icon,
-                size: 19,
-                color: selected
-                    ? PcColors.accent
-                    : (_hover ? PcColors.text : PcColors.textSoft),
-              ),
-              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   widget.entry.label,
