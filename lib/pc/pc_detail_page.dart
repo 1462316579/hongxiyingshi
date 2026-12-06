@@ -178,6 +178,13 @@ class _PcDetailPageState extends State<PcDetailPage> {
         play: autoPlay,
       );
       await _player.setVolume(_volume);
+      // 同步播放历史（PC/移动端共用后端记录）
+      unawaited(_api.addHistory(
+        vodId: widget.vodId,
+        mid: 1,
+        episodeIndex: _episodeIndex,
+        playSource: source.code,
+      ).catchError((_) {}));
       if (!mounted) return;
       setState(() {
         _resolving = false;

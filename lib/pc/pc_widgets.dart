@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/video.dart';
+import '../mobile/core/session.dart';
 import 'pc_theme.dart';
 
 /// 网络图片：自动补齐后端相对地址并走 `/v1/image` 代理，失败时降级占位。
@@ -88,6 +89,50 @@ class PcImageFallback extends StatelessWidget {
             : Icon(icon, color: PcColors.textFaint, size: 32),
       ),
     );
+  }
+}
+
+/// PC 用户头像：与移动端一致（头像 > QQ头像 > 本地默认头像）。
+class PcUserAvatar extends StatelessWidget {
+  const PcUserAvatar({super.key, this.size = 32, this.onTap});
+
+  final double size;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = Session.instance.user;
+    final radius = size / 2;
+    Widget image;
+    final avatar = (user?.avatar ?? '').trim();
+    final qq = (user?.qq ?? '').trim();
+    if (avatar.isNotEmpty) {
+      image = Image.network(
+        avatar,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+      );
+    } else if (qq.isNotEmpty) {
+      image = Image.network(
+        'https://q1.qlogo.cn/g?b=qq&nk=$qq&s=100',
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+      );
+    } else {
+      image = Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover);
+    }
+
+    final avatarWidget = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: PcColors.line, width: 1),
+      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(radius), child: image),
+    );
+    if (onTap == null) return avatarWidget;
+    return GestureDetector(onTap: onTap, child: avatarWidget);
   }
 }
 

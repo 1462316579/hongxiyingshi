@@ -6,6 +6,7 @@ import '../mobile/core/api/api_client.dart';
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/session.dart';
 import 'pc_theme.dart';
+import 'pc_widgets.dart';
 
 /// PC 账户弹窗：未登录显示登录/注册表单，已登录显示账户信息与退出。
 class PcAccountDialog extends StatelessWidget {
@@ -428,19 +429,7 @@ class _LoggedInDialog extends StatelessWidget {
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: PcColors.accent.withValues(alpha: 0.18),
-                  child: Text(
-                    (user?.displayName.isNotEmpty ?? false)
-                        ? user!.displayName.substring(0, 1)
-                        : '我',
-                    style: const TextStyle(
-                      color: PcColors.accent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                const PcUserAvatar(size: 48),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -466,13 +455,6 @@ class _LoggedInDialog extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '接口地址：${session.apiBase}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: PcColors.textFaint, fontSize: 12.5),
             ),
           ],
         ),

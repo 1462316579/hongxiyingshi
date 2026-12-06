@@ -5,10 +5,13 @@ import '../mobile/core/session.dart';
 import 'pc_browse_page.dart';
 import 'pc_home_page.dart';
 import 'pc_login_dialog.dart';
+import 'pc_history_page.dart';
+import 'pc_favorites_page.dart';
 import 'pc_search_page.dart';
 import 'pc_sidebar.dart';
 import 'pc_theme.dart';
 import 'pc_window_controls.dart';
+import 'pc_widgets.dart';
 
 /// PC 桌面主壳层：固定侧边栏 + 顶部导航 + 主内容区。
 class PcShell extends StatefulWidget {
@@ -155,6 +158,18 @@ class _PcShellState extends State<PcShell> {
     showDialog(context: context, builder: (_) => const PcAccountDialog());
   }
 
+  void _openHistory() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute(builder: (_) => const PcHistoryPage()),
+    );
+  }
+
+  void _openFavorites() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute(builder: (_) => const PcFavoritesPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -174,6 +189,8 @@ class _PcShellState extends State<PcShell> {
                   searchFocus: _searchFocus,
                   onSearch: _submitSearch,
                   onAccountTap: _showAccount,
+                  onHistoryTap: _openHistory,
+                  onFavoritesTap: _openFavorites,
                 ),
                 Expanded(
                   child: ClipRect(
@@ -203,12 +220,16 @@ class _PcHeader extends StatelessWidget {
     required this.searchFocus,
     required this.onSearch,
     required this.onAccountTap,
+    required this.onHistoryTap,
+    required this.onFavoritesTap,
   });
 
   final TextEditingController searchController;
   final FocusNode searchFocus;
   final ValueChanged<String> onSearch;
   final VoidCallback onAccountTap;
+  final VoidCallback onHistoryTap;
+  final VoidCallback onFavoritesTap;
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +252,19 @@ class _PcHeader extends StatelessWidget {
                 onSearch: onSearch,
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
+            _HeaderIconButton(
+              icon: Icons.history_rounded,
+              tooltip: '历史记录',
+              onTap: onHistoryTap,
+            ),
+            const SizedBox(width: 6),
+            _HeaderIconButton(
+              icon: Icons.favorite_border_rounded,
+              tooltip: '收藏',
+              onTap: onFavoritesTap,
+            ),
+            const SizedBox(width: 10),
             _AccountButton(onTap: onAccountTap),
             const SizedBox(width: 14),
             const PcWindowControls(),
@@ -290,6 +323,56 @@ class _AccountButton extends StatefulWidget {
   State<_AccountButton> createState() => _AccountButtonState();
 }
 
+class _HeaderIconButton extends StatefulWidget {
+  const _HeaderIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  State<_HeaderIconButton> createState() => _HeaderIconButtonState();
+}
+
+class _HeaderIconButtonState extends State<_HeaderIconButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Tooltip(
+          message: widget.tooltip,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: _hover
+                  ? PcColors.accent.withValues(alpha: 0.14)
+                  : Colors.white.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: _hover ? PcColors.accent.withValues(alpha: 0.28) : PcColors.line,
+              ),
+            ),
+            child: Icon(widget.icon, size: 20, color: _hover ? PcColors.accent : PcColors.textSoft),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AccountButtonState extends State<_AccountButton> {
   bool _hover = false;
 
@@ -320,28 +403,13 @@ class _AccountButtonState extends State<_AccountButton> {
                       ? PcColors.accent.withValues(alpha: 0.14)
                       : Colors.white.withValues(alpha: 0.04),
                   shape: BoxShape.circle,
-                  border: Border.all(color: PcColors.line),
+                  border: Border.all(
+                    color: session.isLoggedIn || _hover
+                        ? PcColors.accent.withValues(alpha: 0.35)
+                        : PcColors.line,
+                  ),
                 ),
-                child: session.isLoggedIn
-                    ? CircleAvatar(
-                        radius: 17,
-                        backgroundColor: PcColors.accent.withValues(alpha: 0.2),
-                        child: Text(
-                          (user?.displayName.isNotEmpty ?? false)
-                              ? user!.displayName.substring(0, 1)
-                              : '我',
-                          style: const TextStyle(
-                            color: PcColors.accent,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      )
-                    : const Icon(
-                        Icons.person_outline_rounded,
-                        size: 19,
-                        color: PcColors.textSoft,
-                      ),
+                child: ClipOval(child: PcUserAvatar(size: 38)),
               ),
             ),
           ),
