@@ -40,7 +40,7 @@ class PlayerActivity : FragmentActivity() {
     private var usingIjk = false
     private var usingCyber = false
     private var cyberVideoView: com.baidu.cyberplayer.core.BVideoView? = null
-    private enum class PlayerKernel { EXO, IJK, CYBER, ALIYUN, SYSTEM }
+    private enum class PlayerKernel { EXO, IJK, CYBER, SYSTEM }
     private var playerKernel = PlayerKernel.EXO
     private var player: ExoPlayer? = null
     private lateinit var progress: ImageView
@@ -260,7 +260,6 @@ class PlayerActivity : FragmentActivity() {
             PlayerKernel.EXO -> playWithExo(url)
             PlayerKernel.IJK -> playWithIjk(url)
             PlayerKernel.CYBER -> playWithCyber(url)
-            PlayerKernel.ALIYUN -> playWithAliyun(url)
             PlayerKernel.SYSTEM -> playWithVideoView(url)
         }
     }
@@ -290,7 +289,7 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun playWithCyber(url: String) {
-        val vv = cyberVideoView ?: run { playWithAliyun(url); return }
+        val vv = cyberVideoView ?: run { playWithVideoView(url); return }
         usingCyber = true; usingIjk = false; usingVideoView = false
         runCatching { player?.stop(); player?.clearMediaItems() }
         runCatching { videoView?.stopPlayback() }
@@ -306,18 +305,13 @@ class PlayerActivity : FragmentActivity() {
             vv.setVideoPath(url)
             vv.setOnPreparedListener { progress.visibility = View.GONE; tvError.visibility = View.GONE }
             vv.setOnErrorListener { _, _, _ ->
-                if (usingCyber) { usingCyber = false; playWithAliyun(url); true } else false
+                if (usingCyber) { usingCyber = false; playWithVideoView(url); true } else false
             }
             vv.start()
         } catch (_: Throwable) {
             usingCyber = false
-            playWithAliyun(url)
+            playWithVideoView(url)
         }
-    }
-
-    private fun playWithAliyun(url: String) {
-        // AliyunPlayer SDK 已打包接入；当前播放器UI使用 Exo/Ijk/Cyber/系统内核自动回退。
-        playWithVideoView(url)
     }
 
     private fun playWithIjk(url: String) {
@@ -525,7 +519,6 @@ class PlayerActivity : FragmentActivity() {
             PlayerKernel.EXO -> "ExoPlayer"
             PlayerKernel.IJK -> "IjkPlayer"
             PlayerKernel.CYBER -> "CyberPlayer"
-            PlayerKernel.ALIYUN -> "AliyunPlayer"
             PlayerKernel.SYSTEM -> "系统MediaPlayer"
         }
         val options = arrayOf("选集", "播放器内核（当前：$kernelName）")
@@ -545,13 +538,12 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun showKernelMenu() {
-        val names = arrayOf("ExoPlayer 内核", "IjkPlayer 内核", "CyberPlayer 内核", "AliyunPlayer 内核", "系统 MediaPlayer 内核")
+        val names = arrayOf("ExoPlayer 内核", "IjkPlayer 内核", "CyberPlayer 内核", "系统 MediaPlayer 内核")
         android.app.AlertDialog.Builder(this).setTitle("选择播放器内核").setItems(names) { _, which ->
             playerKernel = when (which) {
                 1 -> PlayerKernel.IJK
                 2 -> PlayerKernel.CYBER
-                3 -> PlayerKernel.ALIYUN
-                4 -> PlayerKernel.SYSTEM
+                3 -> PlayerKernel.SYSTEM
                 else -> PlayerKernel.EXO
             }
             getSharedPreferences("idsfun_tv_player", MODE_PRIVATE).edit().putString("player_kernel", playerKernel.name).apply()
