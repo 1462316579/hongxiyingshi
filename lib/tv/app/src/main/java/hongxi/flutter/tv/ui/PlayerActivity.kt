@@ -306,7 +306,8 @@ class PlayerActivity : FragmentActivity() {
             progress.visibility = View.GONE
             tvError.visibility = View.VISIBLE
             val shortUrl = if (url.length > 120) url.take(120) + "..." else url
-            tvError.text = "播放失败：所有播放器内核均无法播放该地址\nExo: ${lastExoError.ifBlank { "unknown" }}\nVideoView: what=$what extra=$extra\n$shortUrl"
+            val dbg = TvApi.lastParseDebug.take(180)
+            tvError.text = "播放失败：所有播放器内核均无法播放该地址\nExo: ${lastExoError.ifBlank { "unknown" }}\nVideoView: what=$what extra=$extra\n${if (dbg.isNotBlank()) "Parse:$dbg\n" else ""}$shortUrl"
             true
         }
         vv.setVideoURI(Uri.parse(url))
@@ -364,7 +365,8 @@ class PlayerActivity : FragmentActivity() {
             if (url.isBlank() || !isHttp) {
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
-                tvError.text = "解析失败：未获取到可播放地址"
+                val dbg = TvApi.lastParseDebug.take(220)
+                tvError.text = if (dbg.isNotBlank()) "解析失败：未获取到可播放地址\n$dbg" else "解析失败：未获取到可播放地址"
                 return@launch
             }
             val referer = source?.referer.orEmpty()

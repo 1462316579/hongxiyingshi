@@ -18,6 +18,7 @@ import hongxi.flutter.tv.data.Video
 import hongxi.flutter.tv.data.VideoDetailResponse
 
 object TvApi {
+    @Volatile var lastParseDebug: String = ""
     private val cache = mutableMapOf<String, Any>()
     @Synchronized private fun <T> getCache(key: String): T? = cache[key] as? T
     @Synchronized private fun putCache(key: String, value: Any) { cache[key] = value }
@@ -291,8 +292,11 @@ object TvApi {
         return try {
             val query = mutableMapOf<String, Any?>("url" to url)
             if (from.isNotBlank()) query["from"] = from
-            parseResponse(ApiClient.getRaw(ctx, "v1/parse", query))
-        } catch (_: Exception) {
+            val raw = ApiClient.getRaw(ctx, "v1/parse", query)
+            lastParseDebug = "backend_parse=$raw".take(500)
+            parseResponse(raw)
+        } catch (e: Exception) {
+            lastParseDebug = "backend_parse_err=${e.message}"
             null
         }
     }
@@ -367,9 +371,11 @@ object TvApi {
                 setRequestProperty("Accept", "application/json, */*")
             }
             val body = conn.inputStream.bufferedReader().readText()
+            lastParseDebug = "direct_parse=${body.take(300)}"
             val el = com.google.gson.JsonParser.parseString(body)
             parseResponse(el)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            lastParseDebug = "direct_parse_err=${e.message}"
             null
         }
     }
