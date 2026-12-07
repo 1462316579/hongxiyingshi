@@ -60,13 +60,11 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-
-      - name: Show tool versions
-        run: |
-          set -euo pipefail
-          flutter --version
-          dart --version
-          gcc --version | head -1
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
 
       - name: Install dependencies
         run: flutter pub get
