@@ -63,9 +63,8 @@ class SearchActivity : FragmentActivity() {
     private fun bindKeyboardClicks() { bindClickableRecursive(findViewById(android.R.id.content)) }
 
     private fun bindClickableRecursive(view: View) {
-        if (view.id == R.id.search_keybord_full_voice) { view.setOnClickListener { startVoiceSearch() }; return }
         if (view.id == R.id.search_keybord_sj2) { view.setOnClickListener { showQrSearchDialog() }; return }
-        val known = setOf(R.id.search_keybord_full_clear, R.id.search_keybord_full_del, R.id.search_keybord_sp, R.id.search_keybord_sj)
+        val known = setOf(R.id.search_keybord_full_clear, R.id.search_keybord_full_del)
         if (view.id in known || (view is TextView && !view.tag?.toString().isNullOrBlank() && view.id != R.id.search_keybord_input)) {
             view.setOnClickListener { doClick(it) }
         }
@@ -81,10 +80,7 @@ class SearchActivity : FragmentActivity() {
                 et.setText(value.dropLast(1)); et.setSelection(et.text.length)
                 if (et.text.toString().trim().isEmpty()) clearSearch() else doSearch()
             }
-            R.id.search_keybord_sp -> doSearch()
-            R.id.search_keybord_sj -> appendKey(" ")
             R.id.search_keybord_sj2 -> showQrSearchDialog()
-            R.id.search_keybord_full_voice -> startVoiceSearch()
             else -> appendKey(target.tag?.toString().orEmpty())
         }
     }
