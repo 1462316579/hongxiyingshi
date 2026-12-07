@@ -59,7 +59,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   late Widget _homePage;
   late final Widget _novelPage;
   late final Widget _comicPage;
-  late final Widget _livePage;
   late final Widget _watchTogetherPage;
   late final Widget _profilePage;
 
@@ -75,7 +74,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     );
     _novelPage = const NovelPage(asTab: true);
     _comicPage = const ComicPage(asTab: true);
-    _livePage = const LivePage();
     _watchTogetherPage = const WatchTogetherPage();
     _profilePage = const ProfilePage();
     WidgetsBinding.instance.addObserver(this);

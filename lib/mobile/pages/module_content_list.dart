@@ -340,7 +340,6 @@ class _ModuleContentListState extends State<ModuleContentList> {
     final hasOptions = _extendOptions.values.any((v) => v.isNotEmpty);
     if (!hasOptions) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     Widget chip(String text, bool selected, VoidCallback onTap) {
       return GestureDetector(
         onTap: onTap,

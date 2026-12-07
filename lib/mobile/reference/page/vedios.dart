@@ -37,6 +37,7 @@ import 'package:battery_plus/battery_plus.dart';
 import 'package:idsfun/mobile/reference/page/download_page.dart';
 
 import '../services/download_manager.dart';
+import 'package:idsfun/mobile/theme/glass_theme.dart';
 
 import 'package:idsfun/mobile/pages/login_page.dart';
 import 'package:idsfun/mobile/core/navigation.dart';
