@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:yf_plugin/callback/ad_callback.dart';
 import 'package:yf_plugin/callback/flutter_ad_stream.dart';
 import 'package:yf_plugin/yf_plugin.dart';
 import 'package:flutter_ads_plugin/flutter_ads_plugin.dart';
+import 'package:huijing_ads_plugin/huijing_ads_plugin.dart';
 import 'package:idsfun/mobile/reference/ads/ads_config.dart';
 import 'package:idsfun/mobile/reference/utils/platform_support.dart';
 import 'package:idsfun/mobile/core/api/mobile_api.dart';
@@ -57,9 +59,11 @@ class AdsManager {
   bool _initialized = false;
   bool _yfInitialized = false;
   bool _adMillInitialized = false;
-  bool get initialized => _initialized || _yfInitialized || _adMillInitialized;
+  bool _huijingInitialized = false;
+  bool get initialized => _initialized || _yfInitialized || _adMillInitialized || _huijingInitialized;
   bool get yfInitialized => _yfInitialized;
   bool get adMillInitialized => _adMillInitialized;
+  bool get huijingInitialized => _huijingInitialized;
   bool get pangleInitialized => _initialized;
 
   final YFPlugin _yfPlugin = YFPlugin();
@@ -336,12 +340,19 @@ class AdsManager {
   }
 
   Future<void> _initAdMill() async {
-    if (_adMillInitialized) return;
+    if (_adMillInitialized || _huijingInitialized) return;
     if (!AdsConfig.adMillEnabled || AdsConfig.adMillAppId.isEmpty) {
       debugPrint('Ad-Mill广告未开启或未配置 appId，跳过 SDK 注册');
       return;
     }
     try {
+      if (Platform.isIOS) {
+        await HjAd.init(AdsConfig.adMillAppId);
+        _huijingInitialized = true;
+        revision.value++;
+        debugPrint('Huijing(iOS) SDK 初始化完成');
+        return;
+      }
       _adMillPlugin.initAd(AdsConfig.adMillAppId, 1);
       _adMillInitialized = true;
       revision.value++;
@@ -380,6 +391,9 @@ class AdsManager {
           );
         }
         final adMillBannerId = AdsConfig.slot(AdsConfig.adMillBannerId);
+        if (Platform.isIOS && _huijingInitialized && adMillBannerId.isNotEmpty) {
+          return _HuijingBanner(placementId: adMillBannerId);
+        }
         if (_adMillInitialized && adMillBannerId.isNotEmpty) {
           final channelName =
               'flutter_ads_plugin/bannerview_callback_${DateTime.now().millisecondsSinceEpoch}';
@@ -434,6 +448,18 @@ class AdsManager {
       return _yfPlugin.splashAdView(adId: yfId, callBack: callBack);
     }
     final adMillId = AdsConfig.slot(AdsConfig.adMillSplashId);
+    if (Platform.isIOS && _huijingInitialized && adMillId.isNotEmpty) {
+      final ad = HjSplashAd(
+        request: HjAdRequest(placementId: adMillId),
+        width: 360,
+        height: 640,
+        listener: _HjSplashCb(),
+      );
+      ad.loadAd().then((_) => ad.showAd()).catchError((e) {
+        debugPrint('Huijing开屏失败: $e');
+      });
+      return const SizedBox.shrink();
+    }
     if (_adMillInitialized && adMillId.isNotEmpty) {
       // Ad-Mill 开屏为原生全屏调用，无 Flutter widget。
       _adMillPlugin.loadAndShowSplash(
@@ -476,6 +502,64 @@ class AdsManager {
   }
 
   /// 展示激励视频；未配置时直接返回，调用方不应发放奖励。
+  Future<void> _showHuijingRewardAd(String placementId, {Map<String, String>? extra}) async {
+    final completer = Completer<void>();
+    late HjRewardAd ad;
+    ad = HjRewardAd(
+      request: HjAdRequest(placementId: placementId),
+      listener: _HjRewardCb(
+        onLoaded: (a) async {
+          try {
+            await a.showAd(options: extra);
+          } catch (e) {
+            if (!completer.isCompleted) completer.completeError(e);
+          }
+        },
+        onFail: (e) {
+          if (!completer.isCompleted) completer.completeError(Exception(e.toString()));
+        },
+        onClose: (a) {
+          a.destroy();
+          if (!completer.isCompleted) completer.complete();
+        },
+      ),
+    );
+    await ad.loadAdData();
+    return completer.future.timeout(const Duration(seconds: 60), onTimeout: () {
+      ad.destroy();
+      throw Exception('Huijing激励广告超时');
+    });
+  }
+
+  Future<void> _showHuijingInterstitialAd(String placementId) async {
+    final completer = Completer<void>();
+    late HjInterstitialAd ad;
+    ad = HjInterstitialAd(
+      request: HjAdRequest(placementId: placementId),
+      listener: _HjInterstitialCb(
+        onLoaded: (a) async {
+          try {
+            await a.showAd();
+          } catch (e) {
+            if (!completer.isCompleted) completer.completeError(e);
+          }
+        },
+        onFail: (e) {
+          if (!completer.isCompleted) completer.completeError(Exception(e.toString()));
+        },
+        onClose: (a) {
+          a.destroy();
+          if (!completer.isCompleted) completer.complete();
+        },
+      ),
+    );
+    await ad.loadAdData();
+    return completer.future.timeout(const Duration(seconds: 30), onTimeout: () {
+      ad.destroy();
+      throw Exception('Huijing插屏广告超时');
+    });
+  }
+
   Future<void> showRewardAd({Map<String, String>? extra}) async {
     if (!AdsConfig.loaded) await init();
     if (!_yfInitialized && !_adMillInitialized && !_initialized) await init();
@@ -500,7 +584,16 @@ class AdsManager {
 
     final adMillId = AdsConfig.slot(AdsConfig.adMillRewardId);
     if (AdsConfig.adMillEnabled && adMillId.isNotEmpty) {
-      if (!_adMillInitialized) await _initAdMill();
+      if (!_adMillInitialized && !_huijingInitialized) await _initAdMill();
+      if (Platform.isIOS && _huijingInitialized) {
+        try {
+          await _showHuijingRewardAd(adMillId, extra: extra);
+          return;
+        } catch (e) {
+          debugPrint('Huijing激励视频展示失败: $e');
+          rethrow;
+        }
+      }
       if (_adMillInitialized) {
         try {
           _adMillPlugin.loadReward(
@@ -599,7 +692,12 @@ class AdsManager {
     ]) {
       if (AdsConfig.adMillEnabled && adMillId.isNotEmpty) {
         try {
-          if (!_adMillInitialized) await _initAdMill();
+          if (!_adMillInitialized && !_huijingInitialized) await _initAdMill();
+          if (Platform.isIOS && _huijingInitialized) {
+            await _showHuijingInterstitialAd(adMillId);
+            _lastInterstitialAt = DateTime.now();
+            return;
+          }
           if (!_adMillInitialized) continue;
           bool handled = false;
           _adMillPlugin.loadInterstitial(
@@ -835,8 +933,6 @@ class _CollapsibleAdState extends State<_CollapsibleAd> {
 
   void _hide() {
     if (!mounted || _hidden) return;
-    setState(() => _hidden = true);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -855,4 +951,126 @@ class _CollapsibleAdState extends State<_CollapsibleAd> {
       ),
     );
   }
+}
+
+class _HuijingBanner extends StatefulWidget {
+  const _HuijingBanner({required this.placementId});
+  final String placementId;
+  @override
+  State<_HuijingBanner> createState() => _HuijingBannerState();
+}
+
+class _HuijingBannerState extends State<_HuijingBanner> {
+  HjBannerAd? _ad;
+  BannerAdWidget? _adWidget;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final ad = HjBannerAd(
+      request: HjAdRequest(placementId: widget.placementId),
+      width: 350,
+      height: 0,
+      listener: _HjBannerCb(
+        onLoaded: (_) {
+          if (mounted) setState(() => _loaded = true);
+        },
+        onFail: (_) {},
+      ),
+    );
+    _ad = ad;
+    _adWidget = BannerAdWidget(hjBannerAd: ad, width: 350, height: 55);
+    ad.loadAd();
+  }
+
+  @override
+  void dispose() {
+    _ad?.destroy();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded || _adWidget == null) return const SizedBox.shrink();
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        width: 350,
+        height: 55,
+        alignment: Alignment.center,
+        child: _adWidget,
+      ),
+    );
+  }
+}
+
+class _HjSplashCb extends HjSplashListener<HjSplashAd> {
+  @override
+  void onAdSucceed(HjSplashAd ad) {}
+  @override
+  void onAdFailed(HjError error) {}
+  @override
+  void onAdExposure() {}
+  @override
+  void onAdClicked() {}
+  @override
+  void onAdClose() {}
+}
+
+class _HjBannerCb extends HjBannerListener<HjBannerAd> {
+  _HjBannerCb({required this.onLoaded, required this.onFail});
+  final void Function(HjBannerAd ad) onLoaded;
+  final void Function(HjError error) onFail;
+  @override
+  void onAdSucceed(HjBannerAd ad) { onLoaded(ad); }
+  @override
+  void onAdFailed(HjError error) { onFail(error); }
+  @override
+  void onAdExposure() {}
+  @override
+  void onAdClicked() {}
+  @override
+  void onAdClose() {}
+}
+class _HjRewardCb extends HjRewardListener<HjRewardAd> {
+  _HjRewardCb({required this.onLoaded, required this.onFail, required this.onClose});
+  final Future<void> Function(HjRewardAd ad) onLoaded;
+  final void Function(HjError error) onFail;
+  final void Function(HjRewardAd ad) onClose;
+  HjRewardAd? _ad;
+
+  @override
+  void onAdSucceed(HjRewardAd ad) { _ad = ad; onLoaded(ad); }
+  @override
+  void onAdFailed(HjError error) { onFail(error); }
+  @override
+  void onAdExposure() {}
+  @override
+  void onAdClicked() {}
+  @override
+  void onAdClose() { final ad = _ad; if (ad != null) onClose(ad); }
+  @override
+  void onAdReward(HjRewardInfo hjRewardInfo) {}
+  @override
+  void onVideoComplete() {}
+}
+
+class _HjInterstitialCb extends HjInterstitialListener<HjInterstitialAd> {
+  _HjInterstitialCb({required this.onLoaded, required this.onFail, required this.onClose});
+  final Future<void> Function(HjInterstitialAd ad) onLoaded;
+  final void Function(HjError error) onFail;
+  final void Function(HjInterstitialAd ad) onClose;
+  HjInterstitialAd? _ad;
+
+  @override
+  void onAdSucceed(HjInterstitialAd ad) { _ad = ad; onLoaded(ad); }
+  @override
+  void onAdFailed(HjError error) { onFail(error); }
+  @override
+  void onAdExposure() {}
+  @override
+  void onAdClicked() {}
+  @override
+  void onAdClose() { final ad = _ad; if (ad != null) onClose(ad); }
 }

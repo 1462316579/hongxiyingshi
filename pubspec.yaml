@@ -88,6 +88,8 @@ dependencies:
   # Ad-Mill/HJ 聚合广告 SDK
   flutter_ads_plugin:
     path: plugins/flutter_ads_plugin
+  huijing_ads_plugin:
+    path: plugins/huijing_ads_plugin
 
   # DLNA 投屏
   castscreen: ^1.0.2
