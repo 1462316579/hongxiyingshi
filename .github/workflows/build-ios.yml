@@ -62,6 +62,15 @@ jobs:
           LC_ALL: en_US.UTF-8
         run: |
           set -euo pipefail
+          # iOS uses huijing_ads_plugin; flutter_unionad conflicts with CSJ/BUAdSDK on iOS.
+          rm -rf ios/.symlinks/plugins/flutter_unionad
+          # Also remove plugin registration from flutter generated files for iOS.
+          if [ -f .flutter-plugins-dependencies ]; then
+            sed -i.bak 's/{"name":"flutter_unionad"[^}]*},\?//g' .flutter-plugins-dependencies || true
+          fi
+          if [ -f .flutter-plugins ]; then
+            sed -i.bak '/flutter_unionad/d' .flutter-plugins || true
+          fi
           cd ios
           pod install --repo-update
 
