@@ -346,6 +346,63 @@ class PlayerActivity : FragmentActivity() {
         return false
     }
 
+    private fun startSniffing(
+        sniffUrl: String,
+        headers: Map<String, String>,
+        conditions: Map<String, String>,
+        exclude: String,
+        generation: Int
+    ) {
+        progress.visibility = View.VISIBLE
+        tvError.visibility = View.GONE
+        val webView = findViewById<android.webkit.WebView>(R.id.sniff_webview)
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.settings.userAgentString = headers["User-Agent"] ?: headers["user-agent"]
+        webView.stopLoading()
+        var found = false
+        webView.webViewClient = object : android.webkit.WebViewClient() {
+            override fun shouldInterceptRequest(view: android.webkit.WebView?, request: android.webkit.WebResourceRequest?): android.webkit.WebResourceResponse? {
+                val reqUrl = request?.url?.toString().orEmpty()
+                if (reqUrl.isBlank() || found) return super.shouldInterceptRequest(view, request)
+                val lower = reqUrl.lowercase()
+                val matched = if (conditions.isEmpty()) {
+                    lower.contains(".m3u8") || lower.contains(".mp4") || lower.contains(".flv")
+                } else {
+                    conditions.values.any { v -> v.isNotBlank() && reqUrl.contains(v, ignoreCase = true) }
+                }
+                val blocked = exclude.isNotBlank() && reqUrl.contains(exclude, ignoreCase = true)
+                if (matched && !blocked) {
+                    found = true
+                    val sniffedHeaders = mutableMapOf<String, String>()
+                    val reqHeaders = request?.requestHeaders ?: emptyMap()
+                    reqHeaders.forEach { (k, v) ->
+                        if (k.equals("user-agent", true) || k.equals("referer", true) || k.equals("origin", true)) sniffedHeaders[k] = v
+                    }
+                    runOnUiThread {
+                        if (generation != playGeneration || isFinishing || isDestroyed) return@runOnUiThread
+                        webView.stopLoading()
+                        webView.loadUrl("about:blank")
+                        if (sniffedHeaders.isNotEmpty()) httpFactory.setDefaultRequestProperties(sniffedHeaders)
+                        startPlayUrl(reqUrl)
+                        saveHistory(0, 0)
+                    }
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+        }
+        webView.loadUrl(sniffUrl, headers)
+        // 超时兜底
+        handler.postDelayed({
+            if (!found && generation == playGeneration && !isFinishing && !isDestroyed) {
+                webView.stopLoading()
+                progress.visibility = View.GONE
+                tvError.visibility = View.VISIBLE
+                tvError.text = "嗅探失败：未捕获到可播放地址"
+            }
+        }, 15000)
+    }
+
     private fun playCurrent() {
         val ep = currentEpisode()
         if (ep == null) { tvError.visibility = View.VISIBLE; tvError.text = "没有可播放的剧集"; progress.visibility = View.GONE; return }
@@ -355,29 +412,36 @@ class PlayerActivity : FragmentActivity() {
         updateTitle()
         val generation = ++playGeneration
         lifecycleScope.launch {
-            // 与移动端一致：非直链先调用后端 /v1/parse，再交给播放器。
             val resolved = withContext(Dispatchers.IO) {
-                runCatching { TvApi.resolvePlay(this@PlayerActivity, source, ep.url) }.getOrElse { "" }
+                runCatching { TvApi.resolvePlayResult(this@PlayerActivity, source, ep.url) }.getOrElse { hongxi.flutter.tv.api.ResolvedPlay() }
             }
             if (generation != playGeneration || isFinishing || isDestroyed) return@launch
-            val url = ApiClient.resolveMediaUrl(this@PlayerActivity, resolved)
-            val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
-            if (url.isBlank() || !isHttp) {
+            val playUrl = ApiClient.resolveMediaUrl(this@PlayerActivity, resolved.url)
+            val isHttp = playUrl.startsWith("http://", true) || playUrl.startsWith("https://", true)
+            val ua = resolved.userAgent.ifBlank { "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" }
+            val referer = resolved.referer.ifBlank { source?.referer.orEmpty() }
+            val headers = mutableMapOf<String, String>(
+                "User-Agent" to ua,
+                "Accept" to "*/*",
+                "Connection" to "keep-alive"
+            )
+            if (referer.isNotBlank()) headers["Referer"] = referer
+            resolved.headers.forEach { (k, v) -> if (k.isNotBlank() && v.isNotBlank()) headers[k] = v.trim() }
+            httpFactory.setDefaultRequestProperties(headers)
+
+            if (resolved.sniff && isHttp) {
+                startSniffing(playUrl, headers, resolved.conditions, resolved.exclude, generation)
+                return@launch
+            }
+
+            if (playUrl.isBlank() || !isHttp) {
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
                 val dbg = TvApi.lastParseDebug.take(220)
                 tvError.text = if (dbg.isNotBlank()) "解析失败：未获取到可播放地址\n$dbg" else "解析失败：未获取到可播放地址"
                 return@launch
             }
-            val referer = source?.referer.orEmpty()
-            val headers = mutableMapOf<String, String>(
-                "User-Agent" to "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                "Accept" to "*/*",
-                "Connection" to "keep-alive"
-            )
-            if (referer.isNotBlank()) headers["Referer"] = referer
-            httpFactory.setDefaultRequestProperties(headers)
-            startPlayUrl(url)
+            startPlayUrl(playUrl)
             saveHistory(0, 0)
         }
     }
@@ -535,6 +599,10 @@ class PlayerActivity : FragmentActivity() {
         playerView.player = null
         player?.release(); player = null
         runCatching { videoView?.stopPlayback() }
+        runCatching {
+            val w = findViewById<android.webkit.WebView>(R.id.sniff_webview)
+            w.stopLoading(); w.loadUrl("about:blank"); w.destroy()
+        }
         super.onDestroy()
     }
 }

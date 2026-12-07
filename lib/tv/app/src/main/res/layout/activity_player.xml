@@ -18,6 +18,12 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
+    <WebView
+        android:id="@+id/sniff_webview"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/progress"
         android:layout_width="96dp"

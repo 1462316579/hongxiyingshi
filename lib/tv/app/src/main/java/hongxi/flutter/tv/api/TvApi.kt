@@ -17,6 +17,17 @@ import hongxi.flutter.tv.data.UserInfo
 import hongxi.flutter.tv.data.Video
 import hongxi.flutter.tv.data.VideoDetailResponse
 
+data class ResolvedPlay(
+    val url: String = "",
+    val sniff: Boolean = false,
+    val sniffUrl: String = "",
+    val conditions: Map<String, String> = emptyMap(),
+    val exclude: String = "",
+    val headers: Map<String, String> = emptyMap(),
+    val userAgent: String = "",
+    val referer: String = ""
+)
+
 object TvApi {
     @Volatile var lastParseDebug: String = ""
     private val cache = mutableMapOf<String, Any>()
@@ -224,10 +235,14 @@ object TvApi {
      * 3. 网页播放地址优先走后端解析，失败后回退播放源自带的解析接口。
      */
     fun resolvePlay(ctx: Context, source: PlaySource?, rawUrl: String): String {
+        return resolvePlayResult(ctx, source, rawUrl).url
+    }
+
+    fun resolvePlayResult(ctx: Context, source: PlaySource?, rawUrl: String): ResolvedPlay {
         val url = rawUrl.trim().replace("\\/", "/")
         // 按后端播放器/源解析状态对接：开启用解析接口，关闭直连。
         val needsParse = source?.needsParse == true
-        return resolvePlay(
+        return resolvePlayResult(
             ctx = ctx,
             rawUrl = url,
             from = source?.let { it.source.ifBlank { it.player } }.orEmpty(),
@@ -236,75 +251,78 @@ object TvApi {
         )
     }
 
-    fun resolvePlay(
+    fun resolvePlayResult(
         ctx: Context,
         rawUrl: String,
         from: String = "",
         customParseUrl: String = "",
         needsParse: Boolean = false
-    ): String {
+    ): ResolvedPlay {
         val url = rawUrl.trim().replace("\\/", "/")
-        if (url.isEmpty()) return ""
+        if (url.isEmpty()) return ResolvedPlay()
 
         // 与移动端一致：直链直接返回。
-        if (looksLikeMedia(url)) return url
+        if (looksLikeMedia(url)) return ResolvedPlay(url = url)
 
         val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
         // 解析状态关闭时：直连播放，不走解析接口。
         if (!needsParse) {
-            if (!isHttp) return ""
+            if (!isHttp) return ResolvedPlay()
             // 兜底：如果“直连地址”本身不像媒体地址且明显是解析接口URL，尝试请求该接口并提取真实直链
             if (!looksLikeMedia(url) && looksLikeParseApiUrl(url)) {
-                parseApiUrlDirectly(url)?.let { return it }
+                parseApiUrlDirectlyResult(url)?.let { return it }
                 val embedded = extractEmbeddedTarget(url)
                 if (embedded.isNotBlank()) {
-                    if (from.isNotBlank()) backendParse(ctx, embedded, from)?.let { return it }
-                    if (customParseUrl.isNotBlank()) customParse(ctx, embedded, customParseUrl)?.let { return it }
+                    if (from.isNotBlank()) backendParseResult(ctx, embedded, from)?.let { return it }
+                    if (customParseUrl.isNotBlank()) customParseResult(ctx, embedded, customParseUrl)?.let { return it }
                 }
-                if (from.isNotBlank()) backendParse(ctx, url, from)?.let { return it }
+                if (from.isNotBlank()) backendParseResult(ctx, url, from)?.let { return it }
             }
-            return url
+            return ResolvedPlay(url = url)
         }
 
         // 非 http(s)（加密串/section 等）：先后端解析，再播放器解析接口。
         if (!isHttp) {
-            backendParse(ctx, url, from)?.let { return it }
-            customParse(ctx, url, customParseUrl)?.let { return it }
-            return ""
+            backendParseResult(ctx, url, from)?.let { return it }
+            customParseResult(ctx, url, customParseUrl)?.let { return it }
+            return ResolvedPlay()
         }
 
         // 优先走后端解析接口。
-        backendParse(ctx, url, from)?.let { return it }
+        backendParseResult(ctx, url, from)?.let { return it }
 
         // 后端解析失败时，对需要解析的源回退播放器自带解析接口（兼容移动端行为）。
         if (customParseUrl.isNotBlank()) {
-            customParse(ctx, url, customParseUrl)?.let { return it }
+            customParseResult(ctx, url, customParseUrl)?.let { return it }
         }
 
         // 解析失败时回退原始 http(s) 地址（部分源可直放）
         if (!looksLikeMedia(url) && looksLikeParseApiUrl(url)) {
-            parseApiUrlDirectly(url)?.let { return it }
+            parseApiUrlDirectlyResult(url)?.let { return it }
         }
-        return url
+        return ResolvedPlay(url = url)
     }
 
-    private fun backendParse(ctx: Context, url: String, from: String): String? {
+    private fun backendParse(ctx: Context, url: String, from: String): String? = backendParseResult(ctx, url, from)?.url?.takeIf { it.isNotBlank() }
+    private fun customParse(ctx: Context, url: String, endpointRaw: String): String? = customParseResult(ctx, url, endpointRaw)?.url?.takeIf { it.isNotBlank() }
+    private fun parseApiUrlDirectly(requestUrl: String): String? = parseApiUrlDirectlyResult(requestUrl)?.url?.takeIf { it.isNotBlank() }
+
+    private fun backendParseResult(ctx: Context, url: String, from: String): ResolvedPlay? {
         return try {
             val query = mutableMapOf<String, Any?>("url" to url)
             if (from.isNotBlank()) query["from"] = from
             val raw = ApiClient.getRaw(ctx, "v1/parse", query)
             lastParseDebug = "backend_parse=$raw".take(500)
-            parseResponse(raw)
+            parseResponseResult(raw)
         } catch (e: Exception) {
             lastParseDebug = "backend_parse_err=${e.message}"
             null
         }
     }
 
-    private fun customParse(ctx: Context, url: String, endpointRaw: String): String? {
+    private fun customParseResult(ctx: Context, url: String, endpointRaw: String): ResolvedPlay? {
         val endpoint = endpointRaw.trim()
         if (endpoint.isEmpty()) return null
-        // 兼容酷秒/MacCMS：占位符替换；否则按接口格式拼接（常见 parse?key=...&url= 直接追加原始值）
         val encoded = java.net.URLEncoder.encode(url, "UTF-8").replace("+", "%20")
         val requestUrl = when {
             endpoint.contains("{url}") || endpoint.contains("__URL__") -> endpoint.replace("{url}", encoded).replace("__URL__", encoded)
@@ -313,29 +331,83 @@ object TvApi {
             else -> endpoint + "?url=" + encoded
         }
         return try {
-            parseResponse(ApiClient.getRaw(ctx, requestUrl))
-        } catch (_: Exception) {
+            val raw = ApiClient.getRaw(ctx, requestUrl)
+            lastParseDebug = "custom_parse=$raw".take(500)
+            parseResponseResult(raw)
+        } catch (e: Exception) {
+            lastParseDebug = "custom_parse_err=${e.message}"
             null
         }
     }
 
-    private fun parseResponse(element: JsonElement): String? {
+    private fun parseApiUrlDirectlyResult(requestUrl: String): ResolvedPlay? {
+        return try {
+            val conn = (java.net.URL(requestUrl).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 12000
+                readTimeout = 15000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+                setRequestProperty("Accept", "application/json, */*")
+            }
+            val body = conn.inputStream.bufferedReader().readText()
+            lastParseDebug = "direct_parse=${body.take(300)}"
+            val el = com.google.gson.JsonParser.parseString(body)
+            parseResponseResult(el)
+        } catch (e: Exception) {
+            lastParseDebug = "direct_parse_err=${e.message}"
+            null
+        }
+    }
+
+    private fun parseResponseResult(element: JsonElement): ResolvedPlay? {
         if (element.isJsonPrimitive) {
-            return element.asString.trim().ifEmpty { null }
+            val s = element.asString.trim()
+            return if (s.isEmpty()) null else ResolvedPlay(url = s)
         }
         if (!element.isJsonObject) return null
         val obj = element.asJsonObject
         val code = obj.get("code")?.takeIf { it.isJsonPrimitive }?.asInt ?: 0
-        // 后端解析失败时返回 code=202，不能把空地址当成成功。
-        if (obj.has("code") && code != 1 && code != 200) return null
-        for (key in listOf("url", "play_url", "data", "content")) {
-            val value = obj.get(key)
-                ?.takeIf { !it.isJsonNull && it.isJsonPrimitive }
-                ?.asString
-                ?.trim()
-                .orEmpty()
-            if (value.isNotEmpty()) return value
+        val dataObj = obj.get("data")?.takeIf { it.isJsonObject }?.asJsonObject
+        val typeVal = obj.get("Type")?.takeIf { it.isJsonPrimitive }?.asInt
+            ?: obj.get("type")?.takeIf { it.isJsonPrimitive }?.asInt
+            ?: dataObj?.get("Type")?.takeIf { it.isJsonPrimitive }?.asInt
+            ?: dataObj?.get("type")?.takeIf { it.isJsonPrimitive }?.asInt
+            ?: 0
+
+        fun pickStr(o: JsonObject?, vararg keys: String): String {
+            if (o == null) return ""
+            for (k in keys) {
+                val v = o.get(k)?.takeIf { !it.isJsonNull && it.isJsonPrimitive }?.asString?.trim().orEmpty()
+                if (v.isNotEmpty()) return v
+            }
+            return ""
         }
+        val urlVal = pickStr(obj, "url", "play_url").ifBlank { pickStr(dataObj, "url", "play_url") }
+        val sniffUrl = urlVal
+        val conditions = mutableMapOf<String, String>()
+        val condObj = obj.get("Conditions")?.takeIf { it.isJsonObject }?.asJsonObject
+            ?: dataObj?.get("Conditions")?.takeIf { it.isJsonObject }?.asJsonObject
+        condObj?.entrySet()?.forEach { (k, v) -> if (v.isJsonPrimitive) conditions[k] = v.asString }
+        val exclude = pickStr(obj, "Exclude_content").ifBlank { pickStr(dataObj, "Exclude_content") }
+        val headers = mutableMapOf<String, String>()
+        val headerObj = obj.get("header")?.takeIf { it.isJsonObject }?.asJsonObject
+            ?: dataObj?.get("header")?.takeIf { it.isJsonObject }?.asJsonObject
+        headerObj?.entrySet()?.forEach { (k, v) -> if (v.isJsonPrimitive) headers[k] = v.asString }
+        val ua = headers["User-Agent"] ?: headers["user-agent"] ?: headers["UA"] ?: ""
+        val referer = headers["Referer"] ?: headers["referer"] ?: ""
+
+        // 酷秒嗅探模式：Type==1 返回嗅探地址和规则
+        if (typeVal == 1 && sniffUrl.isNotBlank()) {
+            return ResolvedPlay(url = sniffUrl, sniff = true, sniffUrl = sniffUrl, conditions = conditions, exclude = exclude, headers = headers, userAgent = ua, referer = referer)
+        }
+
+        // 后端解析失败时返回 code=202
+        if (obj.has("code") && code != 1 && code != 200) return null
+
+        if (urlVal.isNotEmpty()) return ResolvedPlay(url = urlVal, headers = headers, userAgent = ua, referer = referer)
+        // nested data string
+        val dataStr = obj.get("data")?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
+        if (dataStr.startsWith("http")) return ResolvedPlay(url = dataStr)
         return null
     }
 
@@ -360,25 +432,6 @@ object TvApi {
         val hasQueryToken = lower.contains("url=") || lower.contains("jx=") || lower.contains("id=")
         val isApiLike = lower.contains("/api") || lower.contains("jiexi") || lower.contains("parse") || lower.contains("key=")
         return hasQueryToken && isApiLike
-    }
-
-    private fun parseApiUrlDirectly(requestUrl: String): String? {
-        return try {
-            val conn = (java.net.URL(requestUrl).openConnection() as java.net.HttpURLConnection).apply {
-                connectTimeout = 12000
-                readTimeout = 15000
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
-                setRequestProperty("Accept", "application/json, */*")
-            }
-            val body = conn.inputStream.bufferedReader().readText()
-            lastParseDebug = "direct_parse=${body.take(300)}"
-            val el = com.google.gson.JsonParser.parseString(body)
-            parseResponse(el)
-        } catch (e: Exception) {
-            lastParseDebug = "direct_parse_err=${e.message}"
-            null
-        }
     }
 
     private fun extractEmbeddedTarget(url: String): String {
