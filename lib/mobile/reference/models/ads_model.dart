@@ -60,7 +60,11 @@ class AdsManager {
   bool _yfInitialized = false;
   bool _adMillInitialized = false;
   bool _huijingInitialized = false;
-  bool get initialized => _initialized || _yfInitialized || _adMillInitialized || _huijingInitialized;
+  bool get initialized =>
+      _initialized ||
+      _yfInitialized ||
+      _adMillInitialized ||
+      _huijingInitialized;
   bool get yfInitialized => _yfInitialized;
   bool get adMillInitialized => _adMillInitialized;
   bool get huijingInitialized => _huijingInitialized;
@@ -391,7 +395,9 @@ class AdsManager {
           );
         }
         final adMillBannerId = AdsConfig.slot(AdsConfig.adMillBannerId);
-        if (Platform.isIOS && _huijingInitialized && adMillBannerId.isNotEmpty) {
+        if (Platform.isIOS &&
+            _huijingInitialized &&
+            adMillBannerId.isNotEmpty) {
           return _HuijingBanner(placementId: adMillBannerId);
         }
         if (_adMillInitialized && adMillBannerId.isNotEmpty) {
@@ -502,7 +508,10 @@ class AdsManager {
   }
 
   /// 展示激励视频；未配置时直接返回，调用方不应发放奖励。
-  Future<void> _showHuijingRewardAd(String placementId, {Map<String, String>? extra}) async {
+  Future<void> _showHuijingRewardAd(
+    String placementId, {
+    Map<String, String>? extra,
+  }) async {
     final completer = Completer<void>();
     late HjRewardAd ad;
     ad = HjRewardAd(
@@ -516,7 +525,8 @@ class AdsManager {
           }
         },
         onFail: (e) {
-          if (!completer.isCompleted) completer.completeError(Exception(e.toString()));
+          if (!completer.isCompleted)
+            completer.completeError(Exception(e.toString()));
         },
         onClose: (a) {
           a.destroy();
@@ -525,10 +535,13 @@ class AdsManager {
       ),
     );
     await ad.loadAdData();
-    return completer.future.timeout(const Duration(seconds: 60), onTimeout: () {
-      ad.destroy();
-      throw Exception('Huijing激励广告超时');
-    });
+    return completer.future.timeout(
+      const Duration(seconds: 60),
+      onTimeout: () {
+        ad.destroy();
+        throw Exception('Huijing激励广告超时');
+      },
+    );
   }
 
   Future<void> _showHuijingInterstitialAd(String placementId) async {
@@ -545,7 +558,8 @@ class AdsManager {
           }
         },
         onFail: (e) {
-          if (!completer.isCompleted) completer.completeError(Exception(e.toString()));
+          if (!completer.isCompleted)
+            completer.completeError(Exception(e.toString()));
         },
         onClose: (a) {
           a.destroy();
@@ -554,10 +568,13 @@ class AdsManager {
       ),
     );
     await ad.loadAdData();
-    return completer.future.timeout(const Duration(seconds: 30), onTimeout: () {
-      ad.destroy();
-      throw Exception('Huijing插屏广告超时');
-    });
+    return completer.future.timeout(
+      const Duration(seconds: 30),
+      onTimeout: () {
+        ad.destroy();
+        throw Exception('Huijing插屏广告超时');
+      },
+    );
   }
 
   Future<void> showRewardAd({Map<String, String>? extra}) async {
@@ -933,6 +950,8 @@ class _CollapsibleAdState extends State<_CollapsibleAd> {
 
   void _hide() {
     if (!mounted || _hidden) return;
+    setState(() => _hidden = true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1023,9 +1042,15 @@ class _HjBannerCb extends HjBannerListener<HjBannerAd> {
   final void Function(HjBannerAd ad) onLoaded;
   final void Function(HjError error) onFail;
   @override
-  void onAdSucceed(HjBannerAd ad) { onLoaded(ad); }
+  void onAdSucceed(HjBannerAd ad) {
+    onLoaded(ad);
+  }
+
   @override
-  void onAdFailed(HjError error) { onFail(error); }
+  void onAdFailed(HjError error) {
+    onFail(error);
+  }
+
   @override
   void onAdExposure() {}
   @override
@@ -1033,23 +1058,39 @@ class _HjBannerCb extends HjBannerListener<HjBannerAd> {
   @override
   void onAdClose() {}
 }
+
 class _HjRewardCb extends HjRewardListener<HjRewardAd> {
-  _HjRewardCb({required this.onLoaded, required this.onFail, required this.onClose});
+  _HjRewardCb({
+    required this.onLoaded,
+    required this.onFail,
+    required this.onClose,
+  });
   final Future<void> Function(HjRewardAd ad) onLoaded;
   final void Function(HjError error) onFail;
   final void Function(HjRewardAd ad) onClose;
   HjRewardAd? _ad;
 
   @override
-  void onAdSucceed(HjRewardAd ad) { _ad = ad; onLoaded(ad); }
+  void onAdSucceed(HjRewardAd ad) {
+    _ad = ad;
+    onLoaded(ad);
+  }
+
   @override
-  void onAdFailed(HjError error) { onFail(error); }
+  void onAdFailed(HjError error) {
+    onFail(error);
+  }
+
   @override
   void onAdExposure() {}
   @override
   void onAdClicked() {}
   @override
-  void onAdClose() { final ad = _ad; if (ad != null) onClose(ad); }
+  void onAdClose() {
+    final ad = _ad;
+    if (ad != null) onClose(ad);
+  }
+
   @override
   void onAdReward(HjRewardInfo hjRewardInfo) {}
   @override
@@ -1057,20 +1098,34 @@ class _HjRewardCb extends HjRewardListener<HjRewardAd> {
 }
 
 class _HjInterstitialCb extends HjInterstitialListener<HjInterstitialAd> {
-  _HjInterstitialCb({required this.onLoaded, required this.onFail, required this.onClose});
+  _HjInterstitialCb({
+    required this.onLoaded,
+    required this.onFail,
+    required this.onClose,
+  });
   final Future<void> Function(HjInterstitialAd ad) onLoaded;
   final void Function(HjError error) onFail;
   final void Function(HjInterstitialAd ad) onClose;
   HjInterstitialAd? _ad;
 
   @override
-  void onAdSucceed(HjInterstitialAd ad) { _ad = ad; onLoaded(ad); }
+  void onAdSucceed(HjInterstitialAd ad) {
+    _ad = ad;
+    onLoaded(ad);
+  }
+
   @override
-  void onAdFailed(HjError error) { onFail(error); }
+  void onAdFailed(HjError error) {
+    onFail(error);
+  }
+
   @override
   void onAdExposure() {}
   @override
   void onAdClicked() {}
   @override
-  void onAdClose() { final ad = _ad; if (ad != null) onClose(ad); }
+  void onAdClose() {
+    final ad = _ad;
+    if (ad != null) onClose(ad);
+  }
 }
