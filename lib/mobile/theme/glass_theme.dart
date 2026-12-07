@@ -46,59 +46,60 @@ class GlassTheme {
   const GlassTheme._();
 
   static ThemeData get dark {
-    const scheme = ColorScheme.light(
-      primary: GlassPalette.accentDeep,
+    const scheme = ColorScheme.dark(
+      primary: GlassPalette.accent,
       onPrimary: Colors.white,
       secondary: GlassPalette.violet,
       onSecondary: Colors.white,
       tertiary: GlassPalette.pink,
-      surface: Colors.white,
-      onSurface: GlassPalette.ink,
+      surface: Color(0xFF1A1D2E),
+      onSurface: Color(0xFFF2F4F8),
       error: Color(0xFFFF6B7A),
       onError: Colors.white,
     );
 
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
       colorScheme: scheme,
-      scaffoldBackgroundColor: Colors.white,
-      canvasColor: Colors.white,
+      // 透明以显示全局 AuroraBackground 渐变
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: const Color(0xFF14172A),
       splashFactory: InkSparkle.splashFactory,
     );
 
     return base.copyWith(
       textTheme: base.textTheme.apply(
-        bodyColor: GlassPalette.ink,
-        displayColor: GlassPalette.ink,
+        bodyColor: const Color(0xFFF2F4F8),
+        displayColor: const Color(0xFFF2F4F8),
       ),
-      iconTheme: const IconThemeData(color: GlassPalette.inkSoft),
+      iconTheme: const IconThemeData(color: Color(0xCCF2F4F8)),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        foregroundColor: GlassPalette.ink,
+        foregroundColor: Color(0xFFF2F4F8),
       ),
-      cardColor: Colors.white,
+      cardColor: const Color(0xFF1E2238),
       dividerTheme: const DividerThemeData(
-        color: GlassPalette.glassBorderSoft,
+        color: Color(0x1FFFFFFF),
         thickness: 1,
         space: 1,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1F2430),
+        backgroundColor: const Color(0xFF2A2F45),
         contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusSm),
         ),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: GlassPalette.accentDeep,
-        inactiveTrackColor: const Color(0xFFDCE3EE),
-        thumbColor: GlassPalette.accentDeep,
-        overlayColor: GlassPalette.accentDeep.withValues(alpha: 0.12),
+        activeTrackColor: GlassPalette.accent,
+        inactiveTrackColor: const Color(0x40FFFFFF),
+        thumbColor: GlassPalette.accent,
+        overlayColor: GlassPalette.accent.withValues(alpha: 0.12),
         trackHeight: 3,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
       ),
@@ -107,15 +108,15 @@ class GlassTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
-        hintStyle: const TextStyle(color: GlassPalette.inkFaint),
+        fillColor: const Color(0xFF1E2238),
+        hintStyle: const TextStyle(color: Color(0x80F2F4F8)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
-          borderSide: const BorderSide(color: GlassPalette.glassBorder),
+          borderSide: const BorderSide(color: Color(0x26FFFFFF)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
-          borderSide: const BorderSide(color: GlassPalette.glassBorder),
+          borderSide: const BorderSide(color: Color(0x26FFFFFF)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
@@ -129,13 +130,14 @@ class GlassTheme {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      colorScheme: ColorScheme.light(
+      colorScheme: const ColorScheme.light(
         primary: GlassPalette.accentDeep,
         secondary: GlassPalette.violet,
         surface: Colors.white,
-        onSurface: const Color(0xFF152033),
+        onSurface: Color(0xFF152033),
       ),
-      scaffoldBackgroundColor: Colors.white,
+      // 透明以显示全局 AuroraBackground 渐变
+      scaffoldBackgroundColor: Colors.transparent,
       canvasColor: Colors.white,
     );
     return base.copyWith(
@@ -145,7 +147,7 @@ class GlassTheme {
       ),
       iconTheme: const IconThemeData(color: GlassPalette.inkSoft),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         foregroundColor: GlassPalette.ink,
         elevation: 0,
       ),

@@ -21,6 +21,7 @@ class ScanTvLoginPage extends StatefulWidget {
 
 class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
   final MobileScannerController _controller = MobileScannerController(
+    autoStart: false,
     formats: const [BarcodeFormat.qrCode],
   );
   bool _handling = false;
@@ -43,7 +44,13 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
       _cameraGranted = status.isGranted;
       _checkingPermission = false;
     });
-    if (status.isPermanentlyDenied && mounted) {
+    if (status.isGranted) {
+      try {
+        await _controller.start();
+      } catch (_) {
+        // 由 MobileScanner 的 errorBuilder 展示具体错误。
+      }
+    } else if (status.isPermanentlyDenied && mounted) {
       showGlassMessage(context, '相机权限被拒绝，请在系统设置中开启');
     }
   }
@@ -201,6 +208,14 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
     }
   }
 
+  Future<void> _retryCamera() async {
+    await _ensureCameraPermission();
+    if (!_cameraGranted || !mounted) return;
+    try {
+      await _controller.start();
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final supported = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
@@ -226,7 +241,7 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
           controller: _controller,
           onDetect: _onDetect,
           errorBuilder: (context, error, child) =>
-              _CameraError(error: error, onRetry: _ensureCameraPermission),
+              _CameraError(error: error, onRetry: _retryCamera),
         ),
         const DecoratedBox(
           decoration: BoxDecoration(
@@ -300,30 +315,6 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 24,
-          right: 24,
-          bottom: 28,
-          child: LiquidGlass(
-            radius: 18,
-            blur: 14,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            tint: Colors.black.withValues(alpha: 0.35),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.qr_code_scanner_rounded, size: 19),
-                SizedBox(width: 9),
-                Flexible(
-                  child: Text(
-                    '对准 TV 端登录二维码',
-                    style: TextStyle(fontSize: 12.5, color: Colors.white),
-                  ),
-                ),
-              ],
             ),
           ),
         ),
