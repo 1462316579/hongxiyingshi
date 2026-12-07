@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import 'app_storage.dart';
 
 /// Best-effort VPN/proxy/tunnel detection.
 class VpnDetector {
@@ -96,6 +99,8 @@ class VpnGuard extends StatefulWidget {
   final Widget child;
 
   static final ValueNotifier<bool> vpnActive = ValueNotifier<bool>(false);
+  static bool enabled =
+      false; // default off, controlled by backend system_vpn_check
 
   @override
   State<VpnGuard> createState() => _VpnGuardState();
@@ -109,6 +114,7 @@ class _VpnGuardState extends State<VpnGuard> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadConfig();
     _check();
     _timer = Timer.periodic(const Duration(seconds: 5), (_) => _check());
   }
@@ -125,7 +131,50 @@ class _VpnGuardState extends State<VpnGuard> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) _check();
   }
 
+  Future<void> _loadConfig() async {
+    try {
+      final base = AppStorage.instance.apiBase.trim();
+      if (base.isEmpty) return;
+      final uri = Uri.parse(
+        base.endsWith('/')
+            ? '${base}v1/advert/config'
+            : '$base/v1/advert/config',
+      );
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 4);
+      final req = await client.getUrl(uri);
+      final resp = await req.close();
+      if (resp.statusCode != 200) {
+        client.close(force: true);
+        return;
+      }
+      final body = await resp.transform(utf8.decoder).join();
+      client.close(force: true);
+      final decoded = json.decode(body);
+      if (decoded is Map) {
+        final data = decoded['data'];
+        final map = data is Map ? data : decoded;
+        final v = map['system_vpn_check'] ?? map['vpn_check'];
+        final enabled = v == true || v == 1 || v == '1';
+        VpnGuard.enabled = enabled;
+        if (!enabled && mounted && _blocked) {
+          setState(() => _blocked = false);
+        }
+        if (enabled) {
+          _check();
+        }
+      }
+    } catch (_) {
+      // default off
+    }
+  }
+
   Future<void> _check() async {
+    if (!VpnGuard.enabled) {
+      if (VpnGuard.vpnActive.value) VpnGuard.vpnActive.value = false;
+      if (mounted && _blocked) setState(() => _blocked = false);
+      return;
+    }
     final active = await VpnDetector.isVpnActive();
     VpnGuard.vpnActive.value = active;
     if (!mounted) return;

@@ -18,13 +18,13 @@ class SplashActivity : FragmentActivity() {
     private val vpnRecheck = object : Runnable {
         override fun run() {
             if (navigated || isFinishing) return
-            if (VpnDetector.isVpnActive(this@SplashActivity)) showBlocked() else showSplashAndProceed()
+            if (Prefs.vpnCheckEnabled(this@SplashActivity) && VpnDetector.isVpnActive(this@SplashActivity)) showBlocked() else showSplashAndProceed()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (VpnDetector.isVpnActive(this)) showBlocked() else showSplashAndProceed()
+        if (Prefs.vpnCheckEnabled(this) && VpnDetector.isVpnActive(this)) showBlocked() else showSplashAndProceed()
     }
 
     private fun showSplashAndProceed() {
@@ -35,7 +35,7 @@ class SplashActivity : FragmentActivity() {
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({
             if (navigated || isFinishing) return@postDelayed
-            if (VpnDetector.isVpnActive(this)) showBlocked() else {
+            if (Prefs.vpnCheckEnabled(this) && VpnDetector.isVpnActive(this)) showBlocked() else {
                 navigated = true
                 startActivity(Intent(this, MainActivity::class.java))
                 finish()
@@ -64,6 +64,11 @@ class SplashActivity : FragmentActivity() {
                 conn.disconnect()
                 val root = org.json.JSONObject(body)
                 val data = root.optJSONObject("data") ?: root
+                val vpnEnabled = data.optBoolean("system_vpn_check", data.optBoolean("vpn_check", false))
+                Prefs.setVpnCheckEnabled(this, vpnEnabled)
+                if (vpnEnabled && VpnDetector.isVpnActive(this)) {
+                    runOnUiThread { if (!isFinishing && !navigated) showBlocked() }
+                }
                 val adverts = data.optJSONArray("adverts") ?: return@Thread
                 var imgUrl = ""
                 for (i in 0 until adverts.length()) {
@@ -93,7 +98,7 @@ class SplashActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!navigated && VpnDetector.isVpnActive(this)) showBlocked()
+        if (!navigated && Prefs.vpnCheckEnabled(this) && VpnDetector.isVpnActive(this)) showBlocked()
     }
 
     override fun onDestroy() {
