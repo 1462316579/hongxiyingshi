@@ -4,168 +4,264 @@
     android:layout_height="match_parent"
     android:background="@color/tv_bg">
 
+    <ImageView
+        android:id="@+id/hero_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.55"
+        android:scaleType="centerCrop"
+        android:src="@drawable/tv_poster_placeholder" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#99000000" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/tv_hero_gradient" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingLeft="56dp"
-        android:paddingTop="40dp"
-        android:paddingRight="56dp"
-        android:paddingBottom="36dp">
+        android:orientation="horizontal"
+        android:paddingLeft="36dp"
+        android:paddingTop="28dp"
+        android:paddingRight="36dp"
+        android:paddingBottom="28dp">
 
+        <!-- Left nav -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:id="@+id/left_nav"
+            android:layout_width="150dp"
+            android:layout_height="match_parent"
+            android:gravity="top"
+            android:orientation="vertical"
+            android:paddingTop="24dp">
 
             <TextView
-                android:id="@+id/tv_brand"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="宏曦影视"
-                android:textColor="@color/tv_text"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-
-            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
-
-            <ImageButton
-                android:id="@+id/btn_search"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="@drawable/tv_focus_bg"
-                android:contentDescription="搜索"
-                android:focusable="true"
-                android:padding="12dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/ic_menu_search"
-                android:tint="@color/tv_text" />
-
-            <ImageButton
-                android:id="@+id/btn_history"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:layout_marginStart="14dp"
-                android:background="@drawable/tv_focus_bg"
-                android:contentDescription="历史"
-                android:focusable="true"
-                android:padding="12dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/ic_menu_recent_history"
-                android:tint="@color/tv_text" />
-
-            <ImageButton
-                android:id="@+id/btn_favorites"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:layout_marginStart="14dp"
-                android:background="@drawable/tv_focus_bg"
-                android:contentDescription="收藏"
-                android:focusable="true"
-                android:padding="12dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/btn_star_big_on"
-                android:tint="@color/tv_text" />
-
-            <ImageButton
-                android:id="@+id/btn_profile"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:layout_marginStart="14dp"
-                android:background="@drawable/tv_focus_bg"
-                android:contentDescription="我的"
-                android:focusable="true"
-                android:padding="12dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/ic_menu_myplaces"
-                android:tint="@color/tv_text" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/notice_bar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/tv_card_bg"
-            android:gravity="center_vertical"
-            android:padding="10dp"
-            android:visibility="gone">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="公告"
-                android:textColor="@color/tv_accent"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-            <hongxi.flutter.tv.ui.AlwaysMarqueeTextView
-                android:id="@+id/gonggao"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:ellipsize="marquee"
-                android:singleLine="true"
-                android:textColor="@color/tv_text_muted"
-                android:textSize="15sp" />
-        </LinearLayout>
-
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:clipToPadding="false"
-            android:scrollbars="none">
-            <LinearLayout
-                android:id="@+id/category_tabs"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-                <TextView
-                    android:id="@+id/tab_recommend"
-                    style="@style/TvNavButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="52dp"
-                    android:text="推荐"
-                    android:textSize="22sp" />
-            </LinearLayout>
-        </HorizontalScrollView>
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="20dp"
-            android:layout_weight="1">
-
-            <GridView
-                android:id="@+id/main_grid"
+                android:id="@+id/nav_home"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:horizontalSpacing="22dp"
-                android:numColumns="6"
-                android:paddingBottom="8dp"
-                android:stretchMode="columnWidth"
-                android:verticalSpacing="24dp" />
+                android:layout_height="48dp"
+                android:background="@drawable/tv_focus_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="首页"
+                android:textColor="@color/tv_text"
+                android:textSize="20sp" />
 
-            <ProgressBar
-                android:id="@+id/progress"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/category_nav"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:visibility="gone" />
+                android:layout_marginTop="4dp"
+                android:orientation="vertical" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="16dp"
+                android:background="#33FFFFFF" />
 
             <TextView
-                android:id="@+id/empty_text"
+                android:id="@+id/btn_search"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/tv_focus_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="搜索"
+                android:textColor="@color/tv_text_muted"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/btn_history"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/tv_focus_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="历史"
+                android:textColor="@color/tv_text_muted"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/btn_favorites"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/tv_focus_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="收藏"
+                android:textColor="@color/tv_text_muted"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/btn_profile"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/tv_focus_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="我的"
+                android:textColor="@color/tv_text_muted"
+                android:textSize="20sp" />
+        </LinearLayout>
+
+        <!-- Right content -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="36dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/notice_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/tv_card_bg"
+                android:gravity="center_vertical"
+                android:padding="10dp"
+                android:visibility="gone">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="公告"
+                    android:textColor="@color/tv_accent"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+                <hongxi.flutter.tv.ui.AlwaysMarqueeTextView
+                    android:id="@+id/gonggao"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:ellipsize="marquee"
+                    android:singleLine="true"
+                    android:textColor="@color/tv_text_muted"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Hero area -->
+            <LinearLayout
+                android:id="@+id/hero_area"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="bottom"
+                android:orientation="vertical"
+                android:paddingBottom="18dp">
+
+                <TextView
+                    android:id="@+id/hero_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="精选推荐"
+                    android:textColor="@color/tv_text"
+                    android:textSize="48sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/hero_meta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text=""
+                    android:textColor="#DDEEEEEE"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/hero_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/tv_badge_bg"
+                    android:paddingLeft="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingRight="12dp"
+                    android:paddingBottom="4dp"
+                    android:text="HD"
+                    android:textColor="@color/tv_text"
+                    android:textSize="16sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/hero_desc"
+                    android:layout_width="720dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="按确定键查看详情"
+                    android:textColor="@color/tv_text_muted"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/row_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="暂无内容，请检查网络或稍后重试"
-                android:textColor="@color/tv_text_muted"
-                android:textSize="24sp"
-                android:visibility="gone" />
-        </FrameLayout>
+                android:layout_marginBottom="10dp"
+                android:text="热门推荐"
+                android:textColor="@color/tv_text"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="330dp">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/main_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp" />
+
+                <ProgressBar
+                    android:id="@+id/progress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/empty_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="暂无内容，请检查网络或稍后重试"
+                    android:textColor="@color/tv_text_muted"
+                    android:textSize="22sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -69,6 +69,71 @@ class AdsManager {
   /// 配置加载/SDK 注册完成后翻转，驱动广告位重建。
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
+  DateTime? _lastInterstitialAt;
+  int _detailOpenCount = 0;
+  DateTime? _lastDetailRewardAt;
+  DateTime? _lastDownloadRewardAt;
+  DateTime? _lastCuigengRewardAt;
+
+  bool _intervalPassed(DateTime? last, int seconds) {
+    if (seconds <= 0) return true;
+    if (last == null) return true;
+    return DateTime.now().difference(last).inSeconds >= seconds;
+  }
+
+  Future<void> maybeShowHomeInsertAd() async {
+    if (!AdsConfig.adHomeInsertEnabled) return;
+    await showInterstitialAd(throttled: true);
+  }
+
+  /// 播放/详情页触发：优先按配置弹激励视频（间隔秒，-1禁用），否则按次数弹插屏。
+  Future<void> maybeShowDetailAd() async {
+    _detailOpenCount++;
+    final rewardInterval = AdsConfig.adDetailRewardIntervalSeconds;
+    final canReward = rewardInterval >= 0 && _intervalPassed(_lastDetailRewardAt, rewardInterval);
+    if (canReward) {
+      try {
+        await showRewardAd();
+        _lastDetailRewardAt = DateTime.now();
+        return; // 弹激励视频时不再弹插屏
+      } catch (e) {
+        debugPrint('详情页激励视频失败，回退插屏: $e');
+      }
+    }
+    final n = AdsConfig.adDetailInsertTimes;
+    if (n > 0 && _detailOpenCount % n == 0) {
+      await showInterstitialAd(throttled: true);
+    }
+  }
+
+  Future<bool> maybeShowDownloadRewardAd() async {
+    final interval = AdsConfig.adDownloadRewardIntervalSeconds;
+    if (interval < 0) return true; // -1 不展示，直接允许
+    if (!_intervalPassed(_lastDownloadRewardAt, interval)) return true;
+    try {
+      await showRewardAd();
+      _lastDownloadRewardAt = DateTime.now();
+      return true;
+    } catch (e) {
+      debugPrint('下载激励视频失败: $e');
+      return false;
+    }
+  }
+
+  Future<bool> maybeShowCuigengRewardAd() async {
+    final interval = AdsConfig.adCuigengRewardIntervalSeconds;
+    if (interval < 0) return true;
+    if (!_intervalPassed(_lastCuigengRewardAt, interval)) return true;
+    try {
+      await showRewardAd();
+      _lastCuigengRewardAt = DateTime.now();
+      return true;
+    } catch (e) {
+      debugPrint('催更激励视频失败: $e');
+      return false;
+    }
+  }
+
   List<CustomAdvert> _customAdverts = const [];
   List<CustomAdvert> get customAdverts => _customAdverts;
   List<CustomAdvert> customAdvertsForPosition(
@@ -471,16 +536,32 @@ class AdsManager {
   }
 
   /// 展示插屏广告。优先 interstitialId，失败/未配置时尝试 interstitialId2。
-  Future<void> showInterstitialAd() async {
+  Future<void> showInterstitialAd({bool throttled = false}) async {
     if (!AdsConfig.loaded) await init();
+    if (throttled && AdsConfig.adBackInsertIntervalSeconds > 0) {
+      final last = _lastInterstitialAt;
+      if (last != null &&
+          DateTime.now().difference(last).inSeconds <
+              AdsConfig.adBackInsertIntervalSeconds) {
+        return;
+      }
+    }
+    // 配置已加载但 SDK 尚未初始化时，按需补初始化。
+    if (AdsConfig.yfEnabled && !_yfInitialized) await _initYf();
+    if (AdsConfig.pangleEnabled && !_initialized) await _initPangle();
+    if (AdsConfig.adMillEnabled && !_adMillInitialized) await _initAdMill();
+
     for (final yfId in [
       AdsConfig.slot(AdsConfig.yfInterstitialId),
       AdsConfig.slot(AdsConfig.yfInterstitialId2),
     ]) {
-      if (_yfInitialized && yfId.isNotEmpty) {
+      if (AdsConfig.yfEnabled && yfId.isNotEmpty) {
         try {
+          if (!_yfInitialized) await _initYf();
+          if (!_yfInitialized) continue;
           _ensureYfAdStream();
           await _yfPlugin.unifiedInterstitialAd(yfId);
+          _lastInterstitialAt = DateTime.now();
           return;
         } catch (e) {
           debugPrint('雨枫插屏广告展示失败: $e');
@@ -491,18 +572,22 @@ class AdsManager {
       AdsConfig.slot(AdsConfig.pangleInterstitialId),
       AdsConfig.slot(AdsConfig.pangleInterstitialId2),
     ]) {
-      if (_initialized && pangleId.isNotEmpty) {
+      if (AdsConfig.pangleEnabled && pangleId.isNotEmpty) {
         try {
+          if (!_initialized) await _initPangle();
+          if (!_initialized) continue;
           final loaded = await FlutterUnionad.loadFullScreenVideoAdInteraction(
             androidCodeId: pangleId,
             iosCodeId: pangleId,
           );
           if (loaded == true) {
             await FlutterUnionad.showFullScreenVideoAdInteraction();
+            _lastInterstitialAt = DateTime.now();
             return;
           }
+          debugPrint('穿山甲插屏加载未就绪: $pangleId');
         } catch (e) {
-          debugPrint('穿山甲全屏视频插屏展示失败: $e');
+          debugPrint('穿山甲插屏展示失败: $e');
         }
       }
     }
@@ -510,16 +595,26 @@ class AdsManager {
       AdsConfig.slot(AdsConfig.adMillInterstitialId),
       AdsConfig.slot(AdsConfig.adMillInterstitialId2),
     ]) {
-      if (_adMillInitialized && adMillId.isNotEmpty) {
+      if (AdsConfig.adMillEnabled && adMillId.isNotEmpty) {
         try {
+          if (!_adMillInitialized) await _initAdMill();
+          if (!_adMillInitialized) continue;
+          bool handled = false;
           _adMillPlugin.loadInterstitial(
             adMillId,
-            onInterstitialAdLoadSuccess: (_) =>
-                _adMillPlugin.showInterstitial(),
-            onInterstitialAdLoadError: (code, msg, pid) =>
-                debugPrint('Ad-Mill插屏失败: $code $msg'),
+            onInterstitialAdLoadSuccess: (_) {
+              handled = true;
+              _adMillPlugin.showInterstitial();
+              _lastInterstitialAt = DateTime.now();
+            },
+            onInterstitialAdLoadError: (code, msg, pid) {
+              handled = true;
+              debugPrint('Ad-Mill插屏失败: $code $msg');
+            },
           );
-          return;
+          // 给回调一点时间；若已触发展示则结束，否则继续尝试下一个广告位/平台。
+          await Future.delayed(const Duration(seconds: 2));
+          if (handled) return;
         } catch (e) {
           debugPrint('Ad-Mill插屏展示失败: $e');
         }

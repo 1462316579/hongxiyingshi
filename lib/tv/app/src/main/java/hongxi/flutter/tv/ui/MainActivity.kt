@@ -3,86 +3,121 @@ package hongxi.flutter.tv.ui
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
-import android.widget.GridView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import hongxi.flutter.tv.R
 import hongxi.flutter.tv.api.ApiClient
 import hongxi.flutter.tv.api.TvApi
 import hongxi.flutter.tv.data.Category
 import hongxi.flutter.tv.data.Video
+import hongxi.flutter.tv.util.loadUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class MainActivity : FragmentActivity() {
     private lateinit var progress: ProgressBar
-    private lateinit var grid: GridView
+    private lateinit var row: RecyclerView
     private lateinit var empty: TextView
-    private lateinit var tabs: LinearLayout
+    private lateinit var heroBg: ImageView
+    private lateinit var heroTitle: TextView
+    private lateinit var heroMeta: TextView
+    private lateinit var heroBadge: TextView
+    private lateinit var heroDesc: TextView
+    private lateinit var rowTitle: TextView
+    private lateinit var categoryNav: LinearLayout
+    private lateinit var navHome: TextView
+
     private val items = mutableListOf<Video>()
-    private lateinit var adapter: VideoGridAdapter
+    private lateinit var adapter: VideoPosterAdapter
     private var selectedTabId = -1
-    private val clockHandler = Handler(Looper.getMainLooper())
-    private val clockTick = object : Runnable {
-        override fun run() {
-            // 顶部系统状态栏已显示时间，应用内不重复显示。
-            clockHandler.postDelayed(this, 60_000)
-        }
-    }
+    private var selectedTabName = "热门推荐"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         setContentView(R.layout.activity_main)
+
         progress = findViewById(R.id.progress)
-        grid = findViewById(R.id.main_grid)
+        row = findViewById(R.id.main_row)
         empty = findViewById(R.id.empty_text)
-        tabs = findViewById(R.id.category_tabs)
-        adapter = VideoGridAdapter(this, items) { openVideo(it) }
-        grid.adapter = adapter
-        grid.setOnItemClickListener { _, _, position, _ -> items.getOrNull(position)?.let { openVideo(it) } }
+        heroBg = findViewById(R.id.hero_bg)
+        heroTitle = findViewById(R.id.hero_title)
+        heroMeta = findViewById(R.id.hero_meta)
+        heroBadge = findViewById(R.id.hero_badge)
+        heroDesc = findViewById(R.id.hero_desc)
+        rowTitle = findViewById(R.id.row_title)
+        categoryNav = findViewById(R.id.category_nav)
+        navHome = findViewById(R.id.nav_home)
 
-        findViewById<View>(R.id.btn_search).setOnClickListener { startActivity(Intent(this, SearchActivity::class.java)) }
-        findViewById<View>(R.id.btn_history).setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
-        findViewById<View>(R.id.btn_favorites).setOnClickListener { startActivity(Intent(this, FavoritesActivity::class.java)) }
-        findViewById<View>(R.id.btn_profile).setOnClickListener { showAuthDialog() }
-        findViewById<View>(R.id.tab_recommend).setOnClickListener { selectRecommendTab() }
+        adapter = VideoPosterAdapter(
+            this,
+            items,
+            onClick = { openVideo(it) },
+            onFocused = { showHero(it) }
+        )
+        row.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        row.adapter = adapter
 
-        clockTick.run()
+        bindNavAction(findViewById(R.id.btn_search)) { startActivity(Intent(this, SearchActivity::class.java)) }
+        bindNavAction(findViewById(R.id.btn_history)) { startActivity(Intent(this, HistoryActivity::class.java)) }
+        bindNavAction(findViewById(R.id.btn_favorites)) { startActivity(Intent(this, FavoritesActivity::class.java)) }
+        bindNavAction(findViewById(R.id.btn_profile)) { showAuthDialog() }
+        bindNavAction(navHome) { selectRecommendTab() }
+        navHome.nextFocusLeftId = R.id.nav_home
+
         loadNotice()
         selectRecommendTab()
         loadCategories()
     }
 
+    private fun bindNavAction(view: TextView, action: () -> Unit) {
+        view.setOnClickListener { action() }
+        view.setOnFocusChangeListener { v, hasFocus ->
+            val tv = v as? TextView ?: return@setOnFocusChangeListener
+            tv.setTextColor(resources.getColor(if (hasFocus || isSelectedNav(tv)) R.color.tv_text else R.color.tv_text_muted, theme))
+            tv.alpha = if (hasFocus || isSelectedNav(tv)) 1.0f else 0.85f
+        }
+    }
+
+    private fun isSelectedNav(tv: TextView): Boolean {
+        return (selectedTabId == -1 && tv.id == R.id.nav_home) || (tv.tag as? Int) == selectedTabId
+    }
+
     private fun selectRecommendTab() {
         selectedTabId = -1
-        highlightTabs()
+        selectedTabName = "热门推荐"
+        highlightNav()
         loadRecommend()
     }
 
-    private fun highlightTabs() {
-        for (i in 0 until tabs.childCount) {
-            val v = tabs.getChildAt(i)
-            val selected = (v.tag as? Int) == selectedTabId || (selectedTabId == -1 && v.id == R.id.tab_recommend)
-            v.isSelected = selected
-            if (v is TextView) {
-                v.setTextColor(resources.getColor(if (selected) R.color.tv_text else R.color.tv_text_muted, theme))
-                v.alpha = 1.0f
-                v.paint.isFakeBoldText = selected
-                v.scaleX = if (selected && !v.isFocused) 1.02f else 1.0f
-                v.scaleY = if (selected && !v.isFocused) 1.02f else 1.0f
-            }
+    private fun highlightNav() {
+        val views = mutableListOf<TextView>(navHome)
+        for (i in 0 until categoryNav.childCount) {
+            val v = categoryNav.getChildAt(i)
+            if (v is TextView) views.add(v)
         }
+        views.add(findViewById(R.id.btn_search))
+        views.add(findViewById(R.id.btn_history))
+        views.add(findViewById(R.id.btn_favorites))
+        views.add(findViewById(R.id.btn_profile))
+        for (v in views) {
+            val selected = isSelectedNav(v)
+            v.setTextColor(resources.getColor(if (selected) R.color.tv_text else R.color.tv_text_muted, theme))
+            v.paint.isFakeBoldText = selected
+            v.alpha = if (selected) 1.0f else 0.85f
+        }
+        rowTitle.text = selectedTabName
     }
 
     private fun loadRecommend() {
@@ -100,9 +135,11 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun loadCategory(typeId: Int) {
+    private fun loadCategory(typeId: Int, name: String) {
         progress.visibility = View.VISIBLE
         empty.visibility = View.GONE
+        selectedTabName = name
+        rowTitle.text = name
         lifecycleScope.launch {
             try {
                 val list = withContext(Dispatchers.IO) { TvApi.classify(this@MainActivity, typeId, 1, 18).list }
@@ -114,9 +151,42 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showItems(list: List<Video>) {
-        items.clear(); items.addAll(list); adapter.notifyDataSetChanged()
-        empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-        if (items.isNotEmpty()) grid.setSelection(0)
+        adapter.replaceAll(list)
+        empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        if (list.isNotEmpty()) {
+            row.scrollToPosition(0)
+            showHero(list.first())
+        } else {
+            heroTitle.text = selectedTabName
+            heroMeta.text = ""
+            heroDesc.text = "暂无内容，请稍后重试"
+            heroBadge.visibility = View.GONE
+        }
+    }
+
+    private fun showHero(video: Video) {
+        heroTitle.text = video.vodName.ifBlank { "未命名" }
+        val metaParts = mutableListOf<String>()
+        val year = video.vodYear.trim()
+        // Avoid prominently showing bogus future test years.
+        val yearInt = year.toIntOrNull()
+        if (year.isNotBlank() && (yearInt == null || yearInt in 1900..2030)) {
+            metaParts.add(year)
+        }
+        if (video.typeName.isNotBlank()) metaParts.add(video.typeName)
+        if (video.vodArea.isNotBlank()) metaParts.add(video.vodArea)
+        if (video.vodRemarks.isNotBlank()) metaParts.add(video.vodRemarks)
+        heroMeta.text = metaParts.joinToString(" · ")
+        val desc = video.vodContent.ifBlank { video.vodActor.ifBlank { "按确定键查看详情" } }
+        heroDesc.text = desc.replace(Regex("<[^>]+>"), "").trim().ifBlank { "按确定键查看详情" }
+        val badge = when {
+            video.vodScore.isNotBlank() && video.vodScore != "0" && video.vodScore != "0.0" -> "评分 ${video.vodScore}"
+            video.vodRemarks.contains("高清") || video.vodRemarks.contains("HD", true) -> "HD"
+            else -> "HD"
+        }
+        heroBadge.text = badge
+        heroBadge.visibility = View.VISIBLE
+        heroBg.loadUrl(ApiClient.imageUrl(this, video.vodPic))
     }
 
     private fun loadCategories() {
@@ -130,45 +200,59 @@ class MainActivity : FragmentActivity() {
                     }.getOrDefault(emptyList())
                 }.filter { it.typeId > 0 && it.typeName.isNotBlank() }
             }
-            renderCategoryTabs(if (categories.isNotEmpty()) categories else listOf(
-                Category(typeId = 1, typeName = "电影"), Category(typeId = 2, typeName = "电视剧"),
-                Category(typeId = 3, typeName = "综艺"), Category(typeId = 4, typeName = "动漫"),
+            renderCategoryNav(if (categories.isNotEmpty()) categories else listOf(
+                Category(typeId = 1, typeName = "电影"),
+                Category(typeId = 2, typeName = "电视剧"),
+                Category(typeId = 3, typeName = "综艺"),
+                Category(typeId = 4, typeName = "动漫"),
             ))
         }
     }
 
-    private fun renderCategoryTabs(categories: List<Category>) {
-        // keep first child (recommend tab)
-        while (tabs.childCount > 1) tabs.removeViewAt(1)
-        categories.forEach { category ->
+    private fun renderCategoryNav(categories: List<Category>) {
+        categoryNav.removeAllViews()
+        categories.take(8).forEachIndexed { index, category ->
             val tv = TextView(this)
             tv.text = category.typeName
             tv.tag = category.typeId
-            tv.setBackgroundResource(R.drawable.tv_focus_bg)
-            tv.setPadding(36, 20, 36, 20)
-            tv.textSize = 22f
-            tv.setTextColor(resources.getColor(R.color.tv_text_muted, theme))
+            tv.id = View.generateViewId()
             tv.isFocusable = true
             tv.isFocusableInTouchMode = true
-            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            lp.marginStart = 14
+            tv.setBackgroundResource(R.drawable.tv_focus_bg)
+            tv.setPadding(dp(18), 0, dp(18), 0)
+            tv.textSize = 20f
+            tv.setTextColor(resources.getColor(R.color.tv_text_muted, theme))
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48))
+            lp.topMargin = if (index == 0) 0 else dp(4)
             tv.layoutParams = lp
-            tv.setOnFocusChangeListener { view, hasFocus ->
-                view.animate().scaleX(if (hasFocus) 1.08f else 1.0f).scaleY(if (hasFocus) 1.08f else 1.0f).setDuration(120).start()
-                val isCurrent = (view.tag as? Int) == selectedTabId
-                (view as? TextView)?.setTextColor(resources.getColor(if (hasFocus || isCurrent) R.color.tv_text else R.color.tv_text_muted, theme))
+            tv.gravity = android.view.Gravity.CENTER_VERTICAL
+            tv.nextFocusLeftId = tv.id
+            tv.setOnClickListener {
+                selectedTabId = category.typeId
+                highlightNav()
+                loadCategory(category.typeId, category.typeName)
             }
-            tv.setOnClickListener { selectedTabId = category.typeId; highlightTabs(); loadCategory(category.typeId) }
-            tabs.addView(tv)
+            tv.setOnFocusChangeListener { v, hasFocus ->
+                val t = v as TextView
+                val selected = (t.tag as? Int) == selectedTabId
+                t.setTextColor(resources.getColor(if (hasFocus || selected) R.color.tv_text else R.color.tv_text_muted, theme))
+                t.alpha = if (hasFocus || selected) 1.0f else 0.85f
+                t.paint.isFakeBoldText = selected
+            }
+            categoryNav.addView(tv)
         }
-        val rec = findViewById<TextView>(R.id.tab_recommend)
-        rec.setOnFocusChangeListener { view, hasFocus ->
-            view.animate().scaleX(if (hasFocus) 1.08f else 1.0f).scaleY(if (hasFocus) 1.08f else 1.0f).setDuration(120).start()
-            val isCurrent = selectedTabId == -1
-            (view as? TextView)?.setTextColor(resources.getColor(if (hasFocus || isCurrent) R.color.tv_text else R.color.tv_text_muted, theme))
+        highlightNav()
+        navHome.nextFocusRightId = R.id.main_row
+        findViewById<TextView>(R.id.btn_search).nextFocusRightId = R.id.main_row
+        findViewById<TextView>(R.id.btn_history).nextFocusRightId = R.id.main_row
+        findViewById<TextView>(R.id.btn_favorites).nextFocusRightId = R.id.main_row
+        findViewById<TextView>(R.id.btn_profile).nextFocusRightId = R.id.main_row
+        for (i in 0 until categoryNav.childCount) {
+            categoryNav.getChildAt(i).nextFocusRightId = R.id.main_row
         }
-        highlightTabs()
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun loadNotice() {
         lifecycleScope.launch {
@@ -224,5 +308,4 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun openVideo(video: Video) { startActivity(Intent(this, DetailActivity::class.java).putExtra("vod_id", video.vodId)) }
-    override fun onDestroy() { clockHandler.removeCallbacks(clockTick); super.onDestroy() }
 }

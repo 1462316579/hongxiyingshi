@@ -369,14 +369,19 @@ class _LocalNovelPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: SelectableText(
-          text.isEmpty ? '(无内容)' : text,
-          style: const TextStyle(fontSize: 16, height: 1.8),
+      body: AuroraBackground(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: SelectableText(
+            text.isEmpty ? '(无内容)' : text,
+            style: const TextStyle(fontSize: 16, height: 1.8),
+          ),
         ),
       ),
     );
@@ -390,22 +395,27 @@ class _LocalComicPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
-      body: images.isEmpty
-          ? const Center(child: Text('无图片'))
-          : ListView.builder(
-              itemCount: images.length,
-              itemBuilder: (context, i) => Image.file(
-                File(images[i]),
-                fit: BoxFit.fitWidth,
-                errorBuilder: (_, __, ___) => const SizedBox(
-                  height: 100,
-                  child: Center(child: Icon(Icons.broken_image)),
+      body: AuroraBackground(
+        child: images.isEmpty
+            ? const Center(child: Text('无图片'))
+            : ListView.builder(
+                itemCount: images.length,
+                itemBuilder: (context, i) => Image.file(
+                  File(images[i]),
+                  fit: BoxFit.fitWidth,
+                  errorBuilder: (_, __, ___) => const SizedBox(
+                    height: 100,
+                    child: Center(child: Icon(Icons.broken_image)),
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 }

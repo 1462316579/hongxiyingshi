@@ -4,6 +4,8 @@ import '../core/api/mobile_api.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
 import '../theme/glass_theme.dart';
+import '../reference/ads/ads_config.dart';
+import '../reference/models/ads_model.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
@@ -136,6 +138,7 @@ class _SearchPageState extends State<SearchPage> {
     final body = Column(
       children: [
         _buildHeader(),
+        AdsManager.instance.bannerAdWidget(enabled: AdsConfig.adSearchBannerEnabled),
         Expanded(child: _buildBody()),
       ],
     );

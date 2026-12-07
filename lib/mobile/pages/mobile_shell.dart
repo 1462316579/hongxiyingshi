@@ -347,6 +347,13 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         ? Colors.white.withValues(alpha: 0.6)
         : const Color(0xFF8A9099);
 
+    final body = isDramaTab
+        ? content
+        : Container(
+            decoration: const BoxDecoration(gradient: kGlassLightGradient),
+            child: content,
+          );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: navBg,
@@ -356,8 +363,8 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: isDramaTab ? Colors.black : Colors.white,
-        body: content,
+        backgroundColor: isDramaTab ? Colors.black : Colors.transparent,
+        body: body,
         bottomNavigationBar: GlassContainer(
           color: navBg,
           borderRadius: isDramaTab ? 0 : 20,

@@ -103,6 +103,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _fetchData();
     // 个人资料更新后自动刷新首页头像/昵称。
     UserStore().revision.addListener(_onUserChanged);
+    // 首页插屏广告（受后台开关 + 插屏间隔控制）
+    Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      AdsManager.instance.maybeShowHomeInsertAd();
+    });
   }
 
   void _onUserChanged() {
@@ -626,12 +631,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 ),
                               ),
                       ),
-                    // 推荐轮播图下面SDK广告位
+                    // 推荐轮播图下面SDK广告位（避免连续堆叠多个广告位）
                     AdsManager.instance.bannerAdWidget(),
-                    // 信息流广告位
-                    AdsManager.instance.nativeAdWidget(),
-                    // 短视频内容广告位
-                    AdsManager.instance.contentAdWidget(),
                     // 自定义广告：首页轮播下方广告(position=0)
                     CustomAdWidget(position: 0, height: 90),
                     // 自定义广告：首页轮播下方图标(position=1)
@@ -639,6 +640,20 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     // 分类内容区域（每个分类下面添加SDK广告位）
                     for (int i = 1; i < _categories.length; i++)
                       if ((_categories[i]['type_pid'] ?? 0) == 0) ...[
+                        if ((_categories[i]['type_name'] ?? '').toString().contains('电影'))
+                          FadeInItem(
+                            index: i + 1,
+                            child: ClassifyModule(
+                              title: '热播',
+                              typeId: -1,
+                              onItemTap: _navigateToVideoDetail,
+                              onMoreTap: () {
+                                _tabController?.animateTo(i);
+                              },
+                            ),
+                          ),
+                        if ((_categories[i]['type_name'] ?? '').toString().contains('电影'))
+                          AdsManager.instance.bannerAdWidget(),
                         FadeInItem(
                           index: i + 1,
                           child: ClassifyModule(

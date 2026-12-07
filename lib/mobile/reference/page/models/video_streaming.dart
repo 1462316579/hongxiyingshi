@@ -52,7 +52,7 @@ class _VideoStreamingState extends State<VideoStreaming> {
 
       // 使用typeId获取同类型视频
       dynamic result;
-      typeId ??= 20; // 如果typeId仍然为null，设置为0
+      typeId ??= 0;
       result = await _apiManager.getVideosByType(typeId: typeId);
 
       if (result is Map<String, dynamic> &&
@@ -151,26 +151,29 @@ class _VideoStreamingState extends State<VideoStreaming> {
       );
     }
 
+    final crossAxisCount = Responsive.gridCount(context);
+    final maxItems = crossAxisCount * 2;
     return GridView.builder(
       // 禁用滚动，因为这个GridView会嵌入到另一个可滚动的视图中
-      physics: NeverScrollableScrollPhysics(),
-      // 设置为固定高度，只显示9个视频
+      physics: const NeverScrollableScrollPhysics(),
+      // 设置为固定高度
       shrinkWrap: true,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: Responsive.gridCount(context),
+        crossAxisCount: crossAxisCount,
         childAspectRatio: 0.62,
-        crossAxisSpacing: 8,
+        crossAxisSpacing: 10,
         mainAxisSpacing: 12,
       ),
-      itemCount: _videoList.length > 6 ? 6 : _videoList.length, // 最多显示9个
+      itemCount: _videoList.length > maxItems ? maxItems : _videoList.length,
       itemBuilder: (context, index) {
         final video = _videoList[index];
-        final String vodName = video['vod_name'] ?? '未知标题';
-        final String vodRemarks = video['vod_remarks'] ?? '';
+        final String vodName = (video['vod_name'] ?? '未知标题').toString();
+        final String vodRemarks = (video['vod_remarks'] ?? '').toString();
         String imageUrl = '';
         if (video['vod_pic'] != null) {
-          imageUrl = Uri.decodeFull(
-            video['vod_pic'].toString().replaceAll(r'\/', '/'),
+          imageUrl = _apiManager.resolveServerUrl(
+            Uri.decodeFull(video['vod_pic'].toString().replaceAll(r'\/', '/')),
           );
         }
         return GestureDetector(

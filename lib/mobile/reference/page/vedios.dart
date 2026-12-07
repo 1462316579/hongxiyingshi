@@ -430,6 +430,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   @override
   void initState() {
     super.initState();
+    // 播放/详情页广告策略：激励视频优先（按间隔，-1不展示），否则按插屏间隔次数。
+    Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      AdsManager.instance.maybeShowDetailAd();
+    });
     // 历史记录检测：如果未传递初始参数，则自动检测历史记录
     if (widget.initialEpisodeIndex == null &&
         widget.initialPlayFrom == null &&
@@ -1229,7 +1234,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         debugPrint('直连播放（播放器未配置解析接口）: $playable');
         return {'url': playable, 'headers': headers, 'rawUrl': normalized};
       }
-      throw Exception('直连地址不是可播放媒体（HTTP/Content-Type 校验失败）: $normalized');
+      throw Exception('解析失败');
     }
 
     // 只有播放器明确配置了 JSON 解析接口时，才请求该接口。
@@ -1270,7 +1275,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       debugPrint('后端解析播放地址失败: $e');
     }
 
-    throw Exception('解析接口未返回可播放媒体地址');
+    throw Exception('解析失败');
   }
 
   /// 只拦截明显的 HTML 播放页；真正的媒体校验在 [_resolvePlayUrl] 完成。
@@ -1414,7 +1419,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         setState(() {
           _isLoading = false;
           _errorMessage =
-              '播放地址解析失败: ${e.toString().replaceFirst('Exception: ', '')}';
+              '播放地址解析失败';
         });
       }
     }
@@ -1794,7 +1799,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             if (mounted) {
               setState(() {
                 _errorMessage =
-                    '播放地址解析失败: ${e.toString().replaceFirst('Exception: ', '')}';
+                    '播放地址解析失败';
                 _isLoading = false;
               });
             }
@@ -1912,7 +1917,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           if (token != _switchEpisodeToken || !mounted) return;
           setState(() {
             _errorMessage =
-                '播放地址解析失败: ${e.toString().replaceFirst('Exception: ', '')}';
+                '播放地址解析失败';
           });
         }
       }
@@ -4081,12 +4086,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final String remarks = (_videoDetail!['vod_remarks'] ?? '').toString();
     final String year = (_videoDetail!['vod_year'] ?? '').toString();
     final String director = (_videoDetail!['vod_director'] ?? '').toString();
-    final String type =
-        (_videoDetail?['type_name'] ??
-                _videoDetail?['type'] ??
-                _videoDetail?['typeName'] ??
-                '')
-            .toString();
+    String type = '';
+    final dynamic typeRaw = _videoDetail?['type_name'] ?? _videoDetail?['vod_type_name'] ?? _videoDetail?['typeName'] ?? _videoDetail?['vod_class'];
+    if (typeRaw != null && typeRaw.toString().trim().isNotEmpty) {
+      type = typeRaw.toString().trim();
+    } else {
+      final dynamic t = _videoDetail?['type'];
+      if (t is Map) {
+        type = (t['type_name'] ?? t['name'] ?? '').toString().trim();
+      } else if (t != null && t.toString().trim().isNotEmpty && int.tryParse(t.toString().trim()) == null) {
+        type = t.toString().trim();
+      }
+    }
     final String status = (_videoDetail!['vod_remarks'] ?? '').toString();
     final String content = (_videoDetail!['vod_content'] ?? '').toString();
     final String pic = (_videoDetail?['vod_pic'] ?? '').toString();
@@ -6832,7 +6843,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         } else if (rawScore != null) {
           _averageScore = double.tryParse(rawScore.toString()) ?? _averageScore;
         }
-        _scoreNum = int.tryParse(result['score_num']?.toString() ?? '') ?? 0;
+        var scoreNum = int.tryParse(result['score_num']?.toString() ?? '') ?? 0;
+        final distSum = distribution.values.fold<int>(0, (a, b) => a + b);
+        // 防止后端历史脏数据：无真实分布记录时不显示虚假“xx人评分”
+        if (distSum <= 0) {
+          scoreNum = 0;
+          _averageScore = 0.0;
+        } else if (scoreNum <= 0) {
+          scoreNum = distSum;
+        }
+        _scoreNum = scoreNum;
         _scoreDistribution = distribution;
       });
     } catch (e) {
@@ -6991,40 +7011,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           child: Icon(icon, size: size, color: color),
         );
       }),
-    );
-  }
-
-  /// 可点击星级：左半边为奇数分，右半边为偶数分（1-10 分）。
-  Widget _buildRatingInputStar(int index) {
-    final diff = _myScore / 2.0 - index;
-    final icon = diff >= 0.75
-        ? Icons.star
-        : (diff >= 0.25 ? Icons.star_half : Icons.star_border);
-    return SizedBox(
-      width: 34,
-      height: 34,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(icon, size: 30, color: Colors.amber),
-          Positioned.fill(
-            child: Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _myScore = index * 2.0 + 1),
-                  ),
-                ),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _myScore = index * 2.0 + 2),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -7260,12 +7246,203 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
   }
 
-  void _expandReviewInput() {
-    if (_reviewExpanded) return;
-    setState(() => _reviewExpanded = true);
+  Future<void> _openReviewSheet() async {
+    if (_hasRated) return;
+    _reviewFocusNode.unfocus();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+            final text = _reviewController.text;
+            final canSend = !_isSubmittingScore &&
+                (_myScore > 0 || text.trim().isNotEmpty);
+            return Padding(
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF1E2230)
+                      : Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                '发表影评',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close),
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                          ],
+                        ),
+                        Center(
+                          child: Text(
+                            _myScore > 0
+                                ? '${_myScore.toStringAsFixed(1)} 分'
+                                : '轻触星星打分',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: _secondaryTextColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(5, (index) {
+                            final diff = _myScore / 2.0 - index;
+                            final icon = diff >= 0.75
+                                ? Icons.star
+                                : (diff >= 0.25
+                                    ? Icons.star_half
+                                    : Icons.star_border);
+                            return SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Icon(icon, size: 34, color: Colors.amber),
+                                  Positioned.fill(
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: () {
+                                              setState(() => _myScore = index * 2.0 + 1);
+                                              setSheetState(() {});
+                                            },
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: () {
+                                              setState(() => _myScore = index * 2.0 + 2);
+                                              setSheetState(() {});
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ),
+                        const SizedBox(height: 14),
+                        TextField(
+                          controller: _reviewController,
+                          maxLines: 4,
+                          minLines: 4,
+                          maxLength: 200,
+                          onChanged: (_) {
+                            setState(() {});
+                            setSheetState(() {});
+                          },
+                          decoration: InputDecoration(
+                            hintText: '发表你的看法，给这部剧打个分吧～',
+                            filled: true,
+                            fillColor:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.white.withValues(alpha: 0.06)
+                                : const Color(0xFFF6F7FA),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: const EdgeInsets.all(14),
+                            counterText: '',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Spacer(),
+                            Text(
+                              '${text.characters.length}/200',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _secondaryTextColor,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton(
+                              onPressed: canSend
+                                  ? () async {
+                                      await _submitScore();
+                                      if (!context.mounted) return;
+                                      final navigator = Navigator.of(context);
+                                      if (navigator.canPop()) {
+                                        navigator.pop();
+                                      }
+                                    }
+                                  : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _primaryColor,
+                                disabledBackgroundColor:
+                                    _primaryColor.withValues(alpha: 0.35),
+                                foregroundColor: Colors.white,
+                                disabledForegroundColor:
+                                    Colors.white.withValues(alpha: 0.9),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                  vertical: 10,
+                                ),
+                              ),
+                              child: _isSubmittingScore
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text('发送'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (mounted) setState(() {});
   }
 
-  /// 底部影评输入框：默认与评论输入框一致，点击后才展开打分星星和大输入框。
+  /// 底部影评输入入口：点击后弹出半屏评价弹窗。
   Widget _buildReviewInputBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -7277,90 +7454,42 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
-            if (_reviewExpanded) ...[
-              Row(
-                children: [
-                  const Text(
-                    '我的评分',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            Expanded(
+              child: GestureDetector(
+                onTap: _hasRated ? null : _openReviewSheet,
+                child: Container(
+                  height: 42,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.centerLeft,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : const Color(0xFFF6F7FA),
+                    borderRadius: BorderRadius.circular(21),
                   ),
-                  const Spacer(),
-                  Text(
-                    _myScore > 0
-                        ? '${_myScore.toStringAsFixed(1)} 分'
-                        : '点击星星评分',
-                    style: TextStyle(fontSize: 12, color: _secondaryTextColor),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, _buildRatingInputStar),
-              ),
-              const SizedBox(height: 8),
-            ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _reviewController,
-                    focusNode: _reviewFocusNode,
-                    maxLines: _reviewExpanded ? 3 : 1,
-                    minLines: _reviewExpanded ? 3 : 1,
-                    textInputAction: _reviewExpanded
-                        ? TextInputAction.done
-                        : TextInputAction.send,
-                    onTap: _expandReviewInput,
-                    decoration: glassInputDecoration(context, '发表你的影评...'),
-                    onSubmitted: (_) {
-                      if (_reviewExpanded) {
-                        _submitScore();
-                      } else {
-                        _expandReviewInput();
-                      }
-                    },
+                  child: Text(
+                    _hasRated ? '你已评分' : '发表你的看法，给这部剧打个分吧～',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: _secondaryTextColor),
                   ),
                 ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: _isSubmittingScore || _hasRated
-                      ? null
-                      : (_reviewExpanded ? _submitScore : _expandReviewInput),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                  ),
-                  child: _isSubmittingScore
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          _hasRated ? '已评分' : (_reviewExpanded ? '提交' : '评分'),
-                        ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: _hasRated ? null : _openReviewSheet,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _primaryColor,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                if (_reviewExpanded)
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _reviewFocusNode.unfocus();
-                      setState(() => _reviewExpanded = false);
-                    },
-                  ),
-              ],
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              child: Text(_hasRated ? '已评分' : '评分'),
             ),
           ],
         ),
@@ -7610,6 +7739,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               const Duration(milliseconds: 200),
                             );
                             try {
+                              final allowDownload = await AdsManager.instance.maybeShowDownloadRewardAd();
+                              if (!allowDownload) {
+                                timeoutTimer.cancel();
+                                _hideDownloadOverlay(text: '请先观看激励视频后再下载', error: true);
+                                return;
+                              }
                               // 下载与播放共用同一套解析逻辑，避免网页地址被当成视频下载。
                               final result = await _resolvePlayUrl(
                                 rawUrl,

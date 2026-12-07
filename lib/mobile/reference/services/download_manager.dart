@@ -337,7 +337,7 @@ class DownloadManager extends ChangeNotifier {
           final mergedName = _safeFolderName(
             task.episode.isNotEmpty ? task.episode : 'video',
           );
-          final mergedPath = '${episodeDir.path}/$mergedName.mp4';
+          final mergedPath = '${episodeDir.path}/$mergedName.ts';
           final mergedFile = File(mergedPath);
           final sink = mergedFile.openWrite(mode: FileMode.write);
           try {
@@ -606,10 +606,20 @@ class DownloadManager extends ChangeNotifier {
     final lines = content.split('\n').map((l) => l.trim()).toList();
     final tsList = lines
         .where(
-          (l) =>
-              l.isNotEmpty &&
-              l.split('?').first.endsWith('.ts') &&
-              !l.contains('/adjump/'),
+          (l) {
+            if (l.isEmpty || l.startsWith('#') || l.contains('/adjump/')) {
+              return false;
+            }
+            final path = l.split('?').first.toLowerCase();
+            // Common segment formats; also allow extensionless segment URLs.
+            if (path.endsWith('.m3u8')) return false;
+            return path.endsWith('.ts') ||
+                path.endsWith('.m4s') ||
+                path.endsWith('.mp4') ||
+                !path.contains('.') ||
+                path.contains('/seg') ||
+                path.contains('segment');
+          },
         )
         .toList();
     if (tsList.isNotEmpty) {

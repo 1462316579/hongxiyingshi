@@ -70,8 +70,9 @@ class LoginActivity : FragmentActivity() {
                 iv.setImageBitmap(createQr(url, 500))
                 iv.visibility = View.VISIBLE
                 val hint = findViewById<TextView>(R.id.tvQrHint)
-                hint.text = "请使用手机扫码登录"
+                hint.text = "请使用手机端扫码登录，等待确认中..."
                 hint.visibility = View.VISIBLE
+                findViewById<TextView>(R.id.btnQrLogin).text = "刷新二维码"
                 startPolling()
             } catch (e: Exception) {
                 Toast.makeText(this@LoginActivity, "扫码登录失败: ${e.message}", Toast.LENGTH_SHORT).show()

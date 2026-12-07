@@ -142,8 +142,12 @@ class PcPlayResolver {
     String? customParseUrl,
     String? referer,
   }) async {
-    final normalized = rawUrl.trim().replaceAll(r'\/', '/');
+    final normalized = rawUrl
+        .trim()
+        .replaceAll(r'\/', '/')
+        .replaceAll(' ', '%20');
     final headers = <String, String>{
+      'User-Agent': _ua,
       if ((referer ?? '').isNotEmpty) 'Referer': referer!.trim(),
     };
 
@@ -151,40 +155,67 @@ class PcPlayResolver {
       return PcResolvedPlay(url: normalized, headers: headers);
     }
 
+    String responseUrl(dynamic parsed) {
+      if (parsed is String) return parsed.trim();
+      if (parsed is! Map) return '';
+      final data = parsed['data'];
+      return (parsed['url'] ??
+              parsed['play_url'] ??
+              (data is Map ? (data['url'] ?? data['play_url']) : data) ??
+              '')
+          .toString()
+          .trim();
+    }
+
+    Future<PcResolvedPlay?> checkResponse(dynamic parsed) async {
+      final resolved = responseUrl(parsed);
+      if (resolved.isEmpty) return null;
+      final playable = await _tryCandidate(resolved, headers);
+      if (playable == null) return null;
+      return PcResolvedPlay(url: playable, headers: headers);
+    }
+
     Future<PcResolvedPlay?> tryBackendParse() async {
       try {
         final parsed = await _api.getLegacy(
           '/v1/parse',
-          queryParameters: {'url': normalized},
+          queryParameters: {
+            'url': normalized,
+            if (playFromCode.trim().isNotEmpty) 'from': playFromCode.trim(),
+          },
         );
-        final resolved =
-            (parsed is Map
-                    ? (parsed['url'] ??
-                          (parsed['data'] is Map
-                              ? (parsed['data'] as Map)['url']
-                              : null))
-                    : null)
-                ?.toString() ??
-            '';
-        if (resolved.isNotEmpty) {
-          final playable = await _tryCandidate(resolved, headers);
-          return PcResolvedPlay(url: playable ?? resolved, headers: headers);
-        }
-      } catch (_) {}
-      return null;
-    }
-
-    // 解析开关开启：走后端解析接口
-    if (sourceNeedsParse) {
-      final byBackend = await tryBackendParse();
-      if (byBackend != null) {
-        return byBackend;
+        return await checkResponse(parsed);
+      } catch (_) {
+        return null;
       }
-      // 解析失败时回退原地址，避免空白
-      return PcResolvedPlay(url: normalized, headers: headers);
     }
 
-    // 解析开关关闭：直连模式（仅做可播探测/提取，不走解析接口）
+    Future<PcResolvedPlay?> tryCustomParse() async {
+      final endpoint = (customParseUrl ?? '').trim();
+      if (endpoint.isEmpty) return null;
+      try {
+        final requestUrl = endpoint.contains('{url}')
+            ? endpoint.replaceAll('{url}', Uri.encodeComponent(normalized))
+            : endpoint + Uri.encodeComponent(normalized);
+        final parsed = await _api.getLegacy(requestUrl);
+        return await checkResponse(parsed);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final uri = Uri.tryParse(normalized);
+    final isHttp =
+        uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    if (sourceNeedsParse || !isHttp) {
+      final byBackend = await tryBackendParse();
+      if (byBackend != null) return byBackend;
+      final byCustom = await tryCustomParse();
+      if (byCustom != null) return byCustom;
+      throw Exception('未解析到可播放媒体地址');
+    }
+
+    // 无需解析的 HTTP 地址只做可播探测和嵌入媒体提取。
     final playable = await _tryCandidate(normalized, headers);
     return PcResolvedPlay(url: playable ?? normalized, headers: headers);
   }

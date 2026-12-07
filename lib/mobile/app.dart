@@ -18,11 +18,12 @@ class MobileThemeMode extends ChangeNotifier {
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
     final value = preferences.getBool('mobile_light_theme');
+    // 默认跟随系统；仅当用户手动设置过才固定日间/夜间。
     _mode = value == null
-        ? ThemeMode.light
+        ? ThemeMode.system
         : value
-        ? ThemeMode.light
-        : ThemeMode.dark;
+            ? ThemeMode.light
+            : ThemeMode.dark;
     notifyListeners();
   }
 

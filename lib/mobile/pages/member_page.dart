@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
-import '../core/navigation.dart';
 import '../core/session.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
-import 'recharge_page.dart';
 
-/// 会员状态与后台配置的会员商品。
+/// 会员状态、会员套餐（积分商城VIP商品）与积分/金额商品。
 class MemberPage extends StatefulWidget {
   const MemberPage({super.key});
 
@@ -24,6 +22,7 @@ class _MemberPageState extends State<MemberPage> {
   String? _error;
   Map<String, dynamic> _current = const {};
   List<Map<String, dynamic>> _levels = const [];
+  List<Map<String, dynamic>> _goods = const [];
 
   @override
   void initState() {
@@ -42,10 +41,15 @@ class _MemberPageState extends State<MemberPage> {
           .map(asMap)
           .where((item) => item.isNotEmpty)
           .toList(growable: false);
+      final goods = asList(data['goods'])
+          .map(asMap)
+          .where((item) => item.isNotEmpty)
+          .toList(growable: false);
       if (!mounted) return;
       setState(() {
         _current = asMap(data['current']);
         _levels = levels;
+        _goods = goods;
         _loading = false;
       });
     } catch (error) {
@@ -64,6 +68,72 @@ class _MemberPageState extends State<MemberPage> {
     final month = date.month.toString().padLeft(2, '0');
     final day = date.day.toString().padLeft(2, '0');
     return '有效期至 ${date.year}-$month-$day';
+  }
+
+  Future<void> _buyGoods(Map<String, dynamic> goods) async {
+    final id = asInt(goods['goods_id'] ?? goods['id']);
+    if (id <= 0) return;
+    final points = asInt(goods['points']);
+    final price = asString(goods['price']);
+    final canPoints = points > 0;
+    final canMoney = price.isNotEmpty && price != '0' && price != '0.0';
+    final payType = canPoints ? 'points' : (canMoney ? 'money' : 'points');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(asString(goods['name'], '商品')),
+        content: Text(canPoints ? '确认使用 $points 积分兑换？' : (canMoney ? '确认购买该商品（¥$price）？' : '确认购买该商品？')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('确认')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _api.buyMallGoods(goodsId: id, payType: payType);
+      if (mounted) showGlassMessage(context, '购买成功');
+      await Session.instance.refreshProfile();
+      await _load();
+    } catch (e) {
+      if (mounted) showGlassMessage(context, '购买失败：$e');
+    }
+  }
+
+  Future<void> _redeemCard() async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('充值卡兑换'),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(hintText: '请输入充值卡卡密'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+              child: const Text('兑换'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (code == null || code.isEmpty) return;
+    try {
+      await _api.redeemCard(code);
+      if (mounted) showGlassMessage(context, '兑换成功');
+      await Session.instance.refreshProfile();
+      await _load();
+    } catch (e) {
+      if (mounted) showGlassMessage(context, '兑换失败：$e');
+    }
   }
 
   @override
@@ -118,7 +188,7 @@ class _MemberPageState extends State<MemberPage> {
                         const SizedBox(height: 24),
                         const SectionHeader(
                           title: '会员套餐',
-                          subtitle: '套餐与积分价格由站点后台配置',
+                          subtitle: '套餐由积分商城（VIP商品）配置',
                         ),
                         if (_levels.isEmpty)
                           const GlassEmpty(
@@ -127,6 +197,18 @@ class _MemberPageState extends State<MemberPage> {
                           )
                         else
                           ..._levels.map(_buildLevelCard),
+                        const SizedBox(height: 20),
+                        const SectionHeader(
+                          title: '积分商城',
+                          subtitle: '积分/金额商品',
+                        ),
+                        if (_goods.isEmpty)
+                          const GlassEmpty(
+                            message: '暂无商品',
+                            icon: Icons.storefront_outlined,
+                          )
+                        else
+                          ..._goods.map(_buildGoodsCard),
                       ],
                     ),
                   ),
@@ -216,15 +298,12 @@ class _MemberPageState extends State<MemberPage> {
                 ),
               ),
               GlassPill(
-                label: '积分充值',
-                icon: Icons.add_card_rounded,
+                label: '充值卡兑换',
+                icon: Icons.confirmation_number_outlined,
                 selected: true,
                 selectedColor: GlassPalette.amber,
                 compact: true,
-                onTap: () async {
-                  await openGlassPage(context, const RechargePage());
-                  if (mounted) _load();
-                },
+                onTap: _redeemCard,
               ),
             ],
           ),
@@ -234,12 +313,20 @@ class _MemberPageState extends State<MemberPage> {
   }
 
   Widget _buildLevelCard(Map<String, dynamic> level) {
-    final stock = asInt(level['stock']);
+    return GestureDetector(onTap: () => _buyGoods(level), child: _buildLevelCardBody(level));
+  }
+
+  Widget _buildLevelCardBody(Map<String, dynamic> level) {
     final details = <String>[
       asString(level['group_name']),
       if (asInt(level['days']) > 0) '${asInt(level['days'])} 天',
-      if (stock > 0) '库存 $stock',
     ].where((item) => item.isNotEmpty).join(' · ');
+    final price = asString(level['price']);
+    final points = asInt(level['points']);
+    final priceText = [
+      if (points > 0) '$points 积分',
+      if (price.isNotEmpty && price != '0' && price != '0.0') '¥$price',
+    ].join(' / ');
     return LiquidGlass(
       radius: GlassPalette.radiusMd,
       blur: 12,
@@ -276,11 +363,55 @@ class _MemberPageState extends State<MemberPage> {
           ),
           const SizedBox(width: 10),
           Text(
-            '${asInt(level['points'])} 积分',
+            priceText.isEmpty ? '-' : priceText,
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: GlassPalette.amber,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGoodsCard(Map<String, dynamic> goods) {
+    return GestureDetector(onTap: () => _buyGoods(goods), child: _buildGoodsCardBody(goods));
+  }
+
+  Widget _buildGoodsCardBody(Map<String, dynamic> goods) {
+    final price = asString(goods['price']);
+    final points = asInt(goods['points']);
+    final priceText = [
+      if (points > 0) '$points 积分',
+      if (price.isNotEmpty && price != '0' && price != '0.0') '¥$price',
+    ].join(' / ');
+    return LiquidGlass(
+      radius: GlassPalette.radiusMd,
+      blur: 12,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          const Icon(Icons.redeem_rounded, color: GlassPalette.accent, size: 24),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Text(
+              asString(goods['name'], '商品'),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: GlassPalette.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            priceText.isEmpty ? '-' : priceText,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: GlassPalette.accent,
             ),
           ),
         ],

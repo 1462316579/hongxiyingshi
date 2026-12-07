@@ -61,7 +61,17 @@ class _PcDetailPageState extends State<PcDetailPage> {
   List<CommentItem> _comments = const [];
   bool _commentsLoading = false;
   bool _commentSending = false;
-  int _rightTab = 0; // 0 detail, 1 discussion
+  int _rightTab = 0; // 0 detail, 1 discussion, 2 reviews
+
+  // Reviews (影评)
+  List<Map<String, dynamic>> _reviews = const [];
+  bool _reviewsLoading = false;
+  bool _reviewSending = false;
+  double _reviewAvg = 0;
+  int _reviewCount = 0;
+  Map<int, int> _reviewDist = const {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+  int _myReviewScore = 0;
+  final TextEditingController _reviewCtrl = TextEditingController();
 
   StreamSubscription<bool>? _playingSub;
   StreamSubscription<bool>? _bufferingSub;
@@ -123,6 +133,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
       });
       _loadFavorite();
       _loadComments();
+      _loadReviews();
       await _openCurrent(autoPlay: true);
     } catch (e) {
       if (!mounted) return;
@@ -244,6 +255,91 @@ class _PcDetailPageState extends State<PcDetailPage> {
     }
   }
 
+  Future<void> _loadReviews() async {
+    setState(() => _reviewsLoading = true);
+    try {
+      final detail = await _api.fetchScoreDetails(widget.vodId);
+      final page = await _api.fetchReviews(widget.vodId, page: 1, limit: 30);
+      if (!mounted) return;
+      final dist = <int, int>{5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+      final rawDist = detail['distribution'];
+      if (rawDist is List) {
+        for (final item in rawDist) {
+          if (item is! Map) continue;
+          final star = int.tryParse(item['star']?.toString() ?? '') ?? 0;
+          final count = int.tryParse(item['count']?.toString() ?? '') ?? 0;
+          if (dist.containsKey(star)) dist[star] = count;
+        }
+      }
+      var count = int.tryParse(detail['score_num']?.toString() ?? '') ?? 0;
+      final distSum = dist.values.fold<int>(0, (a, b) => a + b);
+      var avg = double.tryParse((detail['score'] ?? detail['vod_score'] ?? '0').toString()) ?? 0.0;
+      if (distSum <= 0) { count = 0; avg = 0.0; } else if (count <= 0) { count = distSum; }
+      setState(() {
+        _reviewDist = dist;
+        _reviewCount = count;
+        _reviewAvg = avg;
+        _reviews = page.items;
+        _reviewsLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _reviewsLoading = false);
+    }
+  }
+
+  Future<void> _submitReview() async {
+    final user = Session.instance.user;
+    if (user == null) { _toast('请先登录后再评分/写影评'); return; }
+    if (_myReviewScore <= 0 && _reviewCtrl.text.trim().isEmpty) {
+      _toast('请选择评分或填写影评内容'); return;
+    }
+    if (_reviewSending) return;
+    setState(() => _reviewSending = true);
+    try {
+      await _api.submitScore(vodId: widget.vodId, score: _myReviewScore > 0 ? _myReviewScore.toDouble() : 8.0, content: _reviewCtrl.text.trim());
+      _reviewCtrl.clear();
+      _myReviewScore = 0;
+      await _loadReviews();
+      _toast('提交成功');
+    } catch (e) {
+      _toast('$e');
+    } finally {
+      if (mounted) setState(() => _reviewSending = false);
+    }
+  }
+
+  Future<void> _likeReview(Map<String, dynamic> item, int index) async {
+    final reviewId = int.tryParse(item['review_id']?.toString() ?? '') ?? 0;
+    if (reviewId <= 0 || item['liked'] == true) return;
+    if (Session.instance.user == null) { _toast('请先登录'); return; }
+    try {
+      await _api.likeReview(reviewId: reviewId, like: true);
+      if (!mounted) return;
+      final updated = Map<String, dynamic>.from(item);
+      updated['liked'] = true;
+      updated['up_count'] = (int.tryParse(updated['up_count']?.toString() ?? '') ?? 0) + 1;
+      final list = List<Map<String, dynamic>>.from(_reviews);
+      list[index] = updated;
+      setState(() => _reviews = list);
+    } catch (e) { _toast('$e'); }
+  }
+
+  Future<void> _reportReview(Map<String, dynamic> item, int index) async {
+    final reviewId = int.tryParse(item['review_id']?.toString() ?? '') ?? 0;
+    if (reviewId <= 0 || item['reported'] == true) return;
+    if (Session.instance.user == null) { _toast('请先登录'); return; }
+    try {
+      await _api.reportReview(reviewId);
+      if (!mounted) return;
+      final updated = Map<String, dynamic>.from(item);
+      updated['reported'] = true;
+      final list = List<Map<String, dynamic>>.from(_reviews);
+      list[index] = updated;
+      setState(() => _reviews = list);
+      _toast('已举报');
+    } catch (e) { _toast('$e'); }
+  }
+
   Future<void> _sendComment() async {
     final user = Session.instance.user;
     if (user == null) {
@@ -321,6 +417,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
     _player.dispose();
     _commentCtrl.dispose();
     _danmakuCtrl.dispose();
+    _reviewCtrl.dispose();
     super.dispose();
   }
 
@@ -871,13 +968,17 @@ class _PcDetailPageState extends State<PcDetailPage> {
                     _tabBtn('详情', 0),
                     const SizedBox(width: 7),
                     _tabBtn('讨论', 1),
+                    const SizedBox(width: 7),
+                    _tabBtn('影评', 2),
                   ],
                 ),
                 const SizedBox(height: 8),
                 if (_rightTab == 0)
                   _buildEpisodePanel(detail)
+                else if (_rightTab == 1)
+                  _buildDiscussionPanel()
                 else
-                  _buildDiscussionPanel(),
+                  _buildReviewPanel(),
               ],
             ),
           ),
@@ -1057,6 +1158,117 @@ class _PcDetailPageState extends State<PcDetailPage> {
           ),
       ],
     );
+  }
+
+  Widget _buildReviewPanel() {
+    final distMax = _reviewDist.values.fold<int>(0, (a, b) => a > b ? a : b);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // summary
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: const Color(0xFF151A1D), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF26332F))),
+          child: Row(
+            children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_reviewAvg > 0 ? _reviewAvg.toStringAsFixed(1) : '0.0', style: const TextStyle(color: Colors.amber, fontSize: 28, fontWeight: FontWeight.bold, height: 1)),
+                const SizedBox(height: 6),
+                _buildStars(_reviewAvg / 2.0, size: 16),
+                const SizedBox(height: 4),
+                Text(_reviewCount > 0 ? '$_reviewCount 人评分' : '暂无评分', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+              ]),
+              const SizedBox(width: 16),
+              Expanded(child: Column(children: [
+                for (final star in [5,4,3,2,1]) Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(children: [
+                    SizedBox(width: 14, child: Text('$star', style: const TextStyle(color: Colors.white70, fontSize: 11))),
+                    const Icon(Icons.star, size: 10, color: Colors.amber),
+                    const SizedBox(width: 6),
+                    Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(3), child: LinearProgressIndicator(value: distMax > 0 ? (_reviewDist[star] ?? 0) / distMax : 0, minHeight: 5, backgroundColor: const Color(0xFF2A3336), valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber)))),
+                    const SizedBox(width: 6),
+                    SizedBox(width: 20, child: Text('${_reviewDist[star] ?? 0}', style: const TextStyle(color: Colors.white54, fontSize: 10))),
+                  ]),
+                ),
+              ])),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        // input
+        Text('我的评分', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
+        const SizedBox(height: 6),
+        Row(children: List.generate(5, (i) {
+          final starValue = (i + 1) * 2;
+          final filled = _myReviewScore >= starValue;
+          final half = !filled && _myReviewScore >= starValue - 1;
+          return InkWell(
+            onTap: () => setState(() => _myReviewScore = starValue),
+            onDoubleTap: () => setState(() => _myReviewScore = starValue - 1),
+            child: Padding(padding: const EdgeInsets.only(right: 2), child: Icon(half ? Icons.star_half_rounded : (filled ? Icons.star_rounded : Icons.star_border_rounded), color: Colors.amber, size: 24)),
+          );
+        })),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: SizedBox(height: 40, child: TextField(
+            controller: _reviewCtrl,
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+            decoration: InputDecoration(hintText: '写下你的影评...', hintStyle: const TextStyle(color: Colors.white38), filled: true, fillColor: const Color(0xFF151A1D), contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF26332F))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF26332F))),
+            ),
+            onSubmitted: (_) => _submitReview(),
+          ))),
+          const SizedBox(width: 8),
+          FilledButton(onPressed: _reviewSending ? null : _submitReview, child: _reviewSending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('发布')),
+        ]),
+        const SizedBox(height: 10),
+        if (_reviewsLoading)
+          const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+        else if (_reviews.isEmpty)
+          const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('暂无影评，快来写下第一条吧', style: TextStyle(color: Colors.white54)))
+        else
+          ..._reviews.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final name = (item['user_name'] ?? '匿名用户').toString();
+            final score = int.tryParse(item['score']?.toString() ?? '') ?? 0;
+            final content = (item['content'] ?? '').toString();
+            final time = item['create_time'];
+            final timeStr = time is num && time > 0 ? DateTime.fromMillisecondsSinceEpoch(time.toInt() * 1000).toString().substring(0, 16) : '';
+            final liked = item['liked'] == true;
+            final reported = item['reported'] == true;
+            final up = int.tryParse(item['up_count']?.toString() ?? '') ?? 0;
+            return Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF26332F)))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13))),
+                  Text(timeStr, style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                ]),
+                const SizedBox(height: 4),
+                _buildStars(score / 2.0, size: 12),
+                if (content.isNotEmpty) ...[const SizedBox(height: 6), Text(content, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 13, height: 1.4))],
+                const SizedBox(height: 4),
+                Row(children: [
+                  TextButton.icon(onPressed: () => _likeReview(item, index), icon: Icon(liked ? Icons.thumb_up : Icons.thumb_up_alt_outlined, size: 14, color: liked ? Colors.amber : Colors.white54), label: Text('$up', style: TextStyle(color: liked ? Colors.amber : Colors.white54, fontSize: 12))),
+                  TextButton.icon(onPressed: () => _reportReview(item, index), icon: Icon(reported ? Icons.flag : Icons.flag_outlined, size: 14, color: reported ? Colors.redAccent : Colors.white54), label: Text(reported ? '已举报' : '举报', style: TextStyle(color: reported ? Colors.redAccent : Colors.white54, fontSize: 12))),
+                ]),
+              ]),
+            );
+          }),
+      ],
+    );
+  }
+
+  Widget _buildStars(double rating, {double size = 14}) {
+    return Row(mainAxisSize: MainAxisSize.min, children: List.generate(5, (i) {
+      final v = rating - i;
+      final icon = v >= 1 ? Icons.star_rounded : (v >= 0.5 ? Icons.star_half_rounded : Icons.star_border_rounded);
+      return Icon(icon, size: size, color: Colors.amber);
+    }));
   }
 
   Widget _buildDiscussionPanel() {

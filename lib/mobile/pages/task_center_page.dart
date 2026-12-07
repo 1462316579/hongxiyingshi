@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
 import '../core/session.dart';
+import '../reference/ads/ads_config.dart';
+import '../reference/models/ads_model.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
@@ -104,6 +106,25 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
     }
   }
 
+  Future<void> _watchRewardAd() async {
+    if (AdsConfig.adWatchRewardPoints <= 0 || AdsConfig.adWatchRewardTimes <= 0) {
+      if (mounted) showGlassMessage(context, '当前未开启签到激励视频奖励');
+      return;
+    }
+    try {
+      await AdsManager.instance.showRewardAd();
+      final transId =
+          'watch_${Session.instance.user?.id ?? 0}_${DateTime.now().millisecondsSinceEpoch}';
+      final res = await _api.reportAdWatchReward(transId: transId);
+      final msg = asString(res['msg'], '奖励已提交');
+      if (mounted) showGlassMessage(context, msg);
+      await Session.instance.refreshProfile();
+      await _load();
+    } catch (e) {
+      if (mounted) showGlassMessage(context, '观看/领取失败：$e');
+    }
+  }
+
   Future<void> _claimMilestone(Map<String, dynamic> item) async {
     if (asInt(item['status']) != 1) return;
     final id = asInt(item['milestone_id'] ?? item['id']);
@@ -173,6 +194,11 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                         _buildPointsCard(),
                         const SizedBox(height: 14),
                         _buildSignCard(),
+                        if (AdsConfig.adWatchRewardPoints > 0 &&
+                            AdsConfig.adWatchRewardTimes > 0) ...[
+                          const SizedBox(height: 14),
+                          _buildWatchRewardCard(),
+                        ],
                         const SizedBox(height: 24),
                         SectionHeader(
                           title: '任务列表',
@@ -188,6 +214,39 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                       ],
                     ),
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWatchRewardCard() {
+    return LiquidGlass(
+      radius: GlassPalette.radiusMd,
+      blur: 12,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('观看激励视频领积分', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
+                const SizedBox(height: 6),
+                Text(
+                  '每次 +${AdsConfig.adWatchRewardPoints} 积分，每日最多 ${AdsConfig.adWatchRewardTimes} 次',
+                  style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+                ),
+              ],
+            ),
+          ),
+          GlassPill(
+            label: '去观看',
+            icon: Icons.play_circle_outline_rounded,
+            selected: true,
+            selectedColor: GlassPalette.accent,
+            compact: true,
+            onTap: _watchRewardAd,
           ),
         ],
       ),

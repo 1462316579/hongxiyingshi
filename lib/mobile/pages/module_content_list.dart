@@ -239,8 +239,9 @@ class _ModuleContentListState extends State<ModuleContentList> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: SafeArea(
+      backgroundColor: Colors.transparent,
+      body: AuroraBackground(
+        child: SafeArea(
         bottom: false,
         child: Column(
           children: [
@@ -331,7 +332,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildExtendSelector() {
@@ -593,8 +595,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
                   ],
                 ),
               ),
-      ),
-    );
+            ),
+          );
   }
 
   Widget _cover(String image) {

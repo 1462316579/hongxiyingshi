@@ -1,6 +1,8 @@
 package hongxi.flutter.tv.api
 
 import android.content.Context
+import android.net.Uri
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import hongxi.flutter.tv.data.Banner
 import hongxi.flutter.tv.data.Category
@@ -10,7 +12,6 @@ import hongxi.flutter.tv.data.HistoryItem
 import hongxi.flutter.tv.data.LoginData
 import hongxi.flutter.tv.data.Notice
 import hongxi.flutter.tv.data.Paged
-import hongxi.flutter.tv.data.ParseData
 import hongxi.flutter.tv.data.PlaySource
 import hongxi.flutter.tv.data.UserInfo
 import hongxi.flutter.tv.data.Video
@@ -181,20 +182,123 @@ object TvApi {
         ApiClient.postRaw(ctx, "v1/comment/addComment", mapOf("vod_id" to vodId, "mid" to 1, "content" to content))
     }
 
-    fun resolvePlay(ctx: Context, rawUrl: String): String {
+    /**
+     * 解析某个播放源下的一集原始地址。
+     *
+     * 与移动端 resolvePlayUrl 行为保持一致：
+     * 1. 直链媒体地址直接返回；
+     * 2. PLAYER-CODE-xxx / section:xxx / 加密串等交给后端 `/v1/parse`；
+     * 3. 网页播放地址优先走后端解析，失败后回退播放源自带的解析接口。
+     */
+    fun resolvePlay(ctx: Context, source: PlaySource?, rawUrl: String): String {
         val url = rawUrl.trim().replace("\\/", "/")
-        if (url.isEmpty()) return url
-        if (looksLikeMedia(url) && !url.startsWith("section:") && !url.startsWith("cycani_section:") && !url.contains("PLAYER-CODE-")) return url
+        val lower = url.lowercase()
+        val needsParse = (source != null && source.type.equals("json", true) && source.url.isNotBlank()) ||
+            lower.contains("player-code-") ||
+            lower.startsWith("section:") ||
+            lower.startsWith("cycani_section:")
+        return resolvePlay(
+            ctx = ctx,
+            rawUrl = url,
+            from = source?.let { it.source.ifBlank { it.player } }.orEmpty(),
+            customParseUrl = source?.url.orEmpty(),
+            needsParse = needsParse
+        )
+    }
+
+    fun resolvePlay(
+        ctx: Context,
+        rawUrl: String,
+        from: String = "",
+        customParseUrl: String = "",
+        needsParse: Boolean = false
+    ): String {
+        var url = rawUrl.trim().replace("\\/", "/")
+        if (url.isEmpty()) return ""
+        if (url.startsWith("//")) url = "https:$url"
+
+        // 已经是可直接播放的媒体直链，无需解析。
+        if (looksLikeMedia(url)) return url
+
+        val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
+
+        // PLAYER-CODE-xxx / section:xxx 等非 http(s) 值不能直接交给播放器。
+        if (!isHttp) {
+            backendParse(ctx, url, from)?.let { return it }
+            customParse(ctx, url, customParseUrl)?.let { return it }
+            return ""
+        }
+
+        // 网页/播放页地址：优先交给后端 /v1/parse 解析成真实媒体地址。
+        backendParse(ctx, url, from)?.let { return it }
+
+        // 后端解析失败时，回退到播放源配置的解析接口。
+        if (customParseUrl.isNotBlank()) {
+            customParse(ctx, url, customParseUrl)?.let { return it }
+        }
+
+        // 配置了解析接口的源解析失败时，不再把 HTML/播放页地址交给 ExoPlayer，
+        // 否则会以 ERROR_CODE_IO_BAD_HTTP_STATUS 的形式暴露给用户。
+        if (needsParse || customParseUrl.isNotBlank()) return ""
+
+        // 未配置解析接口时保留原始地址（部分源可直接播放）。
+        return url
+    }
+
+    private fun backendParse(ctx: Context, url: String, from: String): String? {
         return try {
-            val data: ParseData = ApiClient.get(ctx, "v1/parse", mapOf("url" to url))
-            data.url.ifBlank { url }
+            val query = mutableMapOf<String, Any?>("url" to url)
+            if (from.isNotBlank()) query["from"] = from
+            parseResponse(ApiClient.getRaw(ctx, "v1/parse", query))
         } catch (_: Exception) {
-            url
+            null
         }
     }
 
+    private fun customParse(ctx: Context, url: String, endpointRaw: String): String? {
+        val endpoint = endpointRaw.trim()
+        if (endpoint.isEmpty()) return null
+        val encoded = Uri.encode(url)
+        val requestUrl = when {
+            endpoint.contains("{url}") -> endpoint.replace("{url}", encoded)
+            endpoint.contains("?") && (endpoint.endsWith("=") || endpoint.endsWith("&")) -> endpoint + encoded
+            endpoint.contains("?") -> "$endpoint&url=$encoded"
+            else -> "$endpoint?url=$encoded"
+        }
+        return try {
+            parseResponse(ApiClient.getRaw(ctx, requestUrl))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun parseResponse(element: JsonElement): String? {
+        if (element.isJsonPrimitive) {
+            return element.asString.trim().ifEmpty { null }
+        }
+        if (!element.isJsonObject) return null
+        val obj = element.asJsonObject
+        val code = obj.get("code")?.takeIf { it.isJsonPrimitive }?.asInt ?: 0
+        // 后端解析失败时返回 code=202，不能把空地址当成成功。
+        if (obj.has("code") && code != 1 && code != 200) return null
+        for (key in listOf("url", "play_url", "data", "content")) {
+            val value = obj.get(key)
+                ?.takeIf { !it.isJsonNull && it.isJsonPrimitive }
+                ?.asString
+                ?.trim()
+                .orEmpty()
+            if (value.isNotEmpty()) return value
+        }
+        return null
+    }
+
     private fun looksLikeMedia(url: String): Boolean {
-        val p = url.lowercase().substringBefore('?')
-        return listOf(".m3u8", ".mp4", ".m4v", ".mov", ".mkv", ".webm", ".flv", ".ts", ".mpd").any { p.endsWith(it) }
+        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return false
+        val path = url.lowercase().substringBefore('?').substringBefore('#')
+        if (path.contains("/play/") || path.endsWith(".html")) return false
+        return listOf(
+            ".m3u8", ".mp4", ".m4v", ".mov", ".mkv", ".webm", ".flv",
+            ".f4v", ".ts", ".m2ts", ".mpd", ".avi", ".wmv", ".mpg", ".mpeg", ".3gp"
+        ).any { path.endsWith(it) }
     }
 }

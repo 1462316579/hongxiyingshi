@@ -35,6 +35,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
@@ -42,33 +43,48 @@ class _AuroraBackgroundState extends State<AuroraBackground>
         return Stack(
           fit: StackFit.expand,
           children: [
-            const DecoratedBox(
+            DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFF6F7FB),
-                    Color(0xFFF8F9FC),
-                    Color(0xFFF1F3F8),
-                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? const [
+                          Color(0xFF14122B),
+                          Color(0xFF1B1F3F),
+                          Color(0xFF0D2238),
+                        ]
+                      : const [
+                          Color(0xFFEAF2FF),
+                          Color(0xFFF6E9F3),
+                          Color(0xFFE7F6F2),
+                        ],
                 ),
               ),
             ),
             Positioned(
               top: -80 + 20 * t,
               right: -40,
-              child: _GlowBlob(size: 260, color: Color(0x1A4F8BFF)),
+              child: _GlowBlob(
+                size: 280,
+                color: isDark ? const Color(0x334F8BFF) : const Color(0x2A6AA8FF),
+              ),
             ),
             Positioned(
               top: 180 - 30 * t,
               left: -60,
-              child: _GlowBlob(size: 220, color: Color(0x14FFB4C8)),
+              child: _GlowBlob(
+                size: 240,
+                color: isDark ? const Color(0x2AFF8FB7) : const Color(0x22FF9FC0),
+              ),
             ),
             Positioned(
               bottom: 120 + 20 * t,
               right: 20,
-              child: _GlowBlob(size: 200, color: Color(0x127C6CFF)),
+              child: _GlowBlob(
+                size: 220,
+                color: isDark ? const Color(0x267C6CFF) : const Color(0x1E7ED9C8),
+              ),
             ),
             ?child,
           ],

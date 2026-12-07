@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
@@ -72,29 +73,40 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     VideoControllerConfiguration? configuration,
   }) : super(const PlayerValue()) {
     _player = Player();
-    // Android TV 的部分芯片与默认 gpu 输出不兼容，使用 mediacodec_embed
-    // 直接走 MediaCodec 嵌入式路径；手机仍保持 media_kit 默认配置。
-    _videoController = VideoController(
-      _player,
-      configuration:
-          configuration ??
-          (tvMode
-              ? const VideoControllerConfiguration(
-                  vo: 'mediacodec_embed',
-                  hwdec: 'auto-safe',
-                  enableHardwareAcceleration: true,
-                  androidAttachSurfaceAfterVideoParameters: false,
-                )
-              : const VideoControllerConfiguration(
-                  hwdec: 'auto-safe',
-                  enableHardwareAcceleration: true,
-                )),
-    );
+    _tvMode = tvMode;
+    _configuration = configuration;
+    // Linux 桌面上某些 libmpv 构建在创建 VideoOutput 时会触发 mpv 配置断言导致
+    // 进程 abort（表现为点击视频后闪退）。延迟创建 VideoController 到首次 open/build。
+    if (!Platform.isLinux) {
+      _ensureVideoController();
+    }
     _subscribe();
   }
 
   late final Player _player;
-  late final VideoController _videoController;
+  VideoController? _videoController;
+  bool _tvMode = false;
+  VideoControllerConfiguration? _configuration;
+
+  VideoController _ensureVideoController() {
+    final existing = _videoController;
+    if (existing != null) return existing;
+    final configuration = _configuration ??
+        (_tvMode
+            ? const VideoControllerConfiguration(
+                vo: 'mediacodec_embed',
+                hwdec: 'auto-safe',
+                enableHardwareAcceleration: true,
+                androidAttachSurfaceAfterVideoParameters: false,
+              )
+            : const VideoControllerConfiguration(
+                hwdec: 'auto-safe',
+                enableHardwareAcceleration: true,
+              ));
+    final vc = VideoController(_player, configuration: configuration);
+    _videoController = vc;
+    return vc;
+  }
   final List<StreamSubscription<dynamic>> _subscriptions = [];
 
   String _currentUrl = '';
@@ -107,7 +119,7 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
 
   Stream<bool> get completedStream => _completedController.stream;
   Player get player => _player;
-  VideoController get videoController => _videoController;
+  VideoController get videoController => _ensureVideoController();
 
   void _subscribe() {
     _subscriptions.add(
@@ -226,8 +238,27 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     final platform = _player.platform;
     if (platform is! NativePlayer) return;
 
+    // 仅在移动端设置 demuxer 探测参数。桌面端 media_kit/libmpv 的内置 FFmpeg
+    // 版本/选项组合在某些环境会触发 mpv 配置断言导致进程直接 abort（闪退）。
+    final isMobile = Platform.isAndroid || Platform.isIOS;
+    if (!isMobile) {
+      if (_currentUrl.toLowerCase().startsWith('rtsp://')) {
+        await _setNativeProperty(platform, 'rtsp-transport', 'udp');
+      }
+      return;
+    }
+
     // 降低 libavformat 的探测分数，避免 CDN 直链缺少扩展名时直接放弃。
     await _setNativeProperty(platform, 'demuxer-lavf-probescore', '10');
+
+    // FFmpeg 7 默认按后缀白名单校验 hls 的子播放列表和分片。解析接口返回的
+    // m3u8 常见形如 /play/ts/<hash>?token=... 的分片，没有 .ts 后缀，会被
+    // 直接拒绝并提示无法识别格式；放开后缀校验后才能正常起播。
+    await _setNativeProperty(
+      platform,
+      'demuxer-lavf-o',
+      'extension_picky=0,allowed_extensions=ALL,allowed_segment_extensions=ALL',
+    );
 
     // 仅在页面明确给出格式时强制 demuxer，避免把正常流误判成错误格式。
     if (forcedFormat != null && forcedFormat.isNotEmpty) {
@@ -361,8 +392,9 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
   Widget buildView({BoxFit fit = BoxFit.contain, double? aspectRatio}) {
     var ratio = aspectRatio ?? value.aspectRatio;
     if (!ratio.isFinite || ratio <= 0) ratio = 16 / 9;
+    final vc = _ensureVideoController();
     return Video(
-      controller: _videoController,
+      controller: vc,
       controls: NoVideoControls,
       fit: fit,
       aspectRatio: ratio,
