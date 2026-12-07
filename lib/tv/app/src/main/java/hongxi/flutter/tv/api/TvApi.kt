@@ -228,12 +228,14 @@ object TvApi {
         if (!isHttp) {
             backendParse(ctx, url, from)?.let { return it }
             customParse(ctx, url, customParseUrl)?.let { return it }
+            joinParseUrl(customParseUrl, url)?.let { return it }
             return ""
         }
 
         backendParse(ctx, url, from)?.let { return it }
         if (customParseUrl.isNotBlank()) {
             customParse(ctx, url, customParseUrl)?.let { return it }
+            joinParseUrl(customParseUrl, url)?.let { return it }
         }
 
         // 解析接口未返回可播放地址时，回退原始 http(s) 地址兜底。
@@ -251,19 +253,24 @@ object TvApi {
     }
 
     private fun customParse(ctx: Context, url: String, endpointRaw: String): String? {
-        val endpoint = endpointRaw.trim()
-        if (endpoint.isEmpty()) return null
-        val encoded = Uri.encode(url)
-        val requestUrl = when {
-            endpoint.contains("{url}") -> endpoint.replace("{url}", encoded)
-            endpoint.contains("?") && (endpoint.endsWith("=") || endpoint.endsWith("&")) -> endpoint + encoded
-            endpoint.contains("?") -> "$endpoint&url=$encoded"
-            else -> "$endpoint?url=$encoded"
-        }
+        val requestUrl = joinParseUrl(endpointRaw, url) ?: return null
         return try {
             parseResponse(ApiClient.getRaw(ctx, requestUrl))
         } catch (_: Exception) {
             null
+        }
+    }
+
+    private fun joinParseUrl(endpointRaw: String, url: String): String? {
+        val endpoint = endpointRaw.trim()
+        if (endpoint.isEmpty()) return null
+        val encoded = Uri.encode(url)
+        return when {
+            endpoint.contains("__URL__") -> endpoint.replace("__URL__", encoded)
+            endpoint.contains("{url}") -> endpoint.replace("{url}", encoded)
+            endpoint.contains("?") && (endpoint.endsWith("=") || endpoint.endsWith("&")) -> endpoint + encoded
+            endpoint.contains("?") -> "$endpoint&url=$encoded"
+            else -> "$endpoint?url=$encoded"
         }
     }
 
