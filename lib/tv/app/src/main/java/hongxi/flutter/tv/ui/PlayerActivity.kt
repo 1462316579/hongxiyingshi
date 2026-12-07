@@ -218,11 +218,22 @@ class PlayerActivity : FragmentActivity() {
                 return@launch
             }
             val referer = source?.referer.orEmpty()
-            httpFactory.setDefaultRequestProperties(
-                if (referer.isBlank()) emptyMap() else mapOf("Referer" to referer)
+            val headers = mutableMapOf<String, String>(
+                "User-Agent" to "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
             )
+            if (referer.isNotBlank()) headers["Referer"] = referer
+            httpFactory.setDefaultRequestProperties(headers)
+
+            val lower = url.lowercase()
+            val mediaItem = when {
+                lower.contains(".m3u8") || lower.contains("m3u8") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8).build()
+                lower.contains(".mpd") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_MPD).build()
+                lower.contains(".mp4") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.VIDEO_MP4).build()
+                lower.contains(".webm") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.VIDEO_WEBM).build()
+                else -> MediaItem.fromUri(Uri.parse(url))
+            }
             val p = player ?: return@launch
-            p.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
+            p.setMediaItem(mediaItem)
             p.prepare()
             p.playWhenReady = true
             saveHistory(0, 0)
