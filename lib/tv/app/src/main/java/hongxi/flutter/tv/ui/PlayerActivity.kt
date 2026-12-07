@@ -426,9 +426,6 @@ class PlayerActivity : FragmentActivity() {
             if (ijk.isPlaying) ijk.pause() else ijk.start()
             updatePlayIcon(); showControls(); return
         }
-            if (cv.isPlaying) cv.pause() else cv.start()
-            updatePlayIcon(); showControls(); return
-        }
         if (usingVideoView) {
             val vv = videoView ?: return
             if (vv.isPlaying) vv.pause() else vv.start()
