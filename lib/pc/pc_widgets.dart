@@ -110,13 +110,15 @@ class PcUserAvatar extends StatelessWidget {
       image = Image.network(
         avatar,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+        errorBuilder: (_, _, _) =>
+            Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
       );
     } else if (qq.isNotEmpty) {
       image = Image.network(
         'https://q1.qlogo.cn/g?b=qq&nk=$qq&s=100',
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+        errorBuilder: (_, _, _) =>
+            Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
       );
     } else {
       image = Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover);
@@ -129,7 +131,10 @@ class PcUserAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: PcColors.line, width: 1),
       ),
-      child: ClipRRect(borderRadius: BorderRadius.circular(radius), child: image),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: image,
+      ),
     );
     if (onTap == null) return avatarWidget;
     return GestureDetector(onTap: onTap, child: avatarWidget);

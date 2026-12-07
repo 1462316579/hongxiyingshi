@@ -1089,20 +1089,31 @@ class MobileApi {
   }
 
   Future<Map<String, dynamic>> redeemCard(String code) async {
-    final data = await _client.post('/v1/user/card_redeem', data: {'code': code});
+    final data = await _client.post(
+      '/v1/user/card_redeem',
+      data: {'code': code},
+    );
     return asMap(data);
   }
 
-  Future<Map<String, dynamic>> buyMallGoods({required int goodsId, String payType = 'points'}) async {
-    final data = await _client.post('/v1/mall/buy', data: {'goods_id': goodsId, 'pay_type': payType});
+  Future<Map<String, dynamic>> buyMallGoods({
+    required int goodsId,
+    String payType = 'points',
+  }) async {
+    final data = await _client.post(
+      '/v1/mall/buy',
+      data: {'goods_id': goodsId, 'pay_type': payType},
+    );
     return asMap(data);
   }
 
-  Future<Map<String, dynamic>> reportAdWatchReward({required String transId}) async {
-    final data = await _client.post('/v1/advert/reward_callback', data: {
-      'trans_id': transId,
-      'user_id': Session.instance.user?.id ?? 0,
-    });
+  Future<Map<String, dynamic>> reportAdWatchReward({
+    required String transId,
+  }) async {
+    final data = await _client.post(
+      '/v1/advert/reward_callback',
+      data: {'trans_id': transId, 'user_id': Session.instance.user?.id ?? 0},
+    );
     return asMap(data);
   }
 

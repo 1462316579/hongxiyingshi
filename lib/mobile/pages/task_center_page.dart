@@ -107,7 +107,8 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
   }
 
   Future<void> _watchRewardAd() async {
-    if (AdsConfig.adWatchRewardPoints <= 0 || AdsConfig.adWatchRewardTimes <= 0) {
+    if (AdsConfig.adWatchRewardPoints <= 0 ||
+        AdsConfig.adWatchRewardTimes <= 0) {
       if (mounted) showGlassMessage(context, '当前未开启签到激励视频奖励');
       return;
     }
@@ -231,11 +232,21 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('观看激励视频领积分', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: GlassPalette.ink)),
+                const Text(
+                  '观看激励视频领积分',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: GlassPalette.ink,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   '每次 +${AdsConfig.adWatchRewardPoints} 积分，每日最多 ${AdsConfig.adWatchRewardTimes} 次',
-                  style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: GlassPalette.inkSoft,
+                  ),
                 ),
               ],
             ),

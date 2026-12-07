@@ -67,7 +67,9 @@ class _AuroraBackgroundState extends State<AuroraBackground>
               right: -40,
               child: _GlowBlob(
                 size: 280,
-                color: isDark ? const Color(0x334F8BFF) : const Color(0x2A6AA8FF),
+                color: isDark
+                    ? const Color(0x334F8BFF)
+                    : const Color(0x2A6AA8FF),
               ),
             ),
             Positioned(
@@ -75,7 +77,9 @@ class _AuroraBackgroundState extends State<AuroraBackground>
               left: -60,
               child: _GlowBlob(
                 size: 240,
-                color: isDark ? const Color(0x2AFF8FB7) : const Color(0x22FF9FC0),
+                color: isDark
+                    ? const Color(0x2AFF8FB7)
+                    : const Color(0x22FF9FC0),
               ),
             ),
             Positioned(
@@ -83,7 +87,9 @@ class _AuroraBackgroundState extends State<AuroraBackground>
               right: 20,
               child: _GlowBlob(
                 size: 220,
-                color: isDark ? const Color(0x267C6CFF) : const Color(0x1E7ED9C8),
+                color: isDark
+                    ? const Color(0x267C6CFF)
+                    : const Color(0x1E7ED9C8),
               ),
             ),
             ?child,

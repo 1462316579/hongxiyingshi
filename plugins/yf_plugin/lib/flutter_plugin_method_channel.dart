@@ -11,37 +11,48 @@ class MethodChannelFlutterPlugin extends FlutterPluginPlatform {
 
   @override
   Future<String?> getPlatformVersion() async {
-    final version =
-        await methodChannel.invokeMethod<String>('getPlatformVersion');
+    final version = await methodChannel.invokeMethod<String>(
+      'getPlatformVersion',
+    );
     return version;
   }
 
   @override
   Future<String?> reward(String adId) async {
-    final reward =
-        await methodChannel.invokeMethod<String>('reward', {"adId": adId});
+    final reward = await methodChannel.invokeMethod<String>('reward', {
+      "adId": adId,
+    });
     return reward;
   }
 
   @override
   Future<String?> rewardWithExtra(
-      String adId, Map<String, String> extra) async {
-    final reward = await methodChannel
-        .invokeMethod<String>('reward', {"adId": adId, "extra": extra});
+    String adId,
+    Map<String, String> extra,
+  ) async {
+    final reward = await methodChannel.invokeMethod<String>('reward', {
+      "adId": adId,
+      "extra": extra,
+    });
     return reward;
   }
 
   @override
   Future<String?> unifiedInterstitialAd(String adId) async {
-    final unifiedInterstitialAd = await methodChannel
-        .invokeMethod<String>('interstitial', {"adId": adId});
+    final unifiedInterstitialAd = await methodChannel.invokeMethod<String>(
+      'interstitial',
+      {"adId": adId},
+    );
 
     return unifiedInterstitialAd;
   }
 
   @override
-  Future<bool?> initSdk(String appId,
-      {Duration? timeout, bool? noFillBackoff}) async {
+  Future<bool?> initSdk(
+    String appId, {
+    Duration? timeout,
+    bool? noFillBackoff,
+  }) async {
     // 不传可选参数时只带 appId，与原来完全一样
     final args = <String, dynamic>{"appId": appId};
     if (timeout != null) {

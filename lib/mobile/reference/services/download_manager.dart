@@ -604,24 +604,20 @@ class DownloadManager extends ChangeNotifier {
     );
     final content = response.data ?? '';
     final lines = content.split('\n').map((l) => l.trim()).toList();
-    final tsList = lines
-        .where(
-          (l) {
-            if (l.isEmpty || l.startsWith('#') || l.contains('/adjump/')) {
-              return false;
-            }
-            final path = l.split('?').first.toLowerCase();
-            // Common segment formats; also allow extensionless segment URLs.
-            if (path.endsWith('.m3u8')) return false;
-            return path.endsWith('.ts') ||
-                path.endsWith('.m4s') ||
-                path.endsWith('.mp4') ||
-                !path.contains('.') ||
-                path.contains('/seg') ||
-                path.contains('segment');
-          },
-        )
-        .toList();
+    final tsList = lines.where((l) {
+      if (l.isEmpty || l.startsWith('#') || l.contains('/adjump/')) {
+        return false;
+      }
+      final path = l.split('?').first.toLowerCase();
+      // Common segment formats; also allow extensionless segment URLs.
+      if (path.endsWith('.m3u8')) return false;
+      return path.endsWith('.ts') ||
+          path.endsWith('.m4s') ||
+          path.endsWith('.mp4') ||
+          !path.contains('.') ||
+          path.contains('/seg') ||
+          path.contains('segment');
+    }).toList();
     if (tsList.isNotEmpty) {
       final tsUrls = tsList.map((ts) {
         if (ts.startsWith('http')) return ts;

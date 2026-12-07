@@ -15,10 +15,16 @@ class YFPlugin {
   /// 初始化。[timeout] 是初始化超时，不传用库的默认值（5 秒）。
   /// [noFillBackoff] 是连续无填充退避的开关：不传用库的默认值（插件 1.2.2 起开启），传 false 关闭，传 true 开启。
   /// 两个都不传时与原来完全一样。
-  Future<bool?> initSdk(String appId,
-      {Duration? timeout, bool? noFillBackoff}) {
-    return FlutterPluginPlatform.instance
-        .initSdk(appId, timeout: timeout, noFillBackoff: noFillBackoff);
+  Future<bool?> initSdk(
+    String appId, {
+    Duration? timeout,
+    bool? noFillBackoff,
+  }) {
+    return FlutterPluginPlatform.instance.initSdk(
+      appId,
+      timeout: timeout,
+      noFillBackoff: noFillBackoff,
+    );
   }
 
   Future<String?> reward(String adId) {
@@ -33,24 +39,27 @@ class YFPlugin {
     return FlutterPluginPlatform.instance.unifiedInterstitialAd(adId);
   }
 
-  Widget bannerView(
-      {required double viewWidth,
-      required double viewHeight,
-      required String adId,
-      bool? downloadConfirm,
-      YFBannerCallBack? callBack}) {
+  Widget bannerView({
+    required double viewWidth,
+    required double viewHeight,
+    required String adId,
+    bool? downloadConfirm,
+    YFBannerCallBack? callBack,
+  }) {
     return BannerView(
-        viewWidth: viewWidth,
-        viewHeight: viewHeight,
-        adId: adId,
-        callBack: callBack);
+      viewWidth: viewWidth,
+      viewHeight: viewHeight,
+      adId: adId,
+      callBack: callBack,
+    );
   }
 
-  Widget nativeAdVIew(
-      {required double viewWidth,
-      required double viewHeight,
-      required String adId,
-      YFExpressCallBack? callBack}) {
+  Widget nativeAdVIew({
+    required double viewWidth,
+    required double viewHeight,
+    required String adId,
+    YFExpressCallBack? callBack,
+  }) {
     return NativeExpressView(
       viewWidth: viewWidth,
       viewHeight: viewHeight,
@@ -59,11 +68,12 @@ class YFPlugin {
     );
   }
 
-  Widget nativeUnifiedAdVIew(
-      {required double viewWidth,
-      required double viewHeight,
-      required String adId,
-      YFExpressCallBack? callBack}) {
+  Widget nativeUnifiedAdVIew({
+    required double viewWidth,
+    required double viewHeight,
+    required String adId,
+    YFExpressCallBack? callBack,
+  }) {
     return NativeUnifiedView(
       viewWidth: viewWidth,
       viewHeight: viewHeight,
@@ -73,9 +83,6 @@ class YFPlugin {
   }
 
   Widget splashAdView({required String adId, YFSplashCallBack? callBack}) {
-    return SplashAdView(
-      adId: adId,
-      callBack: callBack,
-    );
+    return SplashAdView(adId: adId, callBack: callBack);
   }
 }

@@ -362,10 +362,16 @@ class _HeaderIconButtonState extends State<_HeaderIconButton> {
                   : Colors.white.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: _hover ? PcColors.accent.withValues(alpha: 0.28) : PcColors.line,
+                color: _hover
+                    ? PcColors.accent.withValues(alpha: 0.28)
+                    : PcColors.line,
               ),
             ),
-            child: Icon(widget.icon, size: 20, color: _hover ? PcColors.accent : PcColors.textSoft),
+            child: Icon(
+              widget.icon,
+              size: 20,
+              color: _hover ? PcColors.accent : PcColors.textSoft,
+            ),
           ),
         ),
       ),

@@ -640,7 +640,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     // 分类内容区域（每个分类下面添加SDK广告位）
                     for (int i = 1; i < _categories.length; i++)
                       if ((_categories[i]['type_pid'] ?? 0) == 0) ...[
-                        if ((_categories[i]['type_name'] ?? '').toString().contains('电影'))
+                        if ((_categories[i]['type_name'] ?? '')
+                            .toString()
+                            .contains('电影'))
                           FadeInItem(
                             index: i + 1,
                             child: ClassifyModule(
@@ -652,7 +654,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               },
                             ),
                           ),
-                        if ((_categories[i]['type_name'] ?? '').toString().contains('电影'))
+                        if ((_categories[i]['type_name'] ?? '')
+                            .toString()
+                            .contains('电影'))
                           AdsManager.instance.bannerAdWidget(),
                         FadeInItem(
                           index: i + 1,

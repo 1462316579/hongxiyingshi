@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -21,9 +22,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: const HomePage(),
-    );
+    return MaterialApp(home: const HomePage());
   }
 }
 
@@ -44,46 +43,47 @@ class _MyAppState extends State<HomePage> {
   void initState() {
     super.initState();
     _adViewStream = FlutterAdStream.initAdStream(
-        flutterRewardCallback: YFRewardCallBack(
-          onLoad: () {
-            print("激励广告读取");
-          },
-          onExposure: () {
-            print("激励广告展示");
-          },
-          onClick: () {
-            print("激励广告点击");
-          },
-          onClose: () {
-            print("激励广告关闭");
-          },
-          onError: (code, message) {
-            print("激励广告错误，code:$code,msg:$message");
-          },
-          onVideoComplete: () {
-            print("激励播放完成");
-          },
-          onReward: () {
-            print("激励回调");
-          },
-        ),
-        interstitialCallBack: YFInterstitialCallBack(
-          onLoad: () {
-            print("插屏广告读取");
-          },
-          onClick: () {
-            print("插屏广告点击");
-          },
-          onClose: () {
-            print("插屏广告关闭");
-          },
-          onError: (code, msg) {
-            print("插屏广告错误");
-          },
-          onExposure: () {
-            print("插屏广告展示");
-          },
-        ));
+      flutterRewardCallback: YFRewardCallBack(
+        onLoad: () {
+          print("激励广告读取");
+        },
+        onExposure: () {
+          print("激励广告展示");
+        },
+        onClick: () {
+          print("激励广告点击");
+        },
+        onClose: () {
+          print("激励广告关闭");
+        },
+        onError: (code, message) {
+          print("激励广告错误，code:$code,msg:$message");
+        },
+        onVideoComplete: () {
+          print("激励播放完成");
+        },
+        onReward: () {
+          print("激励回调");
+        },
+      ),
+      interstitialCallBack: YFInterstitialCallBack(
+        onLoad: () {
+          print("插屏广告读取");
+        },
+        onClick: () {
+          print("插屏广告点击");
+        },
+        onClose: () {
+          print("插屏广告关闭");
+        },
+        onError: (code, msg) {
+          print("插屏广告错误");
+        },
+        onExposure: () {
+          print("插屏广告展示");
+        },
+      ),
+    );
     initPlatformState();
   }
 
@@ -94,7 +94,8 @@ class _MyAppState extends State<HomePage> {
     // Platform messages may fail, so we use a try/catch PlatformException.
     // We also handle the message potentially returning null.
     try {
-      platformVersion = await _flutterPlugin.getPlatformVersion() ??
+      platformVersion =
+          await _flutterPlugin.getPlatformVersion() ??
           'Unknown platform version';
     } on PlatformException {
       platformVersion = 'Failed to get platform version.';
@@ -114,121 +115,147 @@ class _MyAppState extends State<HomePage> {
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
-          appBar: AppBar(
-            title: const Text('Plugin example app'),
-          ),
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                /*Container(
+        appBar: AppBar(title: const Text('Plugin example app')),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              /*Container(
                   child: const AndroidView(viewType: "platform_viewgroup"),
                   color: Colors.black,
                   height: 200.0),*/
-                MaterialButton(
-                  onPressed: () {
-                    _flutterPlugin
-                        .initSdk("333857")
-                        .then((value) => print(value));
-                    /*AdPlus.initSdk("1814134505018232833")
+              MaterialButton(
+                onPressed: () {
+                  _flutterPlugin
+                      .initSdk("333857")
+                      .then((value) => print(value));
+                  /*AdPlus.initSdk("1814134505018232833")
                       .then((value) => print(value))
                       .catchError((error) => print(error))
                       .whenComplete(() => print("Future代码结束"));*/
-                  },
-                  child: const Text('初始化sdk'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () async {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) {
-                      return const SplashPage();
-                    }));
-                  },
-                  child: const Text('开屏广告'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () async {
-                    _flutterPlugin.rewardWithExtra("aMHOLLrZ", {
-                      "key1": "value1",
-                      "key2": "value2"
-                    }).then((value) => print(value));
-                  },
-                  child: const Text('激励广告(服务器验证示例)'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () async {
-                    await _flutterPlugin
-                        .reward("aMHOLLrZ")
-                        .then((value) => print(value));
-                  },
-                  child: const Text('激励广告'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () {
-                    _flutterPlugin.unifiedInterstitialAd("j01EFi90");
-                  },
-                  child: const Text('插屏广告（半屏）'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () {
-                    _flutterPlugin.unifiedInterstitialAd("HLiEp291");
-                  },
-                  child: const Text('插屏广告（全屏）'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) {
-                      return const BannerPage();
-                    }));
-                  },
-                  child: const Text('banner广告'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) {
-                      return const NativePage();
-                    }));
-                  },
-                  child: const Text('信息流广告'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) {
-                      return const NativeUnifiedPage();
-                    }));
-                  },
-                  child: const Text('贴片广告'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-                MaterialButton(
-                  onPressed: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) {
-                      return const MultiAdPage();
-                    }));
-                  },
-                  child: const Text('多个广告'),
-                  color: Colors.blue,
-                  padding: const EdgeInsets.only(left: 10.0, right: 10.0),
-                ),
-              ],
-            ),
-          )),
+                },
+                child: const Text('初始化sdk'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () async {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) {
+                        return const SplashPage();
+                      },
+                    ),
+                  );
+                },
+                child: const Text('开屏广告'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () async {
+                  _flutterPlugin
+                      .rewardWithExtra("aMHOLLrZ", {
+                        "key1": "value1",
+                        "key2": "value2",
+                      })
+                      .then((value) => print(value));
+                },
+                child: const Text('激励广告(服务器验证示例)'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () async {
+                  await _flutterPlugin
+                      .reward("aMHOLLrZ")
+                      .then((value) => print(value));
+                },
+                child: const Text('激励广告'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () {
+                  _flutterPlugin.unifiedInterstitialAd("j01EFi90");
+                },
+                child: const Text('插屏广告（半屏）'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () {
+                  _flutterPlugin.unifiedInterstitialAd("HLiEp291");
+                },
+                child: const Text('插屏广告（全屏）'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) {
+                        return const BannerPage();
+                      },
+                    ),
+                  );
+                },
+                child: const Text('banner广告'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) {
+                        return const NativePage();
+                      },
+                    ),
+                  );
+                },
+                child: const Text('信息流广告'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) {
+                        return const NativeUnifiedPage();
+                      },
+                    ),
+                  );
+                },
+                child: const Text('贴片广告'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+              MaterialButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) {
+                        return const MultiAdPage();
+                      },
+                    ),
+                  );
+                },
+                child: const Text('多个广告'),
+                color: Colors.blue,
+                padding: const EdgeInsets.only(left: 10.0, right: 10.0),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

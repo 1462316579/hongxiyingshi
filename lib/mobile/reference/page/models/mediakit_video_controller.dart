@@ -91,7 +91,8 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
   VideoController _ensureVideoController() {
     final existing = _videoController;
     if (existing != null) return existing;
-    final configuration = _configuration ??
+    final configuration =
+        _configuration ??
         (_tvMode
             ? const VideoControllerConfiguration(
                 vo: 'mediacodec_embed',
@@ -107,6 +108,7 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     _videoController = vc;
     return vc;
   }
+
   final List<StreamSubscription<dynamic>> _subscriptions = [];
 
   String _currentUrl = '';

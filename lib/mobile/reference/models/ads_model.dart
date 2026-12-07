@@ -90,7 +90,9 @@ class AdsManager {
   Future<void> maybeShowDetailAd() async {
     _detailOpenCount++;
     final rewardInterval = AdsConfig.adDetailRewardIntervalSeconds;
-    final canReward = rewardInterval >= 0 && _intervalPassed(_lastDetailRewardAt, rewardInterval);
+    final canReward =
+        rewardInterval >= 0 &&
+        _intervalPassed(_lastDetailRewardAt, rewardInterval);
     if (canReward) {
       try {
         await showRewardAd();

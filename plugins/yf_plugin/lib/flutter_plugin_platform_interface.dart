@@ -37,11 +37,15 @@ abstract class FlutterPluginPlatform extends PlatformInterface {
 
   Future<String?> unifiedInterstitialAd(String adId) {
     throw UnimplementedError(
-        'unifiedInterstitialAd() has not been implemented.');
+      'unifiedInterstitialAd() has not been implemented.',
+    );
   }
 
-  Future<bool?> initSdk(String appId,
-      {Duration? timeout, bool? noFillBackoff}) {
+  Future<bool?> initSdk(
+    String appId, {
+    Duration? timeout,
+    bool? noFillBackoff,
+  }) {
     throw UnimplementedError('initSdk() has not been implemented.');
   }
 }

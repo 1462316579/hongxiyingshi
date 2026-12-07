@@ -843,7 +843,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     _buildHistoryBlock(),
                     _buildQuickActions(),
                     _buildCustomMenus(),
-                    AdsManager.instance.bannerAdWidget(enabled: AdsConfig.adMineBannerEnabled),
+                    AdsManager.instance.bannerAdWidget(
+                      enabled: AdsConfig.adMineBannerEnabled,
+                    ),
                     if (!isDesktopPlatform) const SizedBox(height: 4),
                   ],
                 ),

@@ -242,98 +242,98 @@ class _ModuleContentListState extends State<ModuleContentList> {
       backgroundColor: Colors.transparent,
       body: AuroraBackground(
         child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Row(
-                children: [
-                  if (!widget.asTab) ...[
-                    GlassIconButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
-                      size: 40,
-                      iconSize: 18,
-                      onTap: () => Navigator.of(context).maybePop(),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: SizedBox(
-                      height: 40,
-                      child: TextField(
-                        controller: _search,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: _searchFor,
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurface,
-                          fontSize: 14,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: '搜索${widget.title}',
-                          hintStyle: TextStyle(
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.45,
-                            ),
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Row(
+                  children: [
+                    if (!widget.asTab) ...[
+                      GlassIconButton(
+                        icon: Icons.arrow_back_ios_new_rounded,
+                        size: 40,
+                        iconSize: 18,
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: SizedBox(
+                        height: 40,
+                        child: TextField(
+                          controller: _search,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: _searchFor,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
                             fontSize: 14,
                           ),
-                          prefixIcon: Icon(
-                            Icons.search_rounded,
-                            size: 20,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.55,
+                          decoration: InputDecoration(
+                            hintText: '搜索${widget.title}',
+                            hintStyle: TextStyle(
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.45,
+                              ),
+                              fontSize: 14,
                             ),
-                          ),
-                          filled: true,
-                          fillColor: isDark
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : const Color(0xFFF2F3F5),
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 0,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            borderSide: BorderSide.none,
-                          ),
-                          suffixIcon: _search.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  onPressed: () {
-                                    _search.clear();
-                                    _searchFor('');
-                                  },
-                                  icon: const Icon(
-                                    Icons.close_rounded,
-                                    size: 18,
+                            prefixIcon: Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.55,
+                              ),
+                            ),
+                            filled: true,
+                            fillColor: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : const Color(0xFFF2F3F5),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 0,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              borderSide: BorderSide.none,
+                            ),
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    onPressed: () {
+                                      _search.clear();
+                                      _searchFor('');
+                                    },
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                    ),
                                   ),
-                                ),
+                          ),
+                          onChanged: (_) => setState(() {}),
                         ),
-                        onChanged: (_) => setState(() {}),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  if (widget.showFeatured) _categoryChip(0, '精选'),
-                  for (final category in _categories)
-                    _categoryChip(category.id, category.name),
-                ],
+              SizedBox(
+                height: 44,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    if (widget.showFeatured) _categoryChip(0, '精选'),
+                    for (final category in _categories)
+                      _categoryChip(category.id, category.name),
+                  ],
+                ),
               ),
-            ),
-            if (_category > 0) _buildExtendSelector(),
-            Expanded(child: _body()),
-          ],
+              if (_category > 0) _buildExtendSelector(),
+              Expanded(child: _body()),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildExtendSelector() {
@@ -595,8 +595,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
                   ],
                 ),
               ),
-            ),
-          );
+      ),
+    );
   }
 
   Widget _cover(String image) {

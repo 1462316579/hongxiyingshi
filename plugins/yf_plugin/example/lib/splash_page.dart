@@ -27,27 +27,28 @@ class _SplashPageState extends State<SplashPage> {
       body: _inited
           ? Container(
               child: YFPlugin().splashAdView(
-              adId: "pNQOqsjM",
-              callBack: YFSplashCallBack(
-                onExposure: () {
-                  print("开屏广告显示");
-                },
-                onClick: () {
-                  print("开屏广告点击");
-                },
-                onClose: () {
-                  print("开屏广告关闭");
-                  Navigator.pop(context);
-                },
-                onError: (code, message) {
-                  print("开屏广告失败  $code $message");
-                  Navigator.pop(context);
-                },
-                onLoad: () {
-                  print("开屏广告已加载");
-                },
+                adId: "pNQOqsjM",
+                callBack: YFSplashCallBack(
+                  onExposure: () {
+                    print("开屏广告显示");
+                  },
+                  onClick: () {
+                    print("开屏广告点击");
+                  },
+                  onClose: () {
+                    print("开屏广告关闭");
+                    Navigator.pop(context);
+                  },
+                  onError: (code, message) {
+                    print("开屏广告失败  $code $message");
+                    Navigator.pop(context);
+                  },
+                  onLoad: () {
+                    print("开屏广告已加载");
+                  },
+                ),
               ),
-            ))
+            )
           : Container(),
     );
   }

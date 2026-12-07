@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
 import '../callback/ad_callback.dart';
 
 import '../ad_code.dart';
@@ -12,13 +13,13 @@ class NativeUnifiedView extends StatefulWidget {
   final String adId;
   final YFExpressCallBack? callBack;
 
-  const NativeUnifiedView(
-      {Key? key,
-      required this.viewWidth,
-      required this.viewHeight,
-      required this.adId,
-      required this.callBack})
-      : super(key: key);
+  const NativeUnifiedView({
+    Key? key,
+    required this.viewWidth,
+    required this.viewHeight,
+    required this.adId,
+    required this.callBack,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() {
@@ -63,7 +64,7 @@ class _NativeUnifiedViewState extends State<NativeUnifiedView> {
           creationParams: _channel.params({
             "viewWidth": widget.viewWidth,
             "viewHeight": widget.viewHeight,
-            "adId": widget.adId
+            "adId": widget.adId,
           }),
           creationParamsCodec: const StandardMessageCodec(),
         ),

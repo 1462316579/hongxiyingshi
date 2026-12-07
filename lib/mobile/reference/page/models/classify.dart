@@ -113,7 +113,11 @@ class _ClassifyModuleState extends State<ClassifyModule> {
                   children: [
                     ShaderMask(
                       shaderCallback: (bounds) => const LinearGradient(
-                        colors: [Color(0xFF00B0F0), Color(0xFF4F8CFF), Color(0xFF7A5CFF)],
+                        colors: [
+                          Color(0xFF00B0F0),
+                          Color(0xFF4F8CFF),
+                          Color(0xFF7A5CFF),
+                        ],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                       ).createShader(bounds),
@@ -1574,144 +1578,146 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
                   crossAxisSpacing: 8.0,
                   mainAxisSpacing: 12.0,
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    if (index >= _videos.length) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.0,
-                            color: Color(0xFF00B0F0),
-                          ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  if (index >= _videos.length) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.0,
+                          color: Color(0xFF00B0F0),
                         ),
-                      );
-                    }
-
-                    final video = _videos[index];
-                    final String imageUrl = _apiManager.resolveServerUrl(
-                      Uri.decodeFull(
-                        video['vod_pic'].toString().replaceAll(r'\/', '/'),
                       ),
                     );
+                  }
 
-                    return FadeInItem(
-                      index: index,
-                      child: GestureDetector(
-                        onTap: () {
-                          final int vodId = video['vod_id'] is int
-                              ? video['vod_id']
-                              : int.tryParse(video['vod_id'].toString()) ?? 0;
-                          context.pushSafe(
-                            MaterialPageRoute(
-                              builder: (context) => VideoDetailPage(vodId: vodId),
-                            ),
-                          );
-                        },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8.0),
-                                child: Stack(
-                                  children: [
-                                    CachedNetworkImage(
-                                      imageUrl: imageUrl,
-                                      fit: BoxFit.cover,
-                                      width: double.infinity,
-                                      height: double.infinity,
-                                      placeholder: (context, url) => Container(
-                                        color: Colors.grey[200],
-                                        child: const Center(
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.0,
-                                            color: Color(0xFF00B0F0),
-                                          ),
+                  final video = _videos[index];
+                  final String imageUrl = _apiManager.resolveServerUrl(
+                    Uri.decodeFull(
+                      video['vod_pic'].toString().replaceAll(r'\/', '/'),
+                    ),
+                  );
+
+                  return FadeInItem(
+                    index: index,
+                    child: GestureDetector(
+                      onTap: () {
+                        final int vodId = video['vod_id'] is int
+                            ? video['vod_id']
+                            : int.tryParse(video['vod_id'].toString()) ?? 0;
+                        context.pushSafe(
+                          MaterialPageRoute(
+                            builder: (context) => VideoDetailPage(vodId: vodId),
+                          ),
+                        );
+                      },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8.0),
+                              child: Stack(
+                                children: [
+                                  CachedNetworkImage(
+                                    imageUrl: imageUrl,
+                                    fit: BoxFit.cover,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    placeholder: (context, url) => Container(
+                                      color: Colors.grey[200],
+                                      child: const Center(
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.0,
+                                          color: Color(0xFF00B0F0),
                                         ),
                                       ),
-                                      errorWidget: (context, url, error) => Container(
-                                        color: Colors.grey[200],
-                                        child: Center(
-                                          child: Icon(
-                                            Icons.error,
-                                            color: Colors.grey[400],
+                                    ),
+                                    errorWidget: (context, url, error) =>
+                                        Container(
+                                          color: Colors.grey[200],
+                                          child: Center(
+                                            child: Icon(
+                                              Icons.error,
+                                              color: Colors.grey[400],
+                                            ),
+                                          ),
+                                        ),
+                                  ),
+                                  if (video['vod_remarks'] != null &&
+                                      video['vod_remarks']
+                                          .toString()
+                                          .isNotEmpty)
+                                    Positioned(
+                                      bottom: 0,
+                                      left: 0,
+                                      child: Container(
+                                        padding: EdgeInsets.only(left: 2),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.transparent,
+                                              Colors.grey.withValues(
+                                                alpha: 0.8,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${video['vod_remarks']}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
                                           ),
                                         ),
                                       ),
                                     ),
-                                    if (video['vod_remarks'] != null &&
-                                        video['vod_remarks'].toString().isNotEmpty)
-                                      Positioned(
-                                        bottom: 0,
-                                        left: 0,
-                                        child: Container(
-                                          padding: EdgeInsets.only(left: 2),
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [
-                                                Colors.transparent,
-                                                Colors.grey.withValues(alpha: 0.8),
-                                              ],
-                                            ),
-                                          ),
-                                          child: Text(
-                                            '${video['vod_remarks']}',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
+                                ],
                               ),
                             ),
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6.0),
-                              child: Text(
-                                video['vod_name'] ?? '未知标题',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14.0,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6.0),
+                            child: Text(
+                              video['vod_name'] ?? '未知标题',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14.0,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
-                            if (video['vod_actor'] != null &&
-                                video['vod_actor'].toString().isNotEmpty)
-                              Text(
-                                video['vod_actor'].toString(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.0,
-                                  color: Colors.grey[600],
-                                ),
-                              )
-                            else if (video['vod_tag'] != null &&
-                                video['vod_tag'].toString().isNotEmpty)
-                              Text(
-                                video['vod_tag'].toString(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.0,
-                                  color: Colors.grey[600],
-                                ),
+                          ),
+                          if (video['vod_actor'] != null &&
+                              video['vod_actor'].toString().isNotEmpty)
+                            Text(
+                              video['vod_actor'].toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.0,
+                                color: Colors.grey[600],
                               ),
-                          ],
-                        ),
+                            )
+                          else if (video['vod_tag'] != null &&
+                              video['vod_tag'].toString().isNotEmpty)
+                            Text(
+                              video['vod_tag'].toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.0,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                        ],
                       ),
-                    );
-                  },
-                  childCount: _videos.length + (_hasMore ? 1 : 0),
-                ),
+                    ),
+                  );
+                }, childCount: _videos.length + (_hasMore ? 1 : 0)),
               ),
             ),
           ],

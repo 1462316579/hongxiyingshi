@@ -10,11 +10,8 @@ class SplashAdView extends StatefulWidget {
   final YFSplashCallBack? callBack;
   final String adId;
 
-  const SplashAdView({
-    Key? key,
-    required this.adId,
-    required this.callBack,
-  }) : super(key: key);
+  const SplashAdView({Key? key, required this.adId, required this.callBack})
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() {

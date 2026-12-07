@@ -22,8 +22,8 @@ class MobileThemeMode extends ChangeNotifier {
     _mode = value == null
         ? ThemeMode.system
         : value
-            ? ThemeMode.light
-            : ThemeMode.dark;
+        ? ThemeMode.light
+        : ThemeMode.dark;
     notifyListeners();
   }
 

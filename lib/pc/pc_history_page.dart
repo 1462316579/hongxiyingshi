@@ -48,9 +48,9 @@ class _PcHistoryPageState extends State<PcHistoryPage> {
 
   void _open(HistoryItem item) {
     if (item.vodId <= 0) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => PcDetailPage(vodId: item.vodId)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => PcDetailPage(vodId: item.vodId)));
   }
 
   @override
@@ -59,7 +59,11 @@ class _PcHistoryPageState extends State<PcHistoryPage> {
       backgroundColor: PcColors.bg,
       body: Column(
         children: [
-          _TopBar(title: '历史记录', onBack: () => Navigator.of(context).maybePop(), onRefresh: _load),
+          _TopBar(
+            title: '历史记录',
+            onBack: () => Navigator.of(context).maybePop(),
+            onRefresh: _load,
+          ),
           Expanded(child: _body()),
         ],
       ),
@@ -73,7 +77,11 @@ class _PcHistoryPageState extends State<PcHistoryPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error!, style: const TextStyle(color: PcColors.textSoft), textAlign: TextAlign.center),
+            Text(
+              _error!,
+              style: const TextStyle(color: PcColors.textSoft),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 12),
             FilledButton(onPressed: _load, child: const Text('重试')),
           ],
@@ -81,7 +89,9 @@ class _PcHistoryPageState extends State<PcHistoryPage> {
       );
     }
     if (_items.isEmpty) {
-      return const Center(child: Text('暂无历史记录', style: TextStyle(color: PcColors.textFaint)));
+      return const Center(
+        child: Text('暂无历史记录', style: TextStyle(color: PcColors.textFaint)),
+      );
     }
     return GridView.builder(
       padding: const EdgeInsets.all(24),
@@ -94,7 +104,9 @@ class _PcHistoryPageState extends State<PcHistoryPage> {
       itemCount: _items.length,
       itemBuilder: (context, index) {
         final item = _items[index];
-        final remark = item.remarks.isNotEmpty ? item.remarks : (item.episodeIndex > 0 ? '看到第${item.episodeIndex}集' : '');
+        final remark = item.remarks.isNotEmpty
+            ? item.remarks
+            : (item.episodeIndex > 0 ? '看到第${item.episodeIndex}集' : '');
         return GestureDetector(
           onTap: () => _open(item),
           child: Column(
@@ -106,18 +118,44 @@ class _PcHistoryPageState extends State<PcHistoryPage> {
                   child: ColoredBox(
                     color: PcColors.surface,
                     child: item.pic.isNotEmpty
-                        ? Image.network(item.pic, fit: BoxFit.cover, width: double.infinity,
-                            errorBuilder: (_, _, _) => const Center(child: Icon(Icons.movie_outlined, color: PcColors.textFaint)))
-                        : const Center(child: Icon(Icons.movie_outlined, color: PcColors.textFaint)),
+                        ? Image.network(
+                            item.pic,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (_, _, _) => const Center(
+                              child: Icon(
+                                Icons.movie_outlined,
+                                color: PcColors.textFaint,
+                              ),
+                            ),
+                          )
+                        : const Center(
+                            child: Icon(
+                              Icons.movie_outlined,
+                              color: PcColors.textFaint,
+                            ),
+                          ),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
-              Text(item.name.isEmpty ? '未命名' : item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: PcColors.text, fontSize: 14, fontWeight: FontWeight.w600)),
+              Text(
+                item.name.isEmpty ? '未命名' : item.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: PcColors.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 2),
-              Text(remark, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: PcColors.textFaint, fontSize: 12)),
+              Text(
+                remark,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: PcColors.textFaint, fontSize: 12),
+              ),
             ],
           ),
         );
@@ -127,7 +165,11 @@ class _PcHistoryPageState extends State<PcHistoryPage> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, required this.onBack, required this.onRefresh});
+  const _TopBar({
+    required this.title,
+    required this.onBack,
+    required this.onRefresh,
+  });
   final String title;
   final VoidCallback onBack;
   final VoidCallback onRefresh;
@@ -143,10 +185,27 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconButton(onPressed: onBack, icon: const Icon(Icons.arrow_back_rounded, color: PcColors.text), tooltip: '返回'),
+          IconButton(
+            onPressed: onBack,
+            icon: const Icon(Icons.arrow_back_rounded, color: PcColors.text),
+            tooltip: '返回',
+          ),
           const SizedBox(width: 8),
-          Expanded(child: Text(title, style: const TextStyle(color: PcColors.text, fontSize: 16, fontWeight: FontWeight.w700))),
-          IconButton(onPressed: onRefresh, icon: const Icon(Icons.refresh_rounded, color: PcColors.textSoft), tooltip: '刷新'),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: PcColors.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: onRefresh,
+            icon: const Icon(Icons.refresh_rounded, color: PcColors.textSoft),
+            tooltip: '刷新',
+          ),
           const SizedBox(width: 8),
           const PcWindowControls(),
         ],

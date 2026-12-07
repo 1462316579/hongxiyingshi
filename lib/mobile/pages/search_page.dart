@@ -138,7 +138,9 @@ class _SearchPageState extends State<SearchPage> {
     final body = Column(
       children: [
         _buildHeader(),
-        AdsManager.instance.bannerAdWidget(enabled: AdsConfig.adSearchBannerEnabled),
+        AdsManager.instance.bannerAdWidget(
+          enabled: AdsConfig.adSearchBannerEnabled,
+        ),
         Expanded(child: _buildBody()),
       ],
     );

@@ -82,10 +82,20 @@ class _MemberPageState extends State<MemberPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(asString(goods['name'], '商品')),
-        content: Text(canPoints ? '确认使用 $points 积分兑换？' : (canMoney ? '确认购买该商品（¥$price）？' : '确认购买该商品？')),
+        content: Text(
+          canPoints
+              ? '确认使用 $points 积分兑换？'
+              : (canMoney ? '确认购买该商品（¥$price）？' : '确认购买该商品？'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('确认')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('确认'),
+          ),
         ],
       ),
     );
@@ -117,7 +127,8 @@ class _MemberPageState extends State<MemberPage> {
               child: const Text('取消'),
             ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+              onPressed: () =>
+                  Navigator.of(context).pop(controller.text.trim()),
               child: const Text('兑换'),
             ),
           ],
@@ -198,10 +209,7 @@ class _MemberPageState extends State<MemberPage> {
                         else
                           ..._levels.map(_buildLevelCard),
                         const SizedBox(height: 20),
-                        const SectionHeader(
-                          title: '积分商城',
-                          subtitle: '积分/金额商品',
-                        ),
+                        const SectionHeader(title: '积分商城', subtitle: '积分/金额商品'),
                         if (_goods.isEmpty)
                           const GlassEmpty(
                             message: '暂无商品',
@@ -313,7 +321,10 @@ class _MemberPageState extends State<MemberPage> {
   }
 
   Widget _buildLevelCard(Map<String, dynamic> level) {
-    return GestureDetector(onTap: () => _buyGoods(level), child: _buildLevelCardBody(level));
+    return GestureDetector(
+      onTap: () => _buyGoods(level),
+      child: _buildLevelCardBody(level),
+    );
   }
 
   Widget _buildLevelCardBody(Map<String, dynamic> level) {
@@ -376,7 +387,10 @@ class _MemberPageState extends State<MemberPage> {
   }
 
   Widget _buildGoodsCard(Map<String, dynamic> goods) {
-    return GestureDetector(onTap: () => _buyGoods(goods), child: _buildGoodsCardBody(goods));
+    return GestureDetector(
+      onTap: () => _buyGoods(goods),
+      child: _buildGoodsCardBody(goods),
+    );
   }
 
   Widget _buildGoodsCardBody(Map<String, dynamic> goods) {
@@ -393,7 +407,11 @@ class _MemberPageState extends State<MemberPage> {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const Icon(Icons.redeem_rounded, color: GlassPalette.accent, size: 24),
+          const Icon(
+            Icons.redeem_rounded,
+            color: GlassPalette.accent,
+            size: 24,
+          ),
           const SizedBox(width: 13),
           Expanded(
             child: Text(

@@ -4,8 +4,11 @@ import 'package:flutter/services.dart';
 
 typedef onSplashAdSuccessPresent = void Function();
 typedef onSplashAdSuccessLoad = void Function(String placementId);
-typedef onSplashAdFailToLoad =
-    void Function(String code, String msg, String placementId);
+typedef onSplashAdFailToLoad = void Function(
+  String code,
+  String msg,
+  String placementId,
+);
 typedef onSplashAdClicked = void Function();
 typedef onSplashClosed = void Function();
 
@@ -14,10 +17,16 @@ typedef onInterstitialAdPlayStart = void Function();
 typedef onInterstitialAdPlayEnd = void Function();
 typedef onInterstitialAdClicked = void Function();
 typedef onInterstitialAdClosed = void Function();
-typedef onInterstitialAdLoadError =
-    void Function(String code, String msg, String placementId);
-typedef onInterstitialAdPlayError =
-    void Function(String code, String msg, String placementId);
+typedef onInterstitialAdLoadError = void Function(
+  String code,
+  String msg,
+  String placementId,
+);
+typedef onInterstitialAdPlayError = void Function(
+  String code,
+  String msg,
+  String placementId,
+);
 
 typedef onVideoAdLoadSuccess = void Function(String placementId);
 typedef onVideoAdPlayEnd = void Function();
@@ -25,10 +34,16 @@ typedef onVideoAdPlayStart = void Function();
 typedef onVideoAdClicked = void Function();
 typedef onVideoRewarded = void Function(String transId);
 typedef onVideoAdClosed = void Function();
-typedef onVideoAdLoadError =
-    void Function(String code, String msg, String placementId);
-typedef onVideoAdPlayError =
-    void Function(String code, String msg, String placementId);
+typedef onVideoAdLoadError = void Function(
+  String code,
+  String msg,
+  String placementId,
+);
+typedef onVideoAdPlayError = void Function(
+  String code,
+  String msg,
+  String placementId,
+);
 
 class FlutterAdsPlugin {
   final MethodChannel methodChannel = const MethodChannel(
