@@ -220,7 +220,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
     return RefreshIndicator(
       onRefresh: () => _fetch(1),
       color: GlassPalette.accent,
-      backgroundColor: const Color(0xFF0B1224),
+      backgroundColor: Colors.transparent,
       child: ListView.separated(
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),

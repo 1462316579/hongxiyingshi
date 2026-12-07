@@ -444,7 +444,7 @@ class _CategoriesPageState extends State<CategoriesPage>
     return RefreshIndicator(
       onRefresh: () => _fetch(type.id, page: 1),
       color: GlassPalette.accent,
-      backgroundColor: const Color(0xFF0B1224),
+      backgroundColor: Colors.transparent,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final columns = constraints.maxWidth >= 560

@@ -405,7 +405,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
     return RefreshIndicator(
       onRefresh: () => _fetch(1),
       color: GlassPalette.accent,
-      backgroundColor: const Color(0xFF0B1224),
+      backgroundColor: Colors.transparent,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final columns = constraints.maxWidth >= 720
