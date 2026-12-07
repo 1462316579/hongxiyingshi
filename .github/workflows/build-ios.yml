@@ -56,30 +56,42 @@ jobs:
       - name: Disable Swift Package Manager
         run: flutter config --no-enable-swift-package-manager || true
 
+      - name: Install CocoaPods dependencies
+        env:
+          LANG: en_US.UTF-8
+          LC_ALL: en_US.UTF-8
+        run: |
+          set -euo pipefail
+          cd ios
+          pod install --repo-update
+
       - name: Build with no codesign (archive)
         env:
           LANG: en_US.UTF-8
           LC_ALL: en_US.UTF-8
         run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign --config-only
           set +e
-          for attempt in 1 2; do
-            echo "== flutter build ipa attempt $attempt =="
-            flutter build ipa --release --no-codesign
-            status=$?
-            echo "flutter build ipa exit code: $status"
-            if [ -d "build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app" ]; then
-              echo "Runner.app found in xcarchive, continuing."
-              exit 0
-            fi
-            if [ "$attempt" -lt 2 ]; then
-              echo "Build failed, retrying once (Flutter tool may crash intermittently)..."
-              rm -rf build/ios || true
-            fi
-          done
+          xcodebuild -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            DEVELOPMENT_TEAM="" > /tmp/opencode/xcodebuild.log 2>&1
+          status=$?
           set -e
-          echo "Runner.app not found in xcarchive" >&2
-          find build/ios -maxdepth 6 -type d -name 'Runner.app' -print || true
-          exit "$status"
+          tail -40 /tmp/opencode/xcodebuild.log || true
+          echo "xcodebuild exit code: $status"
+          if [ -d "build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app" ]; then
+            echo "Runner.app found in xcarchive, continuing."
+            exit 0
+          fi
+          exit $status
 
       - name: Package unsigned IPA from archive
         run: |
