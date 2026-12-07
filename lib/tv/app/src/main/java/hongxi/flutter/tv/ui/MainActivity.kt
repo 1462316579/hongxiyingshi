@@ -221,7 +221,11 @@ class MainActivity : FragmentActivity() {
 
     private fun renderCategoryNav(categories: List<Category>) {
         categoryNav.removeAllViews()
-        categories.filter { it.typeName != "首页" && it.typeName != "推荐" }.take(8).forEachIndexed { index, category ->
+        val topLevel = categories.filter { it.typePid == 0 }
+        val navItems = (if (topLevel.isNotEmpty()) topLevel else categories)
+            .filter { it.typeName != "首页" && it.typeName != "推荐" }
+            .take(8)
+        navItems.forEachIndexed { index, category ->
             val tv = TextView(this)
             tv.text = category.typeName
             tv.tag = category.typeId
