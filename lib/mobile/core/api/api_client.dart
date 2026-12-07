@@ -41,7 +41,7 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          if (VpnGuard.vpnActive.value) {
+          if (VpnGuard.enabled && VpnGuard.vpnActive.value) {
             options.headers['X-Network-Vpn'] = '1';
           }
           handler.next(options);

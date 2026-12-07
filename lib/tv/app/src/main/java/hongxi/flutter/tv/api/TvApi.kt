@@ -255,10 +255,11 @@ object TvApi {
         val endpoint = endpointRaw.trim()
         if (endpoint.isEmpty()) return null
         // 与移动端一致：{url} 占位符替换，否则直接拼接 encodeComponent(url)
+        val encoded = java.net.URLEncoder.encode(url, "UTF-8").replace("+", "%20")
         val requestUrl = if (endpoint.contains("{url}")) {
-            endpoint.replace("{url}", Uri.encode(url))
+            endpoint.replace("{url}", encoded)
         } else {
-            endpoint + Uri.encode(url)
+            endpoint + encoded
         }
         return try {
             parseResponse(ApiClient.getRaw(ctx, requestUrl))
