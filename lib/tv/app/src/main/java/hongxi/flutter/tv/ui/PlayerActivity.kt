@@ -35,9 +35,11 @@ import java.util.Locale
 
 class PlayerActivity : FragmentActivity() {
     private lateinit var playerView: PlayerView
+    private var webPlayer: android.webkit.WebView? = null
     private var player: ExoPlayer? = null
     private lateinit var progress: ImageView
     private lateinit var tvError: TextView
+    private var lastPlayUrl: String = ""
     private lateinit var tvName: TextView
     private lateinit var tvClock: TextView
     private lateinit var tvCurrent: TextView
@@ -74,6 +76,13 @@ class PlayerActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_player)
         playerView = findViewById(R.id.player_view)
+        webPlayer = findViewById(R.id.web_player)
+        webPlayer?.settings?.javaScriptEnabled = true
+        webPlayer?.settings?.domStorageEnabled = true
+        webPlayer?.settings?.mediaPlaybackRequiresUserGesture = false
+        webPlayer?.settings?.userAgentString = "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        webPlayer?.webViewClient = object : android.webkit.WebViewClient() {}
+        webPlayer?.webChromeClient = android.webkit.WebChromeClient()
         progress = findViewById(R.id.progress)
         Glide.with(this).asGif().load(R.drawable.loading).into(progress)
         tvError = findViewById(R.id.tv_error)
@@ -175,6 +184,13 @@ class PlayerActivity : FragmentActivity() {
                 updatePlayIcon()
             }
             override fun onPlayerError(error: PlaybackException) {
+                val codeName = error.errorCodeName
+                val canWebFallback = lastPlayUrl.startsWith("http") &&
+                    (codeName.contains("PARSING", true) || codeName.contains("UNSUPPORTED", true) || codeName.contains("SOURCE", true))
+                if (canWebFallback) {
+                    showWebFallback(lastPlayUrl)
+                    return
+                }
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
                 tvError.text = when (error.errorCode) {
@@ -184,7 +200,7 @@ class PlayerActivity : FragmentActivity() {
                         "播放失败：资源不存在"
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
                         "播放失败：网络连接失败"
-                    else -> "播放失败：${error.errorCodeName}"
+                    else -> "播放失败：$codeName"
                 }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { updatePlayIcon() }
@@ -194,6 +210,23 @@ class PlayerActivity : FragmentActivity() {
     private fun currentEpisode() = sources.getOrNull(sourceIndex)?.episodes?.getOrNull(episodeIndex)
 
     private fun currentSource() = sources.getOrNull(sourceIndex)
+
+    private fun showWebFallback(url: String) {
+        val p = player
+        p?.stop()
+        p?.clearMediaItems()
+        playerView.visibility = View.GONE
+        webPlayer?.visibility = View.VISIBLE
+        progress.visibility = View.GONE
+        tvError.visibility = View.GONE
+        webPlayer?.loadUrl(url)
+    }
+
+    private fun showNativePlayer() {
+        webPlayer?.stopLoading()
+        webPlayer?.visibility = View.GONE
+        playerView.visibility = View.VISIBLE
+    }
 
     private fun playCurrent() {
         val ep = currentEpisode()
@@ -221,6 +254,17 @@ class PlayerActivity : FragmentActivity() {
             httpFactory.setDefaultRequestProperties(
                 if (referer.isBlank()) emptyMap() else mapOf("Referer" to referer)
             )
+            lastPlayUrl = url
+            val lower = url.lowercase()
+            val path = lower.substringBefore('?').substringBefore('#')
+            val isDirectMedia = listOf(".m3u8", ".mp4", ".flv", ".m4v", ".webm", ".mp3", ".ts", ".mkv").any { path.endsWith(it) || lower.contains(it) }
+            val looksWebPage = !isDirectMedia && (lower.contains("jx") || lower.contains("parse") || lower.contains("url=") || path.endsWith(".html") || path.endsWith(".php"))
+            if (looksWebPage) {
+                showWebFallback(url)
+                saveHistory(0, 0)
+                return@launch
+            }
+            showNativePlayer()
             val p = player ?: return@launch
             p.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
             p.prepare()
@@ -345,5 +389,14 @@ class PlayerActivity : FragmentActivity() {
     }
 
     override fun onPause() { super.onPause(); player?.pause() }
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); playerView.player = null; player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        playerView.player = null
+        player?.release()
+        player = null
+        webPlayer?.stopLoading()
+        webPlayer?.destroy()
+        webPlayer = null
+        super.onDestroy()
+    }
 }
