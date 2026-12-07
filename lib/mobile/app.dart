@@ -11,7 +11,7 @@ class MobileThemeMode extends ChangeNotifier {
   MobileThemeMode._();
 
   static final MobileThemeMode instance = MobileThemeMode._();
-  ThemeMode _mode = ThemeMode.light;
+  ThemeMode _mode = ThemeMode.system;
 
   ThemeMode get mode => _mode;
 
@@ -21,9 +21,7 @@ class MobileThemeMode extends ChangeNotifier {
     // 默认跟随系统；仅当用户手动设置过才固定日间/夜间。
     _mode = value == null
         ? ThemeMode.system
-        : value
-        ? ThemeMode.light
-        : ThemeMode.dark;
+        : (value ? ThemeMode.light : ThemeMode.dark);
     notifyListeners();
   }
 
