@@ -124,6 +124,7 @@ flutter:
     - assets/image/touxiang.jpg
     - assets/image/app_icon.png
     - assets/image/launch_image.jpg
+    - assets/image/id.jpg
   fonts:
     - family: AlibabaPuHuiTi
       fonts:

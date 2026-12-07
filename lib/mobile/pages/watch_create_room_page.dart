@@ -171,14 +171,11 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            if (cover.isNotEmpty)
-                              Image.network(
-                                cover,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => _defaultCover(),
-                              )
-                            else
-                              _defaultCover(),
+                            Image.asset(
+                              'assets/image/id.jpg',
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _defaultCover(),
+                            ),
                             Container(
                               color: Colors.black.withValues(alpha: 0.18),
                             ),
