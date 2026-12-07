@@ -200,17 +200,17 @@ class _RegisterPageState extends State<RegisterPage> {
               onTap: () => Navigator.of(context).maybePop(),
             ),
             const SizedBox(height: 32),
-            const Text(
+            Text(
               '创建账号',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
                 letterSpacing: 0.4,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '注册即可同步收藏、历史、弹幕与影评',
               style: TextStyle(fontSize: 12.5, color: GlassPalette.inkFaint),
             ),
@@ -315,7 +315,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined,
                               size: 19,
-                              color: GlassPalette.inkFaint,
+                              color: Theme.of(context).colorScheme.onSurface
+                                  .withValues(alpha: 0.62),
                             ),
                           ),
                         ),
@@ -335,7 +336,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined,
                               size: 19,
-                              color: GlassPalette.inkFaint,
+                              color: Theme.of(context).colorScheme.onSurface
+                                  .withValues(alpha: 0.62),
                             ),
                           ),
                         ),
@@ -352,7 +354,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               Expanded(
                                 child: Text(
                                   _error!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11.5,
                                     color: GlassPalette.pink,
                                   ),

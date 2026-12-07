@@ -125,17 +125,17 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               onTap: () => Navigator.of(context).maybePop(),
             ),
             const SizedBox(height: 32),
-            const Text(
+            Text(
               '找回密码',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
                 letterSpacing: 0.4,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '通过邮箱/手机验证码重置密码',
               style: TextStyle(fontSize: 12.5, color: GlassPalette.inkFaint),
             ),
@@ -192,7 +192,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
                         size: 19,
-                        color: GlassPalette.inkFaint,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.62),
                       ),
                     ),
                   ),
@@ -211,7 +212,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
                         size: 19,
-                        color: GlassPalette.inkFaint,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.62),
                       ),
                     ),
                   ),
@@ -219,10 +221,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     const SizedBox(height: 12),
                     Text(
                       _error!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: GlassPalette.pink,
-                      ),
+                      style: TextStyle(fontSize: 12, color: GlassPalette.pink),
                     ),
                   ],
                   const SizedBox(height: 20),

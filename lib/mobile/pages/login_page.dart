@@ -85,19 +85,23 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
             const SizedBox(height: 22),
-            const Text(
+            Text(
               '欢迎回来',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
                 letterSpacing: 0.4,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '登录后可同步收藏、观看历史与影评',
-              style: TextStyle(fontSize: 12.5, color: GlassPalette.inkFaint),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.62),
+              ),
             ),
             const SizedBox(height: 30),
             LiquidGlass(
@@ -107,12 +111,12 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     '账号登录',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: GlassPalette.ink,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -138,7 +142,8 @@ class _LoginPageState extends State<LoginPage> {
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
                         size: 19,
-                        color: GlassPalette.inkFaint,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.62),
                       ),
                     ),
                   ),
@@ -155,7 +160,7 @@ class _LoginPageState extends State<LoginPage> {
                         Expanded(
                           child: Text(
                             _error!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
                               color: GlassPalette.pink,
                             ),
@@ -194,7 +199,7 @@ class _LoginPageState extends State<LoginPage> {
                     size: 16,
                     color: GlassPalette.accent,
                   ),
-                  label: const Text(
+                  label: Text(
                     '注册新账号',
                     style: TextStyle(fontSize: 12, color: GlassPalette.accent),
                   ),

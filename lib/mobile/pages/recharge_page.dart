@@ -247,7 +247,7 @@ class _RechargePageState extends State<RechargePage> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -266,16 +266,17 @@ class _RechargePageState extends State<RechargePage> {
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               '¥${asDouble(item['order_price']).toStringAsFixed(2)} · ${asInt(item['order_points'])} 积分',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
-                                color: GlassPalette.ink,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                             subtitle: Text(
                               code,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: GlassPalette.inkFaint,
+                                color: Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: 0.62),
                               ),
                             ),
                             trailing: paid
@@ -288,7 +289,7 @@ class _RechargePageState extends State<RechargePage> {
                                       Navigator.of(sheetContext).pop();
                                       _checkOrder(code);
                                     },
-                                    child: const Text('查单'),
+                                    child: Text('查单'),
                                   ),
                           );
                         },
@@ -331,7 +332,7 @@ class _RechargePageState extends State<RechargePage> {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
-                      color: GlassPalette.ink,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -408,12 +409,12 @@ class _RechargePageState extends State<RechargePage> {
           Expanded(
             child: Text(
               '当前积分 ${Session.instance.user?.points ?? asInt(_config['user_points'])}',
-              style: const TextStyle(fontSize: 15, color: GlassPalette.ink),
+              style: TextStyle(fontSize: 15, color: GlassPalette.ink),
             ),
           ),
           Text(
             '1 元 ≈ ${_scale.toStringAsFixed(2)} 积分',
-            style: const TextStyle(fontSize: 11, color: GlassPalette.inkFaint),
+            style: TextStyle(fontSize: 11, color: GlassPalette.inkFaint),
           ),
         ],
       ),
@@ -428,12 +429,12 @@ class _RechargePageState extends State<RechargePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '充值金额',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 12),
@@ -459,7 +460,7 @@ class _RechargePageState extends State<RechargePage> {
           const SizedBox(height: 12),
           Text(
             '预计到账 $_estimatedPoints 积分',
-            style: const TextStyle(fontSize: 12, color: GlassPalette.mint),
+            style: TextStyle(fontSize: 12, color: GlassPalette.mint),
           ),
         ],
       ),
@@ -475,17 +476,17 @@ class _RechargePageState extends State<RechargePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '支付方式',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 12),
           if (_methods.isEmpty)
-            const Text(
+            Text(
               '后台未配置支付渠道，请联系管理员',
               style: TextStyle(fontSize: 12.5, color: GlassPalette.inkSoft),
             )
@@ -539,7 +540,7 @@ class _RechargePageState extends State<RechargePage> {
         children: [
           SelectableText(
             '订单号：$_orderCode',
-            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+            style: TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
           ),
           if (qrData.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -557,7 +558,7 @@ class _RechargePageState extends State<RechargePage> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '使用对应支付应用扫码完成支付',
               style: TextStyle(fontSize: 11, color: GlassPalette.inkFaint),
             ),

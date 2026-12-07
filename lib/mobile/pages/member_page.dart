@@ -90,11 +90,11 @@ class _MemberPageState extends State<MemberPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text('取消'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确认'),
+            child: Text('确认'),
           ),
         ],
       ),
@@ -116,7 +116,7 @@ class _MemberPageState extends State<MemberPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('充值卡兑换'),
+          title: Text('充值卡兑换'),
           content: TextField(
             controller: controller,
             decoration: const InputDecoration(hintText: '请输入充值卡卡密'),
@@ -124,12 +124,12 @@ class _MemberPageState extends State<MemberPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('取消'),
+              child: Text('取消'),
             ),
             TextButton(
               onPressed: () =>
                   Navigator.of(context).pop(controller.text.trim()),
-              child: const Text('兑换'),
+              child: Text('兑换'),
             ),
           ],
         );
@@ -169,7 +169,7 @@ class _MemberPageState extends State<MemberPage> {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
-                      color: GlassPalette.ink,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -268,18 +268,19 @@ class _MemberPageState extends State<MemberPage> {
                   children: [
                     Text(
                       groupName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
-                        color: GlassPalette.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       isVip ? _expireText() : '当前未开通会员',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: GlassPalette.inkSoft,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.82),
                       ),
                     ),
                   ],
@@ -299,9 +300,10 @@ class _MemberPageState extends State<MemberPage> {
               Expanded(
                 child: Text(
                   '当前积分 ${Session.instance.user?.points ?? 0}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: GlassPalette.inkSoft,
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.82),
                   ),
                 ),
               ),
@@ -353,19 +355,20 @@ class _MemberPageState extends State<MemberPage> {
               children: [
                 Text(
                   asString(level['name'], '会员套餐'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 if (details.isNotEmpty) ...[
                   const SizedBox(height: 5),
                   Text(
                     details,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: GlassPalette.inkFaint,
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.62),
                     ),
                   ),
                 ],
@@ -375,7 +378,7 @@ class _MemberPageState extends State<MemberPage> {
           const SizedBox(width: 10),
           Text(
             priceText.isEmpty ? '-' : priceText,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: GlassPalette.amber,
@@ -416,17 +419,17 @@ class _MemberPageState extends State<MemberPage> {
           Expanded(
             child: Text(
               asString(goods['name'], '商品'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
           const SizedBox(width: 10),
           Text(
             priceText.isEmpty ? '-' : priceText,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: GlassPalette.accent,
