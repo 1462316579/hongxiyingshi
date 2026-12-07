@@ -198,7 +198,7 @@ class PlayerActivity : FragmentActivity() {
                 // 自动回退：Exo -> Ijk -> 系统
                 if (lastPlayUrl.startsWith("http")) {
                     when {
-                        !usingIjk && !usingVideoView -> { playWithIjk(lastPlayUrl); return }
+                        !usingIjk && !usingVideoView -> { playWithIjk(lastPlayUrl, true); return }
                         !usingVideoView -> { playWithVideoView(lastPlayUrl); return }
                     }
                 }
@@ -261,7 +261,7 @@ class PlayerActivity : FragmentActivity() {
         }
     }
 
-    private fun playWithExo(url: String) {
+    private fun playWithExo(url: String, allowFallback: Boolean = true) {
         val p = player ?: return
         usingVideoView = false
         usingIjk = false
@@ -279,13 +279,17 @@ class PlayerActivity : FragmentActivity() {
             if (playCandidateAt(p, i)) return
             i++
         }
-        // Exo 内核失败自动回退 Ijk 内核
-        playWithIjk(url)
+        // Exo 内核失败自动回退 Ijk/系统内核
+        if (allowFallback) playWithIjk(url, true) else {
+            progress.visibility = View.GONE
+            tvError.visibility = View.VISIBLE
+            tvError.text = "播放失败：无法创建播放器源"
+        }
     }
 
-    private fun playWithIjk(url: String) {
+    private fun playWithIjk(url: String, allowFallback: Boolean = true) {
         val ijk = ijkVideoView ?: run {
-            playWithExo(url)
+            if (allowFallback) playWithVideoView(url) else return
             return
         }
         usingIjk = true
@@ -304,14 +308,14 @@ class PlayerActivity : FragmentActivity() {
             ijk.setOnErrorListener { _, _, _ ->
                 if (lastPlayUrl.startsWith("http") && usingIjk) {
                     usingIjk = false
-                    playWithExo(url)
+                    if (allowFallback) playWithVideoView(lastPlayUrl)
                     true
                 } else false
             }
             ijk.start()
         } catch (_: Throwable) {
             usingIjk = false
-            playWithExo(url)
+            if (allowFallback) playWithVideoView(url)
         }
     }
 
