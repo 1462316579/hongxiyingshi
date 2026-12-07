@@ -24,6 +24,12 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
+    <com.baidu.cyberplayer.core.BVideoView
+        android:id="@+id/cyber_video_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/progress"
         android:layout_width="96dp"
