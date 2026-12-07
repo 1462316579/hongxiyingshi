@@ -199,6 +199,7 @@ class PlayerActivity : FragmentActivity() {
                 val p = player ?: return
                 val msg = error.errorCodeName
                 if (tryPlayNextCandidate(p, msg)) return
+                lastExoError = "$msg (${error.errorCode}) ${error.cause?.message ?: ""}".trim()
                 if (lastPlayUrl.startsWith("http")) {
                     when {
                         !usingVideoView -> { playWithVideoView(lastPlayUrl); return }
@@ -285,11 +286,13 @@ class PlayerActivity : FragmentActivity() {
         }
     }
 
+    private var lastExoError: String = ""
+
     private fun playWithVideoView(url: String) {
         val vv = videoView ?: run {
             progress.visibility = View.GONE
             tvError.visibility = View.VISIBLE
-            tvError.text = "播放失败：系统播放器不可用"
+            tvError.text = "播放失败：系统播放器不可用\n${lastExoError}\n$url"
             return
         }
         usingVideoView = true
@@ -299,10 +302,11 @@ class PlayerActivity : FragmentActivity() {
         progress.visibility = View.VISIBLE
         tvError.visibility = View.GONE
         vv.setOnPreparedListener { progress.visibility = View.GONE; tvError.visibility = View.GONE }
-        vv.setOnErrorListener { _, _, _ ->
+        vv.setOnErrorListener { _, what, extra ->
             progress.visibility = View.GONE
             tvError.visibility = View.VISIBLE
-            tvError.text = "播放失败：所有播放器内核均无法播放该地址"
+            val shortUrl = if (url.length > 120) url.take(120) + "..." else url
+            tvError.text = "播放失败：所有播放器内核均无法播放该地址\nExo: ${lastExoError.ifBlank { "unknown" }}\nVideoView: what=$what extra=$extra\n$shortUrl"
             true
         }
         vv.setVideoURI(Uri.parse(url))
