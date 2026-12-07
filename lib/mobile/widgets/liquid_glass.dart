@@ -321,13 +321,13 @@ class GlassPill extends StatelessWidget {
             ? null
             : (isLight
                   ? Colors.black.withValues(alpha: 0.045)
-                  : Colors.white.withValues(alpha: 0.07)),
+                  : Colors.transparent),
         border: Border.all(
           color: selected
               ? accent.withValues(alpha: 0.65)
               : (isLight
                     ? Colors.black.withValues(alpha: 0.14)
-                    : Colors.white.withValues(alpha: 0.12)),
+                    : Colors.white.withValues(alpha: 0.18)),
         ),
         boxShadow: selected
             ? [

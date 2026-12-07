@@ -347,19 +347,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: selected
-                ? GlassPalette.accent
-                : (isDark
-                      ? Colors.white.withValues(alpha: 0.10)
-                      : Colors.white.withValues(alpha: 0.45)),
+            color: selected ? GlassPalette.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
-            border: selected
-                ? null
-                : Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.10)
-                        : Colors.white.withValues(alpha: 0.55),
-                  ),
           ),
           child: Text(
             text,

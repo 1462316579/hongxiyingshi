@@ -5309,30 +5309,41 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 构建相关推荐
   Widget _buildRelatedVideos() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text(
-            '相关推荐',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: _textColor,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? GlassPalette.sheetStrong : Colors.white;
+    final titleColor = isDark ? Colors.white : Colors.black;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Text(
+              '相关推荐',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: titleColor,
+              ),
             ),
           ),
-        ),
-        SizedBox(height: 0),
-        VideoStreaming(
-          currentVideoId: _videoDetail?['vod_id'] != null
-              ? int.tryParse(_videoDetail!['vod_id'].toString())
-              : null,
-          typeId: _videoDetail?['type_id'] != null
-              ? int.tryParse(_videoDetail!['type_id'].toString())
-              : null,
-        ),
-      ],
+          const SizedBox(height: 0),
+          VideoStreaming(
+            currentVideoId: _videoDetail?['vod_id'] != null
+                ? int.tryParse(_videoDetail!['vod_id'].toString())
+                : null,
+            typeId: _videoDetail?['type_id'] != null
+                ? int.tryParse(_videoDetail!['type_id'].toString())
+                : null,
+          ),
+        ],
+      ),
     );
   }
 
@@ -7054,7 +7065,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       final review = _reviewController.text.trim();
       await MobileApi.instance.submitScoreResult(
         vodId: widget.vodId,
-        score: _myScore * 2,
+        score: _myScore,
         content: review.isEmpty ? null : review,
       );
       if (!mounted) return;

@@ -17,11 +17,20 @@ class MobileThemeMode extends ChangeNotifier {
 
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
-    final value = preferences.getBool('mobile_light_theme');
+    final value = preferences.getString('mobile_theme_mode');
     // 默认跟随系统；仅当用户手动设置过才固定日间/夜间。
-    _mode = value == null
-        ? ThemeMode.system
-        : (value ? ThemeMode.light : ThemeMode.dark);
+    switch (value) {
+      case 'light':
+        _mode = ThemeMode.light;
+        break;
+      case 'dark':
+        _mode = ThemeMode.dark;
+        break;
+      case 'system':
+      default:
+        _mode = ThemeMode.system;
+        break;
+    }
     notifyListeners();
   }
 
@@ -29,10 +38,16 @@ class MobileThemeMode extends ChangeNotifier {
     _mode = mode;
     notifyListeners();
     final preferences = await SharedPreferences.getInstance();
-    if (mode == ThemeMode.system) {
-      await preferences.remove('mobile_light_theme');
-    } else {
-      await preferences.setBool('mobile_light_theme', mode == ThemeMode.light);
+    switch (mode) {
+      case ThemeMode.light:
+        await preferences.setString('mobile_theme_mode', 'light');
+        break;
+      case ThemeMode.dark:
+        await preferences.setString('mobile_theme_mode', 'dark');
+        break;
+      case ThemeMode.system:
+        await preferences.setString('mobile_theme_mode', 'system');
+        break;
     }
   }
 }

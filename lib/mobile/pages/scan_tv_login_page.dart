@@ -21,7 +21,7 @@ class ScanTvLoginPage extends StatefulWidget {
 
 class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
   final MobileScannerController _controller = MobileScannerController(
-    autoStart: false,
+    autoStart: true,
     formats: const [BarcodeFormat.qrCode],
   );
   bool _handling = false;
@@ -44,13 +44,7 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
       _cameraGranted = status.isGranted;
       _checkingPermission = false;
     });
-    if (status.isGranted) {
-      try {
-        await _controller.start();
-      } catch (_) {
-        // 由 MobileScanner 的 errorBuilder 展示具体错误。
-      }
-    } else if (status.isPermanentlyDenied && mounted) {
+    if (status.isPermanentlyDenied && mounted) {
       showGlassMessage(context, '相机权限被拒绝，请在系统设置中开启');
     }
   }
@@ -284,13 +278,6 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
                     size: 40,
                     iconSize: 19,
                     onTap: _pickImageAndScan,
-                  ),
-                  const SizedBox(width: 8),
-                  GlassIconButton(
-                    icon: Icons.flashlight_on_rounded,
-                    size: 40,
-                    iconSize: 19,
-                    onTap: _controller.toggleTorch,
                   ),
                 ],
               ),

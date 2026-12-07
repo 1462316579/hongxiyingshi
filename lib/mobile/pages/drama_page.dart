@@ -19,6 +19,7 @@ import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
+import 'detail_page.dart';
 
 /// 短剧模块：分类、搜索、分页列表与短剧详情。
 class DramaPage extends StatefulWidget {
@@ -1618,10 +1619,8 @@ class _DramaSearchPageState extends State<_DramaSearchPage> {
             ),
             itemBuilder: (context, index) => PosterCard(
               video: _items[index],
-              onTap: () => openGlassPage(
-                context,
-                DramaDetailPage(vodId: _items[index].id),
-              ),
+              onTap: () =>
+                  openGlassPage(context, DetailPage(vodId: _items[index].id)),
             ),
           ),
         ),

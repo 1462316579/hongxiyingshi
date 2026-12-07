@@ -225,16 +225,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         ),
       );
     }
-    if (_modules['live'] == true) {
-      entries.add(
-        _NavEntry(
-          label: '直播',
-          page: _livePage,
-          icon: AppIcons.live,
-          activeIcon: AppIcons.liveSelected,
-        ),
-      );
-    }
+
     if (_modules['drama'] == true) {
       entries.add(
         _NavEntry(

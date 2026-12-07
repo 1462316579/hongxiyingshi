@@ -41,4 +41,17 @@ post_install do |installer|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
     end
   end
+
+  # Work around Ads-CN / CSJ framework name conflicts on iOS.
+  # iOS mobile ads use huijing_ads_plugin; flutter_unionad can conflict.
+  installer.aggregate_targets.each do |aggregate_target|
+    aggregate_target.xcconfigs.each do |config_name, config|
+      xcconfig_path = aggregate_target.xcconfig_path(config_name)
+      next unless File.exist?(xcconfig_path)
+      text = File.read(xcconfig_path)
+      next unless text.include?('BUAdSDK') && text.include?('CSJMediation')
+      text = text.gsub(/\s+-framework\s+"BUAdSDK"/, '')
+      File.write(xcconfig_path, text)
+    end
+  end
 end
