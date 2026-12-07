@@ -1040,7 +1040,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF17191D),
+      backgroundColor: Colors.transparent,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(
@@ -1186,7 +1186,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     );
     final selected = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: const Color(0xFF17191D),
+      backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1747,7 +1747,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     final current = _sourceIndex.clamp(0, detail.playSources.length - 1);
     final selected = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: const Color(0xFF17191D),
+      backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1805,7 +1805,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF17191D),
+      backgroundColor: Colors.transparent,
       builder: (sheetContext) => SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(sheetContext).height * .5,
@@ -2144,7 +2144,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF17191D),
+      backgroundColor: Colors.transparent,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(
