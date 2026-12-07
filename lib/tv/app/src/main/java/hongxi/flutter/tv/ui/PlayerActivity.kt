@@ -186,6 +186,16 @@ class PlayerActivity : FragmentActivity() {
                 val p = player ?: return
                 val msg = error.errorCodeName
                 if (tryPlayNextCandidate(p, msg)) return
+                // 最后兜底：调用系统播放器（仅内核播放，不使用WebView）
+                if (lastPlayUrl.startsWith("http")) {
+                    runCatching {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                            setDataAndType(Uri.parse(lastPlayUrl), "video/*")
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                    }
+                }
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
                 tvError.text = when (error.errorCode) {
