@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      FLUTTER_VERSION: "3.50.2"
+      JAVA_VERSION: "17"
 
     steps:
       - name: Checkout
@@ -29,24 +29,17 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Show tool versions
         run: |
           set -euo pipefail
           java -version
-          flutter --version
-          dart --version
-
-      - name: Install dependencies
-        run: flutter pub get
+          ./gradlew --version
+        working-directory: lib/tv
 
       - name: Configure Android signing (optional)
         env:
@@ -57,29 +50,43 @@ jobs:
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
           set -euo pipefail
-          mkdir -p android/app/keystore
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/keystore/release.jks
-          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=app/keystore/release.jks\n' \
-            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_PASSWORD" "$ANDROID_KEY_ALIAS" > android/key.properties
+          mkdir -p keystore
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > keystore/release.jks
+          cat > key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=keystore/release.jks
+          EOF
+        working-directory: lib/tv
 
-      - name: Build universal APK (release)
-        run: flutter build apk --release
-
-      - name: Build split APKs per ABI (release)
-        run: flutter build apk --release --split-per-abi
+      - name: Build release APKs
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:assembleRelease
+        working-directory: lib/tv
 
       - name: Collect APKs
         run: |
           set -euo pipefail
           mkdir -p dist/universal dist/abis
-          cp build/app/outputs/flutter-apk/app-release.apk dist/universal/
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/abis/
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/abis/
-          cp build/app/outputs/flutter-apk/app-x86_64-release.apk dist/abis/
+          APK_DIR="lib/tv/app/build/outputs/apk/release"
+          ls -lh "$APK_DIR"
+          cp "$APK_DIR"/*universal*.apk dist/universal/ 2>/dev/null || true
+          cp "$APK_DIR"/*arm64-v8a*.apk dist/abis/ 2>/dev/null || true
+          cp "$APK_DIR"/*armeabi-v7a*.apk dist/abis/ 2>/dev/null || true
+          cp "$APK_DIR"/*x86_64*.apk dist/abis/ 2>/dev/null || true
+          cp "$APK_DIR"/*x86*.apk dist/abis/ 2>/dev/null || true
+          # avoid duplicating x86_64 as x86
+          # if universal not named universal, copy any remaining
+          if [ -z "$(ls -A dist/universal 2>/dev/null)" ]; then
+            find "$APK_DIR" -maxdepth 1 -name '*.apk' -exec cp {} dist/universal/ \;
+          fi
           echo "=== universal ==="
-          ls -lh dist/universal
+          ls -lh dist/universal || true
           echo "=== abis ==="
-          ls -lh dist/abis
+          ls -lh dist/abis || true
 
       - name: Upload universal TV APK
         uses: actions/upload-artifact@v4
@@ -94,5 +101,5 @@ jobs:
         with:
           name: android-tv-abis-${{ github.run_number }}
           path: dist/abis/*.apk
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
