@@ -36,6 +36,7 @@ import java.util.Locale
 class PlayerActivity : FragmentActivity() {
     private lateinit var playerView: PlayerView
     private var videoView: android.widget.VideoView? = null
+    private var ijkVideoView: tv.danmaku.ijk.media.example.widget.media.IjkVideoView? = null
     private var usingVideoView = false
     private var usingIjk = false
     private enum class PlayerKernel { EXO, IJK, SYSTEM }
