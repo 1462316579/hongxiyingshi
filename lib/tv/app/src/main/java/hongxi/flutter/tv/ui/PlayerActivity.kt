@@ -90,11 +90,16 @@ class PlayerActivity : FragmentActivity() {
         bottomBar = findViewById(R.id.player_bottom)
 
         vodId = intent.getIntExtra("vod_id", 0)
-        vodName = intent.getStringExtra("vod_name") ?: ""
+        vodName = intent.getStringExtra("vod_name") ?: intent.getStringExtra("name") ?: ""
         sourceIndex = intent.getIntExtra("source_index", 0)
         episodeIndex = intent.getIntExtra("episode_index", 0)
         val json = intent.getStringExtra("play_json").orEmpty()
         sources = runCatching { ApiClient.gson.fromJson<List<PlaySource>>(json, object : TypeToken<List<PlaySource>>() {}.type) }.getOrDefault(emptyList())
+        val directUrl = intent.getStringExtra("url").orEmpty()
+        if (sources.isEmpty() && directUrl.isNotBlank()) {
+            val epName = intent.getStringExtra("sub_name") ?: intent.getStringExtra("name") ?: vodName
+            sources = listOf(PlaySource(source = "direct", show = "默认", episodes = listOf(hongxi.flutter.tv.data.PlayEpisode(name = epName, url = directUrl))))
+        }
 
         val prefs = getSharedPreferences("idsfun_tv_player", MODE_PRIVATE)
         speed = prefs.getFloat("playback_speed", 1.0f)

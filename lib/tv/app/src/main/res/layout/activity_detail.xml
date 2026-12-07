@@ -9,13 +9,13 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
-        android:alpha="0.35"
+        android:alpha="0.80"
         android:contentDescription="@null" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#B3101A14" />
+        android:background="#66101010" />
 
     <ScrollView
         android:layout_width="match_parent"
