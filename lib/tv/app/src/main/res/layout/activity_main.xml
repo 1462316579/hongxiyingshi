@@ -42,7 +42,7 @@
             <TextView
                 android:id="@+id/nav_home"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="34dp"
                 android:background="@drawable/tv_focus_bg"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
@@ -51,26 +51,26 @@
                 android:paddingRight="14dp"
                 android:text="首页"
                 android:textColor="@color/tv_text"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
 
             <LinearLayout
                 android:id="@+id/category_nav"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:orientation="vertical" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="10dp"
                 android:background="#33FFFFFF" />
 
             <TextView
                 android:id="@+id/btn_search"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="34dp"
                 android:background="@drawable/tv_focus_bg"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
@@ -79,13 +79,13 @@
                 android:paddingRight="14dp"
                 android:text="搜索"
                 android:textColor="@color/tv_text_muted"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/btn_history"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="2dp"
                 android:background="@drawable/tv_focus_bg"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
@@ -94,13 +94,13 @@
                 android:paddingRight="14dp"
                 android:text="历史"
                 android:textColor="@color/tv_text_muted"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/btn_favorites"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="2dp"
                 android:background="@drawable/tv_focus_bg"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
@@ -109,13 +109,13 @@
                 android:paddingRight="14dp"
                 android:text="收藏"
                 android:textColor="@color/tv_text_muted"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/btn_profile"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="2dp"
                 android:background="@drawable/tv_focus_bg"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
@@ -124,7 +124,7 @@
                 android:paddingRight="14dp"
                 android:text="我的"
                 android:textColor="@color/tv_text_muted"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
         </LinearLayout>
 
         <!-- Right content -->
@@ -192,7 +192,7 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="#DDEEEEEE"
-                    android:textSize="16sp" />
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/hero_badge"
@@ -206,7 +206,7 @@
                     android:paddingBottom="4dp"
                     android:text="HD"
                     android:textColor="@color/tv_text"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:visibility="gone" />
 
                 <TextView
@@ -218,7 +218,7 @@
                     android:maxLines="2"
                     android:text="按确定键查看详情"
                     android:textColor="@color/tv_text_muted"
-                    android:textSize="16sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <TextView
