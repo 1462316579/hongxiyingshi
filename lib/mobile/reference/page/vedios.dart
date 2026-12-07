@@ -2881,7 +2881,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   void _shareVideo() {
     final name = _videoDetail?['vod_name']?.toString() ?? '视频';
-    final poster = _videoDetail?['vod_pic']?.toString() ?? '';
+    final poster = MobileApi.instance.imageUrl(_videoDetail?['vod_pic']?.toString() ?? '');
     final id = _videoDetail?['vod_id']?.toString() ?? widget.vodId.toString();
     showMediaShareSheet(
       context: context,
@@ -3114,7 +3114,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 新增：重构后的视频播放器区域（Stack+Positioned）
   Widget _buildStackedVideoPlayer() {
-    final cover = (_videoDetail?['vod_pic'] ?? '').toString();
+    final cover = MobileApi.instance.imageUrl((_videoDetail?['vod_pic'] ?? '').toString());
     final hasPlayer =
         _videoPlayerController != null &&
         _videoPlayerController!.value.isInitialized;
@@ -4119,7 +4119,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
     final String status = (_videoDetail!['vod_remarks'] ?? '').toString();
     final String content = (_videoDetail!['vod_content'] ?? '').toString();
-    final String pic = (_videoDetail?['vod_pic'] ?? '').toString();
+    final String pic = MobileApi.instance.imageUrl((_videoDetail?['vod_pic'] ?? '').toString());
     final episodesCount = _currentPlayFromIndex < _playUrlsList.length
         ? _playUrlsList[_currentPlayFromIndex].length
         : 0;

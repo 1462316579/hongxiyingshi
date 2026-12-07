@@ -188,10 +188,17 @@ class MobileApi {
     final query = <String, dynamic>{'url': url};
     if (from != null && from.trim().isNotEmpty) query['from'] = from.trim();
     ResolvedPlay? parseOne(dynamic data) {
-      if (data is String) { final v = data.trim(); return v.isEmpty ? null : ResolvedPlay(url: v); }
+      if (data is String) {
+        final v = data.trim();
+        if (v.isEmpty) return null;
+        if (v.startsWith('http://') || v.startsWith('https://')) return ResolvedPlay(url: v);
+        return null;
+      }
       final map = asMap(data);
       final dataMap = asMap(map['data']);
-      final typeVal = asInt(map['Type'] ?? map['type'] ?? dataMap['Type'] ?? dataMap['type']);
+      final rawType = map['Type'] ?? map['type'] ?? dataMap['Type'] ?? dataMap['type'];
+      final typeVal = asInt(rawType);
+      final typeStr = asString(rawType).toLowerCase();
       String pick(Map m, List<String> keys) { for (final k in keys) { final v = asString(m[k]); if (v.isNotEmpty) return v; } return ''; }
       final u = pick(map, ['url','play_url']).isNotEmpty ? pick(map, ['url','play_url']) : pick(dataMap, ['url','play_url']);
       final condSrc = map['Conditions'] is Map ? asMap(map['Conditions']) : asMap(dataMap['Conditions']);
@@ -199,8 +206,12 @@ class MobileApi {
       final hdrSrc = map['header'] is Map ? asMap(map['header']) : asMap(dataMap['header']);
       final headers = <String,String>{}; hdrSrc.forEach((k,v){ if(v!=null) headers[k.toString()]=v.toString(); });
       final exclude = pick(map, ['Exclude_content','exclude_content']).isNotEmpty ? pick(map, ['Exclude_content','exclude_content']) : pick(dataMap, ['Exclude_content','exclude_content']);
-      if (typeVal == 1 && u.isNotEmpty) return ResolvedPlay(url: u, sniff: true, sniffUrl: u, conditions: conditions, exclude: exclude, headers: headers);
+      final isSniff = typeVal == 1 || typeStr == 'sniff' || typeStr == 'webview';
+      if (isSniff && u.isNotEmpty) return ResolvedPlay(url: u, sniff: true, sniffUrl: u, conditions: conditions, exclude: exclude, headers: headers);
       if (u.isNotEmpty) return ResolvedPlay(url: u, headers: headers);
+      // data 可能是字符串URL
+      final dataStr = asString(map['data']);
+      if (dataStr.startsWith('http://') || dataStr.startsWith('https://')) return ResolvedPlay(url: dataStr);
       return null;
     }
     try {
@@ -236,113 +247,17 @@ class MobileApi {
     String? from,
     String module = 'vod',
   }) async {
-    final url = rawUrl.trim().replaceAll(r'\/', '/');
-    if (url.isEmpty) return null;
-
-    final direct = _looksLikeMedia(url);
-    if (direct) return url;
-
-    // 非 http(s) 的原始值（例如加密串）不能直接交给播放器。
-    final uri = Uri.tryParse(url);
-    final isHttp =
-        uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
-    // 解析状态关闭时：直连播放，不走解析接口。
-    if (!needsParse) {
-      return isHttp ? url : null;
-    }
-    final query = <String, dynamic>{'url': url};
-    if (from != null && from.trim().isNotEmpty) {
-      query['from'] = from.trim();
-    }
-
-    if (!isHttp) {
-      // 仍尝试走后端解析接口（有些源即使未标记 needsParse 也需要后端解析）
-      try {
-        final data = await _client.get('/v1/parse', query: query);
-        String value = '';
-        if (data is String) {
-          value = data.trim();
-        } else {
-          final map = asMap(data);
-          value = asString(map['url']);
-          if (value.isEmpty) value = asString(map['play_url']);
-          if (value.isEmpty) value = asString(map['data']);
-        }
-        if (value.isNotEmpty) return value;
-      } catch (_) {}
-      // 后端失败时回退播放器解析接口（移动端同类源依赖此路径）
-      if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
-        try {
-          final endpoint = customParseUrl.trim();
-          final encoded = Uri.encodeComponent(url);
-          final requestUrl = (endpoint.contains('{url}') || endpoint.contains('__URL__'))
-              ? endpoint.replaceAll('{url}', encoded).replaceAll('__URL__', encoded)
-              : (endpoint.endsWith('=') || endpoint.endsWith('&') || endpoint.endsWith('?'))
-                  ? (endpoint + url)
-                  : (endpoint.contains('?') ? '$endpoint&url=$encoded' : '$endpoint?url=$encoded');
-          final data = await _client.get(requestUrl);
-          String value = '';
-          if (data is String) {
-            value = data.trim();
-          } else {
-            final map = asMap(data);
-            value = asString(map['url']);
-            if (value.isEmpty) value = asString(map['play_url']);
-            if (value.isEmpty) value = asString(map['data']);
-          }
-          if (value.isNotEmpty) return value;
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    // 优先走后端解析接口。
-    try {
-      final data = await _client.get('/v1/parse', query: query);
-      String value = '';
-      if (data is String) {
-        value = data.trim();
-      } else {
-        final map = asMap(data);
-        value = asString(map['url']);
-        if (value.isEmpty) value = asString(map['play_url']);
-        if (value.isEmpty) value = asString(map['data']);
-      }
-      if (value.isNotEmpty) return value;
-    } catch (_) {
-      // 继续尝试播放器解析接口。
-    }
-
-    // 后端解析失败时，对需要解析的源回退播放器自带解析接口（兼容移动端行为）。
-    if (needsParse &&
-        customParseUrl != null &&
-        customParseUrl.trim().isNotEmpty) {
-      try {
-        final endpoint = customParseUrl.trim();
-        final encoded = Uri.encodeComponent(url);
-        final requestUrl = (endpoint.contains('{url}') || endpoint.contains('__URL__'))
-            ? endpoint.replaceAll('{url}', encoded).replaceAll('__URL__', encoded)
-            : (endpoint.endsWith('=') || endpoint.endsWith('&') || endpoint.endsWith('?'))
-                ? (endpoint + url)
-                : (endpoint.contains('?') ? '$endpoint&url=$encoded' : '$endpoint?url=$encoded');
-        final data = await _client.get(requestUrl);
-        String value = '';
-        if (data is String) {
-          value = data.trim();
-        } else {
-          final map = asMap(data);
-          value = asString(map['url']);
-          if (value.isEmpty) value = asString(map['play_url']);
-          if (value.isEmpty) value = asString(map['data']);
-        }
-        if (value.isNotEmpty) return value;
-      } catch (_) {}
-    }
-
-    // 解析失败时回退原始 http(s) 地址（部分源可直放）
-    return url;
+    final r = await resolvePlayDetailed(
+      rawUrl,
+      customParseUrl: customParseUrl,
+      needsParse: needsParse,
+      from: from,
+      module: module,
+    );
+    if (r.url.isNotEmpty && !r.sniff) return r.url;
+    // sniff模式但调用方不支持WebView嗅探时，不返回嗅探页URL
+    return null;
   }
-
   bool _looksLikeMedia(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
