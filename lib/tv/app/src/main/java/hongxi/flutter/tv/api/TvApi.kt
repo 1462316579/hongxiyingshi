@@ -222,11 +222,6 @@ object TvApi {
 
         val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
 
-        // 解析状态关闭时：直连播放，不走解析接口。
-        if (!needsParse) {
-            return if (isHttp) url else ""
-        }
-
         // PLAYER-CODE-xxx / section:xxx 等非 http(s) 值不能直接交给播放器，需走解析接口。
         if (!isHttp) {
             backendParse(ctx, url, from)?.let { return it }
@@ -234,16 +229,18 @@ object TvApi {
             return ""
         }
 
-        // 解析状态开启：优先走后端 /v1/parse 解析成真实媒体地址。
-        backendParse(ctx, url, from)?.let { return it }
-
-        // 后端解析失败时，回退播放器自带解析接口。
-        if (customParseUrl.isNotBlank()) {
-            customParse(ctx, url, customParseUrl)?.let { return it }
+        // 解析状态开启/疑似网页播放地址：优先走后端 /v1/parse 解析成真实媒体地址。
+        if (needsParse || isHttp) {
+            backendParse(ctx, url, from)?.let { return it }
+            // 后端解析失败时，回退播放器自带解析接口。
+            if (customParseUrl.isNotBlank()) {
+                customParse(ctx, url, customParseUrl)?.let { return it }
+            }
         }
 
-        // 解析失败时回退原始 http(s) 地址（部分源可直放）。
-        return url
+        // 直链/网页地址兜底：交给播放器尝试。
+        if (isHttp) return url
+        return ""
     }
 
     private fun backendParse(ctx: Context, url: String, from: String): String? {
