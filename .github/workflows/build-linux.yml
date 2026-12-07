@@ -131,16 +131,18 @@ jobs:
           BUNDLE_DIR="${{ steps.meta.outputs.bundle_dir }}"
           RPMBUILD="$PWD/rpmbuild"
           rm -rf "$RPMBUILD"
-          mkdir -p "$RPMBUILD/BUILD" "$RPMBUILD/RPMS" "$RPMBUILD/SOURCES" "$RPMBUILD/SPECS" "$RPMBUILD/SRPMS"
-          STAGE="$RPMBUILD/BUILDROOT/${APP_NAME}-${VERSION}-1.${{ matrix.rpm_arch }}"
-          INSTALL_DIR="$STAGE/opt/$APP_NAME"
-          mkdir -p "$INSTALL_DIR" "$STAGE/usr/share/applications" "$STAGE/usr/share/icons/hicolor/256x256/apps"
+          mkdir -p "$RPMBUILD/BUILD" "$RPMBUILD/RPMS" "$RPMBUILD/SOURCES" "$RPMBUILD/SPECS" "$RPMBUILD/SRPMS" "$RPMBUILD/SRCROOT"
+          SRC="$RPMBUILD/SRCROOT"
+          INSTALL_DIR="$SRC/opt/$APP_NAME"
+          mkdir -p "$INSTALL_DIR" "$SRC/usr/share/applications" "$SRC/usr/share/icons/hicolor/256x256/apps"
           cp -r "$BUNDLE_DIR/"* "$INSTALL_DIR/"
           chmod +x "$INSTALL_DIR/$APP_NAME" || true
           if [ -f "assets/image/app_icon.png" ]; then
-            cp assets/image/app_icon.png "$STAGE/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+            cp assets/image/app_icon.png "$SRC/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+          else
+            : > "$SRC/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
           fi
-          cat > "$STAGE/usr/share/applications/$APP_NAME.desktop" <<DESK
+          cat > "$SRC/usr/share/applications/$APP_NAME.desktop" <<DESK
           [Desktop Entry]
           Name=IdsFun
           Comment=IdsFun
@@ -150,7 +152,7 @@ jobs:
           Type=Application
           Categories=AudioVideo;Video;Player;
           DESK
-          sed -i 's/^          //' "$STAGE/usr/share/applications/$APP_NAME.desktop"
+          sed -i 's/^          //' "$SRC/usr/share/applications/$APP_NAME.desktop"
           cat > "$RPMBUILD/SPECS/$APP_NAME.spec" <<SPEC
           Name: $APP_NAME
           Version: $VERSION
@@ -163,6 +165,13 @@ jobs:
           %description
           IdsFun Linux desktop app
 
+          %install
+          rm -rf %{buildroot}
+          mkdir -p %{buildroot}/opt %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/256x256/apps
+          cp -a $SRC/opt/$APP_NAME %{buildroot}/opt/
+          cp -a $SRC/usr/share/applications/$APP_NAME.desktop %{buildroot}/usr/share/applications/
+          cp -a $SRC/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/
+
           %files
           /opt/$APP_NAME
           /usr/share/applications/$APP_NAME.desktop
@@ -170,11 +179,10 @@ jobs:
 
           %prep
           %build
-          %install
           %clean
           SPEC
           sed -i 's/^          //' "$RPMBUILD/SPECS/$APP_NAME.spec"
-          rpmbuild --define "_topdir $RPMBUILD" --define "_rpmdir $PWD/dist" -bb "$RPMBUILD/SPECS/$APP_NAME.spec" --buildroot "$STAGE"
+          rpmbuild --define "_topdir $RPMBUILD" --define "_rpmdir $PWD/dist" -bb "$RPMBUILD/SPECS/$APP_NAME.spec"
           find dist -name '*.rpm' -exec bash -c 'f="$1"; mv "$f" "dist/$(basename "$f" .rpm)-linux-${{ matrix.arch }}.rpm"' _ {} \; 2>/dev/null || true
 
       - name: Package AppImage
