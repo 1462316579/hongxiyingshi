@@ -57,16 +57,26 @@ jobs:
         run: flutter config --no-enable-swift-package-manager || true
 
       - name: Build with no codesign (archive)
+        env:
+          LANG: en_US.UTF-8
+          LC_ALL: en_US.UTF-8
         run: |
           set +e
-          flutter build ipa --release --no-codesign
-          status=$?
+          for attempt in 1 2; do
+            echo "== flutter build ipa attempt $attempt =="
+            flutter build ipa --release --no-codesign
+            status=$?
+            echo "flutter build ipa exit code: $status"
+            if [ -d "build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app" ]; then
+              echo "Runner.app found in xcarchive, continuing."
+              exit 0
+            fi
+            if [ "$attempt" -lt 2 ]; then
+              echo "Build failed, retrying once (Flutter tool may crash intermittently)..."
+              rm -rf build/ios || true
+            fi
+          done
           set -e
-          echo "flutter build ipa exit code: $status"
-          if [ -d "build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app" ]; then
-            echo "Runner.app found in xcarchive, continuing."
-            exit 0
-          fi
           echo "Runner.app not found in xcarchive" >&2
           find build/ios -maxdepth 6 -type d -name 'Runner.app' -print || true
           exit "$status"
