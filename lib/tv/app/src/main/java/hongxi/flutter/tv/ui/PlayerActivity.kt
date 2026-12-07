@@ -96,10 +96,6 @@ class PlayerActivity : FragmentActivity() {
         val json = intent.getStringExtra("play_json").orEmpty()
         sources = runCatching { ApiClient.gson.fromJson<List<PlaySource>>(json, object : TypeToken<List<PlaySource>>() {}.type) }.getOrDefault(emptyList())
         val directUrl = intent.getStringExtra("url").orEmpty()
-        if (sources.isEmpty() && directUrl.isNotBlank()) {
-            val epName = intent.getStringExtra("sub_name") ?: intent.getStringExtra("name") ?: vodName
-            sources = listOf(PlaySource(source = "direct", show = "默认", episodes = listOf(hongxi.flutter.tv.data.PlayEpisode(name = epName, url = directUrl))))
-        }
 
         val prefs = getSharedPreferences("idsfun_tv_player", MODE_PRIVATE)
         speed = prefs.getFloat("playback_speed", 1.0f)
@@ -125,7 +121,32 @@ class PlayerActivity : FragmentActivity() {
         initPlayer()
         updateSpeedLabel(); updateSkipLabels(); updateTitle()
         tick.run()
-        playCurrent()
+        loadSourcesThenPlay(directUrl)
+    }
+
+    private fun loadSourcesThenPlay(directUrl: String) {
+        if (sources.isNotEmpty()) {
+            playCurrent()
+            return
+        }
+        progress.visibility = View.VISIBLE
+        lifecycleScope.launch {
+            if (sources.isEmpty() && vodId > 0) {
+                val v = withContext(Dispatchers.IO) { runCatching { TvApi.detail(this@PlayerActivity, vodId) }.getOrNull() }
+                val list = v?.play_list ?: emptyList()
+                if (list.isNotEmpty()) {
+                    sources = list
+                    sourceIndex = sourceIndex.coerceIn(0, list.lastIndex)
+                    val eps = sources.getOrNull(sourceIndex)?.episodes ?: emptyList()
+                    episodeIndex = episodeIndex.coerceIn(0, (eps.size - 1).coerceAtLeast(0))
+                }
+            }
+            if (sources.isEmpty() && directUrl.isNotBlank()) {
+                val epName = intent.getStringExtra("sub_name") ?: intent.getStringExtra("name") ?: vodName
+                sources = listOf(PlaySource(source = "direct", show = "默认线路", episodes = listOf(hongxi.flutter.tv.data.PlayEpisode(name = epName, url = directUrl))))
+            }
+            playCurrent()
+        }
     }
 
     private fun initPlayer() {
