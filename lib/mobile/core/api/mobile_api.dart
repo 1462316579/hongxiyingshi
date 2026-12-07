@@ -211,9 +211,12 @@ class MobileApi {
       if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
         try {
           final endpoint = customParseUrl.trim();
-          final requestUrl = endpoint.contains('{url}')
-              ? endpoint.replaceAll('{url}', Uri.encodeComponent(url))
-              : endpoint + Uri.encodeComponent(url);
+          final encoded = Uri.encodeComponent(url);
+          final requestUrl = (endpoint.contains('{url}') || endpoint.contains('__URL__'))
+              ? endpoint.replaceAll('{url}', encoded).replaceAll('__URL__', encoded)
+              : (endpoint.endsWith('=') || endpoint.endsWith('&') || endpoint.endsWith('?'))
+                  ? (endpoint + url)
+                  : (endpoint.contains('?') ? '$endpoint&url=$encoded' : '$endpoint?url=$encoded');
           final data = await _client.get(requestUrl);
           String value = '';
           if (data is String) {
@@ -253,9 +256,12 @@ class MobileApi {
         customParseUrl.trim().isNotEmpty) {
       try {
         final endpoint = customParseUrl.trim();
-        final requestUrl = endpoint.contains('{url}')
-            ? endpoint.replaceAll('{url}', Uri.encodeComponent(url))
-            : endpoint + Uri.encodeComponent(url);
+        final encoded = Uri.encodeComponent(url);
+        final requestUrl = (endpoint.contains('{url}') || endpoint.contains('__URL__'))
+            ? endpoint.replaceAll('{url}', encoded).replaceAll('__URL__', encoded)
+            : (endpoint.endsWith('=') || endpoint.endsWith('&') || endpoint.endsWith('?'))
+                ? (endpoint + url)
+                : (endpoint.contains('?') ? '$endpoint&url=$encoded' : '$endpoint?url=$encoded');
         final data = await _client.get(requestUrl);
         String value = '';
         if (data is String) {

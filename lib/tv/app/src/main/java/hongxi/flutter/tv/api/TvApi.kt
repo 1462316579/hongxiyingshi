@@ -304,12 +304,13 @@ object TvApi {
     private fun customParse(ctx: Context, url: String, endpointRaw: String): String? {
         val endpoint = endpointRaw.trim()
         if (endpoint.isEmpty()) return null
-        // 与移动端一致：{url} 占位符替换，否则直接拼接 encodeComponent(url)
+        // 兼容酷秒/MacCMS：占位符替换；否则按接口格式拼接（常见 parse?key=...&url= 直接追加原始值）
         val encoded = java.net.URLEncoder.encode(url, "UTF-8").replace("+", "%20")
-        val requestUrl = if (endpoint.contains("{url}")) {
-            endpoint.replace("{url}", encoded)
-        } else {
-            endpoint + encoded
+        val requestUrl = when {
+            endpoint.contains("{url}") || endpoint.contains("__URL__") -> endpoint.replace("{url}", encoded).replace("__URL__", encoded)
+            endpoint.endsWith("=") || endpoint.endsWith("&") || endpoint.endsWith("?") -> endpoint + url
+            endpoint.contains("?") -> endpoint + "&url=" + encoded
+            else -> endpoint + "?url=" + encoded
         }
         return try {
             parseResponse(ApiClient.getRaw(ctx, requestUrl))
