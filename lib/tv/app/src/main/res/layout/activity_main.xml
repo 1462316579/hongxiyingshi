@@ -8,14 +8,14 @@
         android:id="@+id/hero_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.55"
+        android:alpha="0.85"
         android:scaleType="centerCrop"
         android:src="@drawable/tv_poster_placeholder" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#99000000" />
+        android:background="#33000000" />
 
     <View
         android:layout_width="match_parent"
