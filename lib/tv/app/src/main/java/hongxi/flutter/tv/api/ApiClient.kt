@@ -109,7 +109,7 @@ object ApiClient {
         val base = getBaseUrl(ctx).trimEnd('/')
         val url = if (path.startsWith("http")) path else "$base/${path.trimStart('/')}"
         val b = Request.Builder().url(url).header("Accept", "application/json")
-        if (hongxi.flutter.tv.VpnDetector.isVpnActive(ctx)) {
+        if (hongxi.flutter.tv.util.Prefs.vpnCheckEnabled(ctx) && hongxi.flutter.tv.VpnDetector.isVpnActive(ctx)) {
             b.header("X-Network-Vpn", "1")
         }
         val token = getToken(ctx)
