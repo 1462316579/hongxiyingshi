@@ -229,19 +229,15 @@ object TvApi {
             return ""
         }
 
-        // 网页/播放页地址：优先交给后端 /v1/parse 解析成真实媒体地址。
+        // 网页/播放页地址：优先交给后端 /v1/parse 解析成真实媒体地址（与移动端一致）。
         backendParse(ctx, url, from)?.let { return it }
 
-        // 后端解析失败时，回退到播放源配置的解析接口。
-        if (customParseUrl.isNotBlank()) {
+        // 后端解析失败时，对需要解析的源回退播放器自带解析接口（兼容移动端行为）。
+        if (needsParse && customParseUrl.isNotBlank()) {
             customParse(ctx, url, customParseUrl)?.let { return it }
         }
 
-        // 配置了解析接口的源解析失败时，不再把 HTML/播放页地址交给 ExoPlayer，
-        // 否则会以 ERROR_CODE_IO_BAD_HTTP_STATUS 的形式暴露给用户。
-        if (needsParse || customParseUrl.isNotBlank()) return ""
-
-        // 未配置解析接口时保留原始地址（部分源可直接播放）。
+        // 解析失败时回退原始 http(s) 地址（部分源可直放，移动端同样行为）。
         return url
     }
 
