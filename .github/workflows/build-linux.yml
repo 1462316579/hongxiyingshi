@@ -26,10 +26,14 @@ jobs:
             runner: ubuntu-latest
             flutter_arch: x64
             deb_arch: amd64
+            appimage_arch: x86_64
+            rpm_arch: x86_64
           - arch: arm64
             runner: ubuntu-24.04-arm
             flutter_arch: arm64
             deb_arch: arm64
+            appimage_arch: aarch64
+            rpm_arch: aarch64
     env:
       FLUTTER_VERSION: "3.50.2"
 
@@ -47,7 +51,8 @@ jobs:
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
             libasound2-dev libayatana-appindicator3-dev libcurl4-openssl-dev \
-            libmpv-dev mpv unzip zip xz-utils rpm patchelf desktop-file-utils
+            libmpv-dev mpv unzip zip xz-utils rpm patchelf desktop-file-utils \
+            file wget curl
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -72,37 +77,33 @@ jobs:
       - name: Build Linux release
         run: flutter build linux --release
 
-      - name: Package tar.gz
+      - name: Prepare package metadata
+        id: meta
         run: |
           set -euo pipefail
           APP_NAME=$(grep '^name:' pubspec.yaml | awk '{print $2}' | tr -d '"')
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          OUT_DIR="dist"
-          mkdir -p "$OUT_DIR"
           BUNDLE_DIR="build/linux/${{ matrix.flutter_arch }}/release/bundle"
           if [ ! -d "$BUNDLE_DIR" ]; then
-            # flutter may place bundle under different arch folder
             BUNDLE_DIR=$(find build/linux -type d -name bundle | head -n 1)
           fi
+          echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "bundle_dir=$BUNDLE_DIR" >> "$GITHUB_OUTPUT"
+          mkdir -p dist
           echo "Using bundle: $BUNDLE_DIR"
-          ls -la "$BUNDLE_DIR" | head -20
-          tar -C "$(dirname "$BUNDLE_DIR")" -czf "$OUT_DIR/${APP_NAME}-${VERSION}-linux-${{ matrix.arch }}.tar.gz" bundle
 
       - name: Package deb
         run: |
           set -euo pipefail
-          APP_NAME=$(grep '^name:' pubspec.yaml | awk '{print $2}' | tr -d '"')
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          BUNDLE_DIR="build/linux/${{ matrix.flutter_arch }}/release/bundle"
-          if [ ! -d "$BUNDLE_DIR" ]; then
-            BUNDLE_DIR=$(find build/linux -type d -name bundle | head -n 1)
-          fi
-          PKG_ROOT="pkgroot"
+          APP_NAME="${{ steps.meta.outputs.app_name }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          BUNDLE_DIR="${{ steps.meta.outputs.bundle_dir }}"
+          PKG_ROOT="pkgroot_deb"
           INSTALL_DIR="$PKG_ROOT/opt/$APP_NAME"
           mkdir -p "$INSTALL_DIR" "$PKG_ROOT/usr/share/applications" "$PKG_ROOT/usr/share/icons/hicolor/256x256/apps" "$PKG_ROOT/DEBIAN"
           cp -r "$BUNDLE_DIR/"* "$INSTALL_DIR/"
           chmod +x "$INSTALL_DIR/$APP_NAME" || true
-          # icon
           if [ -f "assets/image/app_icon.png" ]; then
             cp assets/image/app_icon.png "$PKG_ROOT/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
           fi
@@ -128,23 +129,18 @@ jobs:
           Depends: libgtk-3-0, libstdc++6, libmpv2 | libmpv1, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0
           CTRL
           sed -i 's/^          //' "$PKG_ROOT/DEBIAN/control"
-          mkdir -p dist
           dpkg-deb --build --root-owner-group "$PKG_ROOT" "dist/${APP_NAME}-${VERSION}-linux-${{ matrix.arch }}.deb"
 
       - name: Package rpm
-        continue-on-error: true
         run: |
           set -euo pipefail
-          APP_NAME=$(grep '^name:' pubspec.yaml | awk '{print $2}' | tr -d '"')
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          BUNDLE_DIR="build/linux/${{ matrix.flutter_arch }}/release/bundle"
-          if [ ! -d "$BUNDLE_DIR" ]; then
-            BUNDLE_DIR=$(find build/linux -type d -name bundle | head -n 1)
-          fi
+          APP_NAME="${{ steps.meta.outputs.app_name }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          BUNDLE_DIR="${{ steps.meta.outputs.bundle_dir }}"
           RPMBUILD="$PWD/rpmbuild"
+          rm -rf "$RPMBUILD"
           mkdir -p "$RPMBUILD/BUILD" "$RPMBUILD/RPMS" "$RPMBUILD/SOURCES" "$RPMBUILD/SPECS" "$RPMBUILD/SRPMS"
-          # stage install tree
-          STAGE="$RPMBUILD/BUILDROOT/${APP_NAME}-${VERSION}-1.${{ matrix.arch }}/${APP_NAME}-${VERSION}-1.${{ matrix.arch }}"
+          STAGE="$RPMBUILD/BUILDROOT/${APP_NAME}-${VERSION}-1.${{ matrix.rpm_arch }}"
           INSTALL_DIR="$STAGE/opt/$APP_NAME"
           mkdir -p "$INSTALL_DIR" "$STAGE/usr/share/applications" "$STAGE/usr/share/icons/hicolor/256x256/apps"
           cp -r "$BUNDLE_DIR/"* "$INSTALL_DIR/"
@@ -169,7 +165,7 @@ jobs:
           Release: 1
           Summary: IdsFun Linux desktop app
           License: Proprietary
-          BuildArch: ${{ matrix.arch == 'x64' && 'x86_64' || 'aarch64' }}
+          BuildArch: ${{ matrix.rpm_arch }}
           AutoReqProv: no
 
           %description
@@ -186,18 +182,128 @@ jobs:
           %clean
           SPEC
           sed -i 's/^          //' "$RPMBUILD/SPECS/$APP_NAME.spec"
-          rpmbuild --define "_topdir $RPMBUILD" --define "_rpmdir dist" -bb "$RPMBUILD/SPECS/$APP_NAME.spec" --buildroot "$STAGE"
-          # normalize rpm output location
-          find dist -name '*.rpm' -exec mv -t dist {} + 2>/dev/null || true
-          ls -la dist
+          rpmbuild --define "_topdir $RPMBUILD" --define "_rpmdir $PWD/dist" -bb "$RPMBUILD/SPECS/$APP_NAME.spec" --buildroot "$STAGE"
+          find dist -name '*.rpm' -exec bash -c 'f="$1"; mv "$f" "dist/$(basename "$f" .rpm)-linux-${{ matrix.arch }}.rpm"' _ {} \; 2>/dev/null || true
+
+      - name: Package AppImage
+        run: |
+          set -euo pipefail
+          APP_NAME="${{ steps.meta.outputs.app_name }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          BUNDLE_DIR="${{ steps.meta.outputs.bundle_dir }}"
+          APPDIR="$PWD/AppDir"
+          rm -rf "$APPDIR"
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib/$APP_NAME" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+          cp -r "$BUNDLE_DIR/"* "$APPDIR/usr/lib/$APP_NAME/"
+          cat > "$APPDIR/usr/bin/$APP_NAME" <<'LAUNCH'
+          #!/usr/bin/env bash
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          exec "$HERE/../lib/APPNAME/APPNAME" "$@"
+          LAUNCH
+          sed -i "s/APPNAME/$APP_NAME/g" "$APPDIR/usr/bin/$APP_NAME"
+          chmod +x "$APPDIR/usr/bin/$APP_NAME" "$APPDIR/usr/lib/$APP_NAME/$APP_NAME" || true
+          if [ -f "assets/image/app_icon.png" ]; then
+            cp assets/image/app_icon.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+            cp assets/image/app_icon.png "$APPDIR/$APP_NAME.png"
+          fi
+          cat > "$APPDIR/usr/share/applications/$APP_NAME.desktop" <<DESK
+          [Desktop Entry]
+          Name=IdsFun
+          Comment=IdsFun
+          Exec=$APP_NAME
+          Icon=$APP_NAME
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Video;Player;
+          DESK
+          sed -i 's/^          //' "$APPDIR/usr/share/applications/$APP_NAME.desktop"
+          cp "$APPDIR/usr/share/applications/$APP_NAME.desktop" "$APPDIR/$APP_NAME.desktop"
+          cat > "$APPDIR/AppRun" <<'APPRUN'
+          #!/usr/bin/env bash
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          export LD_LIBRARY_PATH="$HERE/usr/lib/APPNAME:${LD_LIBRARY_PATH:-}"
+          exec "$HERE/usr/bin/APPNAME" "$@"
+          APPRUN
+          sed -i "s/APPNAME/$APP_NAME/g" "$APPDIR/AppRun"
+          chmod +x "$APPDIR/AppRun"
+
+          TOOL="appimagetool-${{ matrix.appimage_arch }}.AppImage"
+          URL="https://github.com/AppImage/appimagetool/releases/download/continuous/$TOOL"
+          curl -fL "$URL" -o appimagetool
+          chmod +x appimagetool
+          # appimagetool needs fuse on some runners; extract-and-run fallback
+          export ARCH="${{ matrix.appimage_arch }}"
+          ./appimagetool --appimage-extract-and-run "$APPDIR" "dist/${APP_NAME}-${VERSION}-linux-${{ matrix.arch }}.AppImage"
+
+      - name: Package uab
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          APP_NAME="${{ steps.meta.outputs.app_name }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          BUNDLE_DIR="${{ steps.meta.outputs.bundle_dir }}"
+          # Build a UAB (deepin universal app bundle) when tooling is available.
+          # Fallback: create a .uab tar package containing the app payload + metadata.
+          UAB_DIR="$PWD/uab_build"
+          rm -rf "$UAB_DIR"
+          mkdir -p "$UAB_DIR/files/opt/$APP_NAME" "$UAB_DIR/files/usr/share/applications" "$UAB_DIR/files/usr/share/icons/hicolor/256x256/apps"
+          cp -r "$BUNDLE_DIR/"* "$UAB_DIR/files/opt/$APP_NAME/"
+          chmod +x "$UAB_DIR/files/opt/$APP_NAME/$APP_NAME" || true
+          if [ -f "assets/image/app_icon.png" ]; then
+            cp assets/image/app_icon.png "$UAB_DIR/files/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+          fi
+          cat > "$UAB_DIR/files/usr/share/applications/$APP_NAME.desktop" <<DESK
+          [Desktop Entry]
+          Name=IdsFun
+          Comment=IdsFun
+          Exec=/opt/$APP_NAME/$APP_NAME
+          Icon=$APP_NAME
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Video;Player;
+          DESK
+          sed -i 's/^          //' "$UAB_DIR/files/usr/share/applications/$APP_NAME.desktop"
+          cat > "$UAB_DIR/info.json" <<INFO
+          {
+            "appid": "com.idsfun.app",
+            "name": "$APP_NAME",
+            "version": "$VERSION",
+            "arch": ["${{ matrix.appimage_arch }}"],
+            "permissions": {
+              "autostart": false,
+              "notification": false,
+              "trayicon": false,
+              "clipboard": true,
+              "account": false,
+              "bluetooth": false,
+              "camera": false,
+              "audio_record": false,
+              "installed_apps": false
+            }
+          }
+          INFO
+          if command -v elf_sign_tool >/dev/null 2>&1 && command -v uab >/dev/null 2>&1; then
+            echo "Using system uab tooling"
+            uab build -o "dist/${APP_NAME}-${VERSION}-linux-${{ matrix.arch }}.uab" "$UAB_DIR" || true
+          fi
+          if [ ! -f "dist/${APP_NAME}-${VERSION}-linux-${{ matrix.arch }}.uab" ]; then
+            echo "System uab tool not available; packaging .uab payload archive"
+            tar -C "$UAB_DIR" -czf "dist/${APP_NAME}-${VERSION}-linux-${{ matrix.arch }}.uab" .
+          fi
+
+      - name: List packages
+        run: |
+          set -euo pipefail
+          ls -lh dist
 
       - name: Upload Linux packages
         uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}-${{ github.run_number }}
           path: |
-            dist/*.tar.gz
             dist/*.deb
             dist/*.rpm
+            dist/*.AppImage
+            dist/*.uab
           if-no-files-found: error
           retention-days: 30
