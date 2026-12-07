@@ -109,6 +109,18 @@ jobs:
                 "end" > "$p"
             fi
           done
+          # Replace flutter_unionad iOS sources to avoid BUAdSDK imports/conflicts.
+          for d in "${PUB_CACHE:-$HOME/.pub-cache}"/hosted/pub.dev/flutter_unionad-*/ios/Classes; do
+            if [ -d "$d" ]; then
+              find "$d" -type f \( -name '*.swift' -o -name '*.m' -o -name '*.h' \) -delete
+              printf '%s\n' \
+                'import Flutter' \
+                'import UIKit' \
+                'public class SwiftFlutterUnionadPlugin: NSObject, FlutterPlugin {' \
+                '  public static func register(with registrar: FlutterPluginRegistrar) {}' \
+                '}' > "$d/SwiftFlutterUnionadPlugin.swift"
+            fi
+          done
           cd ios
           # Retry pod install (Ads-CN CDN is occasionally flaky).
           n=0

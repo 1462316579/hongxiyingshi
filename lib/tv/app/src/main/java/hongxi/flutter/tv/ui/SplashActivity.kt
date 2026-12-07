@@ -46,7 +46,8 @@ class SplashActivity : FragmentActivity() {
     private fun prefetchHomeData() {
         Thread {
             try { TvApi.categories(this) } catch (_: Exception) {}
-            try { TvApi.home(this) } catch (_: Exception) {}
+            try { TvApi.banners(this) } catch (_: Exception) {}
+            try { TvApi.hot(this) } catch (_: Exception) {}
         }.start()
     }
 
