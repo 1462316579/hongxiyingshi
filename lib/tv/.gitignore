@@ -13,3 +13,7 @@ app/build
 key.properties
 *.keystore
 *.jks
+
+# Allow stable CI TV signing key for consistent APK upgrades.
+!keystore/tv-release.jks
+!key.properties
