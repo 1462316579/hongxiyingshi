@@ -11,7 +11,7 @@ class SplashAdView extends StatefulWidget {
   final String adId;
 
   const SplashAdView({Key? key, required this.adId, required this.callBack})
-    : super(key: key);
+      : super(key: key);
 
   @override
   State<StatefulWidget> createState() {

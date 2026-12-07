@@ -30,9 +30,9 @@ class AdViewChannel {
 
   /// 创建参数：在 base 的基础上加上 channelId。
   Map<String, dynamic> params(Map<String, dynamic> base) => {
-    ...base,
-    'channelId': id,
-  };
+        ...base,
+        'channelId': id,
+      };
 
   /// 撤掉处理函数，之后这个通道上的事件都被丢弃。
   void dispose() => _channel.setMethodCallHandler(null);

@@ -11,9 +11,9 @@ void main() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-          last = call;
-          return true;
-        });
+      last = call;
+      return true;
+    });
   });
 
   tearDown(() {

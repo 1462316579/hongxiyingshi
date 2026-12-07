@@ -94,8 +94,7 @@ class _MyAppState extends State<HomePage> {
     // Platform messages may fail, so we use a try/catch PlatformException.
     // We also handle the message potentially returning null.
     try {
-      platformVersion =
-          await _flutterPlugin.getPlatformVersion() ??
+      platformVersion = await _flutterPlugin.getPlatformVersion() ??
           'Unknown platform version';
     } on PlatformException {
       platformVersion = 'Failed to get platform version.';
@@ -155,12 +154,10 @@ class _MyAppState extends State<HomePage> {
               ),
               MaterialButton(
                 onPressed: () async {
-                  _flutterPlugin
-                      .rewardWithExtra("aMHOLLrZ", {
-                        "key1": "value1",
-                        "key2": "value2",
-                      })
-                      .then((value) => print(value));
+                  _flutterPlugin.rewardWithExtra("aMHOLLrZ", {
+                    "key1": "value1",
+                    "key2": "value2",
+                  }).then((value) => print(value));
                 },
                 child: const Text('激励广告(服务器验证示例)'),
                 color: Colors.blue,
