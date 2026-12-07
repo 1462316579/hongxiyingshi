@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/tv_bg" android:orientation="vertical" android:padding="24dp">
-    <TextView android:id="@+id/page_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="排行榜" android:textColor="@color/tv_text" android:textSize="30sp" android:textStyle="bold"/>
+    <TextView android:id="@+id/page_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="排行榜" android:textColor="@color/tv_text" android:textSize="22sp" android:textStyle="bold"/>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="16dp" android:layout_weight="1">
         <GridView android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="match_parent" android:horizontalSpacing="14dp" android:numColumns="6" android:verticalSpacing="14dp"/>
         <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@color/tv_line" android:dividerHeight="1dp" android:visibility="gone"/>
         <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:visibility="gone"/>
-        <TextView android:id="@+id/empty_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="暂无内容" android:textColor="@color/tv_text_muted" android:textSize="20sp" android:visibility="gone"/>
+        <TextView android:id="@+id/empty_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="暂无内容" android:textColor="@color/tv_text_muted" android:textSize="16sp" android:visibility="gone"/>
     </FrameLayout>
 </LinearLayout>

@@ -25,7 +25,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:textColor="#FFFFFF"
-        android:textSize="20sp"
+        android:textSize="16sp"
         android:visibility="gone" />
 
     <LinearLayout
@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textColor="#FFFFFF"
-            android:textSize="24sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/tv_clock"
@@ -76,7 +76,7 @@
             <ImageButton
                 android:id="@+id/btn_play_pause"
                 android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_height="42dp"
                 android:background="@drawable/tv_focus_bg"
                 android:src="@android:drawable/ic_media_pause"
                 android:tint="#FFFFFF" />

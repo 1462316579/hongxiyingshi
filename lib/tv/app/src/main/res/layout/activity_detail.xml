@@ -173,7 +173,7 @@
                         <TextView
                             android:id="@+id/btn_play_full"
                             android:layout_width="wrap_content"
-                            android:layout_height="52dp"
+                            android:layout_height="42dp"
                             android:background="@drawable/tv_action_btn_bg"
                             android:focusable="true"
                             android:focusableInTouchMode="true"
@@ -188,7 +188,7 @@
                         <TextView
                             android:id="@+id/btn_intro"
                             android:layout_width="wrap_content"
-                            android:layout_height="52dp"
+                            android:layout_height="42dp"
                             android:layout_marginStart="16dp"
                             android:background="@drawable/tv_action_btn_bg"
                             android:focusable="true"
@@ -204,7 +204,7 @@
                         <TextView
                             android:id="@+id/btn_favorite"
                             android:layout_width="wrap_content"
-                            android:layout_height="52dp"
+                            android:layout_height="42dp"
                             android:layout_marginStart="16dp"
                             android:background="@drawable/tv_action_btn_bg"
                             android:focusable="true"

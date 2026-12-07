@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:text="扫码登录"
             android:textColor="@color/tv_text"
-            android:textSize="30sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
@@ -54,7 +54,7 @@
             android:id="@+id/btnQrLogin"
             style="@style/TvNavButton"
             android:layout_width="wrap_content"
-            android:layout_height="52dp"
+            android:layout_height="42dp"
             android:layout_marginTop="18dp"
             android:focusable="true"
             android:focusableInTouchMode="true"
@@ -79,7 +79,7 @@
             android:layout_height="wrap_content"
             android:text="账号登录"
             android:textColor="@color/tv_text"
-            android:textSize="30sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
@@ -121,7 +121,7 @@
             android:id="@+id/btnLogin"
             style="@style/TvPrimaryButton"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="44dp"
             android:layout_marginTop="24dp"
             android:focusable="true"
             android:focusableInTouchMode="true"
