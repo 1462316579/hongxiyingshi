@@ -54,7 +54,8 @@ android {
         abi {
             enable true
             reset()
-            include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+            // IjkPlayer 当前仅提供 armeabi-v7a 原生库；仅打包兼容 ABI 避免安装 ABI 不匹配
+            include 'armeabi-v7a'
             universalApk true
         }
     }
