@@ -48,7 +48,7 @@ android {
         create("release") {
             keyAlias = keystoreProperties.getProperty("keyAlias") ?: System.getenv("ANDROID_KEY_ALIAS")
             keyPassword = keystoreProperties.getProperty("keyPassword") ?: System.getenv("ANDROID_KEY_PASSWORD")
-            storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+            storeFile = keystoreProperties.getProperty("storeFile")?.let { rootProject.file(it) }
                 ?: System.getenv("ANDROID_KEYSTORE_PATH")?.let { file(it) }
             storePassword = keystoreProperties.getProperty("storePassword") ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
             enableV1Signing = true
@@ -60,7 +60,12 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            val releaseSigning = signingConfigs.getByName("release")
+            signingConfig = if (releaseSigning.storeFile?.exists() == true) {
+                releaseSigning
+            } else {
+                signingConfigs.getByName("debug")
+            }
             // 正式版：R8 代码/资源收缩 + 混淆，降低 APK 体积并提高反编译难度。
             // 不使用 native `.so` 压缩后安装时解压的 useLegacyPackaging。
             isMinifyEnabled = true
