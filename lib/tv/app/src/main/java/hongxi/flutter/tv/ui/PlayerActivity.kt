@@ -38,6 +38,8 @@ class PlayerActivity : FragmentActivity() {
     private var player: ExoPlayer? = null
     private lateinit var progress: ImageView
     private lateinit var tvError: TextView
+    private var lastPlayUrl: String = ""
+    private var triedHlsFallback: Boolean = false
     private lateinit var tvName: TextView
     private lateinit var tvClock: TextView
     private lateinit var tvCurrent: TextView
@@ -175,6 +177,18 @@ class PlayerActivity : FragmentActivity() {
                 updatePlayIcon()
             }
             override fun onPlayerError(error: PlaybackException) {
+                // 容器识别失败时尝试按 HLS 强制播放一次（部分解析地址无后缀/类型不标准）
+                if (!triedHlsFallback && lastPlayUrl.startsWith("http") &&
+                    (error.errorCodeName.contains("PARSING", true) || error.errorCodeName.contains("UNSUPPORTED", true))) {
+                    triedHlsFallback = true
+                    val p = player ?: return
+                    progress.visibility = View.VISIBLE
+                    tvError.visibility = View.GONE
+                    p.setMediaItem(MediaItem.Builder().setUri(Uri.parse(lastPlayUrl)).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8).build())
+                    p.prepare()
+                    p.playWhenReady = true
+                    return
+                }
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
                 tvError.text = when (error.errorCode) {
@@ -232,6 +246,8 @@ class PlayerActivity : FragmentActivity() {
                 lower.contains(".webm") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.VIDEO_WEBM).build()
                 else -> MediaItem.fromUri(Uri.parse(url))
             }
+            lastPlayUrl = url
+            triedHlsFallback = lower.contains("m3u8")
             val p = player ?: return@launch
             p.setMediaItem(mediaItem)
             p.prepare()
