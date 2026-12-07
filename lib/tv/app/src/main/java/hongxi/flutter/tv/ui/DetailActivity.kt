@@ -142,7 +142,7 @@ class DetailActivity : FragmentActivity() {
     }
 
     private fun renderEpisodes(source: PlaySource?) {
-        val container = findViewById<GridLayout>(R.id.episode_container)
+        val container = findViewById<LinearLayout>(R.id.episode_container)
         container.removeAllViews()
         val episodes = source?.episodes ?: emptyList()
         if (episodes.isEmpty()) {
@@ -155,11 +155,8 @@ class DetailActivity : FragmentActivity() {
                 renderEpisodes(source)
                 focus(container.getChildAt(index))
             }
-            val lp = GridLayout.LayoutParams().apply {
-                width = GridLayout.LayoutParams.WRAP_CONTENT
-                height = dp(48)
-                setMargins(0, 0, dp(10), dp(10))
-            }
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48))
+            lp.marginEnd = dp(10)
             tv.layoutParams = lp
             container.addView(tv)
         }
@@ -192,7 +189,11 @@ class DetailActivity : FragmentActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun autoPlay() {
-        val source = detail?.play_list?.getOrNull(selectedSource) ?: run {
+        val v = detail ?: run {
+            Toast.makeText(this, "视频信息未加载", Toast.LENGTH_SHORT).show(); return
+        }
+        val sources = v.play_list ?: emptyList()
+        val source = sources.getOrNull(selectedSource) ?: run {
             Toast.makeText(this, "暂无可播放线路", Toast.LENGTH_SHORT).show(); return
         }
         val ep = source.episodes.getOrNull(selectedEpisode) ?: run {
@@ -202,10 +203,14 @@ class DetailActivity : FragmentActivity() {
         if (parsedUrl.isBlank()) { Toast.makeText(this, "播放地址为空", Toast.LENGTH_SHORT).show(); return }
 
         val intent = Intent(this, PlayerActivity::class.java)
-            .putExtra("vod_id", detail?.vodId ?: 0)
-            .putExtra("name", detail?.vodName ?: "")
+            .putExtra("vod_id", v.vodId)
+            .putExtra("vod_name", v.vodName)
+            .putExtra("name", v.vodName)
             .putExtra("sub_name", ep.name)
             .putExtra("url", parsedUrl)
+            .putExtra("play_json", ApiClient.gson.toJson(sources))
+            .putExtra("source_index", selectedSource)
+            .putExtra("episode_index", selectedEpisode)
         startActivity(intent)
     }
 

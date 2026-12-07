@@ -8,6 +8,7 @@ import android.widget.ImageView
 import androidx.fragment.app.FragmentActivity
 import hongxi.flutter.tv.R
 import hongxi.flutter.tv.VpnDetector
+import hongxi.flutter.tv.api.TvApi
 import hongxi.flutter.tv.util.Prefs
 
 class SplashActivity : FragmentActivity() {
@@ -30,6 +31,7 @@ class SplashActivity : FragmentActivity() {
         if (navigated || isFinishing) return
         setContentView(R.layout.splash)
         loadCustomSplashAd()
+        prefetchHomeData()
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({
             if (navigated || isFinishing) return@postDelayed
@@ -39,6 +41,13 @@ class SplashActivity : FragmentActivity() {
                 finish()
             }
         }, 2500L)
+    }
+
+    private fun prefetchHomeData() {
+        Thread {
+            try { TvApi.categories(this) } catch (_: Exception) {}
+            try { TvApi.home(this) } catch (_: Exception) {}
+        }.start()
     }
 
     private fun loadCustomSplashAd() {
