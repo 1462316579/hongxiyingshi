@@ -38,9 +38,7 @@ class PlayerActivity : FragmentActivity() {
     private var videoView: android.widget.VideoView? = null
     private var usingVideoView = false
     private var usingIjk = false
-    private var usingCyber = false
-    private var cyberVideoView: com.baidu.cyberplayer.core.BVideoView? = null
-    private enum class PlayerKernel { EXO, IJK, CYBER, SYSTEM }
+    private enum class PlayerKernel { EXO, IJK, SYSTEM }
     private var playerKernel = PlayerKernel.EXO
     private var player: ExoPlayer? = null
     private lateinit var progress: ImageView
@@ -85,7 +83,6 @@ class PlayerActivity : FragmentActivity() {
         playerView = findViewById(R.id.player_view)
         videoView = findViewById(R.id.video_view)
         ijkVideoView = findViewById(R.id.ijk_video_view)
-        cyberVideoView = findViewById(R.id.cyber_video_view)
         progress = findViewById(R.id.progress)
         Glide.with(this).asGif().load(R.drawable.loading).into(progress)
         tvError = findViewById(R.id.tv_error)
@@ -259,7 +256,6 @@ class PlayerActivity : FragmentActivity() {
         when (playerKernel) {
             PlayerKernel.EXO -> playWithExo(url)
             PlayerKernel.IJK -> playWithIjk(url)
-            PlayerKernel.CYBER -> playWithCyber(url)
             PlayerKernel.SYSTEM -> playWithVideoView(url)
         }
     }
@@ -268,10 +264,8 @@ class PlayerActivity : FragmentActivity() {
         val p = player ?: return
         usingVideoView = false
         usingIjk = false
-        usingCyber = false
         videoView?.visibility = View.GONE
         ijkVideoView?.visibility = View.GONE
-        cyberVideoView?.visibility = View.GONE
         playerView.visibility = View.VISIBLE
         playCandidates = buildMediaCandidates(url)
         playCandidateIndex = 0
@@ -288,32 +282,6 @@ class PlayerActivity : FragmentActivity() {
         playWithIjk(url)
     }
 
-    private fun playWithCyber(url: String) {
-        val vv = cyberVideoView ?: run { playWithVideoView(url); return }
-        usingCyber = true; usingIjk = false; usingVideoView = false
-        runCatching { player?.stop(); player?.clearMediaItems() }
-        runCatching { videoView?.stopPlayback() }
-        runCatching { ijkVideoView?.stopPlayback() }
-        playerView.visibility = View.GONE
-        videoView?.visibility = View.GONE
-        ijkVideoView?.visibility = View.GONE
-        vv.visibility = View.VISIBLE
-        progress.visibility = View.VISIBLE
-        tvError.visibility = View.GONE
-        try {
-            vv.stopPlayback()
-            vv.setVideoPath(url)
-            vv.setOnPreparedListener { progress.visibility = View.GONE; tvError.visibility = View.GONE }
-            vv.setOnErrorListener { _, _, _ ->
-                if (usingCyber) { usingCyber = false; playWithVideoView(url); true } else false
-            }
-            vv.start()
-        } catch (_: Throwable) {
-            usingCyber = false
-            playWithVideoView(url)
-        }
-    }
-
     private fun playWithIjk(url: String) {
         val ijk = ijkVideoView ?: run {
             playWithExo(url)
@@ -321,13 +289,10 @@ class PlayerActivity : FragmentActivity() {
         }
         usingIjk = true
         usingVideoView = false
-        usingCyber = false
         runCatching { player?.stop(); player?.clearMediaItems() }
         runCatching { videoView?.stopPlayback() }
-        runCatching { cyberVideoView?.stopPlayback() }
         playerView.visibility = View.GONE
         videoView?.visibility = View.GONE
-        cyberVideoView?.visibility = View.GONE
         ijk.visibility = View.VISIBLE
         progress.visibility = View.VISIBLE
         tvError.visibility = View.GONE
@@ -358,13 +323,10 @@ class PlayerActivity : FragmentActivity() {
         }
         usingVideoView = true
         usingIjk = false
-        usingCyber = false
         runCatching { player?.stop(); player?.clearMediaItems() }
         runCatching { ijkVideoView?.stopPlayback() }
-        runCatching { cyberVideoView?.stopPlayback() }
         playerView.visibility = View.GONE
         ijkVideoView?.visibility = View.GONE
-        cyberVideoView?.visibility = View.GONE
         vv.visibility = View.VISIBLE
         progress.visibility = View.VISIBLE
         tvError.visibility = View.GONE
@@ -464,8 +426,6 @@ class PlayerActivity : FragmentActivity() {
             if (ijk.isPlaying) ijk.pause() else ijk.start()
             updatePlayIcon(); showControls(); return
         }
-        if (usingCyber) {
-            val cv = cyberVideoView ?: return
             if (cv.isPlaying) cv.pause() else cv.start()
             updatePlayIcon(); showControls(); return
         }
@@ -482,7 +442,6 @@ class PlayerActivity : FragmentActivity() {
     private fun updatePlayIcon() {
         val playing = when {
             usingIjk -> (ijkVideoView?.isPlaying == true)
-            usingCyber -> (cyberVideoView?.isPlaying == true)
             usingVideoView -> (videoView?.isPlaying == true)
             else -> (player?.isPlaying == true)
         }
@@ -518,7 +477,6 @@ class PlayerActivity : FragmentActivity() {
         val kernelName = when (playerKernel) {
             PlayerKernel.EXO -> "ExoPlayer"
             PlayerKernel.IJK -> "IjkPlayer"
-            PlayerKernel.CYBER -> "CyberPlayer"
             PlayerKernel.SYSTEM -> "系统MediaPlayer"
         }
         val options = arrayOf("选集", "播放器内核（当前：$kernelName）")
@@ -538,12 +496,11 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun showKernelMenu() {
-        val names = arrayOf("ExoPlayer 内核", "IjkPlayer 内核", "CyberPlayer 内核", "系统 MediaPlayer 内核")
+        val names = arrayOf("ExoPlayer 内核", "IjkPlayer 内核", "系统 MediaPlayer 内核")
         android.app.AlertDialog.Builder(this).setTitle("选择播放器内核").setItems(names) { _, which ->
             playerKernel = when (which) {
                 1 -> PlayerKernel.IJK
-                2 -> PlayerKernel.CYBER
-                3 -> PlayerKernel.SYSTEM
+                2 -> PlayerKernel.SYSTEM
                 else -> PlayerKernel.EXO
             }
             getSharedPreferences("idsfun_tv_player", MODE_PRIVATE).edit().putString("player_kernel", playerKernel.name).apply()
@@ -619,7 +576,6 @@ class PlayerActivity : FragmentActivity() {
         player?.release(); player = null
         runCatching { videoView?.stopPlayback() }
         runCatching { ijkVideoView?.stopPlayback(); ijkVideoView?.release(true) }
-        runCatching { cyberVideoView?.stopPlayback() }
         super.onDestroy()
     }
 }
