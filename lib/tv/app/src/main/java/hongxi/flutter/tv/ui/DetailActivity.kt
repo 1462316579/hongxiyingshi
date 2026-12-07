@@ -7,18 +7,10 @@ import android.view.View
 import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.ui.PlayerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import hongxi.flutter.tv.R
@@ -36,41 +28,12 @@ class DetailActivity : FragmentActivity() {
     private var selectedSource = 0
     private var selectedEpisode = 0
     private var isFav = false
-    private var player: ExoPlayer? = null
-    private lateinit var playerView: PlayerView
-    private lateinit var playerFrame: View
-    private lateinit var httpFactory: DefaultHttpDataSource.Factory
-    private var playGeneration = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detail)
         vodId = intent.getIntExtra("vod_id", 0)
-        playerView = findViewById(R.id.detail_player)
-        playerFrame = findViewById(R.id.player_frame)
 
-        httpFactory = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setUserAgent("Mozilla/5.0 (Linux; Android 10; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36")
-        player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
-            .build()
-            .also {
-                playerView.player = it
-                it.playWhenReady = true
-                it.addListener(object : Player.Listener {
-                    override fun onPlayerError(error: PlaybackException) {
-                        Toast.makeText(
-                            this@DetailActivity,
-                            "播放失败：${error.errorCodeName}",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                })
-            }
-
-        playerFrame.setOnClickListener { autoPlay() }
-        playerFrame.requestFocus()
         findViewById<View>(R.id.btn_favorite).setOnClickListener { toggleFavorite() }
         findViewById<View>(R.id.btn_intro).setOnClickListener {
             val desc = findViewById<TextView>(R.id.detail_desc)
@@ -80,25 +43,19 @@ class DetailActivity : FragmentActivity() {
         bindActionFocus(findViewById(R.id.btn_play_full))
         bindActionFocus(findViewById(R.id.btn_intro))
         bindActionFocus(findViewById(R.id.btn_favorite))
-        bindActionFocus(playerFrame)
+        findViewById<View>(R.id.btn_play_full).requestFocus()
         load()
     }
 
     private fun load() {
-        val progress = findViewById<ProgressBar>(R.id.progress)
-        progress.visibility = View.VISIBLE
         lifecycleScope.launch {
             try {
                 val v = withContext(Dispatchers.IO) { TvApi.detail(this@DetailActivity, vodId) }
                 detail = v
                 bind(v)
                 checkFavorite()
-                autoPlay()
             } catch (e: Exception) {
                 Toast.makeText(this@DetailActivity, "加载失败: ${e.message}", Toast.LENGTH_SHORT).show()
-            } finally {
-                progress.visibility = View.GONE
-                playerFrame.requestFocus()
             }
         }
     }
@@ -119,19 +76,12 @@ class DetailActivity : FragmentActivity() {
         if (score.isNotBlank() && scoreVal != null && scoreVal > 0.0 && scoreVal <= 10.0) metaParts.add("评分：${score}")
         findViewById<TextView>(R.id.detail_meta).text = metaParts.joinToString("    ")
 
-        val director = v.vodDirector.trim()
-        val directorView = findViewById<TextView>(R.id.detail_director)
-        if (director.isNotBlank()) {
-            directorView.visibility = View.VISIBLE
-            directorView.text = "导演：${normalizeNames(director)}"
-        } else {
-            directorView.visibility = View.GONE
-        }
+        val director = v.vodDirector.ifBlank { "未知" }
+        val actor = v.vodActor.ifBlank { "未知" }
+        findViewById<TextView>(R.id.detail_director).text = "导演：$director"
+        findViewById<TextView>(R.id.detail_actor).text = "演员：$actor"
 
-        val actor = v.vodActor.trim()
-        findViewById<TextView>(R.id.detail_actor).text = if (actor.isNotBlank()) "演员：${normalizeNames(actor)}" else ""
-
-        val desc = v.vodContent.ifBlank { v.vodBlurb }.replace(Regex("<[^>]+>"), "").trim()
+        val desc = v.vodContent.ifBlank { v.vodBlurb.ifBlank { "暂无简介" } }
         findViewById<TextView>(R.id.detail_desc).text = desc
 
         val bg = findViewById<ImageView>(R.id.detail_bg)
@@ -169,138 +119,183 @@ class DetailActivity : FragmentActivity() {
         val container = findViewById<LinearLayout>(R.id.source_container)
         container.removeAllViews()
         if (sources.isEmpty()) {
-            val tv = TextView(this)
-            tv.text = "暂无播放源"; tv.setTextColor(resources.getColor(R.color.tv_text_muted, theme))
-            container.addView(tv); return
-        }
-        sources.forEachIndexed { index, source ->
-            val tv = TextView(this)
-            tv.text = friendlySourceName(source, index)
-            tv.textSize = 16f
-            tv.setPadding(30, 16, 30, 16)
-            tv.isFocusable = true; tv.isFocusableInTouchMode = true
-            tv.setBackgroundResource(R.drawable.tv_action_btn_bg)
-            tv.setTextColor(0xFFFFFFFF.toInt())
-            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            lp.marginEnd = 12; tv.layoutParams = lp
-            tv.setOnClickListener { selectedSource = index; selectedEpisode = 0; renderEpisodes(sources[index]); autoPlay() }
-            bindActionFocus(tv)
-            container.addView(tv)
-        }
-        selectedSource = selectedSource.coerceIn(0, sources.lastIndex)
-        renderEpisodes(sources[selectedSource])
-    }
-
-    private fun renderEpisodes(source: PlaySource) {
-        val container = findViewById<GridLayout>(R.id.episode_container)
-        container.removeAllViews()
-        if (source.episodes.isEmpty()) {
+            container.addView(makeChip("暂无线路", false) {})
+            renderEpisodes(null)
             return
         }
-        source.episodes.forEachIndexed { i, ep ->
-            val tv = TextView(this)
-            tv.text = ep.name.ifBlank { "第${i + 1}集" }
-            tv.textSize = 15f
-            tv.setPadding(24, 14, 24, 14)
-            tv.isFocusable = true; tv.isFocusableInTouchMode = true
-            tv.setBackgroundResource(R.drawable.tv_action_btn_bg)
-            tv.setTextColor(0xFFFFFFFF.toInt())
-            tv.setOnClickListener {
-                selectedEpisode = i
-                findViewById<TextView>(R.id.detail_subtitle).text = ep.name.ifBlank { "正片" }
-                autoPlay()
-            }
-            bindActionFocus(tv)
-            val lp = GridLayout.LayoutParams()
-            lp.width = GridLayout.LayoutParams.WRAP_CONTENT
-            lp.height = GridLayout.LayoutParams.WRAP_CONTENT
-            lp.setMargins(0, 0, 12, 12)
-            container.addView(tv, lp)
+        selectedSource = selectedSource.coerceIn(0, sources.lastIndex)
+        sources.forEachIndexed { index, source ->
+            val tv = makeChip(friendlySourceName(source, index), index == selectedSource) { selectSource(index) }
+            container.addView(tv)
         }
-        if (source.episodes.isNotEmpty()) {
-            val ep = source.episodes.getOrNull(selectedEpisode)
-            findViewById<TextView>(R.id.detail_subtitle).text = ep?.name?.ifBlank { "正片" } ?: "正片"
+        selectSource(selectedSource)
+    }
+
+    private fun selectSource(index: Int) {
+        val list = detail?.play_list ?: return
+        if (index < 0 || index >= list.size) return
+        selectedSource = index
+        val sourceContainer = findViewById<LinearLayout>(R.id.source_container)
+        for (i in 0 until sourceContainer.childCount) {
+            val v = sourceContainer.getChildAt(i) as? TextView ?: continue
+            val selected = i == index
+            v.setBackgroundResource(if (selected) R.drawable.tv_button_primary_bg else R.drawable.tv_button_secondary_bg)
+            v.setTextColor(resources.getColor(if (selected) R.color.tv_bg else R.color.tv_text, null))
+        }
+        selectedEpisode = 0
+        renderEpisodes(list[index])
+    }
+
+    private fun renderEpisodes(source: PlaySource?) {
+        val container = findViewById<GridLayout>(R.id.episode_container)
+        container.removeAllViews()
+        val episodes = source?.urls ?: emptyList()
+        if (episodes.isEmpty()) {
+            container.addView(makeChip("暂无选集", false) {})
+            return
+        }
+        episodes.forEachIndexed { index, ep ->
+            val tv = makeChip(ep.name.ifBlank { "${index + 1}" }, index == selectedEpisode) {
+                selectedEpisode = index
+                renderEpisodes(source)
+                focus(container.getChildAt(index))
+            }
+            val lp = GridLayout.LayoutParams().apply {
+                width = GridLayout.LayoutParams.WRAP_CONTENT
+                height = dp(48)
+                setMargins(0, 0, dp(10), dp(10))
+            }
+            tv.layoutParams = lp
+            container.addView(tv)
+        }
+        // Ensure play button remains easy to reach
+        findViewById<View>(R.id.btn_play_full).nextFocusDownId = R.id.source_container
+    }
+
+    private fun makeChip(text: String, selected: Boolean, onClick: () -> Unit): TextView {
+        return TextView(this).apply {
+            this.text = text
+            textSize = 14f
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setBackgroundResource(if (selected) R.drawable.tv_button_primary_bg else R.drawable.tv_button_secondary_bg)
+            setTextColor(resources.getColor(if (selected) R.color.tv_bg else R.color.tv_text, null))
+            isFocusable = true
+            isFocusableInTouchMode = true
+            isClickable = true
+            setOnClickListener { onClick() }
+            setOnFocusChangeListener { v, hasFocus ->
+                val tv = v as TextView
+                if (hasFocus) {
+                    tv.alpha = 1f
+                } else {
+                    tv.alpha = 0.92f
+                }
+            }
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48))
+            lp.marginEnd = dp(10)
+            layoutParams = lp
+        }
+    }
+
+    private fun focus(view: View?) { view?.requestFocus() }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun showEpisodeOptions() {
+        val source = detail?.play_list?.getOrNull(selectedSource) ?: return
+        val ep = source.urls.getOrNull(selectedEpisode) ?: return
+        val parsedUrl = ep.url
+        val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse("maccms://play?vod_id=${detail?.vodId}&url=${Uri.encode(parsedUrl)}&name=${Uri.encode(ep.name)}"))
+        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(parsedUrl))
+        val options = arrayOf("应用内播放(ExoPlayer)", "调用本地播放器", "浏览器打开")
+        android.app.AlertDialog.Builder(this)
+            .setTitle(ep.name)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> autoPlay()
+                    1 -> runCatching { startActivity(appIntent) }.onFailure { Toast.makeText(this, "未找到可用播放器", Toast.LENGTH_SHORT).show() }
+                    2 -> runCatching { startActivity(browserIntent) }.onFailure { Toast.makeText(this, "无法打开浏览器", Toast.LENGTH_SHORT).show() }
+                }
+            }.show()
+    }
+
+    private fun playWithExternal(url: String, name: String) {
+        val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse("maccms://play?vod_id=${detail?.vodId}&url=${Uri.encode(url)}&name=${Uri.encode(name)}"))
+        runCatching { startActivity(appIntent) }.onFailure {
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            runCatching { startActivity(browserIntent) }.onFailure { _ ->
+                Toast.makeText(this, "没有可用播放器", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
     private fun autoPlay() {
+        val source = detail?.play_list?.getOrNull(selectedSource) ?: run {
+            Toast.makeText(this, "暂无可播放线路", Toast.LENGTH_SHORT).show(); return
+        }
+        val ep = source.urls.getOrNull(selectedEpisode) ?: run {
+            Toast.makeText(this, "暂无可播放选集", Toast.LENGTH_SHORT).show(); return
+        }
+        val parsedUrl = ep.url
+        if (parsedUrl.isBlank()) { Toast.makeText(this, "播放地址为空", Toast.LENGTH_SHORT).show(); return }
+
+        // TV detail page: open full player only when user confirms play.
+        val intent = Intent(this, PlayerActivity::class.java)
+            .putExtra("vod_id", detail?.vodId ?: 0)
+            .putExtra("name", detail?.vodName ?: "")
+            .putExtra("sub_name", ep.name)
+            .putExtra("url", parsedUrl)
+        startActivity(intent)
+    }
+
+    private fun toggleFavorite() {
         val v = detail ?: return
-        val sources = v.play_list ?: return
-        val src = sources.getOrNull(selectedSource) ?: return
-        val ep = src.episodes.getOrNull(selectedEpisode) ?: return
-        val generation = ++playGeneration
+        val token = ApiClient.getToken(this)
+        if (token.isBlank()) {
+            Toast.makeText(this, "请先在我的页面登录后再收藏", Toast.LENGTH_SHORT).show()
+            return
+        }
         lifecycleScope.launch {
-            // 与移动端一致：非直链先调用后端 /v1/parse，再交给播放器。
-            val resolved = withContext(Dispatchers.IO) {
-                runCatching { TvApi.resolvePlay(this@DetailActivity, src, ep.url) }.getOrElse { "" }
+            try {
+                if (isFav) {
+                    withContext(Dispatchers.IO) { TvApi.unfavorite(this@DetailActivity, v.vodId) }
+                    isFav = false
+                    Toast.makeText(this@DetailActivity, "已取消收藏", Toast.LENGTH_SHORT).show()
+                } else {
+                    withContext(Dispatchers.IO) { TvApi.favorite(this@DetailActivity, v.vodId, v.vodName, v.vodPic) }
+                    isFav = true
+                    Toast.makeText(this@DetailActivity, "已收藏", Toast.LENGTH_SHORT).show()
+                }
+                syncFavoriteUi()
+            } catch (_: Exception) {
+                Toast.makeText(this@DetailActivity, "操作失败，请稍后重试", Toast.LENGTH_SHORT).show()
             }
-            if (generation != playGeneration || isFinishing || isDestroyed) return@launch
-            val url = ApiClient.resolveMediaUrl(this@DetailActivity, resolved)
-            val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
-            if (url.isBlank() || !isHttp) {
-                Toast.makeText(this@DetailActivity, "解析失败：未获取到可播放地址", Toast.LENGTH_SHORT).show()
-                return@launch
-            }
-            val referer = src.referer
-            httpFactory.setDefaultRequestProperties(
-                if (referer.isBlank()) emptyMap() else mapOf("Referer" to referer)
-            )
-            val p = player ?: return@launch
-            p.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
-            p.prepare()
-            p.playWhenReady = true
         }
     }
 
-    private fun openFullPlayer() {
-        val v = detail ?: return
-        val sources = v.play_list ?: return
-        val src = selectedSource.coerceIn(0, (sources.size - 1).coerceAtLeast(0))
-        val eps = sources.getOrNull(src)?.episodes ?: return
-        if (eps.isEmpty()) return
-        val idx = selectedEpisode.coerceIn(0, eps.lastIndex)
-        val intent = Intent(this, PlayerActivity::class.java)
-        intent.putExtra("vod_id", v.vodId)
-        intent.putExtra("vod_name", v.vodName)
-        intent.putExtra("source_index", src)
-        intent.putExtra("episode_index", idx)
-        intent.putExtra("play_json", ApiClient.gson.toJson(sources))
-        startActivity(intent)
+    private fun syncFavoriteUi() {
+        val btn = findViewById<TextView>(R.id.btn_favorite)
+        btn.text = if (isFav) "已收藏" else "收藏"
+    }
+
+    private fun checkFavorite() {
+        val token = ApiClient.getToken(this)
+        if (token.isBlank()) {
+            isFav = false
+            syncFavoriteUi()
+            return
+        }
+        lifecycleScope.launch {
+            isFav = withContext(Dispatchers.IO) { runCatching { TvApi.isFavorite(this@DetailActivity, vodId) }.getOrDefault(false) }
+            syncFavoriteUi()
+        }
     }
 
     private fun bindActionFocus(view: View) {
         view.setOnFocusChangeListener { v, hasFocus ->
-            val scale = if (hasFocus) 1.05f else 1.0f
-            v.animate().scaleX(scale).scaleY(scale).setDuration(120).start()
             v.alpha = if (hasFocus) 1.0f else 0.92f
+            v.scaleX = if (hasFocus) 1.03f else 1.0f
+            v.scaleY = if (hasFocus) 1.03f else 1.0f
         }
-    }
-
-    private fun checkFavorite() {
-        lifecycleScope.launch {
-            val res = withContext(Dispatchers.IO) { runCatching { TvApi.isFavorite(this@DetailActivity, vodId) }.getOrDefault(false) }
-            isFav = res
-            findViewById<TextView>(R.id.btn_favorite).text = if (isFav) "已收藏" else "收藏"
-        }
-    }
-
-    private fun toggleFavorite() {
-        lifecycleScope.launch {
-            val ok = withContext(Dispatchers.IO) { runCatching { TvApi.toggleFavorite(this@DetailActivity, vodId, !isFav); true }.getOrDefault(false) }
-            if (ok) { isFav = !isFav; findViewById<TextView>(R.id.btn_favorite).text = if (isFav) "已收藏" else "收藏"; Toast.makeText(this@DetailActivity, if (isFav) "已收藏" else "已取消收藏", Toast.LENGTH_SHORT).show() }
-            else Toast.makeText(this@DetailActivity, "操作失败，请先登录", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    override fun onStop() {
-        super.onStop()
-        player?.pause()
-    }
-
-    override fun onDestroy() {
-        playerView.player = null
-        player?.release()
-        player = null
-        super.onDestroy()
     }
 }
