@@ -17,6 +17,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/player_danmaku.dart';
 import '../widgets/player_settings_sheet.dart';
 import '../widgets/state_views.dart';
+import '../utils/sniff_webview.dart';
 
 class DramaPlayerPage extends StatefulWidget {
   const DramaPlayerPage({
@@ -348,13 +349,39 @@ class _PlayerPageState extends State<DramaPlayerPage> {
   Future<String?> _resolve(PlaySource source, String raw) async {
     final value = raw.trim().replaceAll(r'\/', '/');
     if (value.isEmpty) return null;
-    // 按播放器解析状态对接：开启用解析接口，关闭直连。
     final needsParse = source.needsParse;
-    return _api.resolvePlayUrl(
+    final resolved = await _api.resolvePlayDetailed(
       value,
       customParseUrl: source.needsParse ? source.parseUrl : null,
       needsParse: needsParse,
+      from: source.from.isNotEmpty ? source.from : source.show,
     );
+    // 仅当后端选择/返回嗅探模式时才走 WebView 嗅探
+    if (resolved.sniff && resolved.sniffUrl.isNotEmpty) {
+      if (sniffWebViewSupported && mounted) {
+        final sniff = await Navigator.of(context).push<SniffResult>(
+          MaterialPageRoute(
+            builder: (_) => SniffWebViewPage(
+              sniffUrl: resolved.sniffUrl,
+              conditions: resolved.conditions,
+              exclude: resolved.exclude,
+              headers: resolved.headers,
+            ),
+          ),
+        );
+        if (sniff != null && sniff.url.isNotEmpty) return sniff.url;
+      }
+      // PC/不支持WebView时回退后端服务端嗅探
+      final sniffed = await _api.resolvePlayDetailed(
+        value,
+        customParseUrl: source.needsParse ? source.parseUrl : null,
+        needsParse: needsParse,
+        from: source.from.isNotEmpty ? source.from : source.show,
+      );
+      if (sniffed.url.isNotEmpty && !sniffed.sniff) return sniffed.url;
+      return null;
+    }
+    return resolved.url.isNotEmpty ? resolved.url : null;
   }
 
   void _onPlayPause() {

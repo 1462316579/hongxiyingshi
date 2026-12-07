@@ -17,6 +17,16 @@ class LoginResult {
   final AppUser user;
 }
 
+class ResolvedPlay {
+  const ResolvedPlay({this.url = '', this.sniff = false, this.sniffUrl = '', this.conditions = const <String,String>{}, this.exclude = '', this.headers = const <String,String>{}});
+  final String url;
+  final bool sniff;
+  final String sniffUrl;
+  final Map<String, String> conditions;
+  final String exclude;
+  final Map<String, String> headers;
+}
+
 /// 面向业务层封装的 maccms-go APP 接口。
 class MobileApi {
   MobileApi._();
@@ -160,6 +170,59 @@ class MobileApi {
   Future<VideoDetail> fetchDetail(int vodId) async {
     final data = await _client.get('/v1/videos/$vodId');
     return VideoDetail.fromJson(asMap(data));
+  }
+
+  Future<ResolvedPlay> resolvePlayDetailed(
+    String rawUrl, {
+    String? customParseUrl,
+    bool needsParse = false,
+    String? from,
+    String module = 'vod',
+  }) async {
+    final url = rawUrl.trim().replaceAll(r'\/', '/');
+    if (url.isEmpty) return const ResolvedPlay();
+    if (_looksLikeMedia(url)) return ResolvedPlay(url: url);
+    final uri = Uri.tryParse(url);
+    final isHttp = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    if (!needsParse) return isHttp ? ResolvedPlay(url: url) : const ResolvedPlay();
+    final query = <String, dynamic>{'url': url};
+    if (from != null && from.trim().isNotEmpty) query['from'] = from.trim();
+    ResolvedPlay? parseOne(dynamic data) {
+      if (data is String) { final v = data.trim(); return v.isEmpty ? null : ResolvedPlay(url: v); }
+      final map = asMap(data);
+      final dataMap = asMap(map['data']);
+      final typeVal = asInt(map['Type'] ?? map['type'] ?? dataMap['Type'] ?? dataMap['type']);
+      String pick(Map m, List<String> keys) { for (final k in keys) { final v = asString(m[k]); if (v.isNotEmpty) return v; } return ''; }
+      final u = pick(map, ['url','play_url']).isNotEmpty ? pick(map, ['url','play_url']) : pick(dataMap, ['url','play_url']);
+      final condSrc = map['Conditions'] is Map ? asMap(map['Conditions']) : asMap(dataMap['Conditions']);
+      final conditions = <String,String>{}; condSrc.forEach((k,v){ if(v!=null) conditions[k.toString()]=v.toString(); });
+      final hdrSrc = map['header'] is Map ? asMap(map['header']) : asMap(dataMap['header']);
+      final headers = <String,String>{}; hdrSrc.forEach((k,v){ if(v!=null) headers[k.toString()]=v.toString(); });
+      final exclude = pick(map, ['Exclude_content','exclude_content']).isNotEmpty ? pick(map, ['Exclude_content','exclude_content']) : pick(dataMap, ['Exclude_content','exclude_content']);
+      if (typeVal == 1 && u.isNotEmpty) return ResolvedPlay(url: u, sniff: true, sniffUrl: u, conditions: conditions, exclude: exclude, headers: headers);
+      if (u.isNotEmpty) return ResolvedPlay(url: u, headers: headers);
+      return null;
+    }
+    try {
+      final data = await _client.get('/v1/parse', query: query);
+      final r = parseOne(data);
+      if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
+    } catch (_) {}
+    if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
+      try {
+        final endpoint = customParseUrl.trim();
+        final encoded = Uri.encodeComponent(url);
+        final requestUrl = (endpoint.contains('{url}') || endpoint.contains('__URL__'))
+            ? endpoint.replaceAll('{url}', encoded).replaceAll('__URL__', encoded)
+            : (endpoint.endsWith('=') || endpoint.endsWith('&') || endpoint.endsWith('?'))
+                ? (endpoint + url)
+                : (endpoint.contains('?') ? '$endpoint&url=$encoded' : '$endpoint?url=$encoded');
+        final data = await _client.get(requestUrl);
+        final r = parseOne(data);
+        if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
+      } catch (_) {}
+    }
+    return isHttp ? ResolvedPlay(url: url) : const ResolvedPlay();
   }
 
   /// 解析「需要 JSON 解析」的播放地址。
