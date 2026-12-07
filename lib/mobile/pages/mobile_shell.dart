@@ -341,21 +341,25 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     }
 
     final isDramaTab = _selectedTab == '短剧';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final navBg = isDramaTab ? Colors.black : Colors.transparent;
     final navSelected = isDramaTab ? Colors.white : kPrimaryColor;
     final navUnselected = isDramaTab
         ? Colors.white.withValues(alpha: 0.6)
-        : const Color(0xFF8A9099);
+        : (isDark ? const Color(0xFFB8C2D1) : const Color(0xFF8A9099));
 
     final body = content;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: navBg,
-        systemNavigationBarIconBrightness: isDramaTab
+        systemNavigationBarIconBrightness: (isDramaTab || isDark)
             ? Brightness.light
             : Brightness.dark,
         statusBarColor: Colors.transparent,
+        statusBarIconBrightness: (isDramaTab || isDark)
+            ? Brightness.light
+            : Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: isDramaTab ? Colors.black : Colors.transparent,
