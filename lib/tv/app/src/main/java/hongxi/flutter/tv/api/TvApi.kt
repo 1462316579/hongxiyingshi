@@ -251,7 +251,18 @@ object TvApi {
         val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
         // 解析状态关闭时：直连播放，不走解析接口。
         if (!needsParse) {
-            return if (isHttp) url else ""
+            if (!isHttp) return ""
+            // 兜底：如果“直连地址”本身不像媒体地址且明显是解析接口URL，尝试请求该接口并提取真实直链
+            if (!looksLikeMedia(url) && looksLikeParseApiUrl(url)) {
+                parseApiUrlDirectly(url)?.let { return it }
+                val embedded = extractEmbeddedTarget(url)
+                if (embedded.isNotBlank()) {
+                    if (from.isNotBlank()) backendParse(ctx, embedded, from)?.let { return it }
+                    if (customParseUrl.isNotBlank()) customParse(ctx, embedded, customParseUrl)?.let { return it }
+                }
+                if (from.isNotBlank()) backendParse(ctx, url, from)?.let { return it }
+            }
+            return url
         }
 
         // 非 http(s)（加密串/section 等）：先后端解析，再播放器解析接口。
@@ -270,6 +281,9 @@ object TvApi {
         }
 
         // 解析失败时回退原始 http(s) 地址（部分源可直放）
+        if (!looksLikeMedia(url) && looksLikeParseApiUrl(url)) {
+            parseApiUrlDirectly(url)?.let { return it }
+        }
         return url
     }
 
@@ -333,6 +347,42 @@ object TvApi {
             extensions.any { path.endsWith(it) }
         } catch (_: Exception) {
             false
+        }
+    }
+
+    private fun looksLikeParseApiUrl(url: String): Boolean {
+        val lower = url.lowercase()
+        val hasQueryToken = lower.contains("url=") || lower.contains("jx=") || lower.contains("id=")
+        val isApiLike = lower.contains("/api") || lower.contains("jiexi") || lower.contains("parse") || lower.contains("key=")
+        return hasQueryToken && isApiLike
+    }
+
+    private fun parseApiUrlDirectly(requestUrl: String): String? {
+        return try {
+            val conn = (java.net.URL(requestUrl).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 12000
+                readTimeout = 15000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+                setRequestProperty("Accept", "application/json, */*")
+            }
+            val body = conn.inputStream.bufferedReader().readText()
+            val el = com.google.gson.JsonParser.parseString(body)
+            parseResponse(el)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractEmbeddedTarget(url: String): String {
+        return try {
+            val uri = Uri.parse(url)
+            uri.getQueryParameter("url")
+                ?: uri.getQueryParameter("jx")
+                ?: uri.getQueryParameter("u")
+                ?: ""
+        } catch (_: Exception) {
+            ""
         }
     }
 }
