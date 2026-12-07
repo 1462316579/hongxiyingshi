@@ -20,6 +20,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
 import 'detail_page.dart';
+import '../utils/sniff_webview.dart';
 
 /// 短剧模块：分类、搜索、分页列表与短剧详情。
 class DramaPage extends StatefulWidget {
@@ -795,12 +796,14 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     });
     try {
       final rawUrl = source.episodes[episodeIndex].url;
-      final lower = rawUrl.toLowerCase();
       final needsParse = source.needsParse;
-      final resolved = await widget.api.resolvePlayUrl(
-        rawUrl,
+      final resolved = await resolveWithSniff(
+        context,
+        api: widget.api,
+        rawUrl: rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
+        from: source.from.isNotEmpty ? source.from : source.show,
       );
       if (!mounted || generation != _playGeneration) return;
       if (resolved == null || resolved.isEmpty) {
@@ -991,12 +994,14 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
           ),
         );
       final rawUrl = ep.url;
-      final lower = rawUrl.toLowerCase();
       final needsParse = source.needsParse;
-      final resolved = await widget.api.resolvePlayUrl(
-        rawUrl,
+      final resolved = await resolveWithSniff(
+        context,
+        api: widget.api,
+        rawUrl: rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
+        from: source.from.isNotEmpty ? source.from : source.show,
       );
       if (resolved == null || resolved.isEmpty) {
         throw Exception('无法获取下载地址');
@@ -2266,12 +2271,14 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
           ),
         );
       final rawUrl = ep.url;
-      final lower = rawUrl.toLowerCase();
       final needsParse = source.needsParse;
-      final resolved = await widget.api.resolvePlayUrl(
-        rawUrl,
+      final resolved = await resolveWithSniff(
+        context,
+        api: widget.api,
+        rawUrl: rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
+        from: source.from.isNotEmpty ? source.from : source.show,
       );
       if (resolved == null || resolved.isEmpty) throw Exception('无法获取下载地址');
       DownloadManager().addAndStartTask(
@@ -2350,12 +2357,14 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     });
     try {
       final rawUrl = source.episodes[widget.episodeIndex].url;
-      final lower = rawUrl.toLowerCase();
       final needsParse = source.needsParse;
-      final resolved = await widget.api.resolvePlayUrl(
-        rawUrl,
+      final resolved = await resolveWithSniff(
+        context,
+        api: widget.api,
+        rawUrl: rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
+        from: source.from.isNotEmpty ? source.from : source.show,
       );
       if (!mounted || generation != _playGeneration) return;
       if (resolved == null || resolved.isEmpty) {

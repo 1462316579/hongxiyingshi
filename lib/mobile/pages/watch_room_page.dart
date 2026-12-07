@@ -9,6 +9,7 @@ import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/video.dart';
 import '../core/session.dart';
+import '../utils/sniff_webview.dart';
 import '../reference/page/models/mediakit_video_controller.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
@@ -426,10 +427,13 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               lower.contains('player-code-') ||
               lower.startsWith('section:') ||
               lower.startsWith('cycani_section:');
-          playUrl = await _api.resolvePlayUrl(
-            raw,
+          playUrl = await resolveWithSniff(
+            context,
+            api: _api,
+            rawUrl: raw,
             customParseUrl: source.needsParse ? source.parseUrl : null,
             needsParse: needsParse,
+            from: source.from.isNotEmpty ? source.from : source.show,
           );
           if (playUrl != null && playUrl.isNotEmpty) {
             _api.setWatchResolvedPlayCache(

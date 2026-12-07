@@ -4,12 +4,51 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../core/api/mobile_api.dart';
+
 class SniffResult {
   const SniffResult({this.url = ''});
   final String url;
 }
 
 bool get sniffWebViewSupported => Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+
+/// 当后端返回嗅探模式时执行 WebView 嗅探；非嗅探模式直接返回解析出的 URL。
+Future<String?> resolveWithSniff(
+  BuildContext context, {
+  required MobileApi api,
+  required String rawUrl,
+  String? customParseUrl,
+  bool needsParse = false,
+  String? from,
+  String module = 'vod',
+}) async {
+  final resolved = await api.resolvePlayDetailed(
+    rawUrl,
+    customParseUrl: customParseUrl,
+    needsParse: needsParse,
+    from: from,
+    module: module,
+  );
+  if (resolved.sniff && resolved.sniffUrl.isNotEmpty) {
+    if (sniffWebViewSupported) {
+      final sniff = await Navigator.of(context).push<SniffResult>(
+        MaterialPageRoute(
+          builder: (_) => SniffWebViewPage(
+            sniffUrl: resolved.sniffUrl,
+            conditions: resolved.conditions,
+            exclude: resolved.exclude,
+            headers: resolved.headers,
+          ),
+        ),
+      );
+      if (sniff != null && sniff.url.isNotEmpty) return sniff.url;
+    }
+    // PC/不支持WebView时回退：后端已尝试服务端嗅探；这里不再返回嗅探页URL
+    return null;
+  }
+  return resolved.url.isNotEmpty ? resolved.url : null;
+}
 
 class SniffWebViewPage extends StatefulWidget {
   const SniffWebViewPage({
