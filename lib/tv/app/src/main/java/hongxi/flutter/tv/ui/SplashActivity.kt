@@ -67,6 +67,13 @@ class SplashActivity : FragmentActivity() {
                 val data = root.optJSONObject("data") ?: root
                 val vpnEnabled = data.optBoolean("system_vpn_check", data.optBoolean("vpn_check", false))
                 Prefs.setVpnCheckEnabled(this, vpnEnabled)
+                Prefs.setParseEnabled(
+                    this,
+                    data.optBoolean("system_vod_parse", false),
+                    data.optBoolean("system_drama_parse", false),
+                    data.optBoolean("system_novel_parse", false),
+                    data.optBoolean("system_manga_parse", false)
+                )
                 if (vpnEnabled && VpnDetector.isVpnActive(this)) {
                     runOnUiThread { if (!isFinishing && !navigated) showBlocked() }
                 }

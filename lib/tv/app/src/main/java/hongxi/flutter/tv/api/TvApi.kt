@@ -221,6 +221,12 @@ object TvApi {
         if (looksLikeMedia(url)) return url
 
         val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
+        val parseEnabled = hongxi.flutter.tv.util.Prefs.vodParseEnabled(ctx)
+
+        // 解析关闭时：直连播放，不走解析接口。
+        if (!parseEnabled) {
+            return if (isHttp) url else ""
+        }
 
         // PLAYER-CODE-xxx / section:xxx 等非 http(s) 值不能直接交给播放器。
         if (!isHttp) {

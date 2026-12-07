@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../app_config.dart';
+import '../app_storage.dart';
 import '../models/app_user.dart';
 import '../models/content_models.dart';
 import '../models/json_utils.dart';
@@ -167,6 +168,7 @@ class MobileApi {
     String? customParseUrl,
     bool needsParse = false,
     String? from,
+    String module = 'vod',
   }) async {
     final url = rawUrl.trim().replaceAll(r'\/', '/');
     if (url.isEmpty) return null;
@@ -178,6 +180,15 @@ class MobileApi {
     final uri = Uri.tryParse(url);
     final isHttp =
         uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    final parseEnabled = switch (module) {
+      'drama' => AppStorage.instance.dramaParseEnabled,
+      'novel' => AppStorage.instance.novelParseEnabled,
+      'manga' => AppStorage.instance.mangaParseEnabled,
+      _ => AppStorage.instance.vodParseEnabled,
+    };
+    if (!parseEnabled) {
+      return isHttp ? url : null;
+    }
     final query = <String, dynamic>{'url': url};
     if (from != null && from.trim().isNotEmpty) {
       query['from'] = from.trim();

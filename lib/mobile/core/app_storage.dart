@@ -12,6 +12,10 @@ class AppStorage {
   static const _kUser = 'idsfun.user';
   static const _kApiBase = 'idsfun.api_base';
   static const _kPlayRate = 'idsfun.play_rate';
+  static const _kVodParse = 'idsfun.parse.vod';
+  static const _kDramaParse = 'idsfun.parse.drama';
+  static const _kNovelParse = 'idsfun.parse.novel';
+  static const _kMangaParse = 'idsfun.parse.manga';
 
   SharedPreferences? _prefs;
 
@@ -66,6 +70,23 @@ class AppStorage {
 
   Future<void> setPlayRate(double rate) async {
     await _store.setDouble(_kPlayRate, rate);
+  }
+
+  bool get vodParseEnabled => _store.getBool(_kVodParse) ?? false;
+  bool get dramaParseEnabled => _store.getBool(_kDramaParse) ?? false;
+  bool get novelParseEnabled => _store.getBool(_kNovelParse) ?? false;
+  bool get mangaParseEnabled => _store.getBool(_kMangaParse) ?? false;
+
+  Future<void> setParseEnabled({
+    required bool vod,
+    required bool drama,
+    required bool novel,
+    required bool manga,
+  }) async {
+    await _store.setBool(_kVodParse, vod);
+    await _store.setBool(_kDramaParse, drama);
+    await _store.setBool(_kNovelParse, novel);
+    await _store.setBool(_kMangaParse, manga);
   }
 
   Future<void> clearSession() async {

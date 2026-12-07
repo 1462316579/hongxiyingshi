@@ -157,6 +157,15 @@ class _VpnGuardState extends State<VpnGuard> with WidgetsBindingObserver {
         final v = map['system_vpn_check'] ?? map['vpn_check'];
         final enabled = v == true || v == 1 || v == '1';
         VpnGuard.enabled = enabled;
+        bool asBool(dynamic x) => x == true || x == 1 || x == '1';
+        try {
+          await AppStorage.instance.setParseEnabled(
+            vod: asBool(map['system_vod_parse']),
+            drama: asBool(map['system_drama_parse']),
+            novel: asBool(map['system_novel_parse']),
+            manga: asBool(map['system_manga_parse']),
+          );
+        } catch (_) {}
         if (!enabled && mounted && _blocked) {
           setState(() => _blocked = false);
         }
