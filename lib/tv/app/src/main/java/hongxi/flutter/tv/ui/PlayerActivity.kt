@@ -37,6 +37,8 @@ class PlayerActivity : FragmentActivity() {
     private lateinit var playerView: PlayerView
     private var videoView: android.widget.VideoView? = null
     private var usingVideoView = false
+    private enum class PlayerKernel { EXO, SYSTEM }
+    private var playerKernel = PlayerKernel.EXO
     private var player: ExoPlayer? = null
     private lateinit var progress: ImageView
     private lateinit var tvError: TextView
@@ -106,6 +108,7 @@ class PlayerActivity : FragmentActivity() {
         speed = prefs.getFloat("playback_speed", 1.0f)
         skipIntro = prefs.getInt("skip_intro", 0)
         skipOutro = prefs.getInt("skip_outro", 0)
+        playerKernel = runCatching { PlayerKernel.valueOf(prefs.getString("player_kernel", PlayerKernel.EXO.name) ?: PlayerKernel.EXO.name) }.getOrDefault(PlayerKernel.EXO)
 
         btnPlayPause.setOnClickListener { togglePlay() }
         btnSpeed.setOnClickListener { cycleSpeed() }
@@ -189,32 +192,10 @@ class PlayerActivity : FragmentActivity() {
                 val p = player ?: return
                 val msg = error.errorCodeName
                 if (tryPlayNextCandidate(p, msg)) return
-                // 最后兜底：使用系统 VideoView 内核（不使用WebView）
-                if (lastPlayUrl.startsWith("http")) {
-                    val vv = videoView
-                    if (vv != null) {
-                        runCatching {
-                            usingVideoView = true
-                            playerView.visibility = View.GONE
-                            vv.visibility = View.VISIBLE
-                            progress.visibility = View.VISIBLE
-                            tvError.visibility = View.GONE
-                            vv.setOnPreparedListener { progress.visibility = View.GONE; tvError.visibility = View.GONE }
-                            vv.setOnErrorListener { _, _, _ ->
-                                runCatching {
-                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                                        setDataAndType(Uri.parse(lastPlayUrl), "video/*")
-                                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                    startActivity(intent)
-                                }
-                                false
-                            }
-                            vv.setVideoURI(Uri.parse(lastPlayUrl))
-                            vv.start()
-                            return
-                        }
-                    }
+                // Exo 内核失败自动回退系统内核
+                if (lastPlayUrl.startsWith("http") && !usingVideoView) {
+                    playWithVideoView(lastPlayUrl)
+                    return
                 }
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
@@ -267,8 +248,18 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun startPlayUrl(url: String) {
-        val p = player ?: return
         lastPlayUrl = url
+        when (playerKernel) {
+            PlayerKernel.SYSTEM -> playWithVideoView(url)
+            PlayerKernel.EXO -> playWithExo(url)
+        }
+    }
+
+    private fun playWithExo(url: String) {
+        val p = player ?: return
+        usingVideoView = false
+        videoView?.visibility = View.GONE
+        playerView.visibility = View.VISIBLE
         playCandidates = buildMediaCandidates(url)
         playCandidateIndex = 0
         progress.visibility = View.VISIBLE
@@ -280,9 +271,32 @@ class PlayerActivity : FragmentActivity() {
             if (playCandidateAt(p, i)) return
             i++
         }
-        progress.visibility = View.GONE
-        tvError.visibility = View.VISIBLE
-        tvError.text = "播放失败：无法创建播放器源"
+        // Exo 内核失败自动回退系统内核
+        playWithVideoView(url)
+    }
+
+    private fun playWithVideoView(url: String) {
+        val vv = videoView ?: run {
+            progress.visibility = View.GONE
+            tvError.visibility = View.VISIBLE
+            tvError.text = "播放失败：系统播放器不可用"
+            return
+        }
+        usingVideoView = true
+        runCatching { player?.stop(); player?.clearMediaItems() }
+        playerView.visibility = View.GONE
+        vv.visibility = View.VISIBLE
+        progress.visibility = View.VISIBLE
+        tvError.visibility = View.GONE
+        vv.setOnPreparedListener { progress.visibility = View.GONE; tvError.visibility = View.GONE }
+        vv.setOnErrorListener { _, _, _ ->
+            progress.visibility = View.GONE
+            tvError.visibility = View.VISIBLE
+            tvError.text = "播放失败：所有播放器内核均无法播放该地址"
+            true
+        }
+        vv.setVideoURI(Uri.parse(url))
+        vv.start()
     }
 
     private fun playCandidateAt(p: ExoPlayer, index: Int): Boolean {
@@ -365,13 +379,18 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun togglePlay() {
+        if (usingVideoView) {
+            val vv = videoView ?: return
+            if (vv.isPlaying) vv.pause() else vv.start()
+            updatePlayIcon(); showControls(); return
+        }
         val p = player ?: return
         if (p.isPlaying) p.pause() else p.play()
         updatePlayIcon(); showControls()
     }
 
     private fun updatePlayIcon() {
-        val playing = player?.isPlaying == true
+        val playing = if (usingVideoView) (videoView?.isPlaying == true) else (player?.isPlaying == true)
         btnPlayPause.setImageResource(if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play)
     }
 
@@ -401,10 +420,30 @@ class PlayerActivity : FragmentActivity() {
     private fun updateSkipLabels() { btnIntro.text = if (skipIntro > 0) "片头 ${skipIntro}s" else "片头 关"; btnOutro.text = if (skipOutro > 0) "片尾 ${skipOutro}s" else "片尾 关" }
 
     private fun showMenu() {
+        val options = arrayOf("选集", "播放器内核（当前：${if (playerKernel == PlayerKernel.EXO) "ExoPlayer" else "系统MediaPlayer"}）")
+        android.app.AlertDialog.Builder(this).setTitle("播放器菜单").setItems(options) { _, which ->
+            when (which) {
+                0 -> showEpisodeMenu()
+                1 -> showKernelMenu()
+            }
+        }.show()
+    }
+
+    private fun showEpisodeMenu() {
         val eps = sources.getOrNull(sourceIndex)?.episodes ?: emptyList()
         if (eps.isEmpty()) return
         val names = eps.mapIndexed { i, e -> if (i == episodeIndex) "▶ ${e.name}" else e.name }.toTypedArray()
         android.app.AlertDialog.Builder(this).setTitle("选集").setItems(names) { _, which -> episodeIndex = which; playCurrent() }.show()
+    }
+
+    private fun showKernelMenu() {
+        val names = arrayOf("ExoPlayer 内核", "系统 MediaPlayer 内核")
+        android.app.AlertDialog.Builder(this).setTitle("选择播放器内核").setItems(names) { _, which ->
+            playerKernel = if (which == 1) PlayerKernel.SYSTEM else PlayerKernel.EXO
+            getSharedPreferences("idsfun_tv_player", MODE_PRIVATE).edit().putString("player_kernel", playerKernel.name).apply()
+            Toast.makeText(this, "已切换内核，重新播放", Toast.LENGTH_SHORT).show()
+            playCurrent()
+        }.show()
     }
 
     private fun nextEpisode(auto: Boolean) {
@@ -468,5 +507,11 @@ class PlayerActivity : FragmentActivity() {
     }
 
     override fun onPause() { super.onPause(); player?.pause() }
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); playerView.player = null; player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        playerView.player = null
+        player?.release(); player = null
+        runCatching { videoView?.stopPlayback() }
+        super.onDestroy()
+    }
 }
