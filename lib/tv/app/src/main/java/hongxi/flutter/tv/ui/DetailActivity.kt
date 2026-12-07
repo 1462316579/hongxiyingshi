@@ -147,7 +147,7 @@ class DetailActivity : FragmentActivity() {
         return raw.replace("·", "、")
             .replace("/", "、")
             .replace("|", "、")
-            .replace(Regex("[,，\s]+"), "、")
+            .replace(Regex("[,，\\s]+"), "、")
             .replace(Regex("、+"), "、")
             .trim('、')
     }
@@ -162,7 +162,7 @@ class DetailActivity : FragmentActivity() {
 
     private fun looksLikeCode(s: String): Boolean {
         val lower = s.lowercase()
-        return lower.contains("m3u8") || lower.contains("modu") || lower.contains("yun") && lower.length < 12 || Regex("^[a-z0-9_\-]{2,20}$").matches(lower)
+        return lower.contains("m3u8") || lower.contains("modu") || lower.contains("yun") && lower.length < 12 || Regex("^[a-z0-9_-]{2,20}$").matches(lower)
     }
 
     private fun renderSources(sources: List<PlaySource>) {
