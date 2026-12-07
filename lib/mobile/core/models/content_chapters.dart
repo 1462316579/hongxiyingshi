@@ -18,6 +18,8 @@ class ContentChapterSource {
     required this.server,
     required this.order,
     required this.chapters,
+    this.ps = '0',
+    this.parse = '',
   });
 
   final String sid;
@@ -26,6 +28,10 @@ class ContentChapterSource {
   final String server;
   final int order;
   final List<ContentChapter> chapters;
+  final String ps;
+  final String parse;
+
+  bool get needsParse => ps == '1' || ps.toLowerCase() == 'true';
 
   /// 线路显示名：优先备注，其次来源标识，最后按下标兜底。
   String get label {
@@ -58,6 +64,8 @@ List<ContentChapterSource> parseChapterSources(
             : _asString(source['server']),
         order: i + 1,
         chapters: chapters,
+        ps: _asString(source['ps'], '0'),
+        parse: _asString(source['parse']),
       ),
     );
   }
@@ -102,4 +110,8 @@ List<String> parseChapterImages(String raw) {
       .toList(growable: false);
 }
 
-String _asString(dynamic value) => value == null ? '' : value.toString().trim();
+String _asString(dynamic value, [String fallback = '']) {
+  if (value == null) return fallback;
+  final s = value.toString().trim();
+  return s.isEmpty ? fallback : s;
+}
