@@ -210,12 +210,7 @@ class MainActivity : FragmentActivity() {
                     }.getOrDefault(emptyList())
                 }.filter { it.typeId > 0 && it.typeName.isNotBlank() }
             }
-            renderCategoryNav(if (categories.isNotEmpty()) categories else listOf(
-                Category(typeId = 1, typeName = "电影"),
-                Category(typeId = 2, typeName = "电视剧"),
-                Category(typeId = 3, typeName = "综艺"),
-                Category(typeId = 4, typeName = "动漫"),
-            ))
+            renderCategoryNav(categories)
         }
     }
 
@@ -224,7 +219,6 @@ class MainActivity : FragmentActivity() {
         val topLevel = categories.filter { it.typePid == 0 }
         val navItems = (if (topLevel.isNotEmpty()) topLevel else categories)
             .filter { it.typeName != "首页" && it.typeName != "推荐" }
-            .take(8)
         navItems.forEachIndexed { index, category ->
             val tv = TextView(this)
             tv.text = category.typeName
@@ -233,11 +227,11 @@ class MainActivity : FragmentActivity() {
             tv.isFocusable = true
             tv.isFocusableInTouchMode = true
             tv.setBackgroundResource(R.drawable.tv_focus_bg)
-            tv.setPadding(dp(18), 0, dp(18), 0)
-            tv.textSize = 20f
+            tv.setPadding(dp(14), 0, dp(14), 0)
+            tv.textSize = 14f
             tv.setTextColor(resources.getColor(R.color.tv_text_muted, theme))
-            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48))
-            lp.topMargin = if (index == 0) 0 else dp(4)
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34))
+            lp.topMargin = if (index == 0) 0 else dp(2)
             tv.layoutParams = lp
             tv.gravity = android.view.Gravity.CENTER_VERTICAL
             tv.nextFocusLeftId = tv.id
