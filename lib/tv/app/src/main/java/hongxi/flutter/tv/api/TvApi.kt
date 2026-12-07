@@ -228,14 +228,12 @@ object TvApi {
         if (!isHttp) {
             backendParse(ctx, url, from)?.let { return it }
             customParse(ctx, url, customParseUrl)?.let { return it }
-            joinParseUrl(customParseUrl, url)?.let { return it }
             return ""
         }
 
         backendParse(ctx, url, from)?.let { return it }
         if (customParseUrl.isNotBlank()) {
             customParse(ctx, url, customParseUrl)?.let { return it }
-            joinParseUrl(customParseUrl, url)?.let { return it }
         }
 
         // 解析接口未返回可播放地址时，回退原始 http(s) 地址兜底。
