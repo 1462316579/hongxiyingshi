@@ -116,9 +116,10 @@ jobs:
               printf '%s\n' \
                 'import Flutter' \
                 'import UIKit' \
-                'public class SwiftFlutterUnionadPlugin: NSObject, FlutterPlugin {' \
-                '  public static func register(with registrar: FlutterPluginRegistrar) {}' \
-                '}' > "$d/SwiftFlutterUnionadPlugin.swift"
+                '@objc(FlutterUnionadPlugin)' \
+                'public class FlutterUnionadPlugin: NSObject, FlutterPlugin {' \
+                '  @objc public static func register(with registrar: FlutterPluginRegistrar) {}' \
+                '}' > "$d/FlutterUnionadPlugin.swift"
             fi
           done
           cd ios
@@ -142,6 +143,28 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/opencode
           flutter build ios --release --no-codesign --config-only
+          # config-only regenerates plugin registrant; remove flutter_unionad again.
+          python3 - <<'PY'
+          import json, pathlib, re
+          p = pathlib.Path('.flutter-plugins-dependencies')
+          if p.exists():
+              data = json.loads(p.read_text())
+              for k, v in data.items():
+                  if isinstance(v, list):
+                      data[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') == 'flutter_unionad')]
+              plugins = data.get('plugins')
+              if isinstance(plugins, dict):
+                  for k, v in plugins.items():
+                      if isinstance(v, list):
+                          plugins[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') == 'flutter_unionad')]
+              p.write_text(json.dumps(data))
+          for path in [pathlib.Path('ios/Runner/GeneratedPluginRegistrant.m'), pathlib.Path('ios/Runner/GeneratedPluginRegistrant.swift')]:
+              if path.exists():
+                  txt = path.read_text()
+                  txt = re.sub(r'^.*flutter_unionad.*\n', '', txt, flags=re.MULTILINE)
+                  txt = re.sub(r'^.*FlutterUnionadPlugin.*\n', '', txt, flags=re.MULTILINE)
+                  path.write_text(txt)
+          PY
           set +e
           xcodebuild -workspace ios/Runner.xcworkspace \
             -scheme Runner \
