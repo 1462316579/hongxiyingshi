@@ -366,13 +366,10 @@ object TvApi {
         }
         if (!element.isJsonObject) return null
         val obj = element.asJsonObject
-        val code = obj.get("code")?.takeIf { it.isJsonPrimitive }?.asInt ?: 0
+        fun jint(el: JsonElement?): Int = try { when { el==null || el.isJsonNull -> 0; el.isJsonPrimitive -> { val p=el.asJsonPrimitive; if (p.isNumber) p.asInt else p.asString.trim().toIntOrNull() ?: 0 }; else -> 0 } } catch (_: Exception) { 0 }
+        val code = jint(obj.get("code"))
         val dataObj = obj.get("data")?.takeIf { it.isJsonObject }?.asJsonObject
-        val typeVal = obj.get("Type")?.takeIf { it.isJsonPrimitive }?.asInt
-            ?: obj.get("type")?.takeIf { it.isJsonPrimitive }?.asInt
-            ?: dataObj?.get("Type")?.takeIf { it.isJsonPrimitive }?.asInt
-            ?: dataObj?.get("type")?.takeIf { it.isJsonPrimitive }?.asInt
-            ?: 0
+        val typeVal = listOf(obj.get("Type"), obj.get("type"), dataObj?.get("Type"), dataObj?.get("type")).firstNotNullOfOrNull { el -> try { if (el!=null && el.isJsonPrimitive){ val p=el.asJsonPrimitive; if(p.isNumber) p.asInt else p.asString.trim().toIntOrNull() } else null } catch (_: Exception) { null } } ?: 0
 
         fun pickStr(o: JsonObject?, vararg keys: String): String {
             if (o == null) return ""
