@@ -180,13 +180,8 @@ class MobileApi {
     final uri = Uri.tryParse(url);
     final isHttp =
         uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
-    final parseEnabled = switch (module) {
-      'drama' => AppStorage.instance.dramaParseEnabled,
-      'novel' => AppStorage.instance.novelParseEnabled,
-      'manga' => AppStorage.instance.mangaParseEnabled,
-      _ => AppStorage.instance.vodParseEnabled,
-    };
-    if (!parseEnabled) {
+    // 解析状态关闭时：直连播放，不走解析接口。
+    if (!needsParse) {
       return isHttp ? url : null;
     }
     final query = <String, dynamic>{'url': url};
