@@ -154,9 +154,15 @@ class PlayerActivity : FragmentActivity() {
     private fun initPlayer() {
         httpFactory = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
-            .setUserAgent("Mozilla/5.0 (Linux; Android 10; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36")
-        val p = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(30000)
+            .setUserAgent("Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+        val mediaSourceFactory = DefaultMediaSourceFactory(this)
+            .setDataSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(this, httpFactory))
+        val renderersFactory = androidx.media3.exoplayer.DefaultRenderersFactory(this)
+            .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+        val p = ExoPlayer.Builder(this, renderersFactory)
+            .setMediaSourceFactory(mediaSourceFactory)
             .build()
         player = p
         playerView.player = p
@@ -177,18 +183,9 @@ class PlayerActivity : FragmentActivity() {
                 updatePlayIcon()
             }
             override fun onPlayerError(error: PlaybackException) {
-                // 容器识别失败时尝试按 HLS 强制播放一次（部分解析地址无后缀/类型不标准）
-                if (!triedHlsFallback && lastPlayUrl.startsWith("http") &&
-                    (error.errorCodeName.contains("PARSING", true) || error.errorCodeName.contains("UNSUPPORTED", true))) {
-                    triedHlsFallback = true
-                    val p = player ?: return
-                    progress.visibility = View.VISIBLE
-                    tvError.visibility = View.GONE
-                    p.setMediaItem(MediaItem.Builder().setUri(Uri.parse(lastPlayUrl)).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8).build())
-                    p.prepare()
-                    p.playWhenReady = true
-                    return
-                }
+                val p = player ?: return
+                val msg = error.errorCodeName
+                if (tryPlayNextCandidate(p, msg)) return
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
                 tvError.text = when (error.errorCode) {
@@ -198,7 +195,7 @@ class PlayerActivity : FragmentActivity() {
                         "播放失败：资源不存在"
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ->
                         "播放失败：网络连接失败"
-                    else -> "播放失败：${error.errorCodeName}"
+                    else -> "播放失败：$msg"
                 }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { updatePlayIcon() }
@@ -208,6 +205,62 @@ class PlayerActivity : FragmentActivity() {
     private fun currentEpisode() = sources.getOrNull(sourceIndex)?.episodes?.getOrNull(episodeIndex)
 
     private fun currentSource() = sources.getOrNull(sourceIndex)
+
+    private var playCandidates: List<MediaItem> = emptyList()
+    private var playCandidateIndex: Int = 0
+
+    private fun buildMediaCandidates(url: String): List<MediaItem> {
+        val lower = url.lowercase()
+        val items = mutableListOf<MediaItem>()
+        fun add(mime: String?) {
+            val b = MediaItem.Builder().setUri(Uri.parse(url))
+            if (!mime.isNullOrBlank()) b.setMimeType(mime)
+            val item = b.build()
+            if (items.none { it.localConfiguration?.mimeType == item.localConfiguration?.mimeType }) items.add(item)
+        }
+        // 先按 URL 特征猜测
+        when {
+            lower.contains(".m3u8") || lower.contains("format=m3u8") || lower.contains("type=m3u8") -> add(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
+            lower.contains(".mpd") -> add(androidx.media3.common.MimeTypes.APPLICATION_MPD)
+            lower.contains(".mp4") -> add(androidx.media3.common.MimeTypes.VIDEO_MP4)
+            lower.contains(".webm") -> add(androidx.media3.common.MimeTypes.VIDEO_WEBM)
+            lower.contains(".flv") -> add(androidx.media3.common.MimeTypes.VIDEO_FLV)
+        }
+        // 通用兜底：自动嗅探 + 常见格式强制尝试
+        add(null)
+        add(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
+        add(androidx.media3.common.MimeTypes.VIDEO_MP4)
+        add(androidx.media3.common.MimeTypes.APPLICATION_MPD)
+        return items
+    }
+
+    private fun startPlayUrl(url: String) {
+        val p = player ?: return
+        lastPlayUrl = url
+        playCandidates = buildMediaCandidates(url)
+        playCandidateIndex = 0
+        progress.visibility = View.VISIBLE
+        tvError.visibility = View.GONE
+        p.stop()
+        p.clearMediaItems()
+        p.setMediaItem(playCandidates[playCandidateIndex])
+        p.prepare()
+        p.playWhenReady = true
+    }
+
+    private fun tryPlayNextCandidate(p: ExoPlayer, lastError: String): Boolean {
+        val next = playCandidateIndex + 1
+        if (next >= playCandidates.size) return false
+        // 只在容器/解析/源不支持类错误时自动切换格式尝试
+        if (!(lastError.contains("PARSING", true) || lastError.contains("UNSUPPORTED", true) || lastError.contains("SOURCE", true))) return false
+        playCandidateIndex = next
+        progress.visibility = View.VISIBLE
+        tvError.visibility = View.GONE
+        p.setMediaItem(playCandidates[playCandidateIndex])
+        p.prepare()
+        p.playWhenReady = true
+        return true
+    }
 
     private fun playCurrent() {
         val ep = currentEpisode()
@@ -233,25 +286,13 @@ class PlayerActivity : FragmentActivity() {
             }
             val referer = source?.referer.orEmpty()
             val headers = mutableMapOf<String, String>(
-                "User-Agent" to "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+                "User-Agent" to "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                "Accept" to "*/*",
+                "Connection" to "keep-alive"
             )
             if (referer.isNotBlank()) headers["Referer"] = referer
             httpFactory.setDefaultRequestProperties(headers)
-
-            val lower = url.lowercase()
-            val mediaItem = when {
-                lower.contains(".m3u8") || lower.contains("m3u8") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8).build()
-                lower.contains(".mpd") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_MPD).build()
-                lower.contains(".mp4") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.VIDEO_MP4).build()
-                lower.contains(".webm") -> MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(androidx.media3.common.MimeTypes.VIDEO_WEBM).build()
-                else -> MediaItem.fromUri(Uri.parse(url))
-            }
-            lastPlayUrl = url
-            triedHlsFallback = lower.contains("m3u8")
-            val p = player ?: return@launch
-            p.setMediaItem(mediaItem)
-            p.prepare()
-            p.playWhenReady = true
+            startPlayUrl(url)
             saveHistory(0, 0)
         }
     }
