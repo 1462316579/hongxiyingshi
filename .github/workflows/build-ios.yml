@@ -74,23 +74,22 @@ jobs:
           # Neutralize flutter_unionad iOS podspec to prevent Ads-CN-Beta pod install.
           for p in "${PUB_CACHE:-$HOME/.pub-cache}"/hosted/pub.dev/flutter_unionad-*/ios/flutter_unionad.podspec; do
             if [ -f "$p" ]; then
-              cat > "$p" <<'POD'
-Pod::Spec.new do |s|
-  s.name             = 'flutter_unionad'
-  s.version          = '0.0.1'
-  s.summary          = 'disabled on iOS build'
-  s.description      = 'disabled on iOS build'
-  s.homepage         = 'https://example.com'
-  s.license          = { :file => '../LICENSE' }
-  s.author           = { 'n/a' => 'n/a@example.com' }
-  s.source           = { :path => '.' }
-  s.source_files = 'Classes/**/*'
-  s.dependency 'Flutter'
-  s.platform = :ios, '9.0'
-  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
-  s.swift_version = '5.0'
-end
-POD
+              printf '%s\n' \
+                "Pod::Spec.new do |s|" \
+                "  s.name             = 'flutter_unionad'" \
+                "  s.version          = '0.0.1'" \
+                "  s.summary          = 'disabled on iOS build'" \
+                "  s.description      = 'disabled on iOS build'" \
+                "  s.homepage         = 'https://example.com'" \
+                "  s.license          = { :file => '../LICENSE' }" \
+                "  s.author           = { 'n/a' => 'n/a@example.com' }" \
+                "  s.source           = { :path => '.' }" \
+                "  s.source_files = 'Classes/**/*'" \
+                "  s.dependency 'Flutter'" \
+                "  s.platform = :ios, '9.0'" \
+                "  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }" \
+                "  s.swift_version = '5.0'" \
+                "end" > "$p"
             fi
           done
           cd ios
