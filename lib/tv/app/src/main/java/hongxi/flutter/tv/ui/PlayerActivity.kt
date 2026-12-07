@@ -437,8 +437,7 @@ class PlayerActivity : FragmentActivity() {
             if (playUrl.isBlank() || !isHttp) {
                 progress.visibility = View.GONE
                 tvError.visibility = View.VISIBLE
-                val dbg = TvApi.lastParseDebug.take(220)
-                tvError.text = if (dbg.isNotBlank()) "解析失败：未获取到可播放地址\n$dbg" else "解析失败：未获取到可播放地址"
+                tvError.text = "播放失败"
                 return@launch
             }
             startPlayUrl(playUrl)
