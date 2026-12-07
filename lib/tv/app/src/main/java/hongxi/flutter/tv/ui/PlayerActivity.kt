@@ -211,6 +211,7 @@ class PlayerActivity : FragmentActivity() {
 
     private fun buildMediaCandidates(url: String): List<MediaItem> {
         val lower = url.lowercase()
+        val path = lower.substringBefore('?').substringBefore('#')
         val items = mutableListOf<MediaItem>()
         fun add(mime: String?) {
             val b = MediaItem.Builder().setUri(Uri.parse(url))
@@ -220,17 +221,18 @@ class PlayerActivity : FragmentActivity() {
         }
         // 先按 URL 特征猜测
         when {
-            lower.contains(".m3u8") || lower.contains("format=m3u8") || lower.contains("type=m3u8") -> add(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
-            lower.contains(".mpd") -> add(androidx.media3.common.MimeTypes.APPLICATION_MPD)
-            lower.contains(".mp4") -> add(androidx.media3.common.MimeTypes.VIDEO_MP4)
-            lower.contains(".webm") -> add(androidx.media3.common.MimeTypes.VIDEO_WEBM)
-            lower.contains(".flv") -> add(androidx.media3.common.MimeTypes.VIDEO_FLV)
+            path.endsWith(".m3u8") || lower.contains(".m3u8?") || lower.contains("format=m3u8") || lower.contains("type=m3u8") -> add(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
+            path.endsWith(".mpd") -> add(androidx.media3.common.MimeTypes.APPLICATION_MPD)
+            path.endsWith(".mp4") -> add(androidx.media3.common.MimeTypes.VIDEO_MP4)
+            path.endsWith(".webm") -> add(androidx.media3.common.MimeTypes.VIDEO_WEBM)
+            path.endsWith(".flv") -> add(androidx.media3.common.MimeTypes.VIDEO_FLV)
         }
         // 通用兜底：自动嗅探 + 常见格式强制尝试
         add(null)
         add(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
         add(androidx.media3.common.MimeTypes.VIDEO_MP4)
         add(androidx.media3.common.MimeTypes.APPLICATION_MPD)
+        add(androidx.media3.common.MimeTypes.VIDEO_FLV)
         return items
     }
 
@@ -267,7 +269,14 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun tryPlayNextCandidate(p: ExoPlayer, lastError: String): Boolean {
-        if (!(lastError.contains("PARSING", true) || lastError.contains("UNSUPPORTED", true) || lastError.contains("SOURCE", true) || lastError.contains("RENDERER", true))) return false
+        val recoverable = lastError.contains("PARSING", true) ||
+            lastError.contains("UNSUPPORTED", true) ||
+            lastError.contains("SOURCE", true) ||
+            lastError.contains("RENDERER", true) ||
+            lastError.contains("MANIFEST", true) ||
+            lastError.contains("MALFORMED", true) ||
+            lastError.contains("DECODER", true)
+        if (!recoverable) return false
         var next = playCandidateIndex + 1
         while (next < playCandidates.size) {
             progress.visibility = View.VISIBLE
