@@ -134,7 +134,7 @@ class DetailActivity : FragmentActivity() {
         for (i in 0 until sourceContainer.childCount) {
             val v = sourceContainer.getChildAt(i) as? TextView ?: continue
             val selected = i == index
-            v.setBackgroundResource(if (selected) R.drawable.tv_button_primary_bg else R.drawable.tv_button_secondary_bg)
+            v.setBackgroundResource(if (selected) R.drawable.tv_action_btn_bg else R.drawable.tv_focus_bg)
             v.setTextColor(resources.getColor(if (selected) R.color.tv_bg else R.color.tv_text, null))
         }
         selectedEpisode = 0
@@ -144,7 +144,7 @@ class DetailActivity : FragmentActivity() {
     private fun renderEpisodes(source: PlaySource?) {
         val container = findViewById<GridLayout>(R.id.episode_container)
         container.removeAllViews()
-        val episodes = source?.urls ?: emptyList()
+        val episodes = source?.episodes ?: emptyList()
         if (episodes.isEmpty()) {
             container.addView(makeChip("暂无选集", false) {})
             return
@@ -163,7 +163,6 @@ class DetailActivity : FragmentActivity() {
             tv.layoutParams = lp
             container.addView(tv)
         }
-        // Ensure play button remains easy to reach
         findViewById<View>(R.id.btn_play_full).nextFocusDownId = R.id.source_container
     }
 
@@ -172,7 +171,7 @@ class DetailActivity : FragmentActivity() {
             this.text = text
             textSize = 14f
             setPadding(dp(16), dp(8), dp(16), dp(8))
-            setBackgroundResource(if (selected) R.drawable.tv_button_primary_bg else R.drawable.tv_button_secondary_bg)
+            setBackgroundResource(if (selected) R.drawable.tv_action_btn_bg else R.drawable.tv_focus_bg)
             setTextColor(resources.getColor(if (selected) R.color.tv_bg else R.color.tv_text, null))
             isFocusable = true
             isFocusableInTouchMode = true
@@ -180,11 +179,7 @@ class DetailActivity : FragmentActivity() {
             setOnClickListener { onClick() }
             setOnFocusChangeListener { v, hasFocus ->
                 val tv = v as TextView
-                if (hasFocus) {
-                    tv.alpha = 1f
-                } else {
-                    tv.alpha = 0.92f
-                }
+                tv.alpha = if (hasFocus) 1f else 0.92f
             }
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48))
             lp.marginEnd = dp(10)
@@ -196,45 +191,16 @@ class DetailActivity : FragmentActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun showEpisodeOptions() {
-        val source = detail?.play_list?.getOrNull(selectedSource) ?: return
-        val ep = source.urls.getOrNull(selectedEpisode) ?: return
-        val parsedUrl = ep.url
-        val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse("maccms://play?vod_id=${detail?.vodId}&url=${Uri.encode(parsedUrl)}&name=${Uri.encode(ep.name)}"))
-        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(parsedUrl))
-        val options = arrayOf("应用内播放(ExoPlayer)", "调用本地播放器", "浏览器打开")
-        android.app.AlertDialog.Builder(this)
-            .setTitle(ep.name)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> autoPlay()
-                    1 -> runCatching { startActivity(appIntent) }.onFailure { Toast.makeText(this, "未找到可用播放器", Toast.LENGTH_SHORT).show() }
-                    2 -> runCatching { startActivity(browserIntent) }.onFailure { Toast.makeText(this, "无法打开浏览器", Toast.LENGTH_SHORT).show() }
-                }
-            }.show()
-    }
-
-    private fun playWithExternal(url: String, name: String) {
-        val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse("maccms://play?vod_id=${detail?.vodId}&url=${Uri.encode(url)}&name=${Uri.encode(name)}"))
-        runCatching { startActivity(appIntent) }.onFailure {
-            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            runCatching { startActivity(browserIntent) }.onFailure { _ ->
-                Toast.makeText(this, "没有可用播放器", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
     private fun autoPlay() {
         val source = detail?.play_list?.getOrNull(selectedSource) ?: run {
             Toast.makeText(this, "暂无可播放线路", Toast.LENGTH_SHORT).show(); return
         }
-        val ep = source.urls.getOrNull(selectedEpisode) ?: run {
+        val ep = source.episodes.getOrNull(selectedEpisode) ?: run {
             Toast.makeText(this, "暂无可播放选集", Toast.LENGTH_SHORT).show(); return
         }
         val parsedUrl = ep.url
         if (parsedUrl.isBlank()) { Toast.makeText(this, "播放地址为空", Toast.LENGTH_SHORT).show(); return }
 
-        // TV detail page: open full player only when user confirms play.
         val intent = Intent(this, PlayerActivity::class.java)
             .putExtra("vod_id", detail?.vodId ?: 0)
             .putExtra("name", detail?.vodName ?: "")
@@ -252,15 +218,10 @@ class DetailActivity : FragmentActivity() {
         }
         lifecycleScope.launch {
             try {
-                if (isFav) {
-                    withContext(Dispatchers.IO) { TvApi.unfavorite(this@DetailActivity, v.vodId) }
-                    isFav = false
-                    Toast.makeText(this@DetailActivity, "已取消收藏", Toast.LENGTH_SHORT).show()
-                } else {
-                    withContext(Dispatchers.IO) { TvApi.favorite(this@DetailActivity, v.vodId, v.vodName, v.vodPic) }
-                    isFav = true
-                    Toast.makeText(this@DetailActivity, "已收藏", Toast.LENGTH_SHORT).show()
-                }
+                val next = !isFav
+                withContext(Dispatchers.IO) { TvApi.toggleFavorite(this@DetailActivity, v.vodId, next) }
+                isFav = next
+                Toast.makeText(this@DetailActivity, if (isFav) "已收藏" else "已取消收藏", Toast.LENGTH_SHORT).show()
                 syncFavoriteUi()
             } catch (_: Exception) {
                 Toast.makeText(this@DetailActivity, "操作失败，请稍后重试", Toast.LENGTH_SHORT).show()

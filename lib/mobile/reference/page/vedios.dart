@@ -5312,7 +5312,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   // 构建相关推荐
   Widget _buildRelatedVideos() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? GlassPalette.sheetStrong : Colors.white;
+    final cardColor = isDark ? const Color(0xFF1A1D2E) : Colors.white;
     final titleColor = isDark ? Colors.white : Colors.black;
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),

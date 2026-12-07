@@ -240,7 +240,7 @@ class _RechargePageState extends State<RechargePage> {
           height: 420,
           child: Column(
             children: [
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   '充值订单',
@@ -326,7 +326,7 @@ class _RechargePageState extends State<RechargePage> {
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     '充值中心',
                     style: TextStyle(

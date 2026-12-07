@@ -163,7 +163,7 @@ class _MemberPageState extends State<MemberPage> {
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     '会员中心',
                     style: TextStyle(

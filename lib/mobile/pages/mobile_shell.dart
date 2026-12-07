@@ -20,7 +20,6 @@ import 'drama_page.dart';
 import 'favorites_page.dart';
 import 'history_page.dart';
 import 'home_page.dart';
-import 'live_page.dart';
 import 'login_page.dart';
 import 'novel_page.dart';
 import 'profile_page.dart';
