@@ -340,6 +340,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
     final hasOptions = _extendOptions.values.any((v) => v.isNotEmpty);
     if (!hasOptions) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     Widget chip(String text, bool selected, VoidCallback onTap) {
       return GestureDetector(
         onTap: onTap,
@@ -348,10 +349,17 @@ class _ModuleContentListState extends State<ModuleContentList> {
           decoration: BoxDecoration(
             color: selected
                 ? GlassPalette.accent
-                : theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.45,
-                  ),
+                : (isDark
+                      ? Colors.white.withValues(alpha: 0.10)
+                      : Colors.white.withValues(alpha: 0.45)),
             borderRadius: BorderRadius.circular(14),
+            border: selected
+                ? null
+                : Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.10)
+                        : Colors.white.withValues(alpha: 0.55),
+                  ),
           ),
           child: Text(
             text,
