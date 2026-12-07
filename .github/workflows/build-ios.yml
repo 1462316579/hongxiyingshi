@@ -72,7 +72,7 @@ jobs:
             sed -i.bak '/flutter_unionad/d' .flutter-plugins || true
           fi
           # Neutralize flutter_unionad iOS podspec to prevent Ads-CN-Beta pod install.
-          for p in "$PUB_CACHE"/hosted/pub.dev/flutter_unionad-*/ios/flutter_unionad.podspec; do
+          for p in "${PUB_CACHE:-$HOME/.pub-cache}"/hosted/pub.dev/flutter_unionad-*/ios/flutter_unionad.podspec; do
             if [ -f "$p" ]; then
               cat > "$p" <<'POD'
 Pod::Spec.new do |s|
@@ -94,7 +94,17 @@ POD
             fi
           done
           cd ios
-          pod install --repo-update
+          # Retry pod install (Ads-CN CDN is occasionally flaky).
+          n=0
+          until [ "$n" -ge 3 ]; do
+            pod install --repo-update && break
+            n=$((n+1))
+            echo "pod install failed, retry $n/3..."
+            sleep 10
+          done
+          if [ "$n" -ge 3 ]; then
+            exit 1
+          fi
 
       - name: Build with no codesign (archive)
         env:
