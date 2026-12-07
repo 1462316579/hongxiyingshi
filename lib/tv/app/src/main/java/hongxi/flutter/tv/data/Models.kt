@@ -68,9 +68,9 @@ data class PlaySource(
     val episodes: List<PlayEpisode> = emptyList(),
     val qualities: List<PlayQuality> = emptyList()
 ) {
-    // 仅按后端解析状态/解析类型判定：开启才走解析接口。
+    // 仅按后端解析状态/解析类型判定：开启才走解析/嗅探接口。
     val needsParse: Boolean
-        get() = ps == 1 || (type.equals("json", true) && url.isNotBlank())
+        get() = ps == 1 || ((type.equals("json", true) || type.equals("sniff", true)) && url.isNotBlank())
 }
 
 data class PlayQuality(

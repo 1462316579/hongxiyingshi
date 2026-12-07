@@ -172,7 +172,7 @@ class PlaySource {
   final String note;
   final int ps;
 
-  bool get needsParse => ps == 1 || (type.toLowerCase() == 'json' && parseUrl.isNotEmpty);
+  bool get needsParse => ps == 1 || ((type.toLowerCase() == 'json' || type.toLowerCase() == 'sniff') && parseUrl.isNotEmpty);
 
   factory PlaySource.fromJson(Map<String, dynamic> json) {
     return PlaySource(
