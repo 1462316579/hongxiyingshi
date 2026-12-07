@@ -56,6 +56,9 @@ jobs:
       - name: Disable Swift Package Manager
         run: flutter config --no-enable-swift-package-manager || true
 
+      - name: Precache iOS artifacts
+        run: flutter precache --ios
+
       - name: Install CocoaPods dependencies
         env:
           LANG: en_US.UTF-8
@@ -65,12 +68,26 @@ jobs:
           # iOS uses huijing_ads_plugin; flutter_unionad conflicts with CSJ/BUAdSDK on iOS.
           rm -rf ios/.symlinks/plugins/flutter_unionad
           # Remove plugin registration from flutter generated files for iOS.
-          if [ -f .flutter-plugins-dependencies ]; then
-            sed -i.bak 's/{"name":"flutter_unionad"[^}]*},\?//g' .flutter-plugins-dependencies || true
-          fi
-          if [ -f .flutter-plugins ]; then
-            sed -i.bak '/flutter_unionad/d' .flutter-plugins || true
-          fi
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('.flutter-plugins-dependencies')
+          if p.exists():
+              data = json.loads(p.read_text())
+              for k, v in data.items():
+                  if isinstance(v, list):
+                      data[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') == 'flutter_unionad')]
+              # also handle nested "plugins" structure
+              plugins = data.get('plugins')
+              if isinstance(plugins, dict):
+                  for k, v in plugins.items():
+                      if isinstance(v, list):
+                          plugins[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') == 'flutter_unionad')]
+              p.write_text(json.dumps(data))
+          pf = pathlib.Path('.flutter-plugins')
+          if pf.exists():
+              lines = [l for l in pf.read_text().splitlines() if not l.startswith('flutter_unionad=')]
+              pf.write_text('\n'.join(lines) + ('\n' if lines else ''))
+          PY
           # Neutralize flutter_unionad iOS podspec to prevent Ads-CN-Beta pod install.
           for p in "${PUB_CACHE:-$HOME/.pub-cache}"/hosted/pub.dev/flutter_unionad-*/ios/flutter_unionad.podspec; do
             if [ -f "$p" ]; then
