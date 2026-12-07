@@ -52,11 +52,7 @@ android {
 
     splits {
         abi {
-            enable true
-            reset()
-            // IjkPlayer 仅提供 armeabi-v7a so；arm64 包不含 ijk so（自动回退其他内核）
-            include 'armeabi-v7a', 'arm64-v8a'
-            universalApk true
+            enable false
         }
     }
 
