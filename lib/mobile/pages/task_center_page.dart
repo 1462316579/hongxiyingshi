@@ -52,6 +52,7 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
         _tasks = asList(result['tasks'])
             .map(asMap)
             .where((item) => item.isNotEmpty)
+            .where((item) => asInt(item['task_status'], 1) != 0)
             .toList(growable: false);
         _milestones = asList(result['milestones'] ?? _sign['milestones'])
             .map(asMap)
