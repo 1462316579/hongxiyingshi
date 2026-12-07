@@ -35,13 +35,8 @@ class DetailActivity : FragmentActivity() {
         vodId = intent.getIntExtra("vod_id", 0)
 
         findViewById<View>(R.id.btn_favorite).setOnClickListener { toggleFavorite() }
-        findViewById<View>(R.id.btn_intro).setOnClickListener {
-            val desc = findViewById<TextView>(R.id.detail_desc)
-            desc.maxLines = if (desc.maxLines == 4) 20 else 4
-        }
         findViewById<View>(R.id.btn_play_full).setOnClickListener { autoPlay() }
         bindActionFocus(findViewById(R.id.btn_play_full))
-        bindActionFocus(findViewById(R.id.btn_intro))
         bindActionFocus(findViewById(R.id.btn_favorite))
         findViewById<View>(R.id.btn_play_full).requestFocus()
         load()
