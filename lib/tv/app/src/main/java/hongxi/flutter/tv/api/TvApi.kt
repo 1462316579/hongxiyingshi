@@ -210,33 +210,34 @@ object TvApi {
         customParseUrl: String = "",
         needsParse: Boolean = false
     ): String {
-        var url = rawUrl.trim().replace("\\/", "/")
+        val url = rawUrl.trim().replace("\\/", "/")
         if (url.isEmpty()) return ""
-        if (url.startsWith("//")) url = "https:$url"
 
-        // 已经是可直接播放的媒体直链。
+        // 与移动端一致：直链直接返回。
         if (looksLikeMedia(url)) return url
 
         val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
-
-        // 解析状态关闭：直连播放，不走解析接口。
+        // 解析状态关闭时：直连播放，不走解析接口。
         if (!needsParse) {
             return if (isHttp) url else ""
         }
 
-        // 解析状态开启：使用解析接口（后端 /v1/parse -> 播放器自带解析接口）。
+        // 非 http(s)（加密串/section 等）：先后端解析，再播放器解析接口。
         if (!isHttp) {
             backendParse(ctx, url, from)?.let { return it }
             customParse(ctx, url, customParseUrl)?.let { return it }
             return ""
         }
 
+        // 优先走后端解析接口。
         backendParse(ctx, url, from)?.let { return it }
+
+        // 后端解析失败时，对需要解析的源回退播放器自带解析接口（兼容移动端行为）。
         if (customParseUrl.isNotBlank()) {
             customParse(ctx, url, customParseUrl)?.let { return it }
         }
 
-        // 解析接口未返回可播放地址时，回退原始 http(s) 地址兜底。
+        // 解析失败时回退原始 http(s) 地址（部分源可直放）
         return url
     }
 
@@ -251,24 +252,18 @@ object TvApi {
     }
 
     private fun customParse(ctx: Context, url: String, endpointRaw: String): String? {
-        val requestUrl = joinParseUrl(endpointRaw, url) ?: return null
+        val endpoint = endpointRaw.trim()
+        if (endpoint.isEmpty()) return null
+        // 与移动端一致：{url} 占位符替换，否则直接拼接 encodeComponent(url)
+        val requestUrl = if (endpoint.contains("{url}")) {
+            endpoint.replace("{url}", Uri.encode(url))
+        } else {
+            endpoint + Uri.encode(url)
+        }
         return try {
             parseResponse(ApiClient.getRaw(ctx, requestUrl))
         } catch (_: Exception) {
             null
-        }
-    }
-
-    private fun joinParseUrl(endpointRaw: String, url: String): String? {
-        val endpoint = endpointRaw.trim()
-        if (endpoint.isEmpty()) return null
-        val encoded = Uri.encode(url)
-        return when {
-            endpoint.contains("__URL__") -> endpoint.replace("__URL__", encoded)
-            endpoint.contains("{url}") -> endpoint.replace("{url}", encoded)
-            endpoint.contains("?") && (endpoint.endsWith("=") || endpoint.endsWith("&")) -> endpoint + encoded
-            endpoint.contains("?") -> "$endpoint&url=$encoded"
-            else -> "$endpoint?url=$encoded"
         }
     }
 
@@ -293,12 +288,18 @@ object TvApi {
     }
 
     private fun looksLikeMedia(url: String): Boolean {
-        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return false
-        val path = url.lowercase().substringBefore('?').substringBefore('#')
-        if (path.contains("/play/") || path.endsWith(".html")) return false
-        return listOf(
-            ".m3u8", ".mp4", ".m4v", ".mov", ".mkv", ".webm", ".flv",
-            ".f4v", ".ts", ".m2ts", ".mpd", ".avi", ".wmv", ".mpg", ".mpeg", ".3gp"
-        ).any { path.endsWith(it) }
+        return try {
+            val uri = Uri.parse(url)
+            val scheme = uri.scheme?.lowercase()
+            if (scheme != "http" && scheme != "https") return false
+            val path = (uri.path ?: "").lowercase()
+            val extensions = listOf(
+                ".m3u8", ".mp4", ".m4v", ".mov", ".mkv", ".webm", ".flv",
+                ".f4v", ".ts", ".m2ts", ".mpd", ".avi", ".wmv", ".mpg", ".mpeg", ".3gp"
+            )
+            extensions.any { path.endsWith(it) }
+        } catch (_: Exception) {
+            false
+        }
     }
 }
