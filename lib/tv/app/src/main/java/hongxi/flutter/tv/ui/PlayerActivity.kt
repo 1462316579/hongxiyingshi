@@ -35,6 +35,8 @@ import java.util.Locale
 
 class PlayerActivity : FragmentActivity() {
     private lateinit var playerView: PlayerView
+    private var videoView: android.widget.VideoView? = null
+    private var usingVideoView = false
     private var player: ExoPlayer? = null
     private lateinit var progress: ImageView
     private lateinit var tvError: TextView
@@ -76,6 +78,7 @@ class PlayerActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_player)
         playerView = findViewById(R.id.player_view)
+        videoView = findViewById(R.id.video_view)
         progress = findViewById(R.id.progress)
         Glide.with(this).asGif().load(R.drawable.loading).into(progress)
         tvError = findViewById(R.id.tv_error)
@@ -186,14 +189,31 @@ class PlayerActivity : FragmentActivity() {
                 val p = player ?: return
                 val msg = error.errorCodeName
                 if (tryPlayNextCandidate(p, msg)) return
-                // 最后兜底：调用系统播放器（仅内核播放，不使用WebView）
+                // 最后兜底：使用系统 VideoView 内核（不使用WebView）
                 if (lastPlayUrl.startsWith("http")) {
-                    runCatching {
-                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                            setDataAndType(Uri.parse(lastPlayUrl), "video/*")
-                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val vv = videoView
+                    if (vv != null) {
+                        runCatching {
+                            usingVideoView = true
+                            playerView.visibility = View.GONE
+                            vv.visibility = View.VISIBLE
+                            progress.visibility = View.VISIBLE
+                            tvError.visibility = View.GONE
+                            vv.setOnPreparedListener { progress.visibility = View.GONE; tvError.visibility = View.GONE }
+                            vv.setOnErrorListener { _, _, _ ->
+                                runCatching {
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                                        setDataAndType(Uri.parse(lastPlayUrl), "video/*")
+                                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    startActivity(intent)
+                                }
+                                false
+                            }
+                            vv.setVideoURI(Uri.parse(lastPlayUrl))
+                            vv.start()
+                            return
                         }
-                        startActivity(intent)
                     }
                 }
                 progress.visibility = View.GONE

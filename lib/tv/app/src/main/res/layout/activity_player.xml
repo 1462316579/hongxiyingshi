@@ -12,6 +12,12 @@
         app:use_controller="false"
         app:resize_mode="fit" />
 
+    <VideoView
+        android:id="@+id/video_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/progress"
         android:layout_width="96dp"
