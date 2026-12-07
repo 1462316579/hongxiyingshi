@@ -1,10 +1,13 @@
 allprojects {
     repositories {
-        // 国内镜像优先（Aliyun），加速/避免访问境外 Maven 源
+        // 国内/镜像优先，避免 Maven Central 429 限流
         maven("https://maven.aliyun.com/repository/public")
         maven("https://maven.aliyun.com/repository/google")
         maven("https://maven.aliyun.com/repository/central")
         maven("https://maven.aliyun.com/repository/gradle-plugin")
+        maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
+        maven("https://repo.huaweicloud.com/repository/maven/")
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         google()
         mavenCentral()
         // 穿山甲 (Flutter UnionAd) 需要的专用仓库
