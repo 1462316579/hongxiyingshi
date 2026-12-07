@@ -28,12 +28,6 @@ jobs:
             deb_arch: amd64
             appimage_arch: x86_64
             rpm_arch: x86_64
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-            flutter_arch: arm64
-            deb_arch: arm64
-            appimage_arch: aarch64
-            rpm_arch: aarch64
     env:
       FLUTTER_VERSION: "3.50.2"
 
