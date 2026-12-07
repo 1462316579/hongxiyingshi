@@ -1,0 +1,203 @@
+name: Build Linux
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Build Linux (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-latest
+            flutter_arch: x64
+            deb_arch: amd64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            flutter_arch: arm64
+            deb_arch: arm64
+    env:
+      FLUTTER_VERSION: "3.50.2"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev libsecret-1-dev libjsoncpp-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+            libasound2-dev libayatana-appindicator3-dev libcurl4-openssl-dev \
+            libmpv-dev mpv unzip zip xz-utils rpm patchelf desktop-file-utils
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Show tool versions
+        run: |
+          set -euo pipefail
+          flutter --version
+          dart --version
+          gcc --version | head -1
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Enable Linux desktop
+        run: flutter config --enable-linux-desktop
+
+      - name: Build Linux release
+        run: flutter build linux --release
+
+      - name: Package tar.gz
+        run: |
+          set -euo pipefail
+          APP_NAME=$(grep '^name:' pubspec.yaml | awk '{print $2}' | tr -d '"')
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          OUT_DIR="dist"
+          mkdir -p "$OUT_DIR"
+          BUNDLE_DIR="build/linux/${{ matrix.flutter_arch }}/release/bundle"
+          if [ ! -d "$BUNDLE_DIR" ]; then
+            # flutter may place bundle under different arch folder
+            BUNDLE_DIR=$(find build/linux -type d -name bundle | head -n 1)
+          fi
+          echo "Using bundle: $BUNDLE_DIR"
+          ls -la "$BUNDLE_DIR" | head -20
+          tar -C "$(dirname "$BUNDLE_DIR")" -czf "$OUT_DIR/${APP_NAME}-${VERSION}-linux-${{ matrix.arch }}.tar.gz" bundle
+
+      - name: Package deb
+        run: |
+          set -euo pipefail
+          APP_NAME=$(grep '^name:' pubspec.yaml | awk '{print $2}' | tr -d '"')
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          BUNDLE_DIR="build/linux/${{ matrix.flutter_arch }}/release/bundle"
+          if [ ! -d "$BUNDLE_DIR" ]; then
+            BUNDLE_DIR=$(find build/linux -type d -name bundle | head -n 1)
+          fi
+          PKG_ROOT="pkgroot"
+          INSTALL_DIR="$PKG_ROOT/opt/$APP_NAME"
+          mkdir -p "$INSTALL_DIR" "$PKG_ROOT/usr/share/applications" "$PKG_ROOT/usr/share/icons/hicolor/256x256/apps" "$PKG_ROOT/DEBIAN"
+          cp -r "$BUNDLE_DIR/"* "$INSTALL_DIR/"
+          chmod +x "$INSTALL_DIR/$APP_NAME" || true
+          # icon
+          if [ -f "assets/image/app_icon.png" ]; then
+            cp assets/image/app_icon.png "$PKG_ROOT/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+          fi
+          cat > "$PKG_ROOT/usr/share/applications/$APP_NAME.desktop" <<DESK
+          [Desktop Entry]
+          Name=IdsFun
+          Comment=IdsFun
+          Exec=/opt/$APP_NAME/$APP_NAME
+          Icon=$APP_NAME
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Video;Player;
+          DESK
+          sed -i 's/^          //' "$PKG_ROOT/usr/share/applications/$APP_NAME.desktop"
+          cat > "$PKG_ROOT/DEBIAN/control" <<CTRL
+          Package: $APP_NAME
+          Version: $VERSION
+          Section: video
+          Priority: optional
+          Architecture: ${{ matrix.deb_arch }}
+          Maintainer: 1462316579 <1462316579@users.noreply.github.com>
+          Description: IdsFun Linux desktop app
+          Depends: libgtk-3-0, libstdc++6, libmpv2 | libmpv1, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0
+          CTRL
+          sed -i 's/^          //' "$PKG_ROOT/DEBIAN/control"
+          mkdir -p dist
+          dpkg-deb --build --root-owner-group "$PKG_ROOT" "dist/${APP_NAME}-${VERSION}-linux-${{ matrix.arch }}.deb"
+
+      - name: Package rpm
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          APP_NAME=$(grep '^name:' pubspec.yaml | awk '{print $2}' | tr -d '"')
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          BUNDLE_DIR="build/linux/${{ matrix.flutter_arch }}/release/bundle"
+          if [ ! -d "$BUNDLE_DIR" ]; then
+            BUNDLE_DIR=$(find build/linux -type d -name bundle | head -n 1)
+          fi
+          RPMBUILD="$PWD/rpmbuild"
+          mkdir -p "$RPMBUILD/BUILD" "$RPMBUILD/RPMS" "$RPMBUILD/SOURCES" "$RPMBUILD/SPECS" "$RPMBUILD/SRPMS"
+          # stage install tree
+          STAGE="$RPMBUILD/BUILDROOT/${APP_NAME}-${VERSION}-1.${{ matrix.arch }}/${APP_NAME}-${VERSION}-1.${{ matrix.arch }}"
+          INSTALL_DIR="$STAGE/opt/$APP_NAME"
+          mkdir -p "$INSTALL_DIR" "$STAGE/usr/share/applications" "$STAGE/usr/share/icons/hicolor/256x256/apps"
+          cp -r "$BUNDLE_DIR/"* "$INSTALL_DIR/"
+          chmod +x "$INSTALL_DIR/$APP_NAME" || true
+          if [ -f "assets/image/app_icon.png" ]; then
+            cp assets/image/app_icon.png "$STAGE/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+          fi
+          cat > "$STAGE/usr/share/applications/$APP_NAME.desktop" <<DESK
+          [Desktop Entry]
+          Name=IdsFun
+          Comment=IdsFun
+          Exec=/opt/$APP_NAME/$APP_NAME
+          Icon=$APP_NAME
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Video;Player;
+          DESK
+          sed -i 's/^          //' "$STAGE/usr/share/applications/$APP_NAME.desktop"
+          cat > "$RPMBUILD/SPECS/$APP_NAME.spec" <<SPEC
+          Name: $APP_NAME
+          Version: $VERSION
+          Release: 1
+          Summary: IdsFun Linux desktop app
+          License: Proprietary
+          BuildArch: ${{ matrix.arch == 'x64' && 'x86_64' || 'aarch64' }}
+          AutoReqProv: no
+
+          %description
+          IdsFun Linux desktop app
+
+          %files
+          /opt/$APP_NAME
+          /usr/share/applications/$APP_NAME.desktop
+          /usr/share/icons/hicolor/256x256/apps/$APP_NAME.png
+
+          %prep
+          %build
+          %install
+          %clean
+          SPEC
+          sed -i 's/^          //' "$RPMBUILD/SPECS/$APP_NAME.spec"
+          rpmbuild --define "_topdir $RPMBUILD" --define "_rpmdir dist" -bb "$RPMBUILD/SPECS/$APP_NAME.spec" --buildroot "$STAGE"
+          # normalize rpm output location
+          find dist -name '*.rpm' -exec mv -t dist {} + 2>/dev/null || true
+          ls -la dist
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}-${{ github.run_number }}
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+          retention-days: 30
