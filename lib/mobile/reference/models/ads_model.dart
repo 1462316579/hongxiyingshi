@@ -1057,6 +1057,10 @@ class _HjBannerCb extends HjBannerListener<HjBannerAd> {
   void onAdClicked() {}
   @override
   void onAdClose() {}
+  @override
+  void onAdAutoRefreshFail(HjBannerAd ad, HjError error) {}
+  @override
+  void onAdAutoRefreshed(HjBannerAd ad) {}
 }
 
 class _HjRewardCb extends HjRewardListener<HjRewardAd> {

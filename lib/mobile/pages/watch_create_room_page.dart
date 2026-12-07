@@ -127,7 +127,6 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
 
   @override
   Widget build(BuildContext context) {
-    final cover = _selectedVodPic;
     return GlassScaffold(
       child: SafeArea(
         child: Column(
