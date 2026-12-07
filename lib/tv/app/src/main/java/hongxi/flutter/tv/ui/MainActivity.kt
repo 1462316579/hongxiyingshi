@@ -73,7 +73,17 @@ class MainActivity : FragmentActivity() {
         bindNavAction(findViewById(R.id.btn_history)) { startActivity(Intent(this, HistoryActivity::class.java)) }
         bindNavAction(findViewById(R.id.btn_favorites)) { startActivity(Intent(this, FavoritesActivity::class.java)) }
         bindNavAction(findViewById(R.id.btn_profile)) { showAuthDialog() }
-        bindNavAction(navHome) { selectRecommendTab() }
+        navHome.setOnClickListener { selectRecommendTab() }
+        navHome.setOnFocusChangeListener { v, hasFocus ->
+            val tv = v as? TextView ?: return@setOnFocusChangeListener
+            val selected = selectedTabId == -1
+            tv.setTextColor(resources.getColor(if (hasFocus || selected) R.color.tv_text else R.color.tv_text_muted, theme))
+            tv.alpha = if (hasFocus || selected) 1.0f else 0.85f
+            tv.paint.isFakeBoldText = selected
+            if (hasFocus && !selected) {
+                selectRecommendTab()
+            }
+        }
         navHome.nextFocusLeftId = R.id.nav_home
 
         loadNotice()
@@ -238,6 +248,11 @@ class MainActivity : FragmentActivity() {
                 t.setTextColor(resources.getColor(if (hasFocus || selected) R.color.tv_text else R.color.tv_text_muted, theme))
                 t.alpha = if (hasFocus || selected) 1.0f else 0.85f
                 t.paint.isFakeBoldText = selected
+                if (hasFocus && selectedTabId != category.typeId) {
+                    selectedTabId = category.typeId
+                    highlightNav()
+                    loadCategory(category.typeId, category.typeName)
+                }
             }
             categoryNav.addView(tv)
         }
