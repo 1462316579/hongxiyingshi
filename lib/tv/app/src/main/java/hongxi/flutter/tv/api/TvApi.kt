@@ -18,26 +18,54 @@ import hongxi.flutter.tv.data.Video
 import hongxi.flutter.tv.data.VideoDetailResponse
 
 object TvApi {
-    fun banners(ctx: Context, limit: Int = 8): List<Banner> =
-        ApiClient.get(ctx, "v1/banners", mapOf("limit" to limit))
+    private val cache = mutableMapOf<String, Any>()
+    @Synchronized private fun <T> getCache(key: String): T? = cache[key] as? T
+    @Synchronized private fun putCache(key: String, value: Any) { cache[key] = value }
 
-    fun hot(ctx: Context, limit: Int = 20): List<Video> =
-        ApiClient.get(ctx, "v1/hotvedios", mapOf("limit" to limit))
+    fun banners(ctx: Context, limit: Int = 8): List<Banner> {
+        val key = "banners_$limit"
+        getCache<List<Banner>>(key)?.let { return it }
+        val res: List<Banner> = ApiClient.get(ctx, "v1/banners", mapOf("limit" to limit))
+        putCache(key, res)
+        return res
+    }
 
-    fun topDay(ctx: Context, limit: Int = 50): List<Video> =
-        ApiClient.get(ctx, "v1/top_day", mapOf("limit" to limit))
+    fun hot(ctx: Context, limit: Int = 20): List<Video> {
+        val key = "hot_$limit"
+        getCache<List<Video>>(key)?.let { return it }
+        val res: List<Video> = ApiClient.get(ctx, "v1/hotvedios", mapOf("limit" to limit))
+        putCache(key, res)
+        return res
+    }
+
+    fun topDay(ctx: Context, limit: Int = 50): List<Video> {
+        val key = "topday_$limit"
+        getCache<List<Video>>(key)?.let { return it }
+        val res: List<Video> = ApiClient.get(ctx, "v1/top_day", mapOf("limit" to limit))
+        putCache(key, res)
+        return res
+    }
 
     fun top(ctx: Context, typeId: Int = 0, page: Int = 1, limit: Int = 30): Paged<Video> {
         val raw = ApiClient.getRaw(ctx, "v1/top", mapOf("type_id" to typeId, "page" to page, "limit" to limit))
         return ApiClient.parsePaged(raw, Video::class.java)
     }
 
-    fun categories(ctx: Context): List<Category> =
-        ApiClient.get(ctx, "v1/types", mapOf("type_mid" to 1))
+    fun categories(ctx: Context): List<Category> {
+        val key = "categories"
+        getCache<List<Category>>(key)?.let { return it }
+        val res: List<Category> = ApiClient.get(ctx, "v1/types", mapOf("type_mid" to 1))
+        putCache(key, res)
+        return res
+    }
 
     fun classify(ctx: Context, typeId: Int, page: Int, limit: Int = 18): Paged<Video> {
+        val key = "classify_${typeId}_${page}_$limit"
+        if (page == 1) getCache<Paged<Video>>(key)?.let { return it }
         val raw = ApiClient.getRaw(ctx, "v1/classify", mapOf("type_id" to typeId, "page" to page, "limit" to limit))
-        return ApiClient.parsePaged(raw, Video::class.java)
+        val res = ApiClient.parsePaged(raw, Video::class.java)
+        if (page == 1 && res.list.isNotEmpty()) putCache(key, res)
+        return res
     }
 
     fun classifyFiltered(
@@ -55,8 +83,12 @@ object TvApi {
     }
 
     fun recommended(ctx: Context, limit: Int = 6): Paged<Video> {
+        val key = "recommended_$limit"
+        getCache<Paged<Video>>(key)?.let { return it }
         val raw = ApiClient.getRaw(ctx, "recommend/list", mapOf("limit" to limit))
-        return ApiClient.parsePaged(raw, Video::class.java)
+        val res = ApiClient.parsePaged(raw, Video::class.java)
+        if (res.list.isNotEmpty()) putCache(key, res)
+        return res
     }
 
     fun search(ctx: Context, keyword: String, page: Int = 1, limit: Int = 18): Paged<Video> {

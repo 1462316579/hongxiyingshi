@@ -44,8 +44,15 @@ class CategoryActivity : FragmentActivity() {
         empty = findViewById(R.id.empty_text)
         pageInfo = findViewById(R.id.category_page_info)
         filterHint = findViewById(R.id.filter_hint)
-        findViewById<TextView>(R.id.category_title).text = typeName
-        filterHint.text = "按遥控器上键打开筛选"
+        val titleView = findViewById<TextView>(R.id.category_title)
+        titleView.text = "筛选"
+        titleView.isFocusable = true
+        titleView.isFocusableInTouchMode = true
+        titleView.setOnClickListener { openFilterDialog() }
+        filterHint.text = "上键/菜单键打开筛选 · $typeName"
+        filterHint.isFocusable = true
+        filterHint.isFocusableInTouchMode = true
+        filterHint.setOnClickListener { openFilterDialog() }
         val dm = resources.displayMetrics
         val widthDp = dm.widthPixels / dm.density
         grid.numColumns = when {
@@ -62,6 +69,7 @@ class CategoryActivity : FragmentActivity() {
     }
 
     private fun hasFilter(): Boolean = filterArea.isNotBlank() || filterYear.isNotBlank() || filterSort.isNotBlank()
+    private fun mapSortName(v: String): String = when (v) { "time" -> "最新"; "hits" -> "最热"; "score" -> "评分"; else -> "默认" }
 
     private fun load() {
         if (loading) return
@@ -84,7 +92,12 @@ class CategoryActivity : FragmentActivity() {
                 items.addAll(result.list)
                 totalPages = if (result.pages > 0) result.pages else 1
                 adapter.notifyDataSetChanged()
-                val filterText = if (hasFilter()) "  已筛选" else ""
+                val parts = mutableListOf<String>()
+                if (filterSort.isNotBlank()) parts.add("排序:${mapSortName(filterSort)}")
+                if (filterYear.isNotBlank()) parts.add("年份:$filterYear")
+                if (filterArea.isNotBlank()) parts.add("地区:$filterArea")
+                val filterText = if (parts.isNotEmpty()) "  ${parts.joinToString(" ")}" else ""
+                findViewById<TextView>(R.id.filter_hint).text = if (parts.isNotEmpty()) "当前筛选：${parts.joinToString(" / ")} · $typeName" else "上键/菜单键打开筛选 · $typeName"
                 pageInfo.text = "第 ${page}/${totalPages} 页  左右键翻页$filterText"
                 empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
                 if (items.isNotEmpty()) grid.requestFocus()

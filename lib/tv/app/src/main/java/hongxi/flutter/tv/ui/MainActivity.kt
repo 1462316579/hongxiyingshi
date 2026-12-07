@@ -80,9 +80,6 @@ class MainActivity : FragmentActivity() {
             tv.setTextColor(resources.getColor(if (hasFocus || selected) R.color.tv_text else R.color.tv_text_muted, theme))
             tv.alpha = if (hasFocus || selected) 1.0f else 0.85f
             tv.paint.isFakeBoldText = selected
-            if (hasFocus && !selected) {
-                selectRecommendTab()
-            }
         }
         navHome.nextFocusLeftId = R.id.nav_home
 
@@ -104,7 +101,11 @@ class MainActivity : FragmentActivity() {
         return (selectedTabId == -1 && tv.id == R.id.nav_home) || (tv.tag as? Int) == selectedTabId
     }
 
-    private fun selectRecommendTab() {
+    private fun selectRecommendTab(force: Boolean = false) {
+        if (!force && selectedTabId == -1 && items.isNotEmpty()) {
+            highlightNav()
+            return
+        }
         selectedTabId = -1
         selectedTabName = "热门推荐"
         highlightNav()
@@ -236,21 +237,15 @@ class MainActivity : FragmentActivity() {
             tv.gravity = android.view.Gravity.CENTER_VERTICAL
             tv.nextFocusLeftId = tv.id
             tv.setOnClickListener {
-                selectedTabId = category.typeId
-                highlightNav()
-                loadCategory(category.typeId, category.typeName)
+                startActivity(Intent(this, CategoryActivity::class.java)
+                    .putExtra("type_id", category.typeId)
+                    .putExtra("type_name", category.typeName))
             }
             tv.setOnFocusChangeListener { v, hasFocus ->
                 val t = v as TextView
-                val selected = (t.tag as? Int) == selectedTabId
-                t.setTextColor(resources.getColor(if (hasFocus || selected) R.color.tv_text else R.color.tv_text_muted, theme))
-                t.alpha = if (hasFocus || selected) 1.0f else 0.85f
-                t.paint.isFakeBoldText = selected
-                if (hasFocus && selectedTabId != category.typeId) {
-                    selectedTabId = category.typeId
-                    highlightNav()
-                    loadCategory(category.typeId, category.typeName)
-                }
+                t.setTextColor(resources.getColor(if (hasFocus) R.color.tv_text else R.color.tv_text_muted, theme))
+                t.alpha = if (hasFocus) 1.0f else 0.85f
+                t.paint.isFakeBoldText = hasFocus
             }
             categoryNav.addView(tv)
         }

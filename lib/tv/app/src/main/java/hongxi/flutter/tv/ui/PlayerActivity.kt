@@ -36,10 +36,8 @@ import java.util.Locale
 class PlayerActivity : FragmentActivity() {
     private lateinit var playerView: PlayerView
     private var videoView: android.widget.VideoView? = null
-    private var ijkVideoView: tv.danmaku.ijk.media.example.widget.media.IjkVideoView? = null
     private var usingVideoView = false
-    private var usingIjk = false
-    private enum class PlayerKernel { EXO, IJK, SYSTEM }
+    private enum class PlayerKernel { EXO, SYSTEM }
     private var playerKernel = PlayerKernel.EXO
     private var player: ExoPlayer? = null
     private lateinit var progress: ImageView
@@ -80,10 +78,10 @@ class PlayerActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try {
         setContentView(R.layout.activity_player)
         playerView = findViewById(R.id.player_view)
         videoView = findViewById(R.id.video_view)
-        ijkVideoView = findViewById(R.id.ijk_video_view)
         progress = findViewById(R.id.progress)
         Glide.with(this).asGif().load(R.drawable.loading).into(progress)
         tvError = findViewById(R.id.tv_error)
@@ -133,6 +131,12 @@ class PlayerActivity : FragmentActivity() {
         updateSpeedLabel(); updateSkipLabels(); updateTitle()
         tick.run()
         loadSourcesThenPlay(directUrl)
+        } catch (e: Throwable) {
+            runCatching {
+                Toast.makeText(this, "播放器初始化失败: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+            finish()
+        }
     }
 
     private fun loadSourcesThenPlay(directUrl: String) {
@@ -195,10 +199,8 @@ class PlayerActivity : FragmentActivity() {
                 val p = player ?: return
                 val msg = error.errorCodeName
                 if (tryPlayNextCandidate(p, msg)) return
-                // 自动回退：Exo -> Ijk -> 系统
                 if (lastPlayUrl.startsWith("http")) {
                     when {
-                        !usingIjk && !usingVideoView -> { playWithIjk(lastPlayUrl, true); return }
                         !usingVideoView -> { playWithVideoView(lastPlayUrl); return }
                     }
                 }
@@ -255,18 +257,15 @@ class PlayerActivity : FragmentActivity() {
     private fun startPlayUrl(url: String) {
         lastPlayUrl = url
         when (playerKernel) {
-            PlayerKernel.EXO -> playWithExo(url)
-            PlayerKernel.IJK -> playWithIjk(url)
             PlayerKernel.SYSTEM -> playWithVideoView(url)
+            else -> playWithExo(url)
         }
     }
 
     private fun playWithExo(url: String, allowFallback: Boolean = true) {
         val p = player ?: return
         usingVideoView = false
-        usingIjk = false
         videoView?.visibility = View.GONE
-        ijkVideoView?.visibility = View.GONE
         playerView.visibility = View.VISIBLE
         playCandidates = buildMediaCandidates(url)
         playCandidateIndex = 0
@@ -279,43 +278,10 @@ class PlayerActivity : FragmentActivity() {
             if (playCandidateAt(p, i)) return
             i++
         }
-        // Exo 内核失败自动回退 Ijk/系统内核
-        if (allowFallback) playWithIjk(url, true) else {
+        if (allowFallback) playWithVideoView(url) else {
             progress.visibility = View.GONE
             tvError.visibility = View.VISIBLE
             tvError.text = "播放失败：无法创建播放器源"
-        }
-    }
-
-    private fun playWithIjk(url: String, allowFallback: Boolean = true) {
-        val ijk = ijkVideoView ?: run {
-            if (allowFallback) playWithVideoView(url) else return
-            return
-        }
-        usingIjk = true
-        usingVideoView = false
-        runCatching { player?.stop(); player?.clearMediaItems() }
-        runCatching { videoView?.stopPlayback() }
-        playerView.visibility = View.GONE
-        videoView?.visibility = View.GONE
-        ijk.visibility = View.VISIBLE
-        progress.visibility = View.VISIBLE
-        tvError.visibility = View.GONE
-        try {
-            ijk.stopPlayback()
-            ijk.setVideoPath(url)
-            ijk.setOnPreparedListener { progress.visibility = View.GONE; tvError.visibility = View.GONE }
-            ijk.setOnErrorListener { _, _, _ ->
-                if (lastPlayUrl.startsWith("http") && usingIjk) {
-                    usingIjk = false
-                    if (allowFallback) playWithVideoView(lastPlayUrl)
-                    true
-                } else false
-            }
-            ijk.start()
-        } catch (_: Throwable) {
-            usingIjk = false
-            if (allowFallback) playWithVideoView(url)
         }
     }
 
@@ -327,11 +293,8 @@ class PlayerActivity : FragmentActivity() {
             return
         }
         usingVideoView = true
-        usingIjk = false
         runCatching { player?.stop(); player?.clearMediaItems() }
-        runCatching { ijkVideoView?.stopPlayback() }
         playerView.visibility = View.GONE
-        ijkVideoView?.visibility = View.GONE
         vv.visibility = View.VISIBLE
         progress.visibility = View.VISIBLE
         tvError.visibility = View.GONE
@@ -426,11 +389,6 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun togglePlay() {
-        if (usingIjk) {
-            val ijk = ijkVideoView ?: return
-            if (ijk.isPlaying) ijk.pause() else ijk.start()
-            updatePlayIcon(); showControls(); return
-        }
         if (usingVideoView) {
             val vv = videoView ?: return
             if (vv.isPlaying) vv.pause() else vv.start()
@@ -443,7 +401,6 @@ class PlayerActivity : FragmentActivity() {
 
     private fun updatePlayIcon() {
         val playing = when {
-            usingIjk -> (ijkVideoView?.isPlaying == true)
             usingVideoView -> (videoView?.isPlaying == true)
             else -> (player?.isPlaying == true)
         }
@@ -478,7 +435,6 @@ class PlayerActivity : FragmentActivity() {
     private fun showMenu() {
         val kernelName = when (playerKernel) {
             PlayerKernel.EXO -> "ExoPlayer"
-            PlayerKernel.IJK -> "IjkPlayer"
             PlayerKernel.SYSTEM -> "系统MediaPlayer"
         }
         val options = arrayOf("选集", "播放器内核（当前：$kernelName）")
@@ -498,13 +454,9 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun showKernelMenu() {
-        val names = arrayOf("ExoPlayer 内核", "IjkPlayer 内核", "系统 MediaPlayer 内核")
+        val names = arrayOf("ExoPlayer 内核", "系统 MediaPlayer 内核")
         android.app.AlertDialog.Builder(this).setTitle("选择播放器内核").setItems(names) { _, which ->
-            playerKernel = when (which) {
-                1 -> PlayerKernel.IJK
-                2 -> PlayerKernel.SYSTEM
-                else -> PlayerKernel.EXO
-            }
+            playerKernel = if (which == 1) PlayerKernel.SYSTEM else PlayerKernel.EXO
             getSharedPreferences("idsfun_tv_player", MODE_PRIVATE).edit().putString("player_kernel", playerKernel.name).apply()
             Toast.makeText(this, "已切换内核，重新播放", Toast.LENGTH_SHORT).show()
             playCurrent()
@@ -577,7 +529,6 @@ class PlayerActivity : FragmentActivity() {
         playerView.player = null
         player?.release(); player = null
         runCatching { videoView?.stopPlayback() }
-        runCatching { ijkVideoView?.stopPlayback(); ijkVideoView?.release(true) }
         super.onDestroy()
     }
 }
