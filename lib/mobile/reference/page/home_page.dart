@@ -337,7 +337,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               // 手机端筛选栏必须常驻，避免滚动列表后分类入口消失。
               () {
                 final header = Container(
-                  color: Colors.white,
+                  color: Colors.transparent,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
