@@ -243,23 +243,39 @@ class PlayerActivity : FragmentActivity() {
         tvError.visibility = View.GONE
         p.stop()
         p.clearMediaItems()
-        p.setMediaItem(playCandidates[playCandidateIndex])
-        p.prepare()
-        p.playWhenReady = true
+        var i = 0
+        while (i < playCandidates.size) {
+            if (playCandidateAt(p, i)) return
+            i++
+        }
+        progress.visibility = View.GONE
+        tvError.visibility = View.VISIBLE
+        tvError.text = "播放失败：无法创建播放器源"
+    }
+
+    private fun playCandidateAt(p: ExoPlayer, index: Int): Boolean {
+        if (index < 0 || index >= playCandidates.size) return false
+        return try {
+            playCandidateIndex = index
+            p.setMediaItem(playCandidates[index])
+            p.prepare()
+            p.playWhenReady = true
+            true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     private fun tryPlayNextCandidate(p: ExoPlayer, lastError: String): Boolean {
-        val next = playCandidateIndex + 1
-        if (next >= playCandidates.size) return false
-        // 只在容器/解析/源不支持类错误时自动切换格式尝试
-        if (!(lastError.contains("PARSING", true) || lastError.contains("UNSUPPORTED", true) || lastError.contains("SOURCE", true))) return false
-        playCandidateIndex = next
-        progress.visibility = View.VISIBLE
-        tvError.visibility = View.GONE
-        p.setMediaItem(playCandidates[playCandidateIndex])
-        p.prepare()
-        p.playWhenReady = true
-        return true
+        if (!(lastError.contains("PARSING", true) || lastError.contains("UNSUPPORTED", true) || lastError.contains("SOURCE", true) || lastError.contains("RENDERER", true))) return false
+        var next = playCandidateIndex + 1
+        while (next < playCandidates.size) {
+            progress.visibility = View.VISIBLE
+            tvError.visibility = View.GONE
+            if (playCandidateAt(p, next)) return true
+            next++
+        }
+        return false
     }
 
     private fun playCurrent() {
