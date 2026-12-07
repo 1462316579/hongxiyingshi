@@ -128,6 +128,7 @@ jobs:
           LC_ALL: en_US.UTF-8
         run: |
           set -euo pipefail
+          mkdir -p /tmp/opencode
           flutter build ios --release --no-codesign --config-only
           set +e
           xcodebuild -workspace ios/Runner.xcworkspace \
