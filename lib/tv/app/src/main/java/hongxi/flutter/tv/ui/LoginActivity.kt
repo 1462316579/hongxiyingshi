@@ -5,7 +5,9 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.view.View
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -34,6 +36,35 @@ class LoginActivity : FragmentActivity() {
         val user = findViewById<EditText>(R.id.etUsername)
         val pass = findViewById<EditText>(R.id.etPassword)
         val progress = findViewById<ProgressBar>(R.id.progress)
+        val cbRemember = findViewById<CheckBox>(R.id.cbRemember)
+        val btnToggle = findViewById<TextView>(R.id.btnTogglePassword)
+
+        val prefs = getSharedPreferences("tv_login", MODE_PRIVATE)
+        val savedUser = prefs.getString("username", "") ?: ""
+        val savedPass = prefs.getString("password", "") ?: ""
+        val remember = prefs.getBoolean("remember", false)
+        cbRemember.isChecked = remember
+        if (remember) {
+            user.setText(savedUser)
+            pass.setText(savedPass)
+        }
+
+        var passwordVisible = false
+        fun applyPasswordVisibility() {
+            val selection = pass.selectionEnd.coerceAtLeast(0)
+            pass.inputType = if (passwordVisible)
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            else
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            pass.setSelection(selection)
+            btnToggle.text = if (passwordVisible) "隐藏" else "显示"
+        }
+        applyPasswordVisibility()
+        btnToggle.setOnClickListener {
+            passwordVisible = !passwordVisible
+            applyPasswordVisibility()
+        }
+
         findViewById<View>(R.id.btnLogin).setOnClickListener {
             val u = user.text.toString().trim(); val p = pass.text.toString().trim()
             if (u.isBlank() || p.isBlank()) { Toast.makeText(this, "请输入用户名和密码", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
@@ -42,6 +73,15 @@ class LoginActivity : FragmentActivity() {
                 try {
                     val res = withContext(Dispatchers.IO) { TvApi.login(this@LoginActivity, u, p) }
                     if (!res.token.isNullOrBlank()) ApiClient.setToken(this@LoginActivity, res.token)
+                    val editor = prefs.edit()
+                    if (cbRemember.isChecked) {
+                        editor.putBoolean("remember", true)
+                        editor.putString("username", u)
+                        editor.putString("password", p)
+                    } else {
+                        editor.clear()
+                    }
+                    editor.apply()
                     Toast.makeText(this@LoginActivity, "登录成功", Toast.LENGTH_SHORT).show()
                     finish()
                 } catch (e: Exception) {
