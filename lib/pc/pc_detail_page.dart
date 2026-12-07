@@ -166,11 +166,8 @@ class _PcDetailPageState extends State<PcDetailPage> {
       final resolved = await _resolver.resolve(
         rawUrl: ep.url,
         playFromCode: source.code,
-        sourceNeedsParse:
-            source.needsParse ||
-            ep.url.toLowerCase().contains('player-code-') ||
-            ep.url.toLowerCase().startsWith('section:') ||
-            ep.url.toLowerCase().startsWith('cycani_section:'),
+        // 按后端播放器解析状态对接：开启用解析接口，关闭直连。
+        sourceNeedsParse: source.needsParse,
         customParseUrl: source.parseUrl,
         referer: source.referer,
       );

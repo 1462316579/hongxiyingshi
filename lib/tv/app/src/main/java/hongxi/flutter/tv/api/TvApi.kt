@@ -192,11 +192,8 @@ object TvApi {
      */
     fun resolvePlay(ctx: Context, source: PlaySource?, rawUrl: String): String {
         val url = rawUrl.trim().replace("\\/", "/")
-        val lower = url.lowercase()
-        val needsParse = (source?.needsParse == true) ||
-            lower.contains("player-code-") ||
-            lower.startsWith("section:") ||
-            lower.startsWith("cycani_section:")
+        // 按后端播放器/源解析状态对接：开启用解析接口，关闭直连。
+        val needsParse = source?.needsParse == true
         return resolvePlay(
             ctx = ctx,
             rawUrl = url,
@@ -217,30 +214,30 @@ object TvApi {
         if (url.isEmpty()) return ""
         if (url.startsWith("//")) url = "https:$url"
 
-        // 已经是可直接播放的媒体直链，无需解析。
+        // 已经是可直接播放的媒体直链。
         if (looksLikeMedia(url)) return url
 
         val isHttp = url.startsWith("http://", true) || url.startsWith("https://", true)
 
-        // PLAYER-CODE-xxx / section:xxx 等非 http(s) 值不能直接交给播放器，需走解析接口。
+        // 解析状态关闭：直连播放，不走解析接口。
+        if (!needsParse) {
+            return if (isHttp) url else ""
+        }
+
+        // 解析状态开启：使用解析接口（后端 /v1/parse -> 播放器自带解析接口）。
         if (!isHttp) {
             backendParse(ctx, url, from)?.let { return it }
             customParse(ctx, url, customParseUrl)?.let { return it }
             return ""
         }
 
-        // 解析状态开启/疑似网页播放地址：优先走后端 /v1/parse 解析成真实媒体地址。
-        if (needsParse || isHttp) {
-            backendParse(ctx, url, from)?.let { return it }
-            // 后端解析失败时，回退播放器自带解析接口。
-            if (customParseUrl.isNotBlank()) {
-                customParse(ctx, url, customParseUrl)?.let { return it }
-            }
+        backendParse(ctx, url, from)?.let { return it }
+        if (customParseUrl.isNotBlank()) {
+            customParse(ctx, url, customParseUrl)?.let { return it }
         }
 
-        // 直链/网页地址兜底：交给播放器尝试。
-        if (isHttp) return url
-        return ""
+        // 解析接口未返回可播放地址时，回退原始 http(s) 地址兜底。
+        return url
     }
 
     private fun backendParse(ctx: Context, url: String, from: String): String? {

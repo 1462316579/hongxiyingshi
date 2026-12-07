@@ -133,11 +133,13 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
 
   Future<void> _downloadComic() async {
     var added = 0;
+    final source = _sources.isNotEmpty ? _sources[_sourceIndex.clamp(0, _sources.length - 1)] : null;
     for (final chapter in _chapters) {
       final resolved = await _api.resolveReaderUrl(
-        _sources[_sourceIndex].from,
+        source?.from ?? '',
         chapter.url,
         mid: AppConfig.comicMid,
+        needsParse: source?.needsParse ?? false,
       );
       final images = parseChapterImages(resolved)
           .map(_api.imageUrl)
@@ -759,10 +761,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     try {
       String raw;
       try {
+        final source = _sources[_sourceIndex];
         raw = await _api.resolveReaderUrl(
-          _sources[_sourceIndex].from,
+          source.from,
           chapter.url,
           mid: AppConfig.comicMid,
+          needsParse: source.needsParse,
         );
       } on ApiException catch (_) {
         // 后端解析接口未配置或失败时，尝试客户端直接解析章节页

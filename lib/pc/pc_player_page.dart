@@ -93,12 +93,8 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
 
     try {
       final raw = episode.url;
-      final lower = raw.toLowerCase();
-      final needsParse =
-          source.needsParse ||
-          lower.contains('player-code-') ||
-          lower.startsWith('section:') ||
-          lower.startsWith('cycani_section:');
+      // 按后端播放器解析状态对接：开启用解析接口，关闭直连。
+      final needsParse = source.needsParse;
       final resolved = await _resolver.resolve(
         rawUrl: raw,
         playFromCode: source.code,

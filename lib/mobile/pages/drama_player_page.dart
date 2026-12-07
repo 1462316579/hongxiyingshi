@@ -348,12 +348,8 @@ class _PlayerPageState extends State<DramaPlayerPage> {
   Future<String?> _resolve(PlaySource source, String raw) async {
     final value = raw.trim().replaceAll(r'\/', '/');
     if (value.isEmpty) return null;
-    final lower = value.toLowerCase();
-    final needsParse =
-        source.needsParse ||
-        lower.contains('player-code-') ||
-        lower.startsWith('section:') ||
-        lower.startsWith('cycani_section:');
+    // 按播放器解析状态对接：开启用解析接口，关闭直连。
+    final needsParse = source.needsParse;
     return _api.resolvePlayUrl(
       value,
       customParseUrl: source.needsParse ? source.parseUrl : null,

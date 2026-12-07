@@ -796,11 +796,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     try {
       final rawUrl = source.episodes[episodeIndex].url;
       final lower = rawUrl.toLowerCase();
-      final needsParse =
-          source.needsParse ||
-          lower.contains('player-code-') ||
-          lower.startsWith('section:') ||
-          lower.startsWith('cycani_section:');
+      final needsParse = source.needsParse;
       final resolved = await widget.api.resolvePlayUrl(
         rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
@@ -996,11 +992,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         );
       final rawUrl = ep.url;
       final lower = rawUrl.toLowerCase();
-      final needsParse =
-          source.needsParse ||
-          lower.contains('player-code-') ||
-          lower.startsWith('section:') ||
-          lower.startsWith('cycani_section:');
+      final needsParse = source.needsParse;
       final resolved = await widget.api.resolvePlayUrl(
         rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
@@ -2275,11 +2267,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         );
       final rawUrl = ep.url;
       final lower = rawUrl.toLowerCase();
-      final needsParse =
-          source.needsParse ||
-          lower.contains('player-code-') ||
-          lower.startsWith('section:') ||
-          lower.startsWith('cycani_section:');
+      final needsParse = source.needsParse;
       final resolved = await widget.api.resolvePlayUrl(
         rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
@@ -2363,11 +2351,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     try {
       final rawUrl = source.episodes[widget.episodeIndex].url;
       final lower = rawUrl.toLowerCase();
-      final needsParse =
-          source.needsParse ||
-          lower.contains('player-code-') ||
-          lower.startsWith('section:') ||
-          lower.startsWith('cycani_section:');
+      final needsParse = source.needsParse;
       final resolved = await widget.api.resolvePlayUrl(
         rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,

@@ -155,6 +155,7 @@ class PlaySource {
     this.parseUrl = '',
     this.referer = '',
     this.note = '',
+    this.ps = 0,
   });
 
   /// 后端播放器代码，例如 `m3u8`、`cycani`。
@@ -165,21 +166,23 @@ class PlaySource {
   /// 后端下发的解析类型，仅当播放器开启解析时为 `json`。
   final String type;
 
-  /// 解析接口地址（type == 'json' 时使用）。
+  /// 解析接口地址（播放器解析接口）。
   final String parseUrl;
   final String referer;
   final String note;
+  final int ps;
 
-  bool get needsParse => type.toLowerCase() == 'json' && parseUrl.isNotEmpty;
+  bool get needsParse => ps == 1 || (type.toLowerCase() == 'json' && parseUrl.isNotEmpty);
 
   factory PlaySource.fromJson(Map<String, dynamic> json) {
     return PlaySource(
       code: asString(json['source'] ?? json['player']),
       show: asString(json['show'] ?? json['source'] ?? json['player'], '线路'),
       type: asString(json['type']),
-      parseUrl: asString(json['url']),
+      parseUrl: asString(json['url'] ?? json['parse']),
       referer: asString(json['referer']),
       note: asString(json['note']),
+      ps: asInt(json['ps']),
       episodes: asList(json['episodes'])
           .whereType<Map>()
           .map((item) => PlayEpisode.fromJson(asMap(item)))

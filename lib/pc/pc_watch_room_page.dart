@@ -327,12 +327,8 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
         }
       }
       if (rawUrl == null || rawUrl.isEmpty) throw Exception('该影片暂无可播放地址');
-      final lower = rawUrl.toLowerCase();
-      final needParse =
-          needsParse ||
-          lower.contains('player-code-') ||
-          lower.startsWith('section:') ||
-          lower.startsWith('cycani_section:');
+      // 按后端播放器解析状态对接：开启用解析接口，关闭直连。
+      final needParse = needsParse;
       final resolved = await _resolver.resolve(
         rawUrl: rawUrl,
         playFromCode: playFromCode,

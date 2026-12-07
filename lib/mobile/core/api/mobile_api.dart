@@ -71,8 +71,11 @@ class MobileApi {
     String sourceCode,
     String rawUrl, {
     int mid = 2,
+    bool needsParse = false,
   }) async {
     final code = sourceCode.trim();
+    // 解析状态关闭：直连。
+    if (!needsParse) return rawUrl;
     if (code.isEmpty || code.toLowerCase() == 'direct') return rawUrl;
     try {
       final parsed = await _client.get(
