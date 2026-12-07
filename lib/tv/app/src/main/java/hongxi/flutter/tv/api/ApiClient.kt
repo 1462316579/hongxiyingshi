@@ -164,9 +164,14 @@ object ApiClient {
         val ok = code == 1 || code == 200 || (code == 0 && (msg.equals("success", true) || msg.equals("ok", true)))
         if (!ok) throw ApiException(code, msg.ifBlank { "请求失败($code)" })
 
-        // If paged/list shape, return whole object for caller.
-        if (obj.has("list") || obj.has("total") || obj.has("page")) {
+        val hasList = obj.has("list")
+        val hasPaging = obj.has("total") || obj.has("page") || obj.has("limit") || obj.has("pages")
+        if (hasList && hasPaging) {
             return gson.fromJson(obj, type)
+        }
+        if (hasList) {
+            val listEl = obj.get("list")
+            if (listEl != null && !listEl.isJsonNull) return gson.fromJson(listEl, type)
         }
         val data = obj.get("data")
         return if (data != null && !data.isJsonNull) gson.fromJson(data, type) else gson.fromJson(obj, type)

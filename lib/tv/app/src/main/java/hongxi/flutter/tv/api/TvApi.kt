@@ -193,7 +193,7 @@ object TvApi {
     fun resolvePlay(ctx: Context, source: PlaySource?, rawUrl: String): String {
         val url = rawUrl.trim().replace("\\/", "/")
         val lower = url.lowercase()
-        val needsParse = (source != null && source.type.equals("json", true) && source.url.isNotBlank()) ||
+        val needsParse = (source?.needsParse == true) ||
             lower.contains("player-code-") ||
             lower.startsWith("section:") ||
             lower.startsWith("cycani_section:")

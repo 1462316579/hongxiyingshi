@@ -64,9 +64,13 @@ data class PlaySource(
     val type: String = "",
     val url: String = "",
     val referer: String = "",
+    val ps: Int = 0,
     val episodes: List<PlayEpisode> = emptyList(),
     val qualities: List<PlayQuality> = emptyList()
-)
+) {
+    val needsParse: Boolean
+        get() = ps == 1 || url.isNotBlank()
+}
 
 data class PlayQuality(
     val name: String = "默认",
