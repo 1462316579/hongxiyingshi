@@ -18,6 +18,7 @@ class SplashPage extends StatefulWidget {
 
 class _SplashPageState extends State<SplashPage> {
   Map<String, bool>? _modules;
+  Future<Map<String, bool>?>? _modulesFuture;
   bool _navigated = false;
   bool _showAd = false;
   Timer? _adTimeout;
@@ -46,19 +47,14 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _boot() async {
-    final minDelay = Future<void>.delayed(const Duration(seconds: 2));
     final permFuture = _requestBasePermissions();
-    try {
-      _modules = await MobileApi.instance.fetchModuleConfig().timeout(
-        const Duration(seconds: 6),
-      );
-    } catch (_) {
-      _modules = null;
-    }
-    await minDelay;
-    await permFuture.timeout(const Duration(seconds: 8), onTimeout: () {});
+    _modulesFuture = MobileApi.instance
+        .fetchModuleConfig()
+        .timeout(const Duration(seconds: 6))
+        .then<Map<String, bool>?>((v) => v)
+        .catchError((_) => null);
 
-    // Ensure ad config/sdk init attempted.
+    // 广告初始化与模块配置并行，不强制等待启动图最小展示时长。
     try {
       await AdsManager.instance.init().timeout(const Duration(seconds: 6));
     } catch (_) {}
@@ -72,18 +68,36 @@ class _SplashPageState extends State<SplashPage> {
         AdsManager.instance.yfInitialized;
 
     if (canShowYfSplash) {
+      // 配置了开屏广告：直接显示广告覆盖层。
       setState(() => _showAd = true);
       _adTimeout = Timer(const Duration(seconds: 6), _goNext);
+      unawaited(
+        permFuture.timeout(const Duration(seconds: 8), onTimeout: () {}),
+      );
       return;
     }
 
+    // 无广告：短暂展示启动图后进入首页。
+    try {
+      _modules = await _modulesFuture;
+    } catch (_) {
+      _modules = null;
+    }
+    await permFuture.timeout(const Duration(seconds: 8), onTimeout: () {});
+    if (!mounted || _navigated) return;
     _goNext();
   }
 
-  void _goNext() {
+  Future<void> _goNext() async {
     if (_navigated || !mounted) return;
     _navigated = true;
     _adTimeout?.cancel();
+    if (_modules == null && _modulesFuture != null) {
+      try {
+        _modules = await _modulesFuture!.timeout(const Duration(seconds: 2));
+      } catch (_) {}
+    }
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => MobileShell(initialModules: _modules),
