@@ -72,17 +72,16 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
 
   Future<void> _startScanner({bool forceRestart = false}) async {
     if (!_cameraGranted || _handling) return;
+    if (forceRestart) {
+      try {
+        await _controller.stop();
+      } catch (_) {}
+    }
+    if (!mounted) return;
     try {
-      final state = _controller.value;
-      if (state.isRunning && !forceRestart) return;
-      if (forceRestart || state.isRunning) {
-        try {
-          await _controller.stop();
-        } catch (_) {}
-      }
-      if (!mounted) return;
       await _controller.start();
     } catch (_) {
+      // If start fails (e.g. already started), try a safe restart once.
       try {
         await _controller.stop();
       } catch (_) {}
