@@ -18,10 +18,12 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dart:convert';
+import 'package:window_manager/window_manager.dart';
 
 import 'package:idsfun/mobile/reference/page/models/video_streaming.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -3597,17 +3599,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       ),
       child: Row(
         children: [
-          IconButton(
-            icon: const Icon(AppIcons.back, color: Colors.white, size: 22),
-            onPressed: () {
-              if (_isFullScreen) {
-                _toggleFullScreen();
-              } else {
+          if (!_isFullScreen)
+            IconButton(
+              icon: const Icon(AppIcons.back, color: Colors.white, size: 22),
+              onPressed: () {
                 Navigator.of(context).pop();
-              }
-            },
-            splashRadius: 22,
-          ),
+              },
+              splashRadius: 22,
+            ),
           Expanded(
             child: Text(
               _videoDetail?['vod_name'] ?? '',
@@ -3820,6 +3819,17 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     _videoPlayerController?.play();
                   }
                 },
+                splashRadius: 22,
+              ),
+              // 下一集
+              IconButton(
+                icon: Icon(AppIcons.next, size: 20, color: Colors.white),
+                onPressed:
+                    (_currentPlayFromIndex < _playUrlsList.length &&
+                        _currentEpisodeIndex + 1 <
+                            _playUrlsList[_currentPlayFromIndex].length)
+                    ? () => _switchEpisode(_currentEpisodeIndex + 1)
+                    : null,
                 splashRadius: 22,
               ),
               // 已播放时间
@@ -5418,12 +5428,21 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     _startPlayback();
   }
 
-  void _toggleFullScreen() {
+  void _toggleFullScreen() async {
+    final next = !_isFullScreen;
     setState(() {
-      _isFullScreen = !_isFullScreen;
+      _isFullScreen = next;
     });
 
-    if (_isFullScreen) {
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      try {
+        await windowManager.ensureInitialized();
+        await windowManager.setFullScreen(next);
+      } catch (_) {}
+      return;
+    }
+
+    if (next) {
       SystemChrome.setPreferredOrientations([
         DeviceOrientation.landscapeLeft,
         DeviceOrientation.landscapeRight,

@@ -33,8 +33,14 @@ class PcColors {
   static const LinearGradient heroFade = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Colors.transparent, Color(0xE608090D)],
-    stops: [0.45, 1],
+    colors: [
+      Color(0x0008090D),
+      Color(0x0008090D),
+      Color(0x6608090D),
+      Color(0xCC08090D),
+      Color(0xFF08090D),
+    ],
+    stops: [0.0, 0.35, 0.62, 0.85, 1.0],
   );
 }
 
