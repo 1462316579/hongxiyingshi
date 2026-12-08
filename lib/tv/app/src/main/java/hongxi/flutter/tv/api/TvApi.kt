@@ -333,9 +333,20 @@ object TvApi {
         return try {
             val raw = ApiClient.getRaw(ctx, requestUrl)
             lastParseDebug = "custom_parse=$raw".take(500)
-            parseResponseResult(raw)
+            val parsed = parseResponseResult(raw)
+            if (parsed != null) return parsed
+            // 解析接口返回失败但接口可用时，回退到WebView嗅探该解析页（兼容NBY等“接口失败但页面可嗅探”场景）
+            if (requestUrl.startsWith("http://", true) || requestUrl.startsWith("https://", true)) {
+                lastParseDebug = "custom_parse_fallback_sniff=${raw.toString().take(260)}"
+                return ResolvedPlay(url = requestUrl, sniff = true, sniffUrl = requestUrl)
+            }
+            null
         } catch (e: Exception) {
             lastParseDebug = "custom_parse_err=${e.message}"
+            // 请求异常时也可尝试嗅探解析页
+            if (requestUrl.startsWith("http://", true) || requestUrl.startsWith("https://", true)) {
+                return ResolvedPlay(url = requestUrl, sniff = true, sniffUrl = requestUrl)
+            }
             null
         }
     }
