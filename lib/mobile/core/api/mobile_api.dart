@@ -1019,6 +1019,7 @@ class MobileApi {
   Future<Paged<Map<String, dynamic>>> fetchNovelList({
     int typeId = 0,
     String keyword = '',
+    String level = '',
     int page = 1,
     int limit = 30,
   }) async {
@@ -1027,6 +1028,7 @@ class MobileApi {
       query: {
         'type_id': typeId,
         if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
+        if (level.trim().isNotEmpty) 'level': level.trim(),
         'page': page,
         'limit': limit,
       },
@@ -1058,6 +1060,7 @@ class MobileApi {
   Future<Paged<Map<String, dynamic>>> fetchComicList({
     int typeId = 0,
     String keyword = '',
+    String level = '',
     int page = 1,
     int limit = 30,
   }) async {
@@ -1066,6 +1069,7 @@ class MobileApi {
       query: {
         'type_id': typeId,
         if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
+        if (level.trim().isNotEmpty) 'level': level.trim(),
         'page': page,
         'limit': limit,
       },

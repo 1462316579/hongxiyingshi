@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
+import '../reference/models/banner_model.dart';
+import '../reference/page/models/banner.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
@@ -18,6 +20,7 @@ class ModuleContentList extends StatefulWidget {
     required this.onItemTap,
     this.grid = true,
     this.showFeatured = true,
+    this.showBanner = false,
   });
 
   final String title;
@@ -25,6 +28,7 @@ class ModuleContentList extends StatefulWidget {
   final bool asTab;
   final bool grid;
   final bool showFeatured;
+  final bool showBanner;
   final ValueChanged<Map<String, dynamic>> onItemTap;
 
   @override
@@ -36,6 +40,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
   final _search = TextEditingController();
   List<dynamic> _categories = const [];
   List<Map<String, dynamic>> _items = const [];
+  List<BannerModel> _banners = const [];
+  bool _loadingBanners = false;
   int _category = 0;
   int _page = 1;
   int _total = 0;
@@ -111,7 +117,40 @@ class _ModuleContentListState extends State<ModuleContentList> {
   @override
   void initState() {
     super.initState();
+    _loadBanners();
     _loadCategories();
+  }
+
+  Future<void> _loadBanners() async {
+    if (!widget.showBanner || (widget.mid != 2 && widget.mid != 12)) return;
+    setState(() => _loadingBanners = true);
+    try {
+      final result = widget.mid == 2
+          ? await _api.fetchNovelList(level: '9', page: 1, limit: 8)
+          : await _api.fetchComicList(level: '9', page: 1, limit: 8);
+      if (!mounted) return;
+      final banners = <BannerModel>[];
+      for (final item in result.items) {
+        final map = item;
+        final id = asInt(map['art_id'] ?? map['manga_id'] ?? map['id']);
+        final name = asString(
+          map['art_name'] ?? map['manga_name'] ?? map['name'] ?? map['title'],
+        );
+        final pic = _api.imageUrl(
+          asString(
+            map['art_pic'] ?? map['manga_pic'] ?? map['pic'] ?? map['cover'],
+          ),
+        );
+        if (id <= 0 || pic.isEmpty) continue;
+        banners.add(BannerModel(vodId: id, vodName: name, imageUrl: pic));
+      }
+      setState(() {
+        _banners = banners;
+        _loadingBanners = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingBanners = false);
+    }
   }
 
   @override
@@ -445,16 +484,38 @@ class _ModuleContentListState extends State<ModuleContentList> {
   }
 
   Widget _body() {
-    if (_loading && _items.isEmpty) return const GlassLoading();
+    if (_loading && _items.isEmpty) {
+      if (_loadingBanners || _banners.isNotEmpty) {
+        return RefreshIndicator(
+          onRefresh: () => _load(refresh: true),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 100),
+            children: [
+              _bannerSection(),
+              const Padding(
+                padding: EdgeInsets.only(top: 40),
+                child: GlassLoading(),
+              ),
+            ],
+          ),
+        );
+      }
+      return const GlassLoading();
+    }
     if (_error != null && _items.isEmpty) {
       return GlassErrorView(
         message: _error!,
         onRetry: () => _load(refresh: true),
       );
     }
-    if (_items.isEmpty) return GlassEmpty(message: '暂无${widget.title}数据');
+    if (_items.isEmpty && _banners.isEmpty) {
+      return GlassEmpty(message: '暂无${widget.title}数据');
+    }
     return RefreshIndicator(
-      onRefresh: () => _load(refresh: true),
+      onRefresh: () async {
+        await _loadBanners();
+        await _load(refresh: true);
+      },
       child: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
           if (notification.metrics.extentAfter < 220 &&
@@ -465,28 +526,93 @@ class _ModuleContentListState extends State<ModuleContentList> {
           }
           return false;
         },
-        child: widget.grid ? _grid() : _list(),
+        child: CustomScrollView(
+          slivers: [
+            if (_banners.isNotEmpty)
+              SliverToBoxAdapter(child: _bannerSection()),
+            if (_items.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 40),
+                  child: GlassEmpty(message: '暂无${widget.title}数据'),
+                ),
+              )
+            else if (widget.grid)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.62,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => _card(_items[index], grid: true),
+                    childCount: _items.length,
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => _card(_items[index], grid: false),
+                    childCount: _items.length,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _grid() => GridView.builder(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 3,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 10,
-      childAspectRatio: 0.62,
-    ),
-    itemCount: _items.length,
-    itemBuilder: (context, index) => _card(_items[index], grid: true),
-  );
+  Widget _bannerSection() {
+    if (!widget.showBanner || _banners.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: BannerWidget(
+        banners: _banners,
+        height: 180,
+        onBannerTap: (id) {
+          final match = _items.where((e) {
+            final itemId = asInt(e['art_id'] ?? e['manga_id'] ?? e['id']);
+            return itemId == id;
+          });
+          final item = match.isNotEmpty
+              ? match.first
+              : <String, dynamic>{
+                  if (widget.mid == 2) 'art_id': id else 'manga_id': id,
+                  if (widget.mid == 2)
+                    'art_name': _bannerName(id)
+                  else
+                    'manga_name': _bannerName(id),
+                  if (widget.mid == 2)
+                    'art_pic': _bannerPic(id)
+                  else
+                    'manga_pic': _bannerPic(id),
+                };
+          widget.onItemTap(item);
+        },
+      ),
+    );
+  }
 
-  Widget _list() => ListView.builder(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-    itemCount: _items.length,
-    itemBuilder: (context, index) => _card(_items[index], grid: false),
-  );
+  String _bannerName(int id) {
+    for (final b in _banners) {
+      if (b.vodId == id) return b.vodName;
+    }
+    return widget.title;
+  }
+
+  String _bannerPic(int id) {
+    for (final b in _banners) {
+      if (b.vodId == id) return b.imageUrl;
+    }
+    return '';
+  }
 
   Widget _card(Map<String, dynamic> item, {required bool grid}) {
     final name = asString(
