@@ -1,19 +1,19 @@
 # fastforge deb 打包配置
 # 文档: https://fastforge.dev/makers/deb
-display_name: 宏曦影视
+display_name: 影视猫
 package_name: hongxi-yingshi
 
 # TODO: 替换为真实的维护者信息
 maintainer:
   name: Hongxi
-  email: noreply@2026.homes
+  email: noreply@tvcat666.cc
 
 priority: optional
 section: video
 installed_size: 50000
 
-generic_name: 宏曦影视
-description: 宏曦影视桌面端
+generic_name: 影视猫
+description: 影视猫桌面端
 
 categories:
   - AudioVideo
@@ -33,7 +33,7 @@ icon: assets/image/app_icon.png
 postinstall_scripts:
   - "ln -sf /opt/idsfun/idsfun /usr/bin/hongxi-yingshi"
   - "sed -i 's|^Exec=.*|Exec=/opt/idsfun/idsfun %U|' /usr/share/applications/idsfun.desktop"
-  - "sed -i 's|^Name=.*|Name=宏曦影视|' /usr/share/applications/idsfun.desktop"
+  - "sed -i 's|^Name=.*|Name=影视猫|' /usr/share/applications/idsfun.desktop"
   - "chmod 644 /usr/share/applications/idsfun.desktop"
 
 # 运行时依赖: 应用链接了 libmpv (media_kit) 与 ALSA (volume_controller)。

@@ -4,7 +4,7 @@
     android:background="@color/tv_bg" android:orientation="vertical" android:padding="32dp">
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="设置" android:textColor="@color/tv_text" android:textSize="32sp" android:textStyle="bold"/>
     <TextView android:id="@+id/tvInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:textColor="@color/tv_text_muted" android:textSize="18sp"/>
-    <EditText android:id="@+id/etApiBase" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="16dp" android:background="@drawable/tv_card_bg" android:padding="14dp" android:textColor="@color/tv_text" android:textColorHint="@color/tv_text_muted" android:hint="http://2026.homes/api"/>
+    <EditText android:id="@+id/etApiBase" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="16dp" android:background="@drawable/tv_card_bg" android:padding="14dp" android:textColor="@color/tv_text" android:textColorHint="@color/tv_text_muted" android:hint="https://tvcat666.cc/api"/>
     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="horizontal">
         <TextView android:id="@+id/btnSave" style="@style/TvPrimaryButton" android:layout_width="wrap_content" android:layout_height="42dp" android:text="保存"/>
         <TextView android:id="@+id/btnReset" style="@style/TvNavButton" android:layout_width="wrap_content" android:layout_height="42dp" android:layout_marginStart="14dp" android:text="恢复默认"/>

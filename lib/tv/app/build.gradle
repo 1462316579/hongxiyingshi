@@ -22,7 +22,7 @@ android {
         versionCode 1
         versionName "1.0.0"
 
-        buildConfigField "String", "DEFAULT_API_BASE", "\"http://2026.homes/api\""
+        buildConfigField "String", "DEFAULT_API_BASE", "\"https://tvcat666.cc/api\""
     }
 
     signingConfigs {

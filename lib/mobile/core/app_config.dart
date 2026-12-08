@@ -7,13 +7,13 @@
 class AppConfig {
   const AppConfig._();
 
-  static const String appName = '宏曦影视';
+  static const String appName = '影视猫';
   static const String appVersion = '1.0.0';
 
   /// 默认接口地址（与 maccms-app 保持一致）。
   static const String defaultApiBase = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://2026.homes/api',
+    defaultValue: 'https://tvcat666.cc/api',
   );
 
   /// 页面分页大小。

@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = idsfun
+PRODUCT_NAME = 影视猫
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.idsfun.idsfun
+PRODUCT_BUNDLE_IDENTIFIER = cc.tvcat666.mac
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.idsfun. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 影视猫. All rights reserved.

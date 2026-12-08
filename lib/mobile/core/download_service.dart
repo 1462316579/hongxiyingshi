@@ -181,7 +181,7 @@ class DownloadService extends ChangeNotifier {
   Future<String> _resolveBaseDir() async {
     if (Platform.isAndroid) {
       await _ensureStoragePermission();
-      String appName = '宏曦影视';
+      String appName = '影视猫';
       try {
         final info = await PackageInfo.fromPlatform();
         if (info.appName.trim().isNotEmpty) appName = info.appName;

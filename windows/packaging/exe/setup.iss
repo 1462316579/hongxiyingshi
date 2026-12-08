@@ -1,4 +1,4 @@
-; Inno Setup script for 宏曦影视 (Windows)
+; Inno Setup script for 影视猫 (Windows)
 ; Build with: ISCC.exe /DAppVersion=1.0.0 /DSourceDir=build\windows\x64\runner\Release /DOutputDir=dist setup.iss
 
 #ifndef AppVersion
@@ -13,13 +13,13 @@
 #define OutputDir "dist"
 #endif
 
-#define AppName "宏曦影视"
+#define AppName "影视猫"
 #define AppExeName "idsfun.exe"
 #define AppPublisher "Hongxi"
 #define AppURL "https://github.com/1462316579/maccms10-app"
 
 [Setup]
-AppId={{6D1B8D6A-4F2A-4D6A-9C9D-202600000001}}
+AppId={{ADBBBE01-9ADA-45E8-931A-A59C23B461DF}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}

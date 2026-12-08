@@ -134,13 +134,13 @@ copy_outputs() {
     fi
     case "$f" in
       *.deb)
-        target="$out_dir/宏曦影视-${VERSION}-linux-${arch}.deb"
+        target="$out_dir/影视猫-${VERSION}-linux-${arch}.deb"
         ;;
       *.rpm)
-        target="$out_dir/宏曦影视-${VERSION}-linux-${arch}.rpm"
+        target="$out_dir/影视猫-${VERSION}-linux-${arch}.rpm"
         ;;
       *.AppImage)
-        target="$out_dir/宏曦影视-${VERSION}-linux-${arch}.AppImage"
+        target="$out_dir/影视猫-${VERSION}-linux-${arch}.AppImage"
         ;;
       *)
         target=""
@@ -216,7 +216,7 @@ find dist -maxdepth 3 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppI
 
 # 兼容旧路径：x64 构建时保留固定命名副本
 if [[ " ${BUILT_ARCHES[*]} " == *" x64 "* ]]; then
-  if [[ -f "dist/linux-x64/宏曦影视-${VERSION}-linux-x64.deb" ]]; then
+  if [[ -f "dist/linux-x64/影视猫-${VERSION}-linux-x64.deb" ]]; then
     : # already in place
   fi
 fi

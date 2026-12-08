@@ -165,7 +165,7 @@ class DownloadManager extends ChangeNotifier {
       if (!granted) {
         throw StateError('未获得存储权限，无法写入公共下载目录');
       }
-      String appName = '宏曦影视';
+      String appName = '影视猫';
       try {
         final info = await PackageInfo.fromPlatform();
         if (info.appName.trim().isNotEmpty) appName = info.appName;

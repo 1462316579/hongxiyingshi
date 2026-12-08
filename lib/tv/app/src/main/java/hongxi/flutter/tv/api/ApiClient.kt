@@ -33,7 +33,7 @@ object ApiClient {
         var v = raw.trim().trimEnd('/')
         if (v.isEmpty()) return BuildConfig.DEFAULT_API_BASE
         if (!v.startsWith("http://") && !v.startsWith("https://")) v = "http://$v"
-        // Accept root domain (2026.homes) or /api form; backend API is under /api/v1.
+        // Accept root domain (tvcat666.cc) or /api form; backend API is under /api/v1.
         val uri = runCatching { java.net.URI(v) }.getOrNull()
         val path = (uri?.path ?: "").trimEnd('/')
         if (path.isEmpty() || path == "/") {
