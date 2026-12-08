@@ -924,7 +924,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.group_rounded,
                   size: 18,
                   color: Theme.of(context).colorScheme.onSurface
@@ -966,7 +966,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFE7E9EE)),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.settings_rounded,
                 size: 20,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -1392,7 +1392,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                         _replyToName = null;
                         _msgCtrl.clear();
                       }),
-                      child: const Icon(
+                      child: Icon(
                         Icons.close,
                         size: 16,
                         color: Theme.of(context).colorScheme.onSurface

@@ -310,7 +310,7 @@ class _SettingTile extends StatelessWidget {
                 ),
                 if (onTap != null) ...[
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
                     color: Theme.of(context).colorScheme.onSurface
