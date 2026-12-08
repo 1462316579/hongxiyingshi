@@ -4226,8 +4226,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: SizedBox(
-                        width: 92,
-                        height: 92,
+                        width: 96,
+                        height: 136,
                         child: pic.isNotEmpty
                             ? Image.network(
                                 pic,
