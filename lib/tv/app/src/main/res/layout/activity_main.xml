@@ -39,6 +39,11 @@
             android:gravity="center"
             android:orientation="vertical">
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <TextView
                 android:id="@+id/nav_home"
                 android:layout_width="match_parent"
@@ -55,7 +60,7 @@
 
             <ScrollView
                 android:layout_width="match_parent"
-                android:layout_height="220dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:scrollbars="none">
                 <LinearLayout
@@ -130,6 +135,10 @@
                 android:text="我的"
                 android:textColor="@color/tv_text_muted"
                 android:textSize="18sp" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
         </LinearLayout>
 
         <!-- Right content -->
