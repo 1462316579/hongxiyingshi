@@ -19,9 +19,10 @@ class ScanTvLoginPage extends StatefulWidget {
   State<ScanTvLoginPage> createState() => _ScanTvLoginPageState();
 }
 
-class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
+class _ScanTvLoginPageState extends State<ScanTvLoginPage>
+    with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
-    autoStart: true,
+    autoStart: false,
     formats: const [BarcodeFormat.qrCode],
   );
   bool _handling = false;
@@ -31,10 +32,30 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ensureCameraPermission();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_cameraGranted || _checkingPermission) return;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _startScanner();
+        break;
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+        _controller.stop();
+        break;
+    }
+  }
+
   Future<void> _ensureCameraPermission() async {
+    setState(() {
+      _checkingPermission = true;
+    });
     var status = await Permission.camera.status;
     if (!status.isGranted) {
       status = await Permission.camera.request();
@@ -44,13 +65,30 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
       _cameraGranted = status.isGranted;
       _checkingPermission = false;
     });
-    if (status.isPermanentlyDenied && mounted) {
+    if (status.isGranted) {
+      await _startScanner();
+    } else if (status.isPermanentlyDenied && mounted) {
       showGlassMessage(context, '相机权限被拒绝，请在系统设置中开启');
+    }
+  }
+
+  Future<void> _startScanner() async {
+    if (!_cameraGranted || _handling) return;
+    try {
+      // Avoid "start() while already started" after hot restart/lifecycle changes.
+      try {
+        await _controller.stop();
+      } catch (_) {}
+      if (!mounted) return;
+      await _controller.start();
+    } catch (_) {
+      // Error will be surfaced by MobileScanner errorBuilder when scanner fails.
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
@@ -195,19 +233,14 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage> {
 
   Future<void> _resetScanner() async {
     _handling = false;
-    try {
-      await _controller.start();
-    } catch (_) {
-      // 页面退出或相机被系统回收时不影响其他功能。
-    }
+    await _startScanner();
   }
 
   Future<void> _retryCamera() async {
+    _handling = false;
     await _ensureCameraPermission();
     if (!_cameraGranted || !mounted) return;
-    try {
-      await _controller.start();
-    } catch (_) {}
+    await _startScanner();
   }
 
   @override
@@ -353,7 +386,7 @@ class _CameraError extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                '相机启动失败：${error.errorCode}\n请检查系统相机权限后重试',
+                '相机启动失败：${error.errorCode}\n${error.errorDetails?.message ?? '请检查系统相机权限后重试'}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 13,
