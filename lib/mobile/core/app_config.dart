@@ -13,7 +13,7 @@ class AppConfig {
   /// 默认接口地址（与 maccms-app 保持一致）。
   static const String defaultApiBase = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://tvcat666.cc/api',
+    defaultValue: 'http://2026.homes/api',
   );
 
   /// 页面分页大小。

@@ -15,7 +15,7 @@ class SettingsActivity : FragmentActivity() {
         setContentView(R.layout.activity_settings)
         val et = findViewById<EditText>(R.id.etApiBase)
         val info = findViewById<TextView>(R.id.tvInfo)
-        info.text = "默认地址：${BuildConfig.DEFAULT_API_BASE}\n可输入 tvcat666.cc 或完整 /api 地址。"
+        info.text = "默认地址：${BuildConfig.DEFAULT_API_BASE}\n可输入 2026.homes 或完整 /api 地址。"
         et.setText(ApiClient.getBaseUrl(this))
         findViewById<TextView>(R.id.btnSave).setOnClickListener {
             val v = et.text.toString().trim()
