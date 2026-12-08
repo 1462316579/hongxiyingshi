@@ -1,45 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/profile_panel_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:padding="24dp"
     android:visibility="gone">
 
+    <!-- 登录/注册 -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:id="@+id/profile_login_panel"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:background="@drawable/tv_card_bg"
-        android:gravity="center"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:padding="24dp">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="扫码登录" android:textColor="@color/tv_text" android:textSize="24sp" android:textStyle="bold"/>
-        <ImageView android:id="@+id/main_iv_qr" android:layout_width="240dp" android:layout_height="240dp" android:layout_marginTop="20dp" android:background="#FFFFFF" android:padding="8dp" android:visibility="gone"/>
-        <TextView android:id="@+id/main_tv_qr_hint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="点击获取二维码" android:textColor="@color/tv_text_muted" android:textSize="15sp"/>
-        <TextView android:id="@+id/main_btn_qr" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginTop="14dp" android:background="@drawable/tv_focus_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:minWidth="160dp" android:paddingStart="24dp" android:paddingEnd="24dp" android:text="获取二维码" android:textColor="@color/tv_text" android:textSize="16sp"/>
-    </LinearLayout>
 
-    <View android:layout_width="20dp" android:layout_height="match_parent"/>
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:background="@drawable/tv_card_bg"
-        android:gravity="center_vertical"
-        android:orientation="vertical"
-        android:padding="28dp">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="账号登录 / 注册" android:textColor="@color/tv_text" android:textSize="24sp" android:textStyle="bold"/>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="账号" android:textColor="@color/tv_text" android:textSize="15sp"/>
-        <EditText android:id="@+id/main_et_username" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/tv_input_bg" android:focusable="true" android:focusableInTouchMode="true" android:hint="请输入账号" android:paddingStart="16dp" android:paddingEnd="16dp" android:textColor="@color/tv_text" android:textColorHint="#88A8B8C8" android:textSize="16sp"/>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="密码" android:textColor="@color/tv_text" android:textSize="15sp"/>
-        <EditText android:id="@+id/main_et_password" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/tv_input_bg" android:focusable="true" android:focusableInTouchMode="true" android:hint="请输入密码" android:inputType="textPassword" android:paddingStart="16dp" android:paddingEnd="16dp" android:textColor="@color/tv_text" android:textColorHint="#88A8B8C8" android:textSize="16sp"/>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="horizontal">
-            <TextView android:id="@+id/main_btn_login" style="@style/TvPrimaryButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:text="登录" android:textSize="18sp" android:textStyle="bold"/>
-            <TextView android:id="@+id/main_btn_register" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="14dp" android:layout_weight="1" android:background="@drawable/tv_focus_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:text="注册" android:textColor="@color/tv_text" android:textSize="18sp" android:textStyle="bold"/>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/tv_card_bg"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="扫码登录" android:textColor="@color/tv_text" android:textSize="24sp" android:textStyle="bold"/>
+            <ImageView android:id="@+id/main_iv_qr" android:layout_width="240dp" android:layout_height="240dp" android:layout_marginTop="20dp" android:background="#FFFFFF" android:padding="8dp" android:visibility="gone"/>
+            <TextView android:id="@+id/main_tv_qr_hint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="点击获取二维码" android:textColor="@color/tv_text_muted" android:textSize="15sp"/>
+            <TextView android:id="@+id/main_btn_qr" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginTop="14dp" android:background="@drawable/tv_focus_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:minWidth="160dp" android:paddingStart="24dp" android:paddingEnd="24dp" android:text="获取二维码" android:textColor="@color/tv_text" android:textSize="16sp"/>
         </LinearLayout>
-        <TextView android:id="@+id/main_login_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="@color/tv_text_muted" android:textSize="14sp"/>
+
+        <View android:layout_width="20dp" android:layout_height="match_parent"/>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/tv_card_bg"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="28dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="账号登录 / 注册" android:textColor="@color/tv_text" android:textSize="24sp" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="账号" android:textColor="@color/tv_text" android:textSize="15sp"/>
+            <EditText android:id="@+id/main_et_username" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/tv_input_bg" android:focusable="true" android:focusableInTouchMode="true" android:hint="请输入账号" android:paddingStart="16dp" android:paddingEnd="16dp" android:textColor="@color/tv_text" android:textColorHint="#88A8B8C8" android:textSize="16sp"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="密码" android:textColor="@color/tv_text" android:textSize="15sp"/>
+            <EditText android:id="@+id/main_et_password" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:background="@drawable/tv_input_bg" android:focusable="true" android:focusableInTouchMode="true" android:hint="请输入密码" android:inputType="textPassword" android:paddingStart="16dp" android:paddingEnd="16dp" android:textColor="@color/tv_text" android:textColorHint="#88A8B8C8" android:textSize="16sp"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="horizontal">
+                <TextView android:id="@+id/main_btn_login" style="@style/TvPrimaryButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:text="登录" android:textSize="18sp" android:textStyle="bold"/>
+                <TextView android:id="@+id/main_btn_register" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="14dp" android:layout_weight="1" android:background="@drawable/tv_focus_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:text="注册" android:textColor="@color/tv_text" android:textSize="18sp" android:textStyle="bold"/>
+            </LinearLayout>
+            <TextView android:id="@+id/main_login_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="@color/tv_text_muted" android:textSize="14sp"/>
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+
+    <!-- 已登录个人中心 -->
+    <LinearLayout
+        android:id="@+id/profile_info_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="300dp"
+            android:layout_height="match_parent"
+            android:background="@drawable/tv_card_bg"
+            android:orientation="vertical"
+            android:padding="28dp">
+            <TextView android:id="@+id/main_tv_avatar" android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="center_horizontal" android:background="@drawable/tv_badge_bg" android:gravity="center" android:text="👤" android:textSize="34sp"/>
+            <TextView android:id="@+id/main_tv_user" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center" android:text="未登录" android:textColor="@color/tv_text" android:textSize="28sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/main_tv_user_tag" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="10dp" android:background="@drawable/tv_focus_bg" android:paddingLeft="14dp" android:paddingTop="6dp" android:paddingRight="14dp" android:paddingBottom="6dp" android:text="普通用户" android:textColor="@color/tv_text_muted" android:textSize="14sp"/>
+            <TextView android:id="@+id/main_tv_user_info" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:textColor="@color/tv_text_muted" android:textSize="14sp"/>
+            <TextView android:id="@+id/main_btn_vip" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="24dp" android:background="@drawable/tv_focus_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:text="开通会员 · 免广告权益" android:textColor="@color/tv_text" android:textSize="15sp"/>
+            <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#33FFFFFF" android:layout_marginBottom="16dp"/>
+            <TextView android:id="@+id/main_btn_logout" android:layout_width="match_parent" android:layout_height="44dp" android:background="@drawable/tv_focus_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:text="退出登录" android:textColor="@color/tv_text_muted" android:textSize="16sp"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="28dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="我的收藏" android:textColor="@color/tv_text" android:textSize="30sp" android:textStyle="bold"/>
+                <TextView android:id="@+id/main_btn_open_favorites" android:layout_width="wrap_content" android:layout_height="42dp" android:background="@drawable/tv_focus_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:paddingLeft="18dp" android:paddingRight="18dp" android:text="查看全部" android:textColor="@color/tv_text" android:textSize="15sp"/>
+                <TextView android:id="@+id/main_btn_open_history" android:layout_width="wrap_content" android:layout_height="42dp" android:layout_marginStart="12dp" android:background="@drawable/tv_focus_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:paddingLeft="18dp" android:paddingRight="18dp" android:text="观看历史" android:textColor="@color/tv_text" android:textSize="15sp"/>
+            </LinearLayout>
+            <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="20dp" android:layout_weight="1">
+                <GridView android:id="@+id/main_fav_grid" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="false" android:clipToPadding="false" android:horizontalSpacing="16dp" android:numColumns="5" android:stretchMode="columnWidth" android:verticalSpacing="16dp"/>
+                <LinearLayout android:id="@+id/main_empty_state" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:visibility="gone">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="暂无收藏" android:textColor="@color/tv_text" android:textSize="24sp" android:textStyle="bold"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="收藏喜欢的影片，这里会显示你的片单" android:textColor="@color/tv_text_muted" android:textSize="15sp"/>
+                    <TextView android:id="@+id/main_btn_go_home" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginTop="20dp" android:background="@drawable/tv_action_btn_bg" android:focusable="true" android:focusableInTouchMode="true" android:gravity="center" android:paddingLeft="28dp" android:paddingRight="28dp" android:text="去首页看看" android:textColor="@color/tv_bg" android:textSize="16sp"/>
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

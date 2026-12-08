@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -320,20 +321,60 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showProfilePanel() {
-        val token = ApiClient.getToken(this)
-        if (token.isNotBlank()) {
-            startActivity(Intent(this, ProfileActivity::class.java))
-            return
-        }
         showMainContent(false)
-        val status = findViewById<TextView>(R.id.main_login_status)
-        status.text = ""
-        val btnQr = findViewById<TextView>(R.id.main_btn_qr)
-        btnQr.setOnClickListener { loadMainQr() }
-        findViewById<TextView>(R.id.main_btn_login).setOnClickListener { doMainLogin(false) }
-        findViewById<TextView>(R.id.main_btn_register).setOnClickListener { doMainLogin(true) }
-        loadMainQr()
-        findViewById<TextView>(R.id.main_btn_qr).requestFocus()
+        val token = ApiClient.getToken(this)
+        val loginPanel = findViewById<View>(R.id.profile_login_panel)
+        val infoPanel = findViewById<View>(R.id.profile_info_panel)
+        if (token.isNotBlank()) {
+            loginPanel.visibility = View.GONE
+            infoPanel.visibility = View.VISIBLE
+            loadMainProfile()
+        } else {
+            infoPanel.visibility = View.GONE
+            loginPanel.visibility = View.VISIBLE
+            findViewById<TextView>(R.id.main_login_status).text = ""
+            findViewById<TextView>(R.id.main_btn_qr).setOnClickListener { loadMainQr() }
+            findViewById<TextView>(R.id.main_btn_login).setOnClickListener { doMainLogin(false) }
+            findViewById<TextView>(R.id.main_btn_register).setOnClickListener { doMainLogin(true) }
+            loadMainQr()
+            findViewById<TextView>(R.id.main_btn_qr).requestFocus()
+        }
+    }
+
+    private fun loadMainProfile() {
+        val name = findViewById<TextView>(R.id.main_tv_user)
+        val info = findViewById<TextView>(R.id.main_tv_user_info)
+        val tag = findViewById<TextView>(R.id.main_tv_user_tag)
+        val token = ApiClient.getToken(this)
+        if (token.isBlank()) { showProfilePanel(); return }
+        findViewById<TextView>(R.id.main_btn_logout).setOnClickListener {
+            ApiClient.setToken(this, "")
+            Toast.makeText(this, "已退出登录", Toast.LENGTH_SHORT).show()
+            showProfilePanel()
+        }
+        findViewById<TextView>(R.id.main_btn_open_favorites).setOnClickListener { startActivity(Intent(this, FavoritesActivity::class.java)) }
+        findViewById<TextView>(R.id.main_btn_open_history).setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
+        findViewById<TextView>(R.id.main_btn_go_home).setOnClickListener { selectRecommendTab(force = true) }
+        findViewById<TextView>(R.id.main_btn_vip).setOnClickListener { Toast.makeText(this, "请在手机端或网页端开通会员", Toast.LENGTH_SHORT).show() }
+        lifecycleScope.launch {
+            val u = withContext(Dispatchers.IO) { runCatching { TvApi.userInfo(this@MainActivity) }.getOrNull() }
+            if (u == null) {
+                name.text = "已登录"; info.text = ""; tag.text = "普通用户"
+            } else {
+                name.text = u.userNickName.ifBlank { u.userName.ifBlank { "用户${u.userId}" } }
+                info.text = "积分：${u.userPoints}"
+                tag.text = "普通用户"
+            }
+            val favs = withContext(Dispatchers.IO) { runCatching { TvApi.favorites(this@MainActivity, 1, 20).list }.getOrDefault(emptyList()) }
+            val grid = findViewById<GridView>(R.id.main_fav_grid)
+            val empty = findViewById<View>(R.id.main_empty_state)
+            val favVideos = favs.map { Video(vodId = it.vodId, vodName = it.vodName, vodPic = it.vodPic, vodRemarks = it.vodRemarks) }
+            grid.adapter = VideoGridAdapter(this@MainActivity, favVideos) { v -> startActivity(Intent(this@MainActivity, DetailActivity::class.java).putExtra("vod_id", v.vodId)) }
+            val isEmpty = favVideos.isEmpty()
+            grid.visibility = if (isEmpty) View.GONE else View.VISIBLE
+            empty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+            if (isEmpty) findViewById<View>(R.id.main_btn_go_home).requestFocus() else grid.requestFocus()
+        }
     }
 
     private fun doMainLogin(register: Boolean) {
@@ -351,8 +392,7 @@ class MainActivity : FragmentActivity() {
                     val res = withContext(Dispatchers.IO) { TvApi.login(this@MainActivity, u, p) }
                     if (!res.token.isNullOrBlank()) ApiClient.setToken(this@MainActivity, res.token)
                     status.text = "登录成功"
-                    startActivity(Intent(this@MainActivity, ProfileActivity::class.java))
-                    showMainContent(true)
+                    showProfilePanel()
                 }
             } catch (e: Exception) {
                 status.text = (if (register) "注册失败：" else "登录失败：") + (e.message ?: "")
