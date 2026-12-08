@@ -387,6 +387,21 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     ctrl.dispose();
   }
 
+  bool _isValidPlayUrl(String? url) {
+    final v = (url ?? '').trim();
+    if (v.isEmpty) return false;
+    final lower = v.toLowerCase();
+    if (!(lower.startsWith('http://') || lower.startsWith('https://')))
+      return false;
+    if (v.contains('<') ||
+        v.contains('>') ||
+        v.contains('"') ||
+        v.contains("'"))
+      return false;
+    final uri = Uri.tryParse(v);
+    return uri != null && uri.host.isNotEmpty;
+  }
+
   Future<void> _initPlayer() async {
     setState(() {
       _playerLoading = true;
@@ -395,7 +410,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     try {
       // 优先复用房间内已解析直链，避免重复解析
       String? playUrl = (widget.playUrl ?? '').trim();
-      if (playUrl.isEmpty) playUrl = null;
+      if (!_isValidPlayUrl(playUrl)) playUrl = null;
       final headers = <String, String>{
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
@@ -474,7 +489,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       if (!mounted || _disposed) return;
       setState(() {
         _playerLoading = false;
-        _playerError = '$e';
+        _playerError = '播放失败';
       });
     }
   }
@@ -485,7 +500,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     final v = c.value;
     if (v.hasError) {
       setState(() {
-        _playerError = v.errorDescription ?? '播放失败';
+        _playerError = '播放失败';
         _playerLoading = false;
       });
       return;

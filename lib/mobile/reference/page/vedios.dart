@@ -3031,6 +3031,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     setState(() => _isCreatingWatchRoom = true);
     try {
+      String? safePlayUrl = _currentPlayUrl.trim();
+      final lowerUrl = safePlayUrl.toLowerCase();
+      final validUrl =
+          safePlayUrl.isNotEmpty &&
+          (lowerUrl.startsWith('http://') || lowerUrl.startsWith('https://')) &&
+          !safePlayUrl.contains('<') &&
+          !safePlayUrl.contains('>') &&
+          Uri.tryParse(safePlayUrl)?.host.isNotEmpty == true;
+      if (!validUrl) safePlayUrl = null;
+
       final info = await _apiManager.createAndJoinWatchRoom(
         roomName: roomName,
         vodId: widget.vodId,
@@ -3039,7 +3049,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         password: password,
         userId: resolvedUserId,
         // 复用详情页已解析的直链，其他人进房无需再次解析
-        playUrl: _currentPlayUrl.isNotEmpty ? _currentPlayUrl : null,
+        playUrl: safePlayUrl,
         episodeIndex: _currentEpisodeIndex,
         sourceIndex: _currentPlayFromIndex,
       );
@@ -3071,7 +3081,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           vodId: widget.vodId,
           vodName: vodName,
           // 播放中创建房间时直接复用已解析地址，不重复解析
-          playUrl: _currentPlayUrl.isNotEmpty ? _currentPlayUrl : null,
+          playUrl: safePlayUrl,
           headers: headers.isNotEmpty ? headers : null,
           initialSourceIndex: _currentPlayFromIndex,
           initialEpisodeIndex: _currentEpisodeIndex,
