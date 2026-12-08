@@ -17,10 +17,9 @@
 #define AppExeName "idsfun.exe"
 #define AppPublisher "Hongxi"
 #define AppURL "https://github.com/1462316579/maccms10-app"
-#define AppId "6D1B8D6A-4F2A-4D6A-9C9D-202600000001"
 
 [Setup]
-AppId={{#AppId}}
+AppId={{6D1B8D6A-4F2A-4D6A-9C9D-202600000001}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
