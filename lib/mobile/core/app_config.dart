@@ -7,7 +7,7 @@
 class AppConfig {
   const AppConfig._();
 
-  static const String appName = '影视猫';
+  static const String appName = '世界羽联';
   static const String appVersion = '1.0.0';
 
   /// 默认接口地址（与 maccms-app 保持一致）。

@@ -12,11 +12,11 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace 'cc.tvcat666.tv'
+    namespace 'com.shijieyulian.tv'
     compileSdk 34
 
     defaultConfig {
-        applicationId "cc.tvcat666.tv"
+        applicationId "com.shijieyulian.tv"
         minSdk 21
         targetSdk 34
         versionCode 1

@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "影视猫" "\0"
-            VALUE "FileDescription", "影视猫" "\0"
+            VALUE "CompanyName", "世界羽联" "\0"
+            VALUE "FileDescription", "世界羽联" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "yingshimao" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 影视猫. All rights reserved." "\0"
-            VALUE "OriginalFilename", "yingshimao.exe" "\0"
-            VALUE "ProductName", "影视猫" "\0"
+            VALUE "InternalName", "shijieyulian" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 世界羽联. All rights reserved." "\0"
+            VALUE "OriginalFilename", "shijieyulian.exe" "\0"
+            VALUE "ProductName", "世界羽联" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

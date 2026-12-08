@@ -13,7 +13,7 @@ Flutter 桌面端，对接 `maccms-go` APP 接口，复用 `lib/mobile/core` 的
 ## 布局（对齐桌面流媒体参考）
 
 - **左侧固定侧边栏** `pc_sidebar.dart`
-  - 顶部 Logo（影视猫）
+  - 顶部 Logo（世界羽联）
   - 导航：首页 / 剧集 / 一起看 / 短剧 / 小说 / 漫画
   - 底部：设置 + 账户卡片（登录 / 已登录）
   - 选中项高亮色块 + 左侧 accent bar

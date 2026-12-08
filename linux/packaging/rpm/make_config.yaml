@@ -1,8 +1,8 @@
 # fastforge rpm 打包配置
-display_name: 影视猫
-package_name: yingshimao
-summary: 影视猫桌面端
-description: 影视猫桌面端
+display_name: 世界羽联
+package_name: shijieyulian
+summary: 世界羽联桌面端
+description: 世界羽联桌面端
 group: Applications/Multimedia
 vendor: Hongxi
 packager: Hongxi
@@ -30,4 +30,4 @@ categories:
   - Player
 
 startup_notify: true
-startup_wm_class: cc.tvcat666.yingshimao
+startup_wm_class: com.shijieyulian.app

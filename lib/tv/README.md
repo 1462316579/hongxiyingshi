@@ -11,9 +11,9 @@
 
 ## 目录
 
-- `app/src/main/java/cc/tvcat666/tv/api/`：API 客户端与业务接口
-- `app/src/main/java/cc/tvcat666/tv/data/`：数据模型
-- `app/src/main/java/cc/tvcat666/tv/ui/`：Main/Detail/Player/Search/Settings Activity
+- `app/src/main/java/com.shijieyulian.tv/api/`：API 客户端与业务接口
+- `app/src/main/java/com.shijieyulian.tv/data/`：数据模型
+- `app/src/main/java/com.shijieyulian.tv/ui/`：Main/Detail/Player/Search/Settings Activity
 - `app/src/main/res/layout/`：TV 布局（参考 SMTVCESHI 结构重建）
 - `app/src/main/res/drawable/`：液态玻璃背景、卡片、焦点选择器
 

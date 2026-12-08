@@ -164,7 +164,7 @@
                     android:textColor="@color/tv_accent"
                     android:textSize="14sp"
                     android:textStyle="bold" />
-                <cc.tvcat666.tv.ui.AlwaysMarqueeTextView
+                <com.shijieyulian.tv.ui.AlwaysMarqueeTextView
                     android:id="@+id/gonggao"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

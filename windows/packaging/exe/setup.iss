@@ -1,4 +1,4 @@
-; Inno Setup script for 影视猫 (Windows)
+; Inno Setup script for 世界羽联 (Windows)
 ; Build with: ISCC.exe /DAppVersion=1.0.0 /DSourceDir=build\windows\x64\runner\Release /DOutputDir=dist setup.iss
 
 #ifndef AppVersion
@@ -13,27 +13,27 @@
 #define OutputDir "dist"
 #endif
 
-#define AppName "影视猫"
-#define AppExeName "yingshimao.exe"
+#define AppName "世界羽联"
+#define AppExeName "shijieyulian.exe"
 #define AppPublisher "Hongxi"
 #define AppURL "https://github.com/1462316579/maccms10-app"
 
 [Setup]
-AppId={{ADBBBE01-9ADA-45E8-931A-A59C23B461DF}}
+AppId={{975AC26B-8D60-4C45-95C9-EB8BC016351B}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
 AppUpdatesURL={#AppURL}
-DefaultDirName={autopf}\YingshiMao
+DefaultDirName={autopf}\ShiJieYuLian
 DefaultGroupName={#AppName}
 ; Allow user to choose install path
 DisableDirPage=no
 ; Allow user to choose start menu folder
 DisableProgramGroupPage=no
 OutputDir={#OutputDir}
-OutputBaseFilename=yingshimao-{#AppVersion}-windows-x64-setup
+OutputBaseFilename=shijieyulian-{#AppVersion}-windows-x64-setup
 SetupIconFile=..\..\runner\resources\app_icon.ico
 Compression=lzma2
 SolidCompression=yes

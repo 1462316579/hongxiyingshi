@@ -1,13 +1,13 @@
 # fastforge / Inno Setup Windows 安装包配置
 # 文档: https://fastforge.dev/zh/makers/exe
-app_id: ADBBBE01-9ADA-45E8-931A-A59C23B461DF
+app_id: 975AC26B-8D60-4C45-95C9-EB8BC016351B
 publisher: Hongxi
 publisher_url: https://github.com/1462316579/maccms10-app
-display_name: 影视猫
-executable_name: yingshimao.exe
+display_name: 世界羽联
+executable_name: shijieyulian.exe
 create_desktop_icon: true
 setup_icon_file: windows/runner/resources/app_icon.ico
-install_dir_name: YingshiMao
+install_dir_name: ShiJieYuLian
 locales:
   - zh
   - en

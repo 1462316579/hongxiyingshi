@@ -1,7 +1,7 @@
 # fastforge appimage 打包配置
-display_name: 影视猫
-description: 影视猫桌面端
-package_name: yingshimao
+display_name: 世界羽联
+description: 世界羽联桌面端
+package_name: shijieyulian
 
 icon: assets/image/app_icon.png
 
@@ -16,7 +16,7 @@ keywords:
   - tv
 
 startup_notify: true
-startup_wm_class: cc.tvcat666.yingshimao
+startup_wm_class: com.shijieyulian.app
 
 # AppImage 运行时通常依赖系统图形/音频栈；mpv 由 media_kit 打包库提供。
 include: []

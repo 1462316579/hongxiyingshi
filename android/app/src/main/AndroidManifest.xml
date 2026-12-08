@@ -28,7 +28,7 @@
     <uses-permission android:name="${applicationId}.openadsdk.permission.TT_PANGOLIN" />
 
     <application
-        android:label="影视猫"
+        android:label="世界羽联"
         android:name=".App"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

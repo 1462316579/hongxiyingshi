@@ -55,7 +55,7 @@
 
 # Keep model names when parsed reflectively.
 -keep class **.*Model { *; }
--keep class cc.tvcat666.app.** { *; }
+-keep class com.shijieyulian.app.** { *; }
 
 # Suppress missing annotation warnings from third-party libraries.
 -dontwarn org.jetbrains.annotations.**

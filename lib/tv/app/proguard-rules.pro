@@ -1,8 +1,8 @@
 # TV app R8/ProGuard rules
 
 # Keep app models (Gson/serialization)
--keep class cc.tvcat666.tv.data.** { *; }
--keepclassmembers class cc.tvcat666.tv.data.** { <fields>; }
+-keep class com.shijieyulian.tv.data.** { *; }
+-keepclassmembers class com.shijieyulian.tv.data.** { <fields>; }
 
 # Keep Android components referenced by manifest/XML
 -keep public class * extends android.app.Activity

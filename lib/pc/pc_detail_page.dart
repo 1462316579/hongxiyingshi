@@ -597,7 +597,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
           IconButton(
             onPressed: () {
               final name = _detail?.item.name ?? '';
-              if (name.isNotEmpty) Share.share('我在影视猫看《$name》');
+              if (name.isNotEmpty) Share.share('我在世界羽联看《$name》');
             },
             icon: const Icon(Icons.share_outlined, color: PcColors.textSoft),
             tooltip: '分享',
