@@ -1,8 +1,8 @@
 # TV app R8/ProGuard rules
 
 # Keep app models (Gson/serialization)
--keep class hongxi.flutter.tv.data.** { *; }
--keepclassmembers class hongxi.flutter.tv.data.** { <fields>; }
+-keep class cc.tvcat666.tv.data.** { *; }
+-keepclassmembers class cc.tvcat666.tv.data.** { <fields>; }
 
 # Keep Android components referenced by manifest/XML
 -keep public class * extends android.app.Activity

@@ -12,11 +12,11 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace 'hongxi.flutter.tv'
+    namespace 'cc.tvcat666.tv'
     compileSdk 34
 
     defaultConfig {
-        applicationId "hongxi.flutter.tv"
+        applicationId "cc.tvcat666.tv"
         minSdk 21
         targetSdk 34
         versionCode 1
