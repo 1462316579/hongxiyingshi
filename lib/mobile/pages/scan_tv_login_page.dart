@@ -22,7 +22,7 @@ class ScanTvLoginPage extends StatefulWidget {
 class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
-    autoStart: false,
+    autoStart: true,
     formats: const [BarcodeFormat.qrCode],
   );
   bool _handling = false;
@@ -65,24 +65,31 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
       _cameraGranted = status.isGranted;
       _checkingPermission = false;
     });
-    if (status.isGranted) {
-      await _startScanner();
-    } else if (status.isPermanentlyDenied && mounted) {
+    if (status.isPermanentlyDenied && mounted) {
       showGlassMessage(context, '相机权限被拒绝，请在系统设置中开启');
     }
   }
 
-  Future<void> _startScanner() async {
+  Future<void> _startScanner({bool forceRestart = false}) async {
     if (!_cameraGranted || _handling) return;
     try {
-      // Avoid "start() while already started" after hot restart/lifecycle changes.
+      final state = _controller.value;
+      if (state.isRunning && !forceRestart) return;
+      if (forceRestart || state.isRunning) {
+        try {
+          await _controller.stop();
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      await _controller.start();
+    } catch (_) {
       try {
         await _controller.stop();
       } catch (_) {}
       if (!mounted) return;
-      await _controller.start();
-    } catch (_) {
-      // Error will be surfaced by MobileScanner errorBuilder when scanner fails.
+      try {
+        await _controller.start();
+      } catch (_) {}
     }
   }
 
@@ -233,14 +240,14 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
 
   Future<void> _resetScanner() async {
     _handling = false;
-    await _startScanner();
+    await _startScanner(forceRestart: true);
   }
 
   Future<void> _retryCamera() async {
     _handling = false;
     await _ensureCameraPermission();
     if (!_cameraGranted || !mounted) return;
-    await _startScanner();
+    await _startScanner(forceRestart: true);
   }
 
   @override
