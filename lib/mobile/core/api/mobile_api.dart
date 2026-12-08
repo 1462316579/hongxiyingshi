@@ -237,8 +237,8 @@ class MobileApi {
       });
       final exclude =
           pick(map, ['Exclude_content', 'exclude_content']).isNotEmpty
-          ? pick(map, ['Exclude_content', 'exclude_content'])
-          : pick(dataMap, ['Exclude_content', 'exclude_content']);
+              ? pick(map, ['Exclude_content', 'exclude_content'])
+              : pick(dataMap, ['Exclude_content', 'exclude_content']);
       final isSniff =
           typeVal == 1 || typeStr == 'sniff' || typeStr == 'webview';
       if (isSniff && u.isNotEmpty)
@@ -269,16 +269,16 @@ class MobileApi {
         final encoded = Uri.encodeComponent(url);
         final requestUrl =
             (endpoint.contains('{url}') || endpoint.contains('__URL__'))
-            ? endpoint
-                  .replaceAll('{url}', encoded)
-                  .replaceAll('__URL__', encoded)
-            : (endpoint.endsWith('=') ||
-                  endpoint.endsWith('&') ||
-                  endpoint.endsWith('?'))
-            ? (endpoint + url)
-            : (endpoint.contains('?')
-                  ? '$endpoint&url=$encoded'
-                  : '$endpoint?url=$encoded');
+                ? endpoint
+                    .replaceAll('{url}', encoded)
+                    .replaceAll('__URL__', encoded)
+                : (endpoint.endsWith('=') ||
+                        endpoint.endsWith('&') ||
+                        endpoint.endsWith('?'))
+                    ? (endpoint + url)
+                    : (endpoint.contains('?')
+                        ? '$endpoint&url=$encoded'
+                        : '$endpoint?url=$encoded');
         final data = await _client.get(requestUrl);
         final r = parseOne(data);
         if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
@@ -685,8 +685,8 @@ class MobileApi {
     final source = modules.isNotEmpty
         ? modules
         : nested.isNotEmpty
-        ? nested
-        : map;
+            ? nested
+            : map;
     return source.map((key, value) => MapEntry(key, asBool(value)));
   }
 
@@ -801,7 +801,8 @@ class MobileApi {
   Future<dynamic> getLegacy(
     String path, {
     Map<String, dynamic>? queryParameters,
-  }) => _client.get(path, query: queryParameters);
+  }) =>
+      _client.get(path, query: queryParameters);
 
   Future<dynamic> postLegacy(String path, {dynamic data}) =>
       _client.post(path, data: data);
@@ -1280,9 +1281,8 @@ class MobileApi {
         if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
       },
     );
-    final raw = data is List
-        ? data
-        : asMap(data)['list'] ?? asMap(data)['data'];
+    final raw =
+        data is List ? data : asMap(data)['list'] ?? asMap(data)['data'];
     return asList(
       raw,
     ).map(asMap).where((item) => item.isNotEmpty).toList(growable: false);
