@@ -109,12 +109,12 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '创建一起看房间',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
@@ -122,7 +122,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
             '正在观看：${widget.vodName}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+            style: TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
           ),
           const SizedBox(height: 16),
           GlassTextField(
@@ -143,7 +143,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(sheetContext),
-                  child: const Text('取消'),
+                  child: Text('取消'),
                 ),
               ),
               const SizedBox(width: 12),
@@ -153,7 +153,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                     'name': nameController.text.trim(),
                     'password': passwordController.text,
                   }),
-                  child: const Text('创建'),
+                  child: Text('创建'),
                 ),
               ),
             ],
@@ -221,12 +221,12 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               '输入房间密码',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 12),
@@ -242,14 +242,14 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('取消'),
+                    child: Text('取消'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('加入'),
+                    child: Text('加入'),
                   ),
                 ),
               ],
@@ -352,7 +352,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -410,9 +410,9 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error!, style: const TextStyle(color: GlassPalette.inkSoft)),
+            Text(_error!, style: TextStyle(color: GlassPalette.inkSoft)),
             const SizedBox(height: 12),
-            FilledButton(onPressed: _loadRooms, child: const Text('重试')),
+            FilledButton(onPressed: _loadRooms, child: Text('重试')),
           ],
         ),
       );
@@ -520,10 +520,10 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: GlassPalette.ink,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -562,7 +562,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                       [source, episode].where((e) => e.isNotEmpty).join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
@@ -581,10 +581,10 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                     vodName.isNotEmpty ? vodName : name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: GlassPalette.ink,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -614,7 +614,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                           color: const Color(0xFFFF8A3D),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
+                        child: Text(
                           '房主',
                           style: TextStyle(
                             color: Colors.white,
@@ -629,17 +629,17 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                           owner,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
-                            color: GlassPalette.inkSoft,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
                           ),
                         ),
                       ),
                       Text(
                         '$online/$maxUsers',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
-                          color: GlassPalette.inkFaint,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                         ),
                       ),
                     ],

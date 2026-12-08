@@ -149,7 +149,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: GlassPalette.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -183,7 +183,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                               top: 14,
                               child: Text(
                                 '房间名: ${_titleCtrl.text.trim().isEmpty ? "未命名" : _titleCtrl.text.trim()}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -199,7 +199,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                                   _selectedVodName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -211,12 +211,12 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       '房间标题',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: GlassPalette.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -237,12 +237,12 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                               horizontal: 10,
                               vertical: 12,
                             ),
-                            child: const Text(
+                            child: Text(
                               '选择视频',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: GlassPalette.ink,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ),
@@ -250,12 +250,12 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       '房间密码',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: GlassPalette.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -270,7 +270,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                         children: [
                           const Icon(
                             Icons.lock_outline_rounded,
-                            color: GlassPalette.inkFaint,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                             size: 20,
                           ),
                           const SizedBox(width: 8),
@@ -292,7 +292,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                               _obscure
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined,
-                              color: GlassPalette.inkFaint,
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                             ),
                             onPressed: () =>
                                 setState(() => _obscure = !_obscure),
@@ -306,9 +306,9 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           '${_pwdCtrl.text.length}/20',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: GlassPalette.inkFaint,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                           ),
                         ),
                       ),
@@ -327,7 +327,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                         onPressed: _busy ? null : _create,
                         child: Text(
                           _busy ? '创建中...' : '立即创建',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -431,7 +431,7 @@ class _WatchVideoSearchPageState extends State<_WatchVideoSearchPage> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: GlassPalette.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -452,7 +452,7 @@ class _WatchVideoSearchPageState extends State<_WatchVideoSearchPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  TextButton(onPressed: _search, child: const Text('搜索')),
+                  TextButton(onPressed: _search, child: Text('搜索')),
                 ],
               ),
             ),
@@ -463,7 +463,7 @@ class _WatchVideoSearchPageState extends State<_WatchVideoSearchPage> {
                   ? Center(
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: GlassPalette.inkSoft),
+                        style: TextStyle(color: GlassPalette.inkSoft),
                       ),
                     )
                   : ListView.builder(

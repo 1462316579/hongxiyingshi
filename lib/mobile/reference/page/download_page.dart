@@ -124,7 +124,9 @@ class _DownloadPageState extends State<DownloadPage> {
           completedByVod.putIfAbsent(key, () => []).add(t);
         }
 
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
+          backgroundColor: isDark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
           appBar: AppBar(
             leading: IconButton(
               icon: Icon(Icons.arrow_back),

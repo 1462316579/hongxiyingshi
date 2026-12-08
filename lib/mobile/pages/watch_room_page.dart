@@ -360,7 +360,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('发送聊天弹幕'),
+          title: Text('发送聊天弹幕'),
           content: TextField(
             controller: ctrl,
             autofocus: true,
@@ -370,11 +370,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text('取消'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('发送'),
+              child: Text('发送'),
             ),
           ],
         );
@@ -652,7 +652,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                   const SizedBox(height: 8),
                   Text(
                     _playerError!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white70,
                       fontSize: 12.5,
                     ),
@@ -661,7 +661,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                   const SizedBox(height: 10),
                   ElevatedButton(
                     onPressed: _initPlayer,
-                    child: const Text('重试'),
+                    child: Text('重试'),
                   ),
                 ],
               ),
@@ -742,7 +742,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                       '${asString(m['user'], '匿名')}: ${asString(m['text'])}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      style: TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ),
                 ),
@@ -812,7 +812,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               widget.vodName.isNotEmpty ? widget.vodName : widget.roomName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -867,7 +867,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               ),
               Text(
                 _fmt(pos.inMilliseconds),
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                style: TextStyle(color: Colors.white, fontSize: 12),
               ),
               Expanded(
                 child: SliderTheme(
@@ -896,7 +896,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               ),
               Text(
                 _fmt(dur.inMilliseconds),
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                style: TextStyle(color: Colors.white, fontSize: 12),
               ),
               IconButton(
                 icon: Icon(
@@ -933,15 +933,15 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                 const Icon(
                   Icons.group_rounded,
                   size: 18,
-                  color: GlassPalette.inkSoft,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   '$_onlineCount/10',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -974,7 +974,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               child: const Icon(
                 Icons.settings_rounded,
                 size: 20,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -1012,10 +1012,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             const SizedBox(width: 6),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],
@@ -1072,10 +1072,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                   '选集 · ${d.item.name}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1144,19 +1144,19 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               '房间设置',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.sync_rounded),
-              title: const Text('同步播放'),
+              title: Text('同步播放'),
               subtitle: Text(_status),
               onTap: () {
                 Navigator.pop(ctx);
@@ -1166,7 +1166,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.logout_rounded),
-              title: const Text('退出房间'),
+              title: Text('退出房间'),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.of(context).maybePop();
@@ -1199,9 +1199,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             child: Center(
               child: Text(
                 asString(m['text']),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: GlassPalette.inkFaint,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                 ),
               ),
             ),
@@ -1245,10 +1245,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               ),
               child: Text(
                 asString(m['text']),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.45,
-                  color: GlassPalette.ink,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -1268,9 +1268,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                     children: [
                       Text(
                         name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: GlassPalette.inkFaint,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1298,9 +1298,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                   children: [
                     Text(
                       name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: GlassPalette.inkFaint,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1334,8 +1334,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             child: url.isEmpty
                 ? Text(
                     initial,
-                    style: const TextStyle(
-                      color: GlassPalette.inkSoft,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
                       fontWeight: FontWeight.w600,
                     ),
                   )
@@ -1381,9 +1381,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                     Expanded(
                       child: Text(
                         '回复 @$_replyToName',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: GlassPalette.inkSoft,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
                         ),
                       ),
                     ),
@@ -1395,7 +1395,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                       child: const Icon(
                         Icons.close,
                         size: 16,
-                        color: GlassPalette.inkFaint,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                       ),
                     ),
                   ],

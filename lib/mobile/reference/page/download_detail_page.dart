@@ -36,6 +36,7 @@ class DownloadDetailPage extends StatelessWidget {
     final completed = allTasks.where((t) => t.status == 'completed').toList();
     final moduleLabel = allTasks.isEmpty ? '下载' : allTasks.first.moduleLabel;
     return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
       backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -384,6 +385,7 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
@@ -455,6 +457,7 @@ class _LocalNovelPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
@@ -476,6 +479,7 @@ class _LocalComicPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
