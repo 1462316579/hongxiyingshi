@@ -842,32 +842,17 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   Future<String> _resolveNovelChapterRaw(ContentChapter chapter) async {
     final source = _sources[_sourceIndex];
-    final raw = await _api.resolveReaderUrl(
-      source.from,
+    final resolved = await _api.resolvePlayDetailed(
       chapter.url,
-      mid: AppConfig.novelMid,
       needsParse: source.needsParse,
+      from: source.from,
+      module: 'novel',
+      mid: AppConfig.novelMid,
     );
-    if (raw.trim().isNotEmpty) return raw;
+    if (resolved.content.trim().isNotEmpty) return resolved.content;
+    if (resolved.url.trim().isNotEmpty) return resolved.url;
+    if (resolved.sniffUrl.trim().isNotEmpty) return resolved.sniffUrl;
     return chapter.url;
-  }
-
-  Future<String> _fetchNovelTextViaParse(ContentChapter chapter) async {
-    final source = _sources.isNotEmpty ? _sources[_sourceIndex] : null;
-    final from = source?.from ?? '';
-    final rawUrl = chapter.url.trim();
-    if (rawUrl.isEmpty) return '';
-    try {
-      final parsed = await _api.resolveReaderUrl(
-        from,
-        rawUrl,
-        mid: AppConfig.novelMid,
-        needsParse: true,
-      );
-      final text = await _fetchNovelText(parsed);
-      if (text.trim().isNotEmpty) return text;
-    } catch (_) {}
-    return '';
   }
 
   Future<String> _fetchNovelText(String raw) async {
@@ -904,16 +889,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final chapter = _chapters[index];
     try {
       final raw = await _resolveNovelChapterRaw(chapter);
-      var text = await _fetchNovelText(raw);
-      if (text.trim().isEmpty) {
-        final direct = chapter.url.trim();
-        if (direct.isNotEmpty && direct != raw.trim()) {
-          text = await _fetchNovelText(direct);
-        }
-      }
-      if (text.trim().isEmpty) {
-        text = await _fetchNovelTextViaParse(chapter);
-      }
+      final text = await _fetchNovelText(raw);
       final cleaned = _cleanChapterContent(
         text,
         chapter.name,
@@ -921,24 +897,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       ).trim();
       _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
     } catch (_) {
-      try {
-        final direct = chapter.url.trim();
-        String text = '';
-        if (direct.isNotEmpty) {
-          text = await _fetchNovelText(direct);
-        }
-        if (text.trim().isEmpty) {
-          text = await _fetchNovelTextViaParse(chapter);
-        }
-        final cleaned = _cleanChapterContent(
-          text,
-          chapter.name,
-          widget.title,
-        ).trim();
-        _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
-      } catch (_) {
-        _contentCache[index] = _kLoadError;
-      }
+      _contentCache[index] = _kLoadError;
     } finally {
       _loadingChapters.remove(index);
       if (mounted) setState(() {});

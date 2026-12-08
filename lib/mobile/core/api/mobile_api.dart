@@ -25,6 +25,7 @@ class ResolvedPlay {
     this.conditions = const <String, String>{},
     this.exclude = '',
     this.headers = const <String, String>{},
+    this.content = '',
   });
   final String url;
   final bool sniff;
@@ -32,6 +33,7 @@ class ResolvedPlay {
   final Map<String, String> conditions;
   final String exclude;
   final Map<String, String> headers;
+  final String content;
 }
 
 /// 面向业务层封装的 maccms-go APP 接口。
@@ -185,6 +187,7 @@ class MobileApi {
     bool needsParse = false,
     String? from,
     String module = 'vod',
+    int? mid,
   }) async {
     final url = rawUrl.trim().replaceAll(r'\/', '/');
     if (url.isEmpty) return const ResolvedPlay();
@@ -196,6 +199,14 @@ class MobileApi {
       return isHttp ? ResolvedPlay(url: url) : const ResolvedPlay();
     final query = <String, dynamic>{'url': url};
     if (from != null && from.trim().isNotEmpty) query['from'] = from.trim();
+    final resolvedMid =
+        mid ??
+        (module == 'novel' || module == 'art'
+            ? 2
+            : module == 'comic' || module == 'manga'
+            ? 12
+            : 1);
+    query['mid'] = resolvedMid;
     ResolvedPlay? parseOne(dynamic data) {
       if (data is String) {
         final v = data.trim();
@@ -221,6 +232,9 @@ class MobileApi {
       final u = pick(map, ['url', 'play_url']).isNotEmpty
           ? pick(map, ['url', 'play_url'])
           : pick(dataMap, ['url', 'play_url']);
+      final content = pick(map, ['content', 'text']).isNotEmpty
+          ? pick(map, ['content', 'text'])
+          : pick(dataMap, ['content', 'text']);
       final condSrc = map['Conditions'] is Map
           ? asMap(map['Conditions'])
           : asMap(dataMap['Conditions']);
@@ -249,12 +263,18 @@ class MobileApi {
           conditions: conditions,
           exclude: exclude,
           headers: headers,
+          content: content,
         );
+      if (content.isNotEmpty)
+        return ResolvedPlay(url: u, headers: headers, content: content);
       if (u.isNotEmpty) return ResolvedPlay(url: u, headers: headers);
       // data 可能是字符串URL
       final dataStr = asString(map['data']);
       if (dataStr.startsWith('http://') || dataStr.startsWith('https://'))
         return ResolvedPlay(url: dataStr);
+      if (dataStr.isNotEmpty && content.isEmpty && u.isEmpty) {
+        return ResolvedPlay(content: dataStr);
+      }
       return null;
     }
 

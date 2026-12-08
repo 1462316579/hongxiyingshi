@@ -138,13 +138,17 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
         ? _sources[_sourceIndex.clamp(0, _sources.length - 1)]
         : null;
     for (final chapter in _chapters) {
-      final resolved = await _api.resolveReaderUrl(
-        source?.from ?? '',
+      final resolved = await _api.resolvePlayDetailed(
         chapter.url,
-        mid: AppConfig.comicMid,
         needsParse: source?.needsParse ?? false,
+        from: source?.from ?? '',
+        module: 'comic',
+        mid: AppConfig.comicMid,
       );
-      final images = parseChapterImages(resolved)
+      final resolvedValue = resolved.content.trim().isNotEmpty
+          ? resolved.content
+          : (resolved.url.trim().isNotEmpty ? resolved.url : chapter.url);
+      final images = parseChapterImages(resolvedValue)
           .map(_api.imageUrl)
           .toList(growable: false);
       if (images.isEmpty) continue;
@@ -763,17 +767,22 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     _saveHistory();
     try {
       String raw;
-      try {
-        final source = _sources[_sourceIndex];
-        raw = await _api.resolveReaderUrl(
-          source.from,
-          chapter.url,
-          mid: AppConfig.comicMid,
-          needsParse: source.needsParse,
-        );
-      } on ApiException catch (_) {
-        // 后端解析接口未配置或失败时，尝试客户端直接解析章节页
-        raw = await _resolveChapterClientSide(chapter.url);
+      final source = _sources[_sourceIndex];
+      final resolved = await _api.resolvePlayDetailed(
+        chapter.url,
+        needsParse: source.needsParse,
+        from: source.from,
+        module: 'comic',
+        mid: AppConfig.comicMid,
+      );
+      if (resolved.content.trim().isNotEmpty) {
+        raw = resolved.content;
+      } else if (resolved.url.trim().isNotEmpty) {
+        raw = resolved.url;
+      } else if (resolved.sniffUrl.trim().isNotEmpty) {
+        raw = resolved.sniffUrl;
+      } else {
+        raw = chapter.url;
       }
       if (raw.startsWith('http://') && !_looksLikeImage(raw)) {
         raw = await _api.fetchText(raw);
