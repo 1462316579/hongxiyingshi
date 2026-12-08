@@ -792,8 +792,9 @@ class GlassScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: isDark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: AuroraBackground(
         child: SafeArea(
