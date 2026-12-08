@@ -37,7 +37,6 @@ class DownloadDetailPage extends StatelessWidget {
     final moduleLabel = allTasks.isEmpty ? '下载' : allTasks.first.moduleLabel;
     return Scaffold(
       backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
-      backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -385,7 +384,6 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
