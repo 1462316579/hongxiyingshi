@@ -221,10 +221,19 @@ class _DramaPageState extends State<DramaPage> {
   Widget build(BuildContext context) {
     final feedMode = _isFeedMode;
     return Scaffold(
-      backgroundColor: feedMode
-          ? Colors.black
-          : Theme.of(context).scaffoldBackgroundColor,
-      body: feedMode ? _buildFeed(context) : _buildCategoryGrid(context),
+      backgroundColor: feedMode ? Colors.black : Colors.transparent,
+      body: feedMode
+          ? _buildFeed(context)
+          : Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF1A2A3A), Color(0xFF0F1A24), Color(0xFF0A1219)],
+                ),
+              ),
+              child: _buildCategoryGrid(context),
+            ),
     );
   }
 
@@ -354,8 +363,8 @@ class _DramaPageState extends State<DramaPage> {
       bottom: false,
       child: Column(
         children: [
-          _buildTopBar(dark: false),
-          _buildCategoryTabs(dark: false),
+          _buildTopBar(dark: true),
+          _buildCategoryTabs(dark: true),
           if (_selectedCategory > 0) _buildExtendSelector(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
