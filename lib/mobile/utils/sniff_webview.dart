@@ -11,7 +11,8 @@ class SniffResult {
   final String url;
 }
 
-bool get sniffWebViewSupported => Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+bool get sniffWebViewSupported =>
+    Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
 /// 当后端返回嗅探模式时执行 WebView 嗅探；非嗅探模式直接返回解析出的 URL。
 Future<String?> resolveWithSniff(
@@ -76,14 +77,22 @@ class _SniffWebViewPageState extends State<SniffWebViewPage> {
   void initState() {
     super.initState();
     if (!sniffWebViewSupported) {
-      Future.microtask(() { if (mounted) Navigator.of(context).pop(const SniffResult()); });
+      Future.microtask(() {
+        if (mounted) Navigator.of(context).pop(const SniffResult());
+      });
       return;
     }
     final c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(NavigationDelegate(
-        onNavigationRequest: (req) { _check(req.url); return NavigationDecision.navigate; },
-        onUrlChange: (change) { final u = change.url; if (u != null) _check(u); },
+        onNavigationRequest: (req) {
+          _check(req.url);
+          return NavigationDecision.navigate;
+        },
+        onUrlChange: (change) {
+          final u = change.url;
+          if (u != null) _check(u);
+        },
       ));
     _controller = c;
     c.loadRequest(Uri.parse(widget.sniffUrl), headers: widget.headers);
@@ -96,9 +105,13 @@ class _SniffWebViewPageState extends State<SniffWebViewPage> {
   bool _match(String url) {
     if (url.isEmpty) return false;
     final l = url.toLowerCase();
-    if (widget.exclude.isNotEmpty && l.contains(widget.exclude.toLowerCase())) return false;
+    if (widget.exclude.isNotEmpty && l.contains(widget.exclude.toLowerCase()))
+      return false;
     if (widget.conditions.isEmpty) {
-      return l.contains('.m3u8') || l.contains('.mp4') || l.contains('.flv') || l.contains('.mpd');
+      return l.contains('.m3u8') ||
+          l.contains('.mp4') ||
+          l.contains('.flv') ||
+          l.contains('.mpd');
     }
     for (final v in widget.conditions.values) {
       if (v.isNotEmpty && url.contains(v)) return true;
@@ -115,7 +128,10 @@ class _SniffWebViewPageState extends State<SniffWebViewPage> {
   }
 
   @override
-  void dispose() { _timer?.cancel(); super.dispose(); }
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +141,9 @@ class _SniffWebViewPageState extends State<SniffWebViewPage> {
       body: _controller == null
           ? const Center(child: CircularProgressIndicator())
           : Stack(children: [
-              Opacity(opacity: 0.01, child: WebViewWidget(controller: _controller!)),
+              Opacity(
+                  opacity: 0.01,
+                  child: WebViewWidget(controller: _controller!)),
               const Center(child: CircularProgressIndicator()),
             ]),
     );

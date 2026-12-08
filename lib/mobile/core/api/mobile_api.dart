@@ -18,7 +18,13 @@ class LoginResult {
 }
 
 class ResolvedPlay {
-  const ResolvedPlay({this.url = '', this.sniff = false, this.sniffUrl = '', this.conditions = const <String,String>{}, this.exclude = '', this.headers = const <String,String>{}});
+  const ResolvedPlay(
+      {this.url = '',
+      this.sniff = false,
+      this.sniffUrl = '',
+      this.conditions = const <String, String>{},
+      this.exclude = '',
+      this.headers = const <String, String>{}});
   final String url;
   final bool sniff;
   final String sniffUrl;
@@ -183,37 +189,73 @@ class MobileApi {
     if (url.isEmpty) return const ResolvedPlay();
     if (_looksLikeMedia(url)) return ResolvedPlay(url: url);
     final uri = Uri.tryParse(url);
-    final isHttp = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
-    if (!needsParse) return isHttp ? ResolvedPlay(url: url) : const ResolvedPlay();
+    final isHttp =
+        uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    if (!needsParse)
+      return isHttp ? ResolvedPlay(url: url) : const ResolvedPlay();
     final query = <String, dynamic>{'url': url};
     if (from != null && from.trim().isNotEmpty) query['from'] = from.trim();
     ResolvedPlay? parseOne(dynamic data) {
       if (data is String) {
         final v = data.trim();
         if (v.isEmpty) return null;
-        if (v.startsWith('http://') || v.startsWith('https://')) return ResolvedPlay(url: v);
+        if (v.startsWith('http://') || v.startsWith('https://'))
+          return ResolvedPlay(url: v);
         return null;
       }
       final map = asMap(data);
       final dataMap = asMap(map['data']);
-      final rawType = map['Type'] ?? map['type'] ?? dataMap['Type'] ?? dataMap['type'];
+      final rawType =
+          map['Type'] ?? map['type'] ?? dataMap['Type'] ?? dataMap['type'];
       final typeVal = asInt(rawType);
       final typeStr = asString(rawType).toLowerCase();
-      String pick(Map m, List<String> keys) { for (final k in keys) { final v = asString(m[k]); if (v.isNotEmpty) return v; } return ''; }
-      final u = pick(map, ['url','play_url']).isNotEmpty ? pick(map, ['url','play_url']) : pick(dataMap, ['url','play_url']);
-      final condSrc = map['Conditions'] is Map ? asMap(map['Conditions']) : asMap(dataMap['Conditions']);
-      final conditions = <String,String>{}; condSrc.forEach((k,v){ if(v!=null) conditions[k.toString()]=v.toString(); });
-      final hdrSrc = map['header'] is Map ? asMap(map['header']) : asMap(dataMap['header']);
-      final headers = <String,String>{}; hdrSrc.forEach((k,v){ if(v!=null) headers[k.toString()]=v.toString(); });
-      final exclude = pick(map, ['Exclude_content','exclude_content']).isNotEmpty ? pick(map, ['Exclude_content','exclude_content']) : pick(dataMap, ['Exclude_content','exclude_content']);
-      final isSniff = typeVal == 1 || typeStr == 'sniff' || typeStr == 'webview';
-      if (isSniff && u.isNotEmpty) return ResolvedPlay(url: u, sniff: true, sniffUrl: u, conditions: conditions, exclude: exclude, headers: headers);
+      String pick(Map m, List<String> keys) {
+        for (final k in keys) {
+          final v = asString(m[k]);
+          if (v.isNotEmpty) return v;
+        }
+        return '';
+      }
+
+      final u = pick(map, ['url', 'play_url']).isNotEmpty
+          ? pick(map, ['url', 'play_url'])
+          : pick(dataMap, ['url', 'play_url']);
+      final condSrc = map['Conditions'] is Map
+          ? asMap(map['Conditions'])
+          : asMap(dataMap['Conditions']);
+      final conditions = <String, String>{};
+      condSrc.forEach((k, v) {
+        if (v != null) conditions[k.toString()] = v.toString();
+      });
+      final hdrSrc = map['header'] is Map
+          ? asMap(map['header'])
+          : asMap(dataMap['header']);
+      final headers = <String, String>{};
+      hdrSrc.forEach((k, v) {
+        if (v != null) headers[k.toString()] = v.toString();
+      });
+      final exclude =
+          pick(map, ['Exclude_content', 'exclude_content']).isNotEmpty
+              ? pick(map, ['Exclude_content', 'exclude_content'])
+              : pick(dataMap, ['Exclude_content', 'exclude_content']);
+      final isSniff =
+          typeVal == 1 || typeStr == 'sniff' || typeStr == 'webview';
+      if (isSniff && u.isNotEmpty)
+        return ResolvedPlay(
+            url: u,
+            sniff: true,
+            sniffUrl: u,
+            conditions: conditions,
+            exclude: exclude,
+            headers: headers);
       if (u.isNotEmpty) return ResolvedPlay(url: u, headers: headers);
       // data 可能是字符串URL
       final dataStr = asString(map['data']);
-      if (dataStr.startsWith('http://') || dataStr.startsWith('https://')) return ResolvedPlay(url: dataStr);
+      if (dataStr.startsWith('http://') || dataStr.startsWith('https://'))
+        return ResolvedPlay(url: dataStr);
       return null;
     }
+
     try {
       final data = await _client.get('/v1/parse', query: query);
       final r = parseOne(data);
@@ -223,11 +265,18 @@ class MobileApi {
       try {
         final endpoint = customParseUrl.trim();
         final encoded = Uri.encodeComponent(url);
-        final requestUrl = (endpoint.contains('{url}') || endpoint.contains('__URL__'))
-            ? endpoint.replaceAll('{url}', encoded).replaceAll('__URL__', encoded)
-            : (endpoint.endsWith('=') || endpoint.endsWith('&') || endpoint.endsWith('?'))
-                ? (endpoint + url)
-                : (endpoint.contains('?') ? '$endpoint&url=$encoded' : '$endpoint?url=$encoded');
+        final requestUrl =
+            (endpoint.contains('{url}') || endpoint.contains('__URL__'))
+                ? endpoint
+                    .replaceAll('{url}', encoded)
+                    .replaceAll('__URL__', encoded)
+                : (endpoint.endsWith('=') ||
+                        endpoint.endsWith('&') ||
+                        endpoint.endsWith('?'))
+                    ? (endpoint + url)
+                    : (endpoint.contains('?')
+                        ? '$endpoint&url=$encoded'
+                        : '$endpoint?url=$encoded');
         final data = await _client.get(requestUrl);
         final r = parseOne(data);
         if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
@@ -258,6 +307,7 @@ class MobileApi {
     // sniff模式但调用方不支持WebView嗅探时，不返回嗅探页URL
     return null;
   }
+
   bool _looksLikeMedia(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
@@ -633,8 +683,8 @@ class MobileApi {
     final source = modules.isNotEmpty
         ? modules
         : nested.isNotEmpty
-        ? nested
-        : map;
+            ? nested
+            : map;
     return source.map((key, value) => MapEntry(key, asBool(value)));
   }
 
@@ -749,7 +799,8 @@ class MobileApi {
   Future<dynamic> getLegacy(
     String path, {
     Map<String, dynamic>? queryParameters,
-  }) => _client.get(path, query: queryParameters);
+  }) =>
+      _client.get(path, query: queryParameters);
 
   Future<dynamic> postLegacy(String path, {dynamic data}) =>
       _client.post(path, data: data);
@@ -1229,9 +1280,8 @@ class MobileApi {
         if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
       },
     );
-    final raw = data is List
-        ? data
-        : asMap(data)['list'] ?? asMap(data)['data'];
+    final raw =
+        data is List ? data : asMap(data)['list'] ?? asMap(data)['data'];
     return asList(raw)
         .map(asMap)
         .where((item) => item.isNotEmpty)
