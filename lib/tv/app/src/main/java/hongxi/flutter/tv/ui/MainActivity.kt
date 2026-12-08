@@ -76,8 +76,8 @@ class MainActivity : FragmentActivity() {
         setGridMode(false)
 
         bindNavAction(findViewById(R.id.btn_search)) { startActivity(Intent(this, SearchActivity::class.java)) }
-        bindNavAction(findViewById(R.id.btn_history)) { startActivity(Intent(this, HistoryActivity::class.java)) }
-        bindNavAction(findViewById(R.id.btn_favorites)) { startActivity(Intent(this, FavoritesActivity::class.java)) }
+        bindNavAction(findViewById(R.id.btn_history)) { showHistoryInline() }
+        findViewById<View>(R.id.btn_favorites).visibility = View.GONE
         bindNavAction(findViewById(R.id.btn_profile)) { showProfilePanel() }
         navHome.setOnClickListener { selectRecommendTab() }
         navHome.setOnFocusChangeListener { v, hasFocus ->
@@ -104,7 +104,9 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun isSelectedNav(tv: TextView): Boolean {
-        return (selectedTabId == -1 && tv.id == R.id.nav_home) || (tv.tag as? Int) == selectedTabId
+        return (selectedTabId == -1 && tv.id == R.id.nav_home) ||
+            (selectedTabId == -2 && tv.id == R.id.btn_history) ||
+            (tv.tag as? Int) == selectedTabId
     }
 
     private fun setGridMode(grid: Boolean) {
@@ -122,15 +124,7 @@ class MainActivity : FragmentActivity() {
         }
         rowContainer.layoutParams = lp
         if (grid) {
-            val dm = resources.displayMetrics
-            val widthDp = dm.widthPixels / dm.density
-            val span = when {
-                widthDp >= 1400 -> 7
-                widthDp >= 1100 -> 6
-                widthDp >= 800 -> 5
-                else -> 4
-            }
-            row.layoutManager = GridLayoutManager(this, span)
+            row.layoutManager = GridLayoutManager(this, 3)
         } else {
             row.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         }
@@ -151,6 +145,36 @@ class MainActivity : FragmentActivity() {
         loadRecommend()
     }
 
+    private fun showHistoryInline() {
+        selectedTabId = -2
+        selectedTabName = "最近观看"
+        showMainContent(true)
+        setGridMode(true)
+        highlightNav()
+        loadHistoryInline()
+    }
+
+    private fun loadHistoryInline() {
+        progress.visibility = View.VISIBLE
+        empty.visibility = View.GONE
+        lifecycleScope.launch {
+            try {
+                val list = withContext(Dispatchers.IO) { TvApi.history(this@MainActivity).list }
+                items.clear()
+                items.addAll(list.map { Video(vodId = it.vodId, vodName = it.vodName, vodPic = it.vodPic, vodRemarks = it.playSource.ifBlank { it.vodRemarks }) })
+                adapter.notifyDataSetChanged()
+                rowTitle.text = "最近观看"
+                rowTitle.visibility = View.VISIBLE
+                empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+                if (items.isNotEmpty()) row.post { row.requestFocus() }
+            } catch (_: Exception) {
+                empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+            } finally {
+                progress.visibility = View.GONE
+            }
+        }
+    }
+
     private fun highlightNav() {
         val views = mutableListOf<TextView>(navHome)
         for (i in 0 until categoryNav.childCount) {
@@ -159,7 +183,6 @@ class MainActivity : FragmentActivity() {
         }
         views.add(findViewById(R.id.btn_search))
         views.add(findViewById(R.id.btn_history))
-        views.add(findViewById(R.id.btn_favorites))
         views.add(findViewById(R.id.btn_profile))
         for (v in views) {
             val selected = isSelectedNav(v)
@@ -439,7 +462,7 @@ class MainActivity : FragmentActivity() {
             showProfilePanel()
         }
         findViewById<TextView>(R.id.main_btn_open_favorites).setOnClickListener { startActivity(Intent(this, FavoritesActivity::class.java)) }
-        findViewById<TextView>(R.id.main_btn_open_history).setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
+        findViewById<TextView>(R.id.main_btn_open_history).setOnClickListener { showHistoryInline() }
         findViewById<TextView>(R.id.main_btn_go_home).setOnClickListener { selectRecommendTab(force = true) }
         findViewById<TextView>(R.id.main_btn_vip).setOnClickListener { Toast.makeText(this, "请在手机端或网页端开通会员", Toast.LENGTH_SHORT).show() }
         lifecycleScope.launch {
