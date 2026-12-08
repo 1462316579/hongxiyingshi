@@ -240,12 +240,12 @@ class _DramaPageState extends State<DramaPage> {
                         ],
                       )
                     : const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                         colors: [
-                          Color(0xFFF7F8FC),
-                          Color(0xFFF2F4F9),
-                          Color(0xFFEDF0F6),
+                          Color(0xFFEAF2FF),
+                          Color(0xFFF6E9F3),
+                          Color(0xFFE7F6F2),
                         ],
                       ),
               ),
