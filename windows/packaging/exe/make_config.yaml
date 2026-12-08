@@ -1,0 +1,13 @@
+# fastforge / Inno Setup Windows 安装包配置
+# 文档: https://fastforge.dev/zh/makers/exe
+app_id: 6D1B8D6A-4F2A-4D6A-9C9D-2026HONGXIAPP
+publisher: Hongxi
+publisher_url: https://github.com/1462316579/maccms10-app
+display_name: 宏曦影视
+executable_name: idsfun.exe
+create_desktop_icon: true
+setup_icon_file: windows/runner/resources/app_icon.ico
+install_dir_name: HongxiYingshi
+locales:
+  - zh
+  - en

@@ -42,6 +42,10 @@ releases:
       #     target: aab
 
       # ---- Windows 端 (需在 Windows 上运行) ----
+      - name: windows-exe
+        package:
+          platform: windows
+          target: exe
       # - name: windows-zip
       #   package:
       #     platform: windows
