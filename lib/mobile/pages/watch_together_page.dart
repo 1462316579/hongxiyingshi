@@ -338,6 +338,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
   }
 
   Widget _buildHeader(bool canCreate) {
+    final iconColor = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       child: Row(
@@ -357,15 +358,15 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.search_rounded, color: GlassPalette.ink),
+            icon: Icon(Icons.search_rounded, color: iconColor),
             onPressed: () => setState(() => _showSearch = !_showSearch),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: GlassPalette.ink),
+            icon: Icon(Icons.refresh_rounded, color: iconColor),
             onPressed: _loadRooms,
           ),
           IconButton(
-            icon: const Icon(Icons.add_rounded, color: GlassPalette.ink),
+            icon: Icon(Icons.add_rounded, color: iconColor),
             onPressed: _busy ? null : _openCreatePage,
           ),
         ],
@@ -449,16 +450,18 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
     final hasPassword = room['has_password'] == true;
     final episode = asString(room['episode_name']);
     final source = asString(room['source_name']);
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return GestureDetector(
       onTap: () => _joinRoom(room),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? scheme.surface : Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
+              color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.08),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -476,15 +479,22 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                     CachedNetworkImage(
                       imageUrl: pic,
                       fit: BoxFit.cover,
-                      errorWidget: (_, _, _) =>
-                          Container(color: const Color(0xFFEDEFF3)),
+                      errorWidget: (_, _, _) => Container(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : const Color(0xFFEDEFF3),
+                      ),
                     )
                   else
                     Container(
-                      color: const Color(0xFFEDEFF3),
-                      child: const Icon(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : const Color(0xFFEDEFF3),
+                      child: Icon(
                         Icons.movie_rounded,
-                        color: Color(0xFFB8C0CC),
+                        color: isDark
+                            ? Colors.white54
+                            : const Color(0xFFB8C0CC),
                         size: 40,
                       ),
                     ),
@@ -592,15 +602,17 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                     children: [
                       CircleAvatar(
                         radius: 10,
-                        backgroundColor: const Color(0xFFEDEFF3),
+                        backgroundColor: isDark
+                            ? Colors.white.withValues(alpha: 0.12)
+                            : const Color(0xFFEDEFF3),
                         backgroundImage: ownerAvatar.isNotEmpty
                             ? CachedNetworkImageProvider(ownerAvatar)
                             : null,
                         child: ownerAvatar.isEmpty
-                            ? const Icon(
+                            ? Icon(
                                 Icons.person,
                                 size: 12,
-                                color: Colors.grey,
+                                color: isDark ? Colors.white70 : Colors.grey,
                               )
                             : null,
                       ),
