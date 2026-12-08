@@ -161,7 +161,7 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     '任务中心',
                     style: TextStyle(
@@ -330,7 +330,7 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                 size: 22,
               ),
               const SizedBox(width: 9),
-              const Expanded(
+              Expanded(
                 child: Text(
                   '每日签到',
                   style: TextStyle(
