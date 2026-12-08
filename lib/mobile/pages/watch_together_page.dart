@@ -457,7 +457,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
       onTap: () => _joinRoom(room),
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? scheme.surface : Colors.white,
+          color: scheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(

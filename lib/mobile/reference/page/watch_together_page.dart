@@ -166,16 +166,20 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: scheme.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: scheme.surface,
         elevation: 0,
-        title: const Text(
+        title: Text(
           '一起看',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: scheme.onSurface,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: IconThemeData(color: scheme.onSurface),
         actions: [
           IconButton(
             icon: const Icon(Icons.search_rounded),
@@ -264,6 +268,7 @@ class _RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final name = (room['room_name'] ?? '一起看房间').toString();
     final vodName = (room['vod_name'] ?? '').toString();
     final pic = (room['vod_pic'] ?? '').toString();
@@ -279,7 +284,7 @@ class _RoomCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: scheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -406,10 +411,10 @@ class _RoomCard extends StatelessWidget {
                     vodName.isNotEmpty ? vodName : name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.black87,
+                      color: scheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -454,17 +459,17 @@ class _RoomCard extends StatelessWidget {
                           owner,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
-                            color: Colors.black54,
+                            color: scheme.onSurface.withValues(alpha: 0.62),
                           ),
                         ),
                       ),
                       Text(
                         '$online/$maxUsers',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
-                          color: Colors.black45,
+                          color: scheme.onSurface.withValues(alpha: 0.45),
                         ),
                       ),
                     ],

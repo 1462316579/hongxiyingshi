@@ -276,24 +276,14 @@ class _CategoriesPageState extends State<CategoriesPage>
                   child: Container(
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 9),
-                    decoration: BoxDecoration(
-                      color: selected == value
-                          ? GlassPalette.accentDeep
-                          : Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selected == value
-                            ? GlassPalette.accentDeep
-                            : Colors.white.withValues(alpha: 0.16),
-                      ),
-                    ),
                     child: Text(
                       value,
                       style: TextStyle(
                         fontSize: 12,
                         color: selected == value
-                            ? Colors.white
-                            : GlassPalette.inkSoft,
+                            ? GlassPalette.accentDeep
+                            : Theme.of(context).colorScheme.onSurface
+                                  .withValues(alpha: 0.72),
                         fontWeight: selected == value
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -326,15 +316,9 @@ class _CategoriesPageState extends State<CategoriesPage>
       ('score', '高分'),
       ('comments', '评论最多'),
     ];
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return LiquidGlass(
-      radius: 16,
-      blur: 0,
+    return Container(
       margin: const EdgeInsets.fromLTRB(6, 0, 10, 4),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
-      tint: Colors.transparent,
-      borderColor: Colors.transparent,
-      shadow: false,
       child: Column(
         children: [
           row(

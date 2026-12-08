@@ -3141,12 +3141,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       child: _buildStackedVideoPlayer(),
                     ),
                     Expanded(
-                      child: GlassContainer(
-                        margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                        padding: const EdgeInsets.only(top: 2),
-                        borderRadius: 22,
-                        child: _buildContent(),
-                      ),
+                      child: _videoDetail == null
+                          ? const SizedBox.shrink()
+                          : GlassContainer(
+                              margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                              padding: const EdgeInsets.only(top: 2),
+                              borderRadius: 22,
+                              child: _buildContent(),
+                            ),
                     ),
                   ],
                 ),
@@ -4142,9 +4144,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     const accent = Color(0xFF2FA36B);
     const accentSoft = Color(0xFFEAF7F1);
-    const cardBg = Colors.white;
-    const textMain = Color(0xFF1F2937);
-    const textSub = Color(0xFF8A9099);
+    final scheme = Theme.of(context).colorScheme;
+    final cardBg = scheme.surface;
+    final textMain = scheme.onSurface;
+    final textSub = scheme.onSurfaceVariant;
 
     // 后端返回的数值字段（vod_up、vod_hits 等）可能是 int，直接赋给 String
     // 会在 release 模式抛出类型错误导致页面灰屏，统一做安全字符串转换。
@@ -4209,7 +4212,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               const SizedBox(height: 8),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   color: Color(0xFF6B7280),
                   fontWeight: FontWeight.w500,
@@ -4222,7 +4225,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
 
     return Container(
-      color: const Color(0xFFF7F8FA),
+      color: scheme.surface,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4285,7 +4288,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               Expanded(
                                 child: Text(
                                   title,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 20,
                                     height: 1.25,
                                     fontWeight: FontWeight.w800,
@@ -4308,7 +4311,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
-                                  children: const [
+                                  children: [
                                     Text(
                                       '简介',
                                       style: TextStyle(
@@ -4344,7 +4347,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   ),
                                   child: Text(
                                     type,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       color: accent,
                                       fontWeight: FontWeight.w500,
@@ -4354,7 +4357,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               if (remarks.isNotEmpty)
                                 Text(
                                   remarks,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     color: textSub,
                                   ),
@@ -4362,7 +4365,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               if (episodesCount > 0)
                                 Text(
                                   '共$episodesCount集',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     color: textSub,
                                   ),
@@ -4379,7 +4382,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   ),
                                   child: Text(
                                     '豆瓣 ${_averageScore!.toStringAsFixed(1)}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       color: Color(0xFFF59E0B),
                                       fontWeight: FontWeight.w600,
@@ -4399,10 +4402,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                       : (year.isNotEmpty ? year : '精彩内容持续更新')),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: textSub,
-                            ),
+                            style: TextStyle(fontSize: 12, color: textSub),
                           ),
                         ],
                       ),
@@ -4472,7 +4472,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
+                    Text(
                       '播放源',
                       style: TextStyle(
                         fontSize: 16,
@@ -4483,7 +4483,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     const Spacer(),
                     Text(
                       '共$episodesCount集',
-                      style: const TextStyle(fontSize: 12, color: textSub),
+                      style: TextStyle(fontSize: 12, color: textSub),
                     ),
                   ],
                 ),
@@ -4597,7 +4597,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
+                    Text(
                       '选集',
                       style: TextStyle(
                         fontSize: 16,
