@@ -433,7 +433,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             rawUrl: raw,
             customParseUrl: source.needsParse ? source.parseUrl : null,
             needsParse: needsParse,
-            from: source.from.isNotEmpty ? source.from : source.show,
+            from: source.code.isNotEmpty ? source.code : source.show,
           );
           if (playUrl != null && playUrl.isNotEmpty) {
             _api.setWatchResolvedPlayCache(

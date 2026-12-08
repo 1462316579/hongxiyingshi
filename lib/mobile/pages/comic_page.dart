@@ -763,7 +763,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       try {
         final source = _sources[_sourceIndex];
         raw = await _api.resolveReaderUrl(
-          source.from,
+          source.code,
           chapter.url,
           mid: AppConfig.comicMid,
           needsParse: source.needsParse,

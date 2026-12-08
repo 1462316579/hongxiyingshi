@@ -354,7 +354,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       value,
       customParseUrl: source.needsParse ? source.parseUrl : null,
       needsParse: needsParse,
-      from: source.from.isNotEmpty ? source.from : source.show,
+      from: source.code.isNotEmpty ? source.code : source.show,
     );
     // 仅当后端选择/返回嗅探模式时才走 WebView 嗅探
     if (resolved.sniff && resolved.sniffUrl.isNotEmpty) {
@@ -376,7 +376,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
         value,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
-        from: source.from.isNotEmpty ? source.from : source.show,
+        from: source.code.isNotEmpty ? source.code : source.show,
       );
       if (sniffed.url.isNotEmpty && !sniffed.sniff) return sniffed.url;
       return null;

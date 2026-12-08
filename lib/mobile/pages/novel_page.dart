@@ -842,7 +842,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   Future<String> _resolveNovelChapterRaw(ContentChapter chapter) async {
     final source = _sources[_sourceIndex];
     final raw = await _api.resolveReaderUrl(
-      source.from,
+      source.code,
       chapter.url,
       mid: AppConfig.novelMid,
       needsParse: source.needsParse,

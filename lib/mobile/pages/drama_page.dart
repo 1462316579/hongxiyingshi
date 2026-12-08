@@ -803,7 +803,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         rawUrl: rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
-        from: source.from.isNotEmpty ? source.from : source.show,
+        from: source.code.isNotEmpty ? source.code : source.show,
       );
       if (!mounted || generation != _playGeneration) return;
       if (resolved == null || resolved.isEmpty) {
@@ -1001,7 +1001,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         rawUrl: rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
-        from: source.from.isNotEmpty ? source.from : source.show,
+        from: source.code.isNotEmpty ? source.code : source.show,
       );
       if (resolved == null || resolved.isEmpty) {
         throw Exception('无法获取下载地址');
@@ -2278,7 +2278,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         rawUrl: rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
-        from: source.from.isNotEmpty ? source.from : source.show,
+        from: source.code.isNotEmpty ? source.code : source.show,
       );
       if (resolved == null || resolved.isEmpty) throw Exception('无法获取下载地址');
       DownloadManager().addAndStartTask(
@@ -2364,7 +2364,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         rawUrl: rawUrl,
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
-        from: source.from.isNotEmpty ? source.from : source.show,
+        from: source.code.isNotEmpty ? source.code : source.show,
       );
       if (!mounted || generation != _playGeneration) return;
       if (resolved == null || resolved.isEmpty) {
