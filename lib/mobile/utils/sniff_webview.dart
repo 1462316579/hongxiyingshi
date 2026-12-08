@@ -58,7 +58,7 @@ Future<String?> resolveWithSniff(
     from: from,
     module: module,
   );
-  if (resolved.sniff && resolved.sniffUrl.isNotEmpty) {
+  if (resolved.sniff && isValidPlayUrl(resolved.sniffUrl)) {
     if (sniffWebViewSupported) {
       final sniff = await Navigator.of(context).push<SniffResult>(
         MaterialPageRoute(
@@ -103,7 +103,7 @@ class _SniffWebViewPageState extends State<SniffWebViewPage> {
   @override
   void initState() {
     super.initState();
-    if (!sniffWebViewSupported) {
+    if (!sniffWebViewSupported || !isValidPlayUrl(widget.sniffUrl)) {
       Future.microtask(() {
         if (mounted) Navigator.of(context).pop(const SniffResult());
       });
@@ -124,7 +124,7 @@ class _SniffWebViewPageState extends State<SniffWebViewPage> {
         ),
       );
     _controller = c;
-    c.loadRequest(Uri.parse(widget.sniffUrl), headers: widget.headers);
+    c.loadRequest(Uri.parse(widget.sniffUrl.trim()), headers: widget.headers);
     _timer = Timer(const Duration(seconds: 15), () {
       if (!mounted || _done) return;
       Navigator.of(context).pop(const SniffResult());
