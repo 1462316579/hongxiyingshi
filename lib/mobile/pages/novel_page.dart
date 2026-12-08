@@ -852,6 +852,24 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     return chapter.url;
   }
 
+  Future<String> _fetchNovelTextViaParse(ContentChapter chapter) async {
+    final source = _sources.isNotEmpty ? _sources[_sourceIndex] : null;
+    final from = source?.from ?? '';
+    final rawUrl = chapter.url.trim();
+    if (rawUrl.isEmpty) return '';
+    try {
+      final parsed = await _api.resolveReaderUrl(
+        from,
+        rawUrl,
+        mid: AppConfig.novelMid,
+        needsParse: true,
+      );
+      final text = await _fetchNovelText(parsed);
+      if (text.trim().isNotEmpty) return text;
+    } catch (_) {}
+    return '';
+  }
+
   Future<String> _fetchNovelText(String raw) async {
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
       final fetched = await _api.fetchText(raw);
@@ -893,6 +911,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           text = await _fetchNovelText(direct);
         }
       }
+      if (text.trim().isEmpty) {
+        text = await _fetchNovelTextViaParse(chapter);
+      }
       final cleaned = _cleanChapterContent(
         text,
         chapter.name,
@@ -902,17 +923,19 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     } catch (_) {
       try {
         final direct = chapter.url.trim();
+        String text = '';
         if (direct.isNotEmpty) {
-          final text = await _fetchNovelText(direct);
-          final cleaned = _cleanChapterContent(
-            text,
-            chapter.name,
-            widget.title,
-          ).trim();
-          _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
-        } else {
-          _contentCache[index] = _kLoadError;
+          text = await _fetchNovelText(direct);
         }
+        if (text.trim().isEmpty) {
+          text = await _fetchNovelTextViaParse(chapter);
+        }
+        final cleaned = _cleanChapterContent(
+          text,
+          chapter.name,
+          widget.title,
+        ).trim();
+        _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
       } catch (_) {
         _contentCache[index] = _kLoadError;
       }

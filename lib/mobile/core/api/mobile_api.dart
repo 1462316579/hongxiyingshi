@@ -93,11 +93,11 @@ class MobileApi {
     final code = sourceCode.trim();
     // 解析状态关闭：直连。
     if (!needsParse) return rawUrl;
-    if (code.isEmpty || code.toLowerCase() == 'direct') return rawUrl;
+    if (code.toLowerCase() == 'direct') return rawUrl;
     try {
       final parsed = await _client.get(
         '/v1/parse',
-        query: {'url': rawUrl, 'from': code, 'mid': mid},
+        query: {'url': rawUrl, if (code.isNotEmpty) 'from': code, 'mid': mid},
       );
       final map = asMap(parsed);
       final content = asString(map['content']).trim();
