@@ -15,9 +15,11 @@ class MobileThemeMode extends ChangeNotifier {
 
   ThemeMode get mode => _mode;
 
+  static const _kModeKey = 'mobile_theme_mode_v2';
+
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
-    final value = preferences.getString('mobile_theme_mode');
+    final value = preferences.getString(_kModeKey);
     // 默认跟随系统；仅当用户手动设置过才固定日间/夜间。
     switch (value) {
       case 'light':
@@ -40,13 +42,13 @@ class MobileThemeMode extends ChangeNotifier {
     final preferences = await SharedPreferences.getInstance();
     switch (mode) {
       case ThemeMode.light:
-        await preferences.setString('mobile_theme_mode', 'light');
+        await preferences.setString(_kModeKey, 'light');
         break;
       case ThemeMode.dark:
-        await preferences.setString('mobile_theme_mode', 'dark');
+        await preferences.setString(_kModeKey, 'dark');
         break;
       case ThemeMode.system:
-        await preferences.setString('mobile_theme_mode', 'system');
+        await preferences.setString(_kModeKey, 'system');
         break;
     }
   }
