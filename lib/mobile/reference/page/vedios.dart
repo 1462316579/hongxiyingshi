@@ -442,8 +442,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     if (widget.initialEpisodeIndex == null &&
         widget.initialPlayFrom == null &&
         widget.initialPositionSeconds == null) {
-      final list = UserStore()
-          .watchHistory
+      final list = UserStore().watchHistory
           .where((item) => item.videoId == widget.vodId.toString())
           .toList();
       final history = list.isNotEmpty ? list.first : null;
@@ -730,19 +729,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             _preResolvedNextHeaders = const <String, String>{};
             _resolvePlayUrl(nextRawUrl, _playFromList[_currentPlayFromIndex])
                 .then((result) {
-              if (mounted && _preResolvedNextIndex == nextIndex) {
-                _preResolvedNextUrl = result['url'] as String?;
-                _preResolvedNextRawUrl =
-                    (result['rawUrl'] ?? nextRawUrl) as String?;
-                final parsedHeaders = result['headers'];
-                if (parsedHeaders is Map<String, String>) {
-                  _preResolvedNextHeaders = parsedHeaders;
-                }
-              }
-            }).catchError((e) {
-              // 解析失败不影响主流程
-              debugPrint('提前解析下一集失败: $e');
-            });
+                  if (mounted && _preResolvedNextIndex == nextIndex) {
+                    _preResolvedNextUrl = result['url'] as String?;
+                    _preResolvedNextRawUrl =
+                        (result['rawUrl'] ?? nextRawUrl) as String?;
+                    final parsedHeaders = result['headers'];
+                    if (parsedHeaders is Map<String, String>) {
+                      _preResolvedNextHeaders = parsedHeaders;
+                    }
+                  }
+                })
+                .catchError((e) {
+                  // 解析失败不影响主流程
+                  debugPrint('提前解析下一集失败: $e');
+                });
           }
         }
       }
@@ -865,7 +865,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         final int episodeIndex = _currentEpisodeIndex;
         final int positionSeconds =
             _videoPlayerController!.value.position.inSeconds;
-        final String playFrom = (_playFromList.isNotEmpty &&
+        final String playFrom =
+            (_playFromList.isNotEmpty &&
                 _currentPlayFromIndex < _playFromList.length)
             ? _playFromList[_currentPlayFromIndex]
             : '';
@@ -1084,8 +1085,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       Uri resolved;
       try {
         final base = Uri.parse(baseUrl);
-        resolved =
-            value.startsWith('http') ? Uri.parse(value) : base.resolve(value);
+        resolved = value.startsWith('http')
+            ? Uri.parse(value)
+            : base.resolve(value);
       } catch (_) {
         return;
       }
@@ -1139,7 +1141,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final parseApi = (playerInfo?['url'] ?? '').toString();
     // 后端只有在播放器配置了 parse 且 ps=1 时才下发 type=json / url。
     // 没有这两个字段的播放源一律视为直连，绝不请求任何解析接口。
-    final needsParse = playerInfo != null &&
+    final needsParse =
+        playerInfo != null &&
         playerInfo['type']?.toString() == 'json' &&
         parseApi.isNotEmpty;
 
@@ -1155,14 +1158,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         return null;
       }
       try {
-        return await http.get(
-          uri,
-          headers: <String, String>{
-            ...headers,
-            'User-Agent': defaultUa,
-            'Range': 'bytes=0-0',
-          },
-        ).timeout(const Duration(seconds: 8));
+        return await http
+            .get(
+              uri,
+              headers: <String, String>{
+                ...headers,
+                'User-Agent': defaultUa,
+                'Range': 'bytes=0-0',
+              },
+            )
+            .timeout(const Duration(seconds: 8));
       } catch (e) {
         debugPrint('校验播放地址可用性失败: $e');
         return null;
@@ -1176,10 +1181,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         return '';
       }
       try {
-        final response = await http.get(
-          uri,
-          headers: <String, String>{...headers, 'User-Agent': defaultUa},
-        ).timeout(const Duration(seconds: 8));
+        final response = await http
+            .get(
+              uri,
+              headers: <String, String>{...headers, 'User-Agent': defaultUa},
+            )
+            .timeout(const Duration(seconds: 8));
         return response.body;
       } catch (e) {
         debugPrint('读取分享页正文失败: $e');
@@ -1196,8 +1203,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       final response = await probe(candidate);
       if (response == null) return null;
       if (_isPlayableHttpResponse(response)) return candidate;
-      final contentType =
-          (response.headers['content-type'] ?? '').toLowerCase();
+      final contentType = (response.headers['content-type'] ?? '')
+          .toLowerCase();
       if (!contentType.contains('html') && !contentType.contains('json')) {
         return null;
       }
@@ -1255,9 +1262,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final apiUrl = parseApi + Uri.encodeComponent(normalized);
     debugPrint('解析URL: $apiUrl');
     try {
-      final resp = await http.get(Uri.parse(apiUrl), headers: {
-        'User-Agent': defaultUa
-      }).timeout(const Duration(seconds: 15));
+      final resp = await http
+          .get(Uri.parse(apiUrl), headers: {'User-Agent': defaultUa})
+          .timeout(const Duration(seconds: 15));
       if (resp.statusCode == 200) {
         final data = json.decode(resp.body);
         final resolved = (data is Map ? data['url'] : null)?.toString() ?? '';
@@ -1626,8 +1633,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           targetSeconds = _initPositionSeconds;
         } else {
           // 查本地历史（当前视频、当前集）
-          final list = UserStore()
-              .watchHistory
+          final list = UserStore().watchHistory
               .where(
                 (item) =>
                     item.videoId == (widget.vodId.toString()) &&
@@ -1647,8 +1653,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         targetSeconds = customSeekSeconds;
       } else if (episodeIndex != null) {
         // 切集时查找该集的历史
-        final list = UserStore()
-            .watchHistory
+        final list = UserStore().watchHistory
             .where(
               (item) =>
                   item.videoId == (widget.vodId.toString()) &&
@@ -1722,9 +1727,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             _isPlaying = false;
             _cancelSleepTimer();
           });
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('定时关闭：视频已结束')));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('定时关闭：视频已结束')));
         }
         return;
       }
@@ -1880,8 +1884,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _preResolvedNextUrl != null &&
           _preResolvedNextUrl!.isNotEmpty) {
         int? seekSeconds;
-        final list = UserStore()
-            .watchHistory
+        final list = UserStore().watchHistory
             .where(
               (item) =>
                   item.videoId == (widget.vodId.toString()) &&
@@ -1910,8 +1913,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           final headers = (result['headers'] as Map<String, String>?) ?? {};
           if (token != _switchEpisodeToken || !mounted) return;
           int? seekSeconds;
-          final list = UserStore()
-              .watchHistory
+          final list = UserStore().watchHistory
               .where(
                 (item) =>
                     item.videoId == (widget.vodId.toString()) &&
@@ -2033,8 +2035,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         vodId,
         episodeIndex: episodeIndex,
       );
-      final rawList =
-          result is Map ? (result['list'] ?? result['data']) : result;
+      final rawList = result is Map
+          ? (result['list'] ?? result['data'])
+          : result;
       if (rawList is! List) throw Exception('弹幕数据格式错误');
 
       final parsedItems = <Map<String, dynamic>>[];
@@ -2046,13 +2049,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         final double time = item['time'] is num
             ? (item['time'] as num).toDouble()
             : double.tryParse(item['time']?.toString() ?? '') ?? 0.0;
-        final String position =
-            (item['position'] ?? item['type'] ?? 'scroll').toString();
+        final String position = (item['position'] ?? item['type'] ?? 'scroll')
+            .toString();
         final DanmakuItemType type = position == 'bottom'
             ? DanmakuItemType.bottom
             : position == 'top'
-                ? DanmakuItemType.top
-                : DanmakuItemType.scroll;
+            ? DanmakuItemType.top
+            : DanmakuItemType.scroll;
         final colorStr = (item['color'] ?? '#FFFFFF').toString();
 
         parsedItems.add({
@@ -2246,20 +2249,19 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               ? GridView.builder(
                                   gridDelegate:
                                       SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: Responsive.gridCount(
-                                      context,
-                                    ),
-                                    childAspectRatio: 2.5,
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 12,
-                                  ),
+                                        crossAxisCount: Responsive.gridCount(
+                                          context,
+                                        ),
+                                        childAspectRatio: 2.5,
+                                        crossAxisSpacing: 12,
+                                        mainAxisSpacing: 12,
+                                      ),
                                   itemCount:
                                       _playUrlsList[_currentPlayFromIndex]
                                           .length,
                                   itemBuilder: (context, index) {
                                     final episode =
-                                        _playUrlsList[_currentPlayFromIndex]
-                                            [index];
+                                        _playUrlsList[_currentPlayFromIndex][index];
                                     final isSelected =
                                         _currentEpisodeIndex == index;
                                     return OutlinedButton(
@@ -2422,8 +2424,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                           style: TextStyle(
                                             color:
                                                 _currentPlayFromIndex == index
-                                                    ? Colors.white
-                                                    : Colors.black87,
+                                                ? Colors.white
+                                                : Colors.black87,
                                             fontWeight: FontWeight.w500,
                                             fontSize: 15,
                                           ),
@@ -2511,27 +2513,26 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               padding: EdgeInsets.all(16),
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: Responsive.gridCount(
-                                  context,
-                                  compact: 5,
-                                  itemWidth: 150,
-                                ),
-                                childAspectRatio: 1.5,
-                                crossAxisSpacing: 8,
-                                mainAxisSpacing: 8,
-                              ),
+                                    crossAxisCount: Responsive.gridCount(
+                                      context,
+                                      compact: 5,
+                                      itemWidth: 150,
+                                    ),
+                                    childAspectRatio: 1.5,
+                                    crossAxisSpacing: 8,
+                                    mainAxisSpacing: 8,
+                                  ),
                               itemCount:
                                   _playUrlsList[_currentPlayFromIndex].length,
                               itemBuilder: (context, index) {
                                 final actualIndex = _isReverseSort
                                     ? _playUrlsList[_currentPlayFromIndex]
-                                            .length -
-                                        1 -
-                                        index
+                                              .length -
+                                          1 -
+                                          index
                                     : index;
                                 final episode =
-                                    _playUrlsList[_currentPlayFromIndex]
-                                        [actualIndex];
+                                    _playUrlsList[_currentPlayFromIndex][actualIndex];
                                 final isSelected =
                                     _currentEpisodeIndex == actualIndex;
 
@@ -2681,7 +2682,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   Navigator.of(context).pop();
                                   if (_videoPlayerController != null &&
                                       _videoPlayerController!
-                                          .value.isInitialized) {
+                                          .value
+                                          .isInitialized) {
                                     _videoPlayerController!.setPlaybackSpeed(
                                       speed,
                                     );
@@ -2826,15 +2828,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final content = text.trim();
     if (content.isEmpty) return;
     if (!_danmakuEnabled) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先打开弹幕开关')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请先打开弹幕开关')));
       return;
     }
     if (_danmakuController == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('弹幕尚未加载，请稍后再试')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('弹幕尚未加载，请稍后再试')));
       return;
     }
     try {
@@ -2846,9 +2846,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('弹幕发送失败: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('弹幕发送失败: $e')));
       return;
     }
     if (!mounted) return;
@@ -2860,9 +2859,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   /// 竖屏点击“发送弹幕”弹出输入框
   Future<void> _showDanmakuInputDialog() async {
     if (!_danmakuEnabled) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先打开弹幕开关')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请先打开弹幕开关')));
       return;
     }
     _danmakuInputController.clear();
@@ -2919,15 +2917,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Future<void> _showCreateWatchRoomDialog() async {
     final user = UserStore().user;
     if (user == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先登录后再使用一起看')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请先登录后再使用一起看')));
       return;
     }
     if (_isCreatingWatchRoom) return;
 
-    final displayName =
-        user.nickname.isNotEmpty ? user.nickname : user.username;
+    final displayName = user.nickname.isNotEmpty
+        ? user.nickname
+        : user.username;
     final nameController = TextEditingController(text: '$displayName的一起看');
     final passwordController = TextEditingController();
 
@@ -2966,9 +2964,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             onPressed: () {
               final name = nameController.text.trim();
               if (name.isEmpty) {
-                ScaffoldMessenger.of(
-                  ctx,
-                ).showSnackBar(const SnackBar(content: Text('请输入房间名称')));
+                ScaffoldMessenger.of(ctx)
+                    .showSnackBar(const SnackBar(content: Text('请输入房间名称')));
                 return;
               }
               Navigator.of(ctx).pop(<String, String>{
@@ -3001,22 +2998,22 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final legacyUser = UserStore().user;
     final sessionUser = Session.instance.user;
     if (legacyUser == null && sessionUser == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先登录后再使用一起看')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请先登录后再使用一起看')));
       return;
     }
 
     final vodName =
         _videoDetail?['vod_name']?.toString() ?? '影片 ${widget.vodId}';
-    final displayName = (legacyUser?.nickname.isNotEmpty == true
-            ? legacyUser!.nickname
-            : legacyUser?.username.isNotEmpty == true
+    final displayName =
+        (legacyUser?.nickname.isNotEmpty == true
+                ? legacyUser!.nickname
+                : legacyUser?.username.isNotEmpty == true
                 ? legacyUser!.username
                 : sessionUser?.nickname.isNotEmpty == true
-                    ? sessionUser!.nickname
-                    : sessionUser?.username ?? '')
-        .trim();
+                ? sessionUser!.nickname
+                : sessionUser?.username ?? '')
+            .trim();
     final resolvedUserId =
         int.tryParse(legacyUser?.userId ?? '') ?? sessionUser?.id ?? 0;
 
@@ -3040,8 +3037,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       final headers = <String, String>{};
       if (_playFromList.isNotEmpty &&
           _currentPlayFromIndex < _playFromList.length) {
-        final referer = _playerMap[_playFromList[_currentPlayFromIndex]]
-                    ?['referer']
+        final referer =
+            _playerMap[_playFromList[_currentPlayFromIndex]]?['referer']
                 ?.toString() ??
             '';
         if (referer.isNotEmpty) headers['Referer'] = referer;
@@ -3076,9 +3073,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       notifyWatchRoomChanged();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('开启一起看失败: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('开启一起看失败: $e')));
     } finally {
       if (mounted) {
         setState(() => _isCreatingWatchRoom = false);
@@ -3142,7 +3138,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final cover = MobileApi.instance.imageUrl(
       (_videoDetail?['vod_pic'] ?? '').toString(),
     );
-    final hasPlayer = _videoPlayerController != null &&
+    final hasPlayer =
+        _videoPlayerController != null &&
         _videoPlayerController!.value.isInitialized;
     final showPoster = !hasPlayer;
     return Stack(
@@ -3267,7 +3264,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            final hasPlayer = _videoPlayerController != null &&
+            final hasPlayer =
+                _videoPlayerController != null &&
                 _videoPlayerController!.value.isInitialized;
             if (!hasPlayer) {
               _startPlayback();
@@ -3756,8 +3754,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         child: Slider(
                           value: progress,
                           onChanged: (v) {
-                            final seekTo =
-                                (duration.inMilliseconds * v).toInt();
+                            final seekTo = (duration.inMilliseconds * v)
+                                .toInt();
                             _videoPlayerController?.seekTo(
                               Duration(milliseconds: seekTo),
                             );
@@ -3903,7 +3901,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           // 下一集
           IconButton(
             icon: Icon(AppIcons.next, size: 24, color: Colors.white),
-            onPressed: (_currentPlayFromIndex < _playUrlsList.length &&
+            onPressed:
+                (_currentPlayFromIndex < _playUrlsList.length &&
                     _currentEpisodeIndex + 1 <
                         _playUrlsList[_currentPlayFromIndex].length)
                 ? () => _switchEpisode(_currentEpisodeIndex + 1)
@@ -3973,7 +3972,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             ),
                             onPressed: _danmakuEnabled
                                 ? () =>
-                                    _sendDanmaku(_danmakuInputController.text)
+                                      _sendDanmaku(_danmakuInputController.text)
                                 : null,
                           ),
                         ),
@@ -4124,7 +4123,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final String year = (_videoDetail!['vod_year'] ?? '').toString();
     final String director = (_videoDetail!['vod_director'] ?? '').toString();
     String type = '';
-    final dynamic typeRaw = _videoDetail?['type_name'] ??
+    final dynamic typeRaw =
+        _videoDetail?['type_name'] ??
         _videoDetail?['vod_type_name'] ??
         _videoDetail?['typeName'] ??
         _videoDetail?['vod_class'];
@@ -4363,10 +4363,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             _watchingCount != null
                                 ? '$_watchingCount 人在看'
                                 : (content.isNotEmpty
-                                    ? content
-                                        .replaceAll(RegExp(r'<[^>]*>'), '')
-                                        .trim()
-                                    : (year.isNotEmpty ? year : '精彩内容持续更新')),
+                                      ? content
+                                            .replaceAll(RegExp(r'<[^>]*>'), '')
+                                            .trim()
+                                      : (year.isNotEmpty ? year : '精彩内容持续更新')),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -4621,8 +4621,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             vertical: 10,
                           ),
                           decoration: BoxDecoration(
-                            color:
-                                selected ? accentSoft : const Color(0xFFF5F6F8),
+                            color: selected
+                                ? accentSoft
+                                : const Color(0xFFF5F6F8),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: selected ? accent : Colors.transparent,
@@ -4632,10 +4633,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                           child: Text(
                             episode['name'] ?? '第${idx + 1}集',
                             style: TextStyle(
-                              color:
-                                  selected ? accent : const Color(0xFF374151),
-                              fontWeight:
-                                  selected ? FontWeight.w700 : FontWeight.w500,
+                              color: selected
+                                  ? accent
+                                  : const Color(0xFF374151),
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                               fontSize: 13,
                             ),
                             maxLines: 1,
@@ -4880,15 +4883,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         physics: const ClampingScrollPhysics(),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 2.2,
-                        ),
+                              crossAxisCount: 4,
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 10,
+                              childAspectRatio: 2.2,
+                            ),
                         itemCount: episodes.length,
                         itemBuilder: (context, idx) {
                           final realIdx = displayToReal(idx);
-                          final selected = realIdx == _currentEpisodeIndex &&
+                          final selected =
+                              realIdx == _currentEpisodeIndex &&
                               sheetSourceIndex == _currentPlayFromIndex;
                           final isCurrent = selected;
                           final episode = episodes[idx];
@@ -5215,7 +5219,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           final String? portraitUrl = comment['user_portrait'];
           return ListTile(
             leading: CircleAvatar(
-              child: portraitUrl != null &&
+              child:
+                  portraitUrl != null &&
                       portraitUrl.isNotEmpty &&
                       portraitUrl != "null"
                   ? CachedNetworkImage(
@@ -5302,9 +5307,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Future<void> _submitDetailComment() async {
     final content = _commentInputController.text.trim();
     if (content.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('评论内容不能为空')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('评论内容不能为空')));
       return;
     }
     if (UserStore().user == null) {
@@ -5319,14 +5323,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       _commentInputController.clear();
       _fetchComments();
       _reportTaskProgress('post_comment');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('评论发表成功')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('评论发表成功')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('评论发表失败: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('评论发表失败: $e')));
     } finally {
       if (mounted) setState(() => _isSubmittingComment = false);
     }
@@ -5483,45 +5485,43 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                   child: StatefulBuilder(
                     builder: (ctx, setSheet) {
                       Widget section(String title, Widget child) => Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  title,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                child,
-                              ],
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          );
+                            const SizedBox(height: 10),
+                            child,
+                          ],
+                        ),
+                      );
                       Widget chip(
                         String label,
                         bool selected,
                         VoidCallback onTap,
-                      ) =>
-                          ChoiceChip(
-                            label: Text(label),
-                            selected: selected,
-                            onSelected: (_) => onTap(),
-                            selectedColor: _primaryColor,
-                            labelStyle: TextStyle(
-                              color: selected ? Colors.white : Colors.white70,
-                              fontSize: 12,
-                            ),
-                            backgroundColor: Colors.white12,
-                            side: BorderSide(
-                              color: selected ? _primaryColor : Colors.white24,
-                            ),
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                          );
+                      ) => ChoiceChip(
+                        label: Text(label),
+                        selected: selected,
+                        onSelected: (_) => onTap(),
+                        selectedColor: _primaryColor,
+                        labelStyle: TextStyle(
+                          color: selected ? Colors.white : Colors.white70,
+                          fontSize: 12,
+                        ),
+                        backgroundColor: Colors.white12,
+                        side: BorderSide(
+                          color: selected ? _primaryColor : Colors.white24,
+                        ),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      );
                       return SafeArea(
                         left: false,
                         child: ListView(
@@ -5587,7 +5587,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                       () async {
                                         if (_videoPlayerController != null &&
                                             _videoPlayerController!
-                                                .value.isInitialized) {
+                                                .value
+                                                .isInitialized) {
                                           await _videoPlayerController!
                                               .setPlaybackSpeed(speed);
                                           setState(() {
@@ -5906,9 +5907,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _cancelSleepTimer();
       });
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('定时关闭：已暂停播放')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('定时关闭：已暂停播放')));
       }
     });
   }
@@ -6253,22 +6253,17 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                     ),
                                   ),
                                   // 不透明度（连续）
-                                  _buildSliderRowSB(
-                                    '不透明度',
-                                    opacity,
-                                    0.2,
-                                    1.0,
-                                    (v) {
-                                      setState(() {
-                                        opacity = v;
-                                      });
-                                      this.setState(() {
-                                        _danmakuOpacity = v;
-                                        _updateDanmakuOption(opacity: v);
-                                      });
-                                    },
-                                    suffix: '${(opacity * 100).toInt()}%',
-                                  ),
+                                  _buildSliderRowSB('不透明度', opacity, 0.2, 1.0, (
+                                    v,
+                                  ) {
+                                    setState(() {
+                                      opacity = v;
+                                    });
+                                    this.setState(() {
+                                      _danmakuOpacity = v;
+                                      _updateDanmakuOption(opacity: v);
+                                    });
+                                  }, suffix: '${(opacity * 100).toInt()}%'),
                                   // 弹幕大小
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
@@ -6523,26 +6518,23 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Future<void> _enterPip() async {
     if (!isMobilePlatform) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('桌面端暂不支持画中画')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('桌面端暂不支持画中画')));
       }
       return;
     }
     final controller = _videoPlayerController;
     if (controller == null || !controller.value.isInitialized) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('请先开始播放')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('请先开始播放')));
       }
       return;
     }
     if (!await MediaControlService.supportsPictureInPicture()) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('设备或系统不支持画中画')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('设备或系统不支持画中画')));
       }
       return;
     }
@@ -6573,9 +6565,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   // 投屏弹窗
   void _showCastScreenPopup() {
     if (!isMobilePlatform || false) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('仅手机/平板支持投屏搜索')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('仅手机/平板支持投屏搜索')));
       return;
     }
     showModalBottomSheet(
@@ -6769,9 +6760,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final url = _currentPlayUrl;
     if (url.isEmpty) {
       if (showMessage && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('当前无可用视频地址')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('当前无可用视频地址')));
       }
       return;
     }
@@ -6786,9 +6776,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       }
     } catch (e) {
       if (showMessage && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('投屏失败: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('投屏失败: $e')));
       }
     }
   }
@@ -6797,9 +6786,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final device = _activeCastDevice;
     if (device == null) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('当前没有投屏设备')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('当前没有投屏设备')));
       }
       return;
     }
@@ -6808,15 +6796,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       _activeCastDevice = null;
       _lastCastUrl = '';
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('已停止投屏')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('已停止投屏')));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('停止投屏失败: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('停止投屏失败: $e')));
       }
     }
   }
@@ -7077,9 +7063,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             (int.tryParse(updated['report_count']?.toString() ?? '') ?? 0) + 1;
         _reviewList[index] = updated;
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('举报已提交')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('举报已提交')));
     } catch (e) {
       if (!mounted) return;
       final message = e.toString().replaceFirst('Exception: ', '');
@@ -7098,9 +7083,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       return false;
     }
     if (_myScore < 1) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先选择评分（1-5星）')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请先选择评分（1-5星）')));
       return false;
     }
     setState(() => _isSubmittingScore = true);
@@ -7121,9 +7105,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       });
       _reviewFocusNode.unfocus();
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('评分成功，感谢你的影评')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('评分成功，感谢你的影评')));
       }
       return true;
     } catch (e) {
@@ -7190,8 +7173,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 )
               else
                 ..._reviewList.asMap().entries.map(
-                      (entry) => _buildReviewItem(entry.value, entry.key),
-                    ),
+                  (entry) => _buildReviewItem(entry.value, entry.key),
+                ),
             ],
           ),
         ),
@@ -7306,9 +7289,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final score = int.tryParse(item['score']?.toString() ?? '') ?? 0;
     final content = (item['content'] ?? '').toString();
     final time = _formatCommentTime(item['create_time'] ?? 0);
-    final liked = reviewId > 0 &&
+    final liked =
+        reviewId > 0 &&
         (_likedReviewIds.contains(reviewId) || item['liked'] == true);
-    final reported = reviewId > 0 &&
+    final reported =
+        reviewId > 0 &&
         (_reportedReviewIds.contains(reviewId) || item['reported'] == true);
     final upCount = int.tryParse(item['up_count']?.toString() ?? '') ?? 0;
 
@@ -7462,8 +7447,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             final icon = diff >= 0.75
                                 ? Icons.star
                                 : (diff >= 0.25
-                                    ? Icons.star_half
-                                    : Icons.star_border);
+                                      ? Icons.star_half
+                                      : Icons.star_border);
                             return SizedBox(
                               width: 40,
                               height: 40,
@@ -7521,8 +7506,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             filled: true,
                             fillColor:
                                 Theme.of(context).brightness == Brightness.dark
-                                    ? Colors.white.withValues(alpha: 0.06)
-                                    : const Color(0xFFF6F7FA),
+                                ? Colors.white.withValues(alpha: 0.06)
+                                : const Color(0xFFF6F7FA),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: BorderSide.none,
@@ -7561,11 +7546,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   : null,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _primaryColor,
-                                disabledBackgroundColor:
-                                    _primaryColor.withValues(alpha: 0.35),
+                                disabledBackgroundColor: _primaryColor
+                                    .withValues(alpha: 0.35),
                                 foregroundColor: Colors.white,
-                                disabledForegroundColor:
-                                    Colors.white.withValues(alpha: 0.9),
+                                disabledForegroundColor: Colors.white
+                                    .withValues(alpha: 0.9),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(20),
                                 ),
@@ -7684,8 +7669,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     style: TextStyle(
                       color: isSelected ? _primaryColor : _secondaryTextColor,
                       fontSize: value,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                   );
                 },
@@ -7700,8 +7686,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               width: _tabIndicatorPosition == tabIndex
                   ? 32
                   : (_tabIndicatorPosition - tabIndex).abs() < 1
-                      ? 32 * (1 - (_tabIndicatorPosition - tabIndex).abs())
-                      : 0,
+                  ? 32 * (1 - (_tabIndicatorPosition - tabIndex).abs())
+                  : 0,
               decoration: BoxDecoration(
                 color: isSelected ? _primaryColor : Colors.transparent,
                 borderRadius: BorderRadius.circular(2),
@@ -7849,7 +7835,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 // 集数网格
                 Container(
                   constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height -
+                    maxHeight:
+                        MediaQuery.of(context).size.height -
                         _playerHeight -
                         180,
                   ),
@@ -7935,10 +7922,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   contentType: widget.mid == 13
                                       ? 'drama'
                                       : (widget.mid == 12
-                                          ? 'comic'
-                                          : (widget.mid == 2
-                                              ? 'novel'
-                                              : 'video')),
+                                            ? 'comic'
+                                            : (widget.mid == 2
+                                                  ? 'novel'
+                                                  : 'video')),
                                 ),
                               );
                               timeoutTimer.cancel();
@@ -8143,7 +8130,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
 /// 从 URL 路径中取扩展名作为本地文件后缀，不改写原始下载地址。
 String _downloadFormatForUrl(String url) {
-  final path = Uri.tryParse(url)?.path.toLowerCase() ??
+  final path =
+      Uri.tryParse(url)?.path.toLowerCase() ??
       url.split('?').first.toLowerCase();
   for (final ext in _mediaFileExtensions) {
     if (path.endsWith(ext)) return ext.substring(1);
