@@ -30,4 +30,4 @@ categories:
   - Player
 
 startup_notify: true
-startup_wm_class: cc.tvcat666.yingshimao
+startup_wm_class: com.hxpc6600.app

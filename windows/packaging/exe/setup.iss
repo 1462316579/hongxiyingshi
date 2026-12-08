@@ -19,7 +19,7 @@
 #define AppURL "https://github.com/1462316579/maccms10-app"
 
 [Setup]
-AppId={{ADBBBE01-9ADA-45E8-931A-A59C23B461DF}}
+AppId={{0B35BD76-7287-452A-9D6C-84EF79C29F95}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}

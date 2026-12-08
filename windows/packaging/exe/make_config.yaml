@@ -1,6 +1,6 @@
 # fastforge / Inno Setup Windows 安装包配置
 # 文档: https://fastforge.dev/zh/makers/exe
-app_id: ADBBBE01-9ADA-45E8-931A-A59C23B461DF
+app_id: 0B35BD76-7287-452A-9D6C-84EF79C29F95
 publisher: Hongxi
 publisher_url: https://github.com/1462316579/maccms10-app
 display_name: 世界羽联

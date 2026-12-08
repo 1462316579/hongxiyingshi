@@ -12,11 +12,11 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace 'com.shijieyulian.tv'
+    namespace 'com.hx7386.video947'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.shijieyulian.tv"
+        applicationId "com.hx7386.video947"
         minSdk 21
         targetSdk 34
         versionCode 1
