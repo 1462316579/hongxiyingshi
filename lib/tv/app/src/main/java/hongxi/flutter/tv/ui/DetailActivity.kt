@@ -80,7 +80,7 @@ class DetailActivity : FragmentActivity() {
         findViewById<TextView>(R.id.detail_desc).text = desc
 
         val bg = findViewById<ImageView>(R.id.detail_bg)
-        val pic = v.vodPic.trim()
+        val pic = ApiClient.imageUrl(this, v.vodPic.trim())
         if (pic.isNotBlank()) {
             Glide.with(this).load(pic).transform(CenterCrop()).into(bg)
         }

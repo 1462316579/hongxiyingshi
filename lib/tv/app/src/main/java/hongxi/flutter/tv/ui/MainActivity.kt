@@ -72,7 +72,11 @@ class MainActivity : FragmentActivity() {
         bindNavAction(findViewById(R.id.btn_search)) { startActivity(Intent(this, SearchActivity::class.java)) }
         bindNavAction(findViewById(R.id.btn_history)) { startActivity(Intent(this, HistoryActivity::class.java)) }
         bindNavAction(findViewById(R.id.btn_favorites)) { startActivity(Intent(this, FavoritesActivity::class.java)) }
-        bindNavAction(findViewById(R.id.btn_profile)) { showAuthDialog() }
+        bindNavAction(findViewById(R.id.btn_profile)) {
+            val token = ApiClient.getToken(this)
+            if (token.isNotBlank()) startActivity(Intent(this, ProfileActivity::class.java))
+            else startActivity(Intent(this, LoginActivity::class.java))
+        }
         navHome.setOnClickListener { selectRecommendTab() }
         navHome.setOnFocusChangeListener { v, hasFocus ->
             val tv = v as? TextView ?: return@setOnFocusChangeListener
@@ -80,6 +84,9 @@ class MainActivity : FragmentActivity() {
             tv.setTextColor(resources.getColor(if (hasFocus || selected) R.color.tv_text else R.color.tv_text_muted, theme))
             tv.alpha = if (hasFocus || selected) 1.0f else 0.85f
             tv.paint.isFakeBoldText = selected
+            if (hasFocus && selectedTabId != -1) {
+                selectRecommendTab(force = true)
+            }
         }
         navHome.nextFocusLeftId = R.id.nav_home
 
@@ -229,23 +236,32 @@ class MainActivity : FragmentActivity() {
             tv.isFocusableInTouchMode = true
             tv.setBackgroundResource(R.drawable.tv_focus_bg)
             tv.setPadding(dp(14), 0, dp(14), 0)
-            tv.textSize = 14f
+            tv.textSize = 18f
             tv.setTextColor(resources.getColor(R.color.tv_text_muted, theme))
-            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34))
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44))
             lp.topMargin = if (index == 0) 0 else dp(2)
             tv.layoutParams = lp
-            tv.gravity = android.view.Gravity.CENTER_VERTICAL
+            tv.gravity = android.view.Gravity.CENTER
             tv.nextFocusLeftId = tv.id
             tv.setOnClickListener {
-                startActivity(Intent(this, CategoryActivity::class.java)
-                    .putExtra("type_id", category.typeId)
-                    .putExtra("type_name", category.typeName))
+                selectedTabId = category.typeId
+                selectedTabName = category.typeName
+                highlightNav()
+                loadCategory(category.typeId, category.typeName)
             }
             tv.setOnFocusChangeListener { v, hasFocus ->
                 val t = v as TextView
-                t.setTextColor(resources.getColor(if (hasFocus) R.color.tv_text else R.color.tv_text_muted, theme))
-                t.alpha = if (hasFocus) 1.0f else 0.85f
-                t.paint.isFakeBoldText = hasFocus
+                val selected = isSelectedNav(t)
+                t.setTextColor(resources.getColor(if (hasFocus || selected) R.color.tv_text else R.color.tv_text_muted, theme))
+                t.alpha = if (hasFocus || selected) 1.0f else 0.85f
+                t.paint.isFakeBoldText = selected
+                // 焦点切换时自动切换分类（无需确认）
+                if (hasFocus && selectedTabId != category.typeId) {
+                    selectedTabId = category.typeId
+                    selectedTabName = category.typeName
+                    highlightNav()
+                    loadCategory(category.typeId, category.typeName)
+                }
             }
             categoryNav.addView(tv)
         }

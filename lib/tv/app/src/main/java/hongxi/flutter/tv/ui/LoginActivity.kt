@@ -89,7 +89,25 @@ class LoginActivity : FragmentActivity() {
                 } finally { progress.visibility = View.GONE }
             }
         }
+        findViewById<View>(R.id.btnRegister).setOnClickListener {
+            val u = user.text.toString().trim(); val p = pass.text.toString().trim()
+            if (u.isBlank() || p.isBlank()) { Toast.makeText(this, "请输入用户名和密码", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+            progress.visibility = View.VISIBLE
+            lifecycleScope.launch {
+                try {
+                    val ok = withContext(Dispatchers.IO) { TvApi.register(this@LoginActivity, u, p) }
+                    if (ok) {
+                        Toast.makeText(this@LoginActivity, "注册成功，请点击登录", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this@LoginActivity, "注册失败", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(this@LoginActivity, "注册失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                } finally { progress.visibility = View.GONE }
+            }
+        }
         findViewById<View>(R.id.btnQrLogin).setOnClickListener { startQrLogin() }
+        startQrLogin()
     }
 
     private fun startQrLogin() {

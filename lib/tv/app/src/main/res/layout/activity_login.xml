@@ -179,18 +179,40 @@
             android:textColor="@color/tv_text_muted"
             android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/btnLogin"
-            style="@style/TvPrimaryButton"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:gravity="center"
-            android:text="登录"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnLogin"
+                style="@style/TvPrimaryButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:text="登录"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRegister"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:background="@drawable/tv_focus_bg"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:gravity="center"
+                android:text="注册"
+                android:textColor="@color/tv_text"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvForgot"
@@ -202,14 +224,6 @@
             android:background="@drawable/tv_focus_bg"
             android:padding="6dp"
             android:text="忘记密码？请在手机端/网页端找回"
-            android:textColor="@color/tv_text_muted"
-            android:textSize="13sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="新用户请在手机端或网页版注册账号"
             android:textColor="@color/tv_text_muted"
             android:textSize="13sp" />
 
