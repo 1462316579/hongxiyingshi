@@ -329,11 +329,12 @@ class _CategoriesPageState extends State<CategoriesPage>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return LiquidGlass(
       radius: 16,
-      blur: 10,
+      blur: 0,
       margin: const EdgeInsets.fromLTRB(6, 0, 10, 4),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
-      tint: isDark ? const Color(0x331A2035) : Colors.white,
-      borderColor: isDark ? Colors.white.withValues(alpha: 0.10) : GlassPalette.glassBorder,
+      tint: Colors.transparent,
+      borderColor: Colors.transparent,
+      shadow: false,
       child: Column(
         children: [
           row(
