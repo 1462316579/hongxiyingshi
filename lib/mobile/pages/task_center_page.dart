@@ -167,7 +167,7 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
-                      color: GlassPalette.ink,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -233,20 +233,20 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   '观看激励视频领积分',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   '每次 +${AdsConfig.adWatchRewardPoints} 积分，每日最多 ${AdsConfig.adWatchRewardTimes} 次',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: GlassPalette.inkSoft,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
                   ),
                 ),
               ],
@@ -289,17 +289,17 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '我的积分',
                 style: TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
               ),
               const SizedBox(height: 2),
               Text(
                 '$_points',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.w800,
-                  color: GlassPalette.ink,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -336,15 +336,15 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
               Text(
                 '本月 $month 天',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: GlassPalette.inkFaint,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                 ),
               ),
             ],
@@ -352,7 +352,7 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
           const SizedBox(height: 8),
           Text(
             '连续 $continuous 天 · 累计 $total 天',
-            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+            style: TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
           ),
           const SizedBox(height: 14),
           GradientButton(
@@ -364,12 +364,12 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
           ),
           if (_milestones.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Text(
+            Text(
               '连续签到里程碑',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 12),
@@ -418,9 +418,9 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                           const SizedBox(height: 5),
                           Text(
                             '$days 天',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10.5,
-                              color: GlassPalette.inkSoft,
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
                             ),
                           ),
                           Text(
@@ -464,10 +464,10 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -476,7 +476,7 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
                     '几率 $probability',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       color: GlassPalette.violet,
                     ),
@@ -484,7 +484,7 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                 ),
               Text(
                 '+${asInt(task['points'])} 积分',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   color: GlassPalette.amber,
@@ -496,10 +496,10 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
             const SizedBox(height: 6),
             Text(
               description,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 height: 1.45,
-                color: GlassPalette.inkSoft,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
               ),
             ),
           ],
@@ -519,9 +519,9 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
             const SizedBox(height: 5),
             Text(
               '$progress / $target',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10.5,
-                color: GlassPalette.inkFaint,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
               ),
             ),
           ],

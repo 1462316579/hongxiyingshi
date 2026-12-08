@@ -220,21 +220,34 @@ class _DramaPageState extends State<DramaPage> {
   @override
   Widget build(BuildContext context) {
     final feedMode = _isFeedMode;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: feedMode ? Colors.black : Colors.transparent,
+      backgroundColor: feedMode
+          ? Colors.black
+          : (isDark ? Colors.transparent : const Color(0xFFF6F7FB)),
       body: feedMode
           ? _buildFeed(context)
           : Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFF1A2A3A),
-                    Color(0xFF0F1A24),
-                    Color(0xFF0A1219),
-                  ],
-                ),
+              decoration: BoxDecoration(
+                gradient: isDark
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFF1A2A3A),
+                          Color(0xFF0F1A24),
+                          Color(0xFF0A1219),
+                        ],
+                      )
+                    : const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFFF7F8FC),
+                          Color(0xFFF2F4F9),
+                          Color(0xFFEDF0F6),
+                        ],
+                      ),
               ),
               child: _buildCategoryGrid(context),
             ),
@@ -363,12 +376,13 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   Widget _buildCategoryGrid(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          _buildTopBar(dark: true),
-          _buildCategoryTabs(dark: true),
+          _buildTopBar(dark: dark),
+          _buildCategoryTabs(dark: dark),
           if (_selectedCategory > 0) _buildExtendSelector(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

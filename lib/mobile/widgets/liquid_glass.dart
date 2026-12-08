@@ -155,8 +155,22 @@ class LiquidGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
     final borderRadius = BorderRadius.circular(radius);
-    final fill = isLight ? Colors.white : tint;
-    final border = isLight ? GlassPalette.glassBorder : borderColor;
+    final fill = isLight
+        ? (tint == GlassPalette.glassFill ? Colors.white : tint)
+        : (tint == GlassPalette.glassFill
+            ? const Color(0xCC1E2238)
+            : tint == GlassPalette.glassFillStrong
+                ? const Color(0xE62A2F47)
+                : tint);
+    final border = isLight
+        ? (borderColor == GlassPalette.glassBorder
+            ? GlassPalette.glassBorder
+            : borderColor)
+        : (borderColor == GlassPalette.glassBorder
+            ? const Color(0x26FFFFFF)
+            : borderColor == GlassPalette.glassBorderSoft
+                ? const Color(0x14FFFFFF)
+                : borderColor);
 
     Widget surface = ClipRRect(
       borderRadius: borderRadius,
@@ -534,10 +548,10 @@ class GlassTextField extends StatelessWidget {
       blur: 12,
       tint: isLight
           ? Colors.white.withValues(alpha: 0.62)
-          : Colors.white.withValues(alpha: 0.07),
+          : const Color(0xCC1A1F34),
       borderColor: isLight
           ? Colors.black.withValues(alpha: 0.14)
-          : Colors.white.withValues(alpha: 0.16),
+          : Colors.white.withValues(alpha: 0.14),
       shadow: false,
       child: TextField(
         controller: controller,
