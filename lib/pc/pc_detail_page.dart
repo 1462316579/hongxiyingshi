@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:window_manager/window_manager.dart' hide WindowManager;
 
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/content_models.dart';
@@ -436,6 +438,18 @@ class _PcDetailPageState extends State<PcDetailPage> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
+  Future<void> _setFullscreen(bool value) async {
+    if (_fullscreen == value && !(Platform.isWindows || Platform.isLinux || Platform.isMacOS)) return;
+    if (mounted) setState(() => _fullscreen = value);
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      try {
+        await windowManager.setFullScreen(value);
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _toggleFullscreen() => _setFullscreen(!_fullscreen);
+
   @override
   void dispose() {
     _playingSub?.cancel();
@@ -641,7 +655,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _player.playOrPause,
-            onDoubleTap: () => setState(() => _fullscreen = !_fullscreen),
+            onDoubleTap: _toggleFullscreen,
             child: _player.buildView(fit: BoxFit.contain),
           ),
           if (_danmakuEnabled)
@@ -694,7 +708,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
               top: 12,
               left: 12,
               child: IconButton(
-                onPressed: () => setState(() => _fullscreen = false),
+                onPressed: () => _setFullscreen(false),
                 icon: const Icon(
                   Icons.fullscreen_exit_rounded,
                   color: Colors.white,
@@ -764,7 +778,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
               ),
               IconButton(
                 tooltip: _fullscreen ? '退出全屏' : '全屏',
-                onPressed: () => setState(() => _fullscreen = !_fullscreen),
+                onPressed: _toggleFullscreen,
                 icon: Icon(
                   _fullscreen
                       ? Icons.fullscreen_exit_rounded

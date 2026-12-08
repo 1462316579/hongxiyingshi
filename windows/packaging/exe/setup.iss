@@ -46,8 +46,8 @@ PrivilegesRequiredOverridesAllowed=dialog
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式(&D)"; GroupDescription: "附加快捷方式:"; Flags: unchecked
-Name: "startmenuicon"; Description: "创建开始菜单快捷方式(&S)"; GroupDescription: "附加快捷方式:";
+Name: "desktopicon"; Description: "创建桌面快捷方式(&D)"; GroupDescription: "附加快捷方式:"
+Name: "startmenuicon"; Description: "创建开始菜单快捷方式(&S)"; GroupDescription: "附加快捷方式:"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

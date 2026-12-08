@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -30,12 +31,15 @@ Future<void> runPcApp() async {
       title: AppConfig.appName,
       titleBarStyle: TitleBarStyle.hidden,
     );
-    unawaited(
-      windowManager.waitUntilReadyToShow(options, () async {
-        await windowManager.show();
-        await windowManager.focus();
-      }),
-    );
+    await windowManager.waitUntilReadyToShow(options, () async {
+      if (Platform.isWindows) {
+        await windowManager.setAsFrameless();
+      } else {
+        await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+      }
+      await windowManager.show();
+      await windowManager.focus();
+    });
   } catch (_) {
     // 非桌面或插件未就绪时不阻断启动。
   }
