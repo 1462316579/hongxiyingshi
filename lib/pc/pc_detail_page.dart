@@ -493,7 +493,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
         body: SafeArea(
           child: Column(
             children: [
-              Expanded(child: _buildVideoSurface(showBack: true)),
+              Expanded(child: _buildVideoSurface()),
               _buildControlBar(compact: false),
             ],
           ),
@@ -649,7 +649,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
     );
   }
 
-  Widget _buildVideoSurface({bool showBack = false}) {
+  Widget _buildVideoSurface() {
     return Container(
       color: Colors.black,
       child: Stack(
@@ -703,18 +703,6 @@ class _PcDetailPageState extends State<PcDetailPage> {
                       child: const Text('重试'),
                     ),
                   ],
-                ),
-              ),
-            ),
-          if (showBack)
-            Positioned(
-              top: 12,
-              left: 12,
-              child: IconButton(
-                onPressed: () => _setFullscreen(false),
-                icon: const Icon(
-                  Icons.fullscreen_exit_rounded,
-                  color: Colors.white,
                 ),
               ),
             ),
