@@ -106,20 +106,21 @@ class _DeviceManagementPageState extends State<DeviceManagementPage> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios,
-                      color: Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                       size: 22,
                     ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Center(
                       child: Text(
                         '登录设备管理',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -164,19 +165,19 @@ class _DeviceManagementPageState extends State<DeviceManagementPage> {
                           return Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: Theme.of(context).brightness == Brightness.dark ? const Color(0xCC1A1F34) : Colors.white,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: isCurrent
                                     ? Colors.blue.shade200
-                                    : Colors.grey.shade200,
+                                    : (Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.12) : Colors.grey.shade200),
                               ),
                             ),
                             child: Row(
                               children: [
                                 Icon(
                                   Icons.devices_rounded,
-                                  color: isCurrent ? Colors.blue : Colors.grey,
+                                  color: isCurrent ? Colors.blue : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -189,9 +190,10 @@ class _DeviceManagementPageState extends State<DeviceManagementPage> {
                                           Flexible(
                                             child: Text(
                                               name,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 15,
                                                 fontWeight: FontWeight.w600,
+                                                color: Theme.of(context).colorScheme.onSurface,
                                               ),
                                             ),
                                           ),
@@ -204,7 +206,7 @@ class _DeviceManagementPageState extends State<DeviceManagementPage> {
                                                     vertical: 2,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: Colors.blue.shade50,
+                                                color: Theme.of(context).brightness == Brightness.dark ? Colors.blue.withValues(alpha: 0.18) : Colors.blue.shade50,
                                                 borderRadius:
                                                     BorderRadius.circular(6),
                                               ),
@@ -227,7 +229,7 @@ class _DeviceManagementPageState extends State<DeviceManagementPage> {
                                         ].join('  '),
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.grey.shade600,
+                                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
                                         ),
                                       ),
                                     ],

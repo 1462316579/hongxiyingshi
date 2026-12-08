@@ -288,7 +288,11 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                               onChanged: (_) => setState(() {}),
                               style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                               decoration: InputDecoration(
+                                isDense: true,
+                                filled: false,
                                 border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
                                 hintText: '请输入房间密码(6-20位)（选填）',
                                 hintStyle: TextStyle(
                                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
@@ -297,15 +301,19 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                               ),
                             ),
                           ),
-                          IconButton(
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() => _obscure = !_obscure),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(
+                                _obscure
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                              ),
                             ),
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
                           ),
                         ],
                       ),

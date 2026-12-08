@@ -121,7 +121,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                   IconButton(
                     icon: const Icon(
                       Icons.arrow_back_ios,
-                      color: Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                       size: 22,
                     ),
                     onPressed: () => Navigator.of(context).pop(),

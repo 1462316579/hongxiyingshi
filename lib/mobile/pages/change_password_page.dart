@@ -77,20 +77,21 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios,
-                      color: Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                       size: 22,
                     ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Center(
                       child: Text(
                         '修改密码',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -168,23 +169,32 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     bool obscure,
     VoidCallback toggle,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return TextField(
       controller: ctrl,
       obscureText: obscure,
+      style: TextStyle(color: onSurface),
       decoration: InputDecoration(
         hintText: hint,
+        hintStyle: TextStyle(color: onSurface.withValues(alpha: 0.45)),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: isDark ? const Color(0xCC1A1F34) : Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.grey.shade300),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
         ),
         suffixIcon: IconButton(
-          icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
+          icon: Icon(obscure ? Icons.visibility_off : Icons.visibility,
+              color: onSurface.withValues(alpha: 0.6)),
           onPressed: toggle,
         ),
       ),
