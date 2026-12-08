@@ -439,7 +439,8 @@ class _PcDetailPageState extends State<PcDetailPage> {
   }
 
   Future<void> _setFullscreen(bool value) async {
-    if (_fullscreen == value && !(Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (_fullscreen == value &&
+        !(Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       return;
     }
     if (mounted) setState(() => _fullscreen = value);

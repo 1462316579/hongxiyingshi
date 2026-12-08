@@ -229,7 +229,9 @@ class _UserPageState extends State<UserPage> {
     final options = const ['男', '女', '保密'];
     final result = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E2238) : Colors.white,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF1E2238)
+          : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -241,7 +243,11 @@ class _UserPageState extends State<UserPage> {
               padding: const EdgeInsets.all(16),
               child: Text(
                 '选择性别',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ),
             for (final o in options)
@@ -250,7 +256,9 @@ class _UserPageState extends State<UserPage> {
                   child: Text(
                     o,
                     style: TextStyle(
-                      color: o == current ? Colors.blue : Theme.of(context).colorScheme.onSurface,
+                      color: o == current
+                          ? Colors.blue
+                          : Theme.of(context).colorScheme.onSurface,
                       fontWeight: o == current
                           ? FontWeight.w600
                           : FontWeight.w400,
@@ -301,7 +309,9 @@ class _UserPageState extends State<UserPage> {
     String? result;
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E2238) : Colors.white,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF1E2238)
+          : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -333,7 +343,10 @@ class _UserPageState extends State<UserPage> {
                           style: TextStyle(
                             fontSize: sel ? 18 : 15,
                             fontWeight: sel ? FontWeight.w600 : FontWeight.w400,
-                            color: sel ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                            color: sel
+                                ? Theme.of(context).colorScheme.onSurface
+                                : Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.45),
                           ),
                         ),
                       );
@@ -366,7 +379,9 @@ class _UserPageState extends State<UserPage> {
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  color: Theme.of(context).colorScheme.onSurface,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                 ),
                               ),
                             ),
@@ -602,7 +617,10 @@ class _UserPageState extends State<UserPage> {
           children: [
             Text(
               title,
-              style: TextStyle(fontSize: 16, color: Theme.of(context).colorScheme.onSurface),
+              style: TextStyle(
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(

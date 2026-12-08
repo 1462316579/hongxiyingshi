@@ -165,7 +165,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   '默认指向 maccms-go APP 接口，可按部署环境修改。',
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.45),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -302,7 +303,8 @@ class _SettingTile extends StatelessWidget {
                     textAlign: TextAlign.right,
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.45),
                     ),
                   ),
                 ),
@@ -311,7 +313,8 @@ class _SettingTile extends StatelessWidget {
                   const Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.45),
                   ),
                 ],
               ],

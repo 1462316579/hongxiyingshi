@@ -212,7 +212,11 @@ class _RegisterPageState extends State<RegisterPage> {
             const SizedBox(height: 8),
             Text(
               '注册即可同步收藏、历史、弹幕与影评',
-              style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45)),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.45),
+              ),
             ),
             const SizedBox(height: 28),
             LiquidGlass(

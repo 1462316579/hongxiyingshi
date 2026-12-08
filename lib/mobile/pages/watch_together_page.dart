@@ -631,7 +631,8 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 10.5,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                            color: Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: 0.62),
                           ),
                         ),
                       ),
@@ -639,7 +640,8 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                         '$online/$maxUsers',
                         style: TextStyle(
                           fontSize: 10,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.45),
                         ),
                       ),
                     ],

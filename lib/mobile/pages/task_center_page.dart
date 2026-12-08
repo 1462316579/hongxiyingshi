@@ -246,7 +246,8 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                   '每次 +${AdsConfig.adWatchRewardPoints} 积分，每日最多 ${AdsConfig.adWatchRewardTimes} 次',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.62),
                   ),
                 ),
               ],
@@ -344,7 +345,8 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                 '本月 $month 天',
                 style: TextStyle(
                   fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.45),
                 ),
               ),
             ],
@@ -420,7 +422,8 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                             '$days 天',
                             style: TextStyle(
                               fontSize: 10.5,
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                              color: Theme.of(context).colorScheme.onSurface
+                                  .withValues(alpha: 0.62),
                             ),
                           ),
                           Text(
@@ -476,10 +479,7 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
                     '几率 $probability',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: GlassPalette.violet,
-                    ),
+                    style: TextStyle(fontSize: 10, color: GlassPalette.violet),
                   ),
                 ),
               Text(
@@ -499,7 +499,8 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
               style: TextStyle(
                 fontSize: 11.5,
                 height: 1.45,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.62),
               ),
             ),
           ],
@@ -521,7 +522,8 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
               '$progress / $target',
               style: TextStyle(
                 fontSize: 10.5,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.45),
               ),
             ),
           ],

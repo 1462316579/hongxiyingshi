@@ -137,7 +137,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             const SizedBox(height: 8),
             Text(
               '通过邮箱/手机验证码重置密码',
-              style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45)),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.45),
+              ),
             ),
             const SizedBox(height: 28),
             LiquidGlass(

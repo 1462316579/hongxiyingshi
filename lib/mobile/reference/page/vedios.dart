@@ -99,19 +99,30 @@ class VideoBlurbDetailPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(AppIcons.back, color: Theme.of(context).colorScheme.onSurface, size: 22),
+          icon: Icon(
+            AppIcons.back,
+            color: Theme.of(context).colorScheme.onSurface,
+            size: 22,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           title,
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 18),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontSize: 18,
+          ),
         ),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16.0),
         child: Text(
           blurb,
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14, height: 1.5),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontSize: 14,
+            height: 1.5,
+          ),
         ),
       ),
     );
@@ -4593,7 +4604,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             '展开',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                              color: Theme.of(context).colorScheme.onSurface
+                                  .withValues(alpha: 0.6),
                             ),
                           ),
                           Icon(
@@ -4721,7 +4733,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                     style: TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
-                                      color: Theme.of(context).colorScheme.onSurface,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                     ),
                                   ),
                                   TextSpan(
@@ -4864,14 +4878,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                           ? AppIcons.arrowUp
                                           : AppIcons.arrowDown,
                                       size: 14,
-                                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.7),
                                     ),
                                     const SizedBox(width: 2),
                                     Text(
                                       asc ? '正序' : '倒序',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.7),
                                       ),
                                     ),
                                   ],
@@ -5003,7 +5023,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           builder: (context, scrollController) {
             return Container(
               decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E2238) : kGlassSurfaceLight,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF1E2238)
+                    : kGlassSurfaceLight,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Column(
@@ -5092,7 +5114,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         ),
                         Text(
                           year,
-                          style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                       ],
                     ),
@@ -5114,7 +5139,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         ),
                         Text(
                           status,
-                          style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                       ],
                     ),
@@ -5136,7 +5164,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         ),
                         Text(
                           type,
-                          style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                       ],
                     ),
@@ -6629,7 +6660,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
         return Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E2238) : kGlassSurfaceLight,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF1E2238)
+                : kGlassSurfaceLight,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
           padding: EdgeInsets.only(
@@ -7767,7 +7800,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
         return Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E2238) : kGlassSurfaceLight,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF1E2238)
+                : kGlassSurfaceLight,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
           padding: EdgeInsets.only(

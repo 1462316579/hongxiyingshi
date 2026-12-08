@@ -182,19 +182,29 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         fillColor: isDark ? const Color(0xCC1A1F34) : Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.grey.shade300),
+          borderSide: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.14)
+                : Colors.grey.shade300,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.grey.shade300),
+          borderSide: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.14)
+                : Colors.grey.shade300,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
         ),
         suffixIcon: IconButton(
-          icon: Icon(obscure ? Icons.visibility_off : Icons.visibility,
-              color: onSurface.withValues(alpha: 0.6)),
+          icon: Icon(
+            obscure ? Icons.visibility_off : Icons.visibility,
+            color: onSurface.withValues(alpha: 0.6),
+          ),
           onPressed: toggle,
         ),
       ),

@@ -182,10 +182,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                       children: [
                         Text(
                           _cacheSize,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey,
-                          ),
+                          style: TextStyle(fontSize: 14, color: Colors.grey),
                         ),
                         const SizedBox(width: 6),
                         const Icon(
@@ -229,10 +226,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            Text(
-              title,
-              style: TextStyle(fontSize: 16, color: Colors.black87),
-            ),
+            Text(title, style: TextStyle(fontSize: 16, color: Colors.black87)),
             const Spacer(),
             ?trailing,
             if (onTap != null && trailing == null)

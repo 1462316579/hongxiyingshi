@@ -381,7 +381,8 @@ class _RechargePageState extends State<RechargePage> {
                             fontSize: 12,
                             color: _paid
                                 ? GlassPalette.mint
-                                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                                : Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.62),
                           ),
                         ),
                       ],
@@ -409,12 +410,19 @@ class _RechargePageState extends State<RechargePage> {
           Expanded(
             child: Text(
               '当前积分 ${Session.instance.user?.points ?? asInt(_config['user_points'])}',
-              style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface),
+              style: TextStyle(
+                fontSize: 15,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ),
           Text(
             '1 元 ≈ ${_scale.toStringAsFixed(2)} 积分',
-            style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45)),
+            style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.45),
+            ),
           ),
         ],
       ),
@@ -488,7 +496,11 @@ class _RechargePageState extends State<RechargePage> {
           if (_methods.isEmpty)
             Text(
               '后台未配置支付渠道，请联系管理员',
-              style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62)),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.62),
+              ),
             )
           else
             Wrap(
@@ -540,7 +552,11 @@ class _RechargePageState extends State<RechargePage> {
         children: [
           SelectableText(
             '订单号：$_orderCode',
-            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62)),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.62),
+            ),
           ),
           if (qrData.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -560,7 +576,11 @@ class _RechargePageState extends State<RechargePage> {
             const SizedBox(height: 8),
             Text(
               '使用对应支付应用扫码完成支付',
-              style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45)),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.45),
+              ),
             ),
           ],
           const SizedBox(height: 12),

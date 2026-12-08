@@ -652,17 +652,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                   const SizedBox(height: 8),
                   Text(
                     _playerError!,
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12.5,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 12.5),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 10),
-                  ElevatedButton(
-                    onPressed: _initPlayer,
-                    child: Text('重试'),
-                  ),
+                  ElevatedButton(onPressed: _initPlayer, child: Text('重试')),
                 ],
               ),
             ),
@@ -933,7 +927,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                 const Icon(
                   Icons.group_rounded,
                   size: 18,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.62),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -1201,7 +1196,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                 asString(m['text']),
                 style: TextStyle(
                   fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.45),
                 ),
               ),
             ),
@@ -1270,7 +1266,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                         name,
                         style: TextStyle(
                           fontSize: 11,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.45),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1300,7 +1297,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                       name,
                       style: TextStyle(
                         fontSize: 11,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.45),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1335,7 +1333,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                 ? Text(
                     initial,
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.62),
                       fontWeight: FontWeight.w600,
                     ),
                   )
@@ -1383,7 +1382,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                         '回复 @$_replyToName',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.62),
                         ),
                       ),
                     ),
@@ -1395,7 +1395,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                       child: const Icon(
                         Icons.close,
                         size: 16,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.45),
                       ),
                     ),
                   ],

@@ -276,7 +276,8 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                         children: [
                           Icon(
                             Icons.lock_outline_rounded,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                            color: Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: 0.45),
                             size: 20,
                           ),
                           const SizedBox(width: 8),
@@ -286,7 +287,9 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                               obscureText: _obscure,
                               maxLength: 20,
                               onChanged: (_) => setState(() {}),
-                              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
                               decoration: InputDecoration(
                                 isDense: true,
                                 filled: false,
@@ -295,7 +298,8 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                                 focusedBorder: InputBorder.none,
                                 hintText: '请输入房间密码(6-20位)（选填）',
                                 hintStyle: TextStyle(
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.45),
                                 ),
                                 counterText: '',
                               ),
@@ -311,7 +315,8 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
                                 size: 20,
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                                color: Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: 0.45),
                               ),
                             ),
                           ),
@@ -326,7 +331,8 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                           '${_pwdCtrl.text.length}/20',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                            color: Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: 0.45),
                           ),
                         ),
                       ),

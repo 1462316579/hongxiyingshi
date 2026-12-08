@@ -158,19 +158,19 @@ class LiquidGlass extends StatelessWidget {
     final fill = isLight
         ? (tint == GlassPalette.glassFill ? Colors.white : tint)
         : (tint == GlassPalette.glassFill
-            ? const Color(0xCC1E2238)
-            : tint == GlassPalette.glassFillStrong
-                ? const Color(0xE62A2F47)
-                : tint);
+              ? const Color(0xCC1E2238)
+              : tint == GlassPalette.glassFillStrong
+              ? const Color(0xE62A2F47)
+              : tint);
     final border = isLight
         ? (borderColor == GlassPalette.glassBorder
-            ? GlassPalette.glassBorder
-            : borderColor)
+              ? GlassPalette.glassBorder
+              : borderColor)
         : (borderColor == GlassPalette.glassBorder
-            ? const Color(0x26FFFFFF)
-            : borderColor == GlassPalette.glassBorderSoft
-                ? const Color(0x14FFFFFF)
-                : borderColor);
+              ? const Color(0x26FFFFFF)
+              : borderColor == GlassPalette.glassBorderSoft
+              ? const Color(0x14FFFFFF)
+              : borderColor);
 
     Widget surface = ClipRRect(
       borderRadius: borderRadius,
@@ -794,7 +794,9 @@ class GlassScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
+      backgroundColor: isDark
+          ? const Color(0xFF14122B)
+          : const Color(0xFFF6F7FB),
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: AuroraBackground(
         child: SafeArea(
