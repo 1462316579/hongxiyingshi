@@ -7071,15 +7071,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   }
 
   /// 提交影评评分。后端 /v1/score/add 使用 1-10 分，前端按 5 星（半星）展示。
-  Future<void> _submitScore() async {
+  Future<bool> _submitScore() async {
     if (UserStore().user == null) {
       Navigator.of(context).push(GlassPageRoute(page: const LoginPage()));
-      return;
+      return false;
     }
     if (_myScore < 1) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('请先选择评分')));
-      return;
+          .showSnackBar(const SnackBar(content: Text('请先选择评分（1-5星）')));
+      return false;
     }
     setState(() => _isSubmittingScore = true);
     try {
@@ -7089,7 +7089,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         score: _myScore,
         content: review.isEmpty ? null : review,
       );
-      if (!mounted) return;
+      if (!mounted) return false;
       await _fetchScoreDetails();
       await _fetchScoreReviews();
       setState(() {
@@ -7102,14 +7102,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('评分成功，感谢你的影评')));
       }
+      return true;
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return false;
       final message = e.toString().replaceFirst('Exception: ', '');
+      final already = message.contains('已评分');
+      if (already) {
+        setState(() => _hasRated = true);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(message.contains('已评分') ? '你已经评分过了' : '评分失败: $message'),
+          content: Text(already ? '你已经评分过了' : '评分失败: $message'),
         ),
       );
+      return already;
     } finally {
       if (mounted) setState(() => _isSubmittingScore = false);
     }
@@ -7380,8 +7386,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           builder: (context, setSheetState) {
             final bottomInset = MediaQuery.of(context).viewInsets.bottom;
             final text = _reviewController.text;
-            final canSend =
-                !_isSubmittingScore && (_myScore > 0 || text.trim().isNotEmpty);
+            final canSend = !_isSubmittingScore && _myScore > 0;
             return Padding(
               padding: EdgeInsets.only(bottom: bottomInset),
               child: Container(
@@ -7521,8 +7526,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             ElevatedButton(
                               onPressed: canSend
                                   ? () async {
-                                      await _submitScore();
-                                      if (!context.mounted) return;
+                                      final ok = await _submitScore();
+                                      if (!context.mounted || !ok) return;
                                       final navigator = Navigator.of(context);
                                       if (navigator.canPop()) {
                                         navigator.pop();
