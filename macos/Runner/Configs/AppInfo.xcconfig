@@ -8,7 +8,7 @@
 PRODUCT_NAME = 世界羽联
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.shijieyulian.mac
+PRODUCT_BUNDLE_IDENTIFIER = cc.tvcat666.mac
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 世界羽联. All rights reserved.

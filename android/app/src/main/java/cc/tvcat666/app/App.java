@@ -1,4 +1,4 @@
-package com.shijieyulian.app;
+package cc.tvcat666.app;
 
 import android.app.Application;
 
