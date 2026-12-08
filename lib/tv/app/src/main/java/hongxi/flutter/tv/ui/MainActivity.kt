@@ -11,6 +11,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import hongxi.flutter.tv.R
@@ -40,6 +41,7 @@ class MainActivity : FragmentActivity() {
     private lateinit var adapter: VideoPosterAdapter
     private var selectedTabId = -1
     private var selectedTabName = "热门推荐"
+    private var gridMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,17 +68,13 @@ class MainActivity : FragmentActivity() {
             onClick = { openVideo(it) },
             onFocused = { showHero(it) }
         )
-        row.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         row.adapter = adapter
+        setGridMode(false)
 
         bindNavAction(findViewById(R.id.btn_search)) { startActivity(Intent(this, SearchActivity::class.java)) }
         bindNavAction(findViewById(R.id.btn_history)) { startActivity(Intent(this, HistoryActivity::class.java)) }
         bindNavAction(findViewById(R.id.btn_favorites)) { startActivity(Intent(this, FavoritesActivity::class.java)) }
-        bindNavAction(findViewById(R.id.btn_profile)) {
-            val token = ApiClient.getToken(this)
-            if (token.isNotBlank()) startActivity(Intent(this, ProfileActivity::class.java))
-            else startActivity(Intent(this, LoginActivity::class.java))
-        }
+        bindNavAction(findViewById(R.id.btn_profile)) { showProfilePanel() }
         navHome.setOnClickListener { selectRecommendTab() }
         navHome.setOnFocusChangeListener { v, hasFocus ->
             val tv = v as? TextView ?: return@setOnFocusChangeListener
@@ -108,13 +106,46 @@ class MainActivity : FragmentActivity() {
         return (selectedTabId == -1 && tv.id == R.id.nav_home) || (tv.tag as? Int) == selectedTabId
     }
 
+    private fun setGridMode(grid: Boolean) {
+        gridMode = grid
+        findViewById<View>(R.id.hero_area).visibility = if (grid) View.GONE else View.VISIBLE
+        rowTitle.visibility = if (grid) View.GONE else View.VISIBLE
+        val rowContainer = row.parent as View
+        val lp = rowContainer.layoutParams as LinearLayout.LayoutParams
+        if (grid) {
+            lp.height = 0
+            lp.weight = 1f
+        } else {
+            lp.height = dp(330)
+            lp.weight = 0f
+        }
+        rowContainer.layoutParams = lp
+        if (grid) {
+            val dm = resources.displayMetrics
+            val widthDp = dm.widthPixels / dm.density
+            val span = when {
+                widthDp >= 1400 -> 7
+                widthDp >= 1100 -> 6
+                widthDp >= 800 -> 5
+                else -> 4
+            }
+            row.layoutManager = GridLayoutManager(this, span)
+        } else {
+            row.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        }
+        row.adapter = adapter
+    }
+
     private fun selectRecommendTab(force: Boolean = false) {
         if (!force && selectedTabId == -1 && items.isNotEmpty()) {
+            showMainContent(true)
             highlightNav()
             return
         }
         selectedTabId = -1
         selectedTabName = "热门推荐"
+        showMainContent(true)
+        setGridMode(false)
         highlightNav()
         loadRecommend()
     }
@@ -157,10 +188,12 @@ class MainActivity : FragmentActivity() {
         progress.visibility = View.VISIBLE
         empty.visibility = View.GONE
         selectedTabName = name
-        rowTitle.text = name
+        showMainContent(true)
+        setGridMode(true)
+        rowTitle.text = ""
         lifecycleScope.launch {
             try {
-                val list = withContext(Dispatchers.IO) { TvApi.classify(this@MainActivity, typeId, 1, 18).list }
+                val list = withContext(Dispatchers.IO) { TvApi.classify(this@MainActivity, typeId, 1, 30).list }
                 showItems(list)
             } catch (_: Exception) {
                 showItems(emptyList())
@@ -277,6 +310,82 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun showMainContent(show: Boolean) {
+        findViewById<View>(R.id.profile_panel_root).visibility = if (show) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.notice_bar).visibility = if (show && findViewById<android.widget.TextView>(R.id.gonggao).text.isNotEmpty()) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.hero_area).visibility = if (show && !gridMode) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.row_title).visibility = if (show && !gridMode) View.VISIBLE else View.GONE
+        (row.parent as View).visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun showProfilePanel() {
+        val token = ApiClient.getToken(this)
+        if (token.isNotBlank()) {
+            startActivity(Intent(this, ProfileActivity::class.java))
+            return
+        }
+        showMainContent(false)
+        val status = findViewById<TextView>(R.id.main_login_status)
+        status.text = ""
+        val btnQr = findViewById<TextView>(R.id.main_btn_qr)
+        btnQr.setOnClickListener { loadMainQr() }
+        findViewById<TextView>(R.id.main_btn_login).setOnClickListener { doMainLogin(false) }
+        findViewById<TextView>(R.id.main_btn_register).setOnClickListener { doMainLogin(true) }
+        loadMainQr()
+        findViewById<TextView>(R.id.main_btn_qr).requestFocus()
+    }
+
+    private fun doMainLogin(register: Boolean) {
+        val u = findViewById<android.widget.EditText>(R.id.main_et_username).text.toString().trim()
+        val p = findViewById<android.widget.EditText>(R.id.main_et_password).text.toString().trim()
+        val status = findViewById<TextView>(R.id.main_login_status)
+        if (u.isBlank() || p.isBlank()) { status.text = "请输入用户名和密码"; return }
+        status.text = if (register) "注册中..." else "登录中..."
+        lifecycleScope.launch {
+            try {
+                if (register) {
+                    val ok = withContext(Dispatchers.IO) { TvApi.register(this@MainActivity, u, p) }
+                    status.text = if (ok) "注册成功，请点击登录" else "注册失败"
+                } else {
+                    val res = withContext(Dispatchers.IO) { TvApi.login(this@MainActivity, u, p) }
+                    if (!res.token.isNullOrBlank()) ApiClient.setToken(this@MainActivity, res.token)
+                    status.text = "登录成功"
+                    startActivity(Intent(this@MainActivity, ProfileActivity::class.java))
+                    showMainContent(true)
+                }
+            } catch (e: Exception) {
+                status.text = (if (register) "注册失败：" else "登录失败：") + (e.message ?: "")
+            }
+        }
+    }
+
+    private fun loadMainQr() {
+        val status = findViewById<TextView>(R.id.main_tv_qr_hint)
+        status.text = "正在获取二维码..."
+        lifecycleScope.launch {
+            try {
+                val obj = withContext(Dispatchers.IO) { TvApi.createLoginTicket(this@MainActivity, android.os.Build.MODEL ?: "Android TV") }
+                val data = obj.getAsJsonObject("data") ?: obj
+                val ticket = data.get("ticket")?.asString.orEmpty()
+                val url = data.get("url")?.asString.orEmpty().ifBlank { ApiClient.getBaseUrl(this@MainActivity).trimEnd('/') + "/tv/qrlogin?ticket=" + java.net.URLEncoder.encode(ticket, "UTF-8") }
+                if (ticket.isBlank()) throw IllegalStateException("ticket为空")
+                val iv = findViewById<android.widget.ImageView>(R.id.main_iv_qr)
+                iv.setImageBitmap(createQrBitmap(url, 500))
+                iv.visibility = View.VISIBLE
+                status.text = "请使用手机端扫码登录"
+            } catch (e: Exception) {
+                status.text = "二维码获取失败：" + (e.message ?: "")
+            }
+        }
+    }
+
+    private fun createQrBitmap(content: String, size: Int): android.graphics.Bitmap {
+        val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(content, com.google.zxing.BarcodeFormat.QR_CODE, size, size)
+        return android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888).also { bmp ->
+            for (x in 0 until size) for (y in 0 until size) bmp.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        }
+    }
 
     private fun loadNotice() {
         lifecycleScope.launch {

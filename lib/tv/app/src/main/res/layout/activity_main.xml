@@ -267,6 +267,8 @@
                     android:textSize="22sp"
                     android:visibility="gone" />
             </FrameLayout>
+
+            <include layout="@layout/view_profile_panel" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
