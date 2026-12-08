@@ -229,7 +229,11 @@ class _DramaPageState extends State<DramaPage> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF1A2A3A), Color(0xFF0F1A24), Color(0xFF0A1219)],
+                  colors: [
+                    Color(0xFF1A2A3A),
+                    Color(0xFF0F1A24),
+                    Color(0xFF0A1219),
+                  ],
                 ),
               ),
               child: _buildCategoryGrid(context),
