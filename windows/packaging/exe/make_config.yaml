@@ -4,10 +4,10 @@ app_id: ADBBBE01-9ADA-45E8-931A-A59C23B461DF
 publisher: Hongxi
 publisher_url: https://github.com/1462316579/maccms10-app
 display_name: 影视猫
-executable_name: idsfun.exe
+executable_name: yingshimao.exe
 create_desktop_icon: true
 setup_icon_file: windows/runner/resources/app_icon.ico
-install_dir_name: HongxiYingshi
+install_dir_name: YingshiMao
 locales:
   - zh
   - en

@@ -1,7 +1,7 @@
 # fastforge appimage 打包配置
 display_name: 影视猫
 description: 影视猫桌面端
-package_name: hongxi-yingshi
+package_name: yingshimao
 
 icon: assets/image/app_icon.png
 

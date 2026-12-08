@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "影视猫" "\0"
             VALUE "FileDescription", "影视猫" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "idsfun" "\0"
+            VALUE "InternalName", "yingshimao" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 影视猫. All rights reserved." "\0"
-            VALUE "OriginalFilename", "idsfun.exe" "\0"
+            VALUE "OriginalFilename", "yingshimao.exe" "\0"
             VALUE "ProductName", "影视猫" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

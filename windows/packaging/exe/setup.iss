@@ -14,7 +14,7 @@
 #endif
 
 #define AppName "影视猫"
-#define AppExeName "idsfun.exe"
+#define AppExeName "yingshimao.exe"
 #define AppPublisher "Hongxi"
 #define AppURL "https://github.com/1462316579/maccms10-app"
 
@@ -26,14 +26,14 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
 AppUpdatesURL={#AppURL}
-DefaultDirName={autopf}\HongxiYingshi
+DefaultDirName={autopf}\YingshiMao
 DefaultGroupName={#AppName}
 ; Allow user to choose install path
 DisableDirPage=no
 ; Allow user to choose start menu folder
 DisableProgramGroupPage=no
 OutputDir={#OutputDir}
-OutputBaseFilename=hongxi-yingshi-{#AppVersion}-windows-x64-setup
+OutputBaseFilename=yingshimao-{#AppVersion}-windows-x64-setup
 SetupIconFile=..\..\runner\resources\app_icon.ico
 Compression=lzma2
 SolidCompression=yes

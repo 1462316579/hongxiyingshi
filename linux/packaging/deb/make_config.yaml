@@ -1,7 +1,7 @@
 # fastforge deb 打包配置
 # 文档: https://fastforge.dev/makers/deb
 display_name: 影视猫
-package_name: hongxi-yingshi
+package_name: yingshimao
 
 # TODO: 替换为真实的维护者信息
 maintainer:
@@ -31,13 +31,13 @@ icon: assets/image/app_icon.png
 
 # 图形桌面不继承终端 PATH，安装后将启动项固定到实际二进制。
 postinstall_scripts:
-  - "ln -sf /opt/idsfun/idsfun /usr/bin/hongxi-yingshi"
-  - "sed -i 's|^Exec=.*|Exec=/opt/idsfun/idsfun %U|' /usr/share/applications/idsfun.desktop"
-  - "sed -i 's|^Name=.*|Name=影视猫|' /usr/share/applications/idsfun.desktop"
-  - "chmod 644 /usr/share/applications/idsfun.desktop"
+  - "ln -sf /opt/yingshimao/yingshimao /usr/bin/yingshimao"
+  - "sed -i 's|^Exec=.*|Exec=/opt/yingshimao/yingshimao %U|' /usr/share/applications/yingshimao.desktop"
+  - "sed -i 's|^Name=.*|Name=影视猫|' /usr/share/applications/yingshimao.desktop"
+  - "chmod 644 /usr/share/applications/yingshimao.desktop"
 
 # 运行时依赖: 应用链接了 libmpv (media_kit) 与 ALSA (volume_controller)。
-# 用 `sudo apt-get install ./idsfun-*.deb` 安装可自动拉取这些依赖;
+# 用 `sudo apt-get install ./yingshimao-*.deb` 安装可自动拉取这些依赖;
 # `dpkg -i` 安装后若缺依赖, 运行 `sudo apt-get install -f` 补齐。
 # libmpv2 会连带安装 libmujs3/libsndio7.0/libsixel1/libxpresent1/libva-wayland2/ffmpeg 等。
 dependencies:
