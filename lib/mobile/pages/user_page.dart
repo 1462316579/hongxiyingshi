@@ -229,7 +229,7 @@ class _UserPageState extends State<UserPage> {
     final options = const ['男', '女', '保密'];
     final result = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E2238) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -237,11 +237,11 @@ class _UserPageState extends State<UserPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
+            Padding(
+              padding: const EdgeInsets.all(16),
               child: Text(
                 '选择性别',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
               ),
             ),
             for (final o in options)
@@ -250,7 +250,7 @@ class _UserPageState extends State<UserPage> {
                   child: Text(
                     o,
                     style: TextStyle(
-                      color: o == current ? Colors.blue : Colors.black87,
+                      color: o == current ? Colors.blue : Theme.of(context).colorScheme.onSurface,
                       fontWeight: o == current
                           ? FontWeight.w600
                           : FontWeight.w400,
@@ -301,7 +301,7 @@ class _UserPageState extends State<UserPage> {
     String? result;
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E2238) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -333,7 +333,7 @@ class _UserPageState extends State<UserPage> {
                           style: TextStyle(
                             fontSize: sel ? 18 : 15,
                             fontWeight: sel ? FontWeight.w600 : FontWeight.w400,
-                            color: sel ? Colors.black87 : Colors.grey,
+                            color: sel ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                           ),
                         ),
                       );
@@ -359,13 +359,14 @@ class _UserPageState extends State<UserPage> {
                             onPressed: () => Navigator.pop(ctx),
                             child: const Text('取消'),
                           ),
-                          const Expanded(
+                          Expanded(
                             child: Center(
                               child: Text(
                                 '选择生日',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),
                             ),
@@ -463,9 +464,9 @@ class _UserPageState extends State<UserPage> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios,
-                      color: Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                       size: 22,
                     ),
                     onPressed: () => Navigator.of(context).pop(),
@@ -601,7 +602,7 @@ class _UserPageState extends State<UserPage> {
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 16, color: Colors.black87),
+              style: TextStyle(fontSize: 16, color: Theme.of(context).colorScheme.onSurface),
             ),
             const SizedBox(width: 12),
             Expanded(
