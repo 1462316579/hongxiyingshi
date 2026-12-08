@@ -96,9 +96,7 @@ class ProfileActivity : FragmentActivity() {
             val displayName = u.userNickName.ifBlank { u.userName.ifBlank { "用户${u.userId}" } }
             name.text = displayName
             info.text = "积分：${u.userPoints}"
-            tag.text = if (u.groupId > 1) "会员用户" else "普通用户"
-            val bg = findViewById<ImageView>(R.id.profile_bg)
-            // no avatar image field; keep default backdrop
+            tag.text = "普通用户"
         }
     }
 
