@@ -143,9 +143,9 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
         mid: AppConfig.comicMid,
         needsParse: source?.needsParse ?? false,
       );
-      final images = parseChapterImages(resolved)
-          .map(_api.imageUrl)
-          .toList(growable: false);
+      final images = parseChapterImages(
+        resolved,
+      ).map(_api.imageUrl).toList(growable: false);
       if (images.isEmpty) continue;
       DownloadManager().addAndStartTask(
         vodId: widget.mangaId.toString(),
@@ -482,9 +482,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       _onVolumeChanged,
       fetchInitialVolume: true,
     );
-    VolumeController.instance.getVolume().then((v) {
-      if (mounted) _savedVolume = v;
-    }).catchError((_) {});
+    VolumeController.instance
+        .getVolume()
+        .then((v) {
+          if (mounted) _savedVolume = v;
+        })
+        .catchError((_) {});
     _loadReaderSettings();
     _bootstrap();
   }
@@ -553,7 +556,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
     final key = event.logicalKey;
     if (key != LogicalKeyboardKey.audioVolumeUp &&
-        key != LogicalKeyboardKey.audioVolumeDown) return false;
+        key != LogicalKeyboardKey.audioVolumeDown)
+      return false;
     _suppressVolumeChange();
     _volumeTurn(next: key == LogicalKeyboardKey.audioVolumeDown);
     return true;
@@ -628,10 +632,13 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     if (restore != null) {
       VolumeController.instance.setVolume(restore);
     } else {
-      VolumeController.instance.getVolume().then((v) {
-        _savedVolume = v;
-        VolumeController.instance.setVolume(v);
-      }).catchError((_) {});
+      VolumeController.instance
+          .getVolume()
+          .then((v) {
+            _savedVolume = v;
+            VolumeController.instance.setVolume(v);
+          })
+          .catchError((_) {});
     }
     Future.delayed(const Duration(milliseconds: 150), () {
       if (mounted) _volumeKeyHandling = false;
@@ -846,8 +853,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   String _decodeChapterUrl(String rawUrl) {
     final value = rawUrl.trim();
-    final match =
-        RegExp(r'^[A-Za-z0-9_-]+-base64\(([^()]*)\)$').firstMatch(value);
+    final match = RegExp(
+      r'^[A-Za-z0-9_-]+-base64\(([^()]*)\)$',
+    ).firstMatch(value);
     if (match != null) {
       try {
         var payload = match.group(1)!.replaceAll('-', '+').replaceAll('_', '/');
@@ -888,7 +896,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       if (RegExp(
         r'(logo|icon|avatar|favicon|loading|placeholder|\.svg|/cover/|/recommend/|/banner/|default_cover)',
         caseSensitive: false,
-      ).hasMatch(s)) return;
+      ).hasMatch(s))
+        return;
       if (seen.add(s)) images.add(s);
     }
 
@@ -1112,8 +1121,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                               value: _images.isEmpty
                                   ? 0
                                   : (_currentPage + 1)
-                                      .clamp(1, _images.length)
-                                      .toDouble(),
+                                        .clamp(1, _images.length)
+                                        .toDouble(),
                               min: _images.isEmpty ? 0 : 1,
                               max: _images.isEmpty
                                   ? 1
@@ -1121,18 +1130,19 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                               divisions: _images.isEmpty
                                   ? null
                                   : (_images.length > 1
-                                      ? _images.length - 1
-                                      : 1),
+                                        ? _images.length - 1
+                                        : 1),
                               label: _images.isEmpty
                                   ? null
                                   : '${(_currentPage + 1).clamp(1, _images.length)}',
                               onChanged: _images.isEmpty
                                   ? null
                                   : (value) {
-                                      final target = value.round().clamp(
-                                                1,
-                                                _images.length,
-                                              ) -
+                                      final target =
+                                          value.round().clamp(
+                                            1,
+                                            _images.length,
+                                          ) -
                                           1;
                                       if (_readerSettings.pageTurn ==
                                           ReaderPageTurn.vertical) {
@@ -1199,9 +1209,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     if (pos.maxScrollExtent <= 0) return;
     final ratio = (pos.pixels / pos.maxScrollExtent).clamp(0.0, 1.0);
     final idx = (ratio * (_images.length - 1)).round().clamp(
-          0,
-          _images.length - 1,
-        );
+      0,
+      _images.length - 1,
+    );
     if (idx != _verticalIndex && mounted) {
       setState(() => _verticalIndex = idx);
       _saveHistory(page: idx);
@@ -1348,27 +1358,27 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     );
   }
 
-  Widget _comicImage(String url, {BoxFit fit = BoxFit.contain}) =>
-      CachedNetworkImage(
-        imageUrl: url,
-        fit: fit,
-        width: double.infinity,
-        httpHeaders: const {
-          'Referer': 'https://www.baozimh.com/',
-          'User-Agent':
-              'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-        },
-        placeholder: (_, _) => const AspectRatio(
-          aspectRatio: 3 / 4,
-          child: Center(
-            child: CircularProgressIndicator(color: Colors.white54),
-          ),
-        ),
-        errorWidget: (_, _, _) => const AspectRatio(
-          aspectRatio: 3 / 4,
-          child: Center(
-            child: Icon(Icons.broken_image_outlined, color: Colors.white38),
-          ),
-        ),
-      );
+  Widget _comicImage(
+    String url, {
+    BoxFit fit = BoxFit.contain,
+  }) => CachedNetworkImage(
+    imageUrl: url,
+    fit: fit,
+    width: double.infinity,
+    httpHeaders: const {
+      'Referer': 'https://www.baozimh.com/',
+      'User-Agent':
+          'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
+    },
+    placeholder: (_, _) => const AspectRatio(
+      aspectRatio: 3 / 4,
+      child: Center(child: CircularProgressIndicator(color: Colors.white54)),
+    ),
+    errorWidget: (_, _, _) => const AspectRatio(
+      aspectRatio: 3 / 4,
+      child: Center(
+        child: Icon(Icons.broken_image_outlined, color: Colors.white38),
+      ),
+    ),
+  );
 }

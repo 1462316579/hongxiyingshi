@@ -84,16 +84,18 @@ class _SniffWebViewPageState extends State<SniffWebViewPage> {
     }
     final c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(
-        onNavigationRequest: (req) {
-          _check(req.url);
-          return NavigationDecision.navigate;
-        },
-        onUrlChange: (change) {
-          final u = change.url;
-          if (u != null) _check(u);
-        },
-      ));
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (req) {
+            _check(req.url);
+            return NavigationDecision.navigate;
+          },
+          onUrlChange: (change) {
+            final u = change.url;
+            if (u != null) _check(u);
+          },
+        ),
+      );
     _controller = c;
     c.loadRequest(Uri.parse(widget.sniffUrl), headers: widget.headers);
     _timer = Timer(const Duration(seconds: 15), () {
@@ -140,12 +142,15 @@ class _SniffWebViewPageState extends State<SniffWebViewPage> {
       appBar: AppBar(title: const Text('嗅探中...')),
       body: _controller == null
           ? const Center(child: CircularProgressIndicator())
-          : Stack(children: [
-              Opacity(
+          : Stack(
+              children: [
+                Opacity(
                   opacity: 0.01,
-                  child: WebViewWidget(controller: _controller!)),
-              const Center(child: CircularProgressIndicator()),
-            ]),
+                  child: WebViewWidget(controller: _controller!),
+                ),
+                const Center(child: CircularProgressIndicator()),
+              ],
+            ),
     );
   }
 }

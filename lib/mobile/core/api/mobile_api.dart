@@ -18,13 +18,14 @@ class LoginResult {
 }
 
 class ResolvedPlay {
-  const ResolvedPlay(
-      {this.url = '',
-      this.sniff = false,
-      this.sniffUrl = '',
-      this.conditions = const <String, String>{},
-      this.exclude = '',
-      this.headers = const <String, String>{}});
+  const ResolvedPlay({
+    this.url = '',
+    this.sniff = false,
+    this.sniffUrl = '',
+    this.conditions = const <String, String>{},
+    this.exclude = '',
+    this.headers = const <String, String>{},
+  });
   final String url;
   final bool sniff;
   final String sniffUrl;
@@ -236,18 +237,19 @@ class MobileApi {
       });
       final exclude =
           pick(map, ['Exclude_content', 'exclude_content']).isNotEmpty
-              ? pick(map, ['Exclude_content', 'exclude_content'])
-              : pick(dataMap, ['Exclude_content', 'exclude_content']);
+          ? pick(map, ['Exclude_content', 'exclude_content'])
+          : pick(dataMap, ['Exclude_content', 'exclude_content']);
       final isSniff =
           typeVal == 1 || typeStr == 'sniff' || typeStr == 'webview';
       if (isSniff && u.isNotEmpty)
         return ResolvedPlay(
-            url: u,
-            sniff: true,
-            sniffUrl: u,
-            conditions: conditions,
-            exclude: exclude,
-            headers: headers);
+          url: u,
+          sniff: true,
+          sniffUrl: u,
+          conditions: conditions,
+          exclude: exclude,
+          headers: headers,
+        );
       if (u.isNotEmpty) return ResolvedPlay(url: u, headers: headers);
       // data 可能是字符串URL
       final dataStr = asString(map['data']);
@@ -267,16 +269,16 @@ class MobileApi {
         final encoded = Uri.encodeComponent(url);
         final requestUrl =
             (endpoint.contains('{url}') || endpoint.contains('__URL__'))
-                ? endpoint
-                    .replaceAll('{url}', encoded)
-                    .replaceAll('__URL__', encoded)
-                : (endpoint.endsWith('=') ||
-                        endpoint.endsWith('&') ||
-                        endpoint.endsWith('?'))
-                    ? (endpoint + url)
-                    : (endpoint.contains('?')
-                        ? '$endpoint&url=$encoded'
-                        : '$endpoint?url=$encoded');
+            ? endpoint
+                  .replaceAll('{url}', encoded)
+                  .replaceAll('__URL__', encoded)
+            : (endpoint.endsWith('=') ||
+                  endpoint.endsWith('&') ||
+                  endpoint.endsWith('?'))
+            ? (endpoint + url)
+            : (endpoint.contains('?')
+                  ? '$endpoint&url=$encoded'
+                  : '$endpoint?url=$encoded');
         final data = await _client.get(requestUrl);
         final r = parseOne(data);
         if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
@@ -683,8 +685,8 @@ class MobileApi {
     final source = modules.isNotEmpty
         ? modules
         : nested.isNotEmpty
-            ? nested
-            : map;
+        ? nested
+        : map;
     return source.map((key, value) => MapEntry(key, asBool(value)));
   }
 
@@ -799,8 +801,7 @@ class MobileApi {
   Future<dynamic> getLegacy(
     String path, {
     Map<String, dynamic>? queryParameters,
-  }) =>
-      _client.get(path, query: queryParameters);
+  }) => _client.get(path, query: queryParameters);
 
   Future<dynamic> postLegacy(String path, {dynamic data}) =>
       _client.post(path, data: data);
@@ -1195,10 +1196,9 @@ class MobileApi {
 
   Future<List<Map<String, dynamic>>> fetchPaymentOrders() async {
     final data = await _client.get('/v1/payment/orders');
-    return asList(asMap(data)['list'])
-        .map(asMap)
-        .where((item) => item.isNotEmpty)
-        .toList(growable: false);
+    return asList(
+      asMap(data)['list'],
+    ).map(asMap).where((item) => item.isNotEmpty).toList(growable: false);
   }
 
   Future<Map<String, dynamic>> queryPaymentOrder(String orderId) async {
@@ -1280,12 +1280,12 @@ class MobileApi {
         if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
       },
     );
-    final raw =
-        data is List ? data : asMap(data)['list'] ?? asMap(data)['data'];
-    return asList(raw)
-        .map(asMap)
-        .where((item) => item.isNotEmpty)
-        .toList(growable: false);
+    final raw = data is List
+        ? data
+        : asMap(data)['list'] ?? asMap(data)['data'];
+    return asList(
+      raw,
+    ).map(asMap).where((item) => item.isNotEmpty).toList(growable: false);
   }
 
   Future<Map<String, dynamic>> joinWatchRoom({
