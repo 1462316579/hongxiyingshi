@@ -281,7 +281,9 @@ class MobileApi {
     try {
       final data = await _client.get('/v1/parse', query: query);
       final r = parseOne(data);
-      if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
+      if (r != null &&
+          (r.url.isNotEmpty || r.sniffUrl.isNotEmpty || r.content.isNotEmpty))
+        return r;
     } catch (_) {}
     if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
       try {
@@ -301,7 +303,9 @@ class MobileApi {
                   : '$endpoint?url=$encoded');
         final data = await _client.get(requestUrl);
         final r = parseOne(data);
-        if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
+        if (r != null &&
+            (r.url.isNotEmpty || r.sniffUrl.isNotEmpty || r.content.isNotEmpty))
+          return r;
       } catch (_) {}
     }
     return isHttp ? ResolvedPlay(url: url) : const ResolvedPlay();

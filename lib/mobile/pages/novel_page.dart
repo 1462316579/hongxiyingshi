@@ -844,6 +844,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final source = _sources[_sourceIndex];
     final resolved = await _api.resolvePlayDetailed(
       chapter.url,
+      customParseUrl: source.needsParse ? source.parse : null,
       needsParse: source.needsParse,
       from: source.from,
       module: 'novel',

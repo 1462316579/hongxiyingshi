@@ -140,6 +140,7 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
     for (final chapter in _chapters) {
       final resolved = await _api.resolvePlayDetailed(
         chapter.url,
+        customParseUrl: (source?.needsParse ?? false) ? source?.parse : null,
         needsParse: source?.needsParse ?? false,
         from: source?.from ?? '',
         module: 'comic',
@@ -770,6 +771,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       final source = _sources[_sourceIndex];
       final resolved = await _api.resolvePlayDetailed(
         chapter.url,
+        customParseUrl: source.needsParse ? source.parse : null,
         needsParse: source.needsParse,
         from: source.from,
         module: 'comic',
