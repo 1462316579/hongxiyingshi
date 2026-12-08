@@ -43,6 +43,9 @@ class MainActivity : FragmentActivity() {
     private var selectedTabId = -1
     private var selectedTabName = "热门推荐"
     private var gridMode = false
+    private var filterArea = ""
+    private var filterYear = ""
+    private var filterSort = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -194,7 +197,13 @@ class MainActivity : FragmentActivity() {
         rowTitle.text = ""
         lifecycleScope.launch {
             try {
-                val list = withContext(Dispatchers.IO) { TvApi.classify(this@MainActivity, typeId, 1, 30).list }
+                val list = withContext(Dispatchers.IO) {
+                    if (hasFilter()) {
+                        TvApi.classifyFiltered(this@MainActivity, typeId, 1, 30, area = filterArea, year = filterYear, sort = filterSort).list
+                    } else {
+                        TvApi.classify(this@MainActivity, typeId, 1, 30).list
+                    }
+                }
                 showItems(list)
             } catch (_: Exception) {
                 showItems(emptyList())
@@ -311,6 +320,86 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun hasFilter(): Boolean = filterArea.isNotBlank() || filterYear.isNotBlank() || filterSort.isNotBlank()
+
+    private fun openFilterDialog() {
+        if (!gridMode || selectedTabId <= 0) return
+        val sortOptions = arrayOf("默认", "最新", "最热", "评分")
+        val sortValues = arrayOf("", "time", "hits", "score")
+        val yearOptions = arrayOf("全部年份", "2026", "2025", "2024", "2023", "2022", "2021", "2020")
+        val yearValues = arrayOf("", "2026", "2025", "2024", "2023", "2022", "2021", "2020")
+        val areaOptions = arrayOf("全部地区", "大陆", "香港", "台湾", "美国", "韩国", "日本", "英国")
+        val areaValues = arrayOf("", "大陆", "香港", "台湾", "美国", "韩国", "日本", "英国")
+
+        val root = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(28), dp(20), dp(28), dp(24))
+            setBackgroundColor(0xFF1A2A22.toInt())
+        }
+        fun title(t: String) = TextView(this).apply {
+            text = t
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 18f
+            setPadding(0, dp(8), 0, dp(10))
+        }
+        fun chipGroup(options: Array<String>, selectedIndex: Int, onSelect: (Int) -> Unit): android.widget.HorizontalScrollView {
+            val row = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL }
+            options.forEachIndexed { i, label ->
+                val tv = TextView(this).apply {
+                    text = label
+                    textSize = 16f
+                    isFocusable = true
+                    isFocusableInTouchMode = true
+                    setPadding(dp(18), dp(10), dp(18), dp(10))
+                    val selected = i == selectedIndex
+                    setBackgroundResource(if (selected) R.drawable.tv_action_btn_bg else R.drawable.tv_focus_bg)
+                    setTextColor(if (selected) 0xFF0E1A14.toInt() else 0xFFE6FFFFFF.toInt())
+                    setOnClickListener { onSelect(i) }
+                }
+                val lp = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
+                lp.marginEnd = dp(10)
+                tv.layoutParams = lp
+                row.addView(tv)
+            }
+            return android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(row)
+            }
+        }
+
+        val sortIdx = sortValues.indexOf(filterSort).let { if (it < 0) 0 else it }
+        val yearIdx = yearValues.indexOf(filterYear).let { if (it < 0) 0 else it }
+        val areaIdx = areaValues.indexOf(filterArea).let { if (it < 0) 0 else it }
+
+        root.addView(title("排序"))
+        root.addView(chipGroup(sortOptions, sortIdx) { i -> filterSort = sortValues[i]; loadCategory(selectedTabId, selectedTabName) })
+        root.addView(title("年份"))
+        root.addView(chipGroup(yearOptions, yearIdx) { i -> filterYear = yearValues[i]; loadCategory(selectedTabId, selectedTabName) })
+        root.addView(title("地区"))
+        root.addView(chipGroup(areaOptions, areaIdx) { i -> filterArea = areaValues[i]; loadCategory(selectedTabId, selectedTabName) })
+
+        val clear = TextView(this).apply {
+            text = "清空筛选"
+            textSize = 16f
+            isFocusable = true
+            isFocusableInTouchMode = true
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            setBackgroundResource(R.drawable.tv_focus_bg)
+            setTextColor(0xFFE6FFFFFF.toInt())
+            setOnClickListener { filterSort = ""; filterYear = ""; filterArea = ""; loadCategory(selectedTabId, selectedTabName) }
+        }
+        val lp = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(16)
+        clear.layoutParams = lp
+        root.addView(clear)
+
+        val dialog = android.app.AlertDialog.Builder(this).setView(root).create()
+        dialog.window?.setGravity(android.view.Gravity.BOTTOM)
+        dialog.window?.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.WRAP_CONTENT)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+    }
 
     private fun showMainContent(show: Boolean) {
         findViewById<View>(R.id.profile_panel_root).visibility = if (show) View.GONE else View.VISIBLE
