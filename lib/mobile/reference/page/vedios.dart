@@ -5436,8 +5436,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       try {
-        await wm.windowManager.ensureInitialized();
-        await wm.windowManager.setFullScreen(next);
+        await wm.WindowManager.instance.ensureInitialized();
+        await wm.WindowManager.instance.setFullScreen(next);
       } catch (_) {}
       return;
     }
