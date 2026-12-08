@@ -98,12 +98,12 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
-                const Text(
+                Text(
                   '主题设置',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -219,7 +219,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           ),
           Text(
             '当前 ${(_textScale * 100).round()}%',
-            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+            style: TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
           ),
         ],
       ),
@@ -243,7 +243,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           ),
           Text(
             '模糊 ${_blur.round()}',
-            style: const TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+            style: TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
           ),
         ],
       ),
@@ -259,7 +259,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   '默认开启弹幕',
                   style: TextStyle(fontSize: 13, color: GlassPalette.ink),
@@ -274,7 +274,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           const Divider(height: 22),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   '弹幕字号',
                   style: TextStyle(fontSize: 13, color: GlassPalette.ink),
@@ -282,7 +282,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               ),
               Text(
                 '${_danmakuFont.round()}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   color: GlassPalette.accent,
                   fontWeight: FontWeight.w700,
@@ -300,7 +300,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           const Divider(height: 22),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   '默认倍速',
                   style: TextStyle(fontSize: 13, color: GlassPalette.ink),
@@ -308,7 +308,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               ),
               Text(
                 '${_defaultRate}x',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   color: GlassPalette.accent,
                   fontWeight: FontWeight.w700,
@@ -362,7 +362,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           width: 56,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13, color: GlassPalette.ink),
+            style: TextStyle(fontSize: 13, color: GlassPalette.ink),
           ),
         ),
         GlassIconButton(
@@ -375,7 +375,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           child: Center(
             child: Text(
               value == 0 ? '不跳过' : '$value 秒',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: GlassPalette.accent,

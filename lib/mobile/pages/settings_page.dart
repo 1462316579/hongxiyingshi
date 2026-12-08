@@ -74,16 +74,16 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (sheetContext) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
+          Text(
             '清除本地数据',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             '将清除登录态、接口地址和本地缓存设置。',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: GlassPalette.inkFaint),
@@ -101,7 +101,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => Navigator.of(sheetContext).pop(false),
-            child: const Text('取消'),
+            child: Text('取消'),
           ),
         ],
       ),
@@ -134,12 +134,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: () => Navigator.of(context).maybePop(),
               ),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 '接口与设置',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: GlassPalette.ink,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -152,20 +152,20 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'API 地址',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   '默认指向 maccms-go APP 接口，可按部署环境修改。',
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: GlassPalette.inkFaint,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -287,9 +287,9 @@ class _SettingTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: GlassPalette.ink,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -300,9 +300,9 @@ class _SettingTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: GlassPalette.inkFaint,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                     ),
                   ),
                 ),
@@ -311,7 +311,7 @@ class _SettingTile extends StatelessWidget {
                   const Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
-                    color: GlassPalette.inkFaint,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                   ),
                 ],
               ],

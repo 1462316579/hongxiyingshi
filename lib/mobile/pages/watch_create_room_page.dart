@@ -142,7 +142,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                     ),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '创建房间',
                       textAlign: TextAlign.center,
@@ -261,14 +261,20 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                     const SizedBox(height: 10),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xCC1A1F34)
+                            : Colors.white,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE7E9EE)),
+                        border: Border.all(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white.withValues(alpha: 0.14)
+                              : const Color(0xFFE7E9EE),
+                        ),
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.lock_outline_rounded,
                             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                             size: 20,
@@ -280,9 +286,13 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
                               obscureText: _obscure,
                               maxLength: 20,
                               onChanged: (_) => setState(() {}),
-                              decoration: const InputDecoration(
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                              decoration: InputDecoration(
                                 border: InputBorder.none,
                                 hintText: '请输入房间密码(6-20位)（选填）',
+                                hintStyle: TextStyle(
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                                ),
                                 counterText: '',
                               ),
                             ),
@@ -424,7 +434,7 @@ class _WatchVideoSearchPageState extends State<_WatchVideoSearchPage> {
                     ),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '搜索视频',
                       textAlign: TextAlign.center,

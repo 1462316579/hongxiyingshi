@@ -346,7 +346,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-          const Expanded(
+          Expanded(
             child: Text(
               '一起看',
               style: TextStyle(

@@ -248,8 +248,7 @@ class _SchedulePageState extends State<SchedulePage>
               ],
             ),
           ),
-          if (_data['banner']?.isNotEmpty == true)
-            _buildBanner(_data['banner']!),
+
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TabBar(

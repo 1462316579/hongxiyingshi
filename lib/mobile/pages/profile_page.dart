@@ -750,7 +750,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Positioned.fill(
                     child: Image.network(
-                      item.videoCover,
+                      MobileApi.instance.imageUrl(item.videoCover),
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Image.asset(

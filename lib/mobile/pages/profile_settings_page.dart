@@ -129,7 +129,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                     constraints: const BoxConstraints(),
                     splashRadius: 24,
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Center(
                       child: Text(
                         '设置',
@@ -182,7 +182,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                       children: [
                         Text(
                           _cacheSize,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             color: Colors.grey,
                           ),
@@ -206,7 +206,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                 title: '版本管理',
                 trailing: Text(
                   _versionName.isNotEmpty ? _versionName : '-',
-                  style: const TextStyle(fontSize: 15, color: Colors.grey),
+                  style: TextStyle(fontSize: 15, color: Colors.grey),
                 ),
               ),
             ),
@@ -231,7 +231,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 16, color: Colors.black87),
+              style: TextStyle(fontSize: 16, color: Colors.black87),
             ),
             const Spacer(),
             ?trailing,
