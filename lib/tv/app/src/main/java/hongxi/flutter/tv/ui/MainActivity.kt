@@ -86,9 +86,6 @@ class MainActivity : FragmentActivity() {
             tv.setTextColor(resources.getColor(if (hasFocus || selected) R.color.tv_text else R.color.tv_text_muted, theme))
             tv.alpha = if (hasFocus || selected) 1.0f else 0.85f
             tv.paint.isFakeBoldText = selected
-            if (hasFocus && selectedTabId != -1) {
-                selectRecommendTab(force = true)
-            }
         }
         navHome.nextFocusLeftId = R.id.nav_home
 
@@ -567,6 +564,40 @@ class MainActivity : FragmentActivity() {
             }
         }
         dialog.show()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && gridMode && selectedTabId > 0) {
+            if (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+                val focused = currentFocus
+                if (focused != null && isDescendantOf(focused, row)) {
+                    val pos = row.getChildAdapterPosition(focused)
+                    val lm = row.layoutManager as? androidx.recyclerview.widget.GridLayoutManager
+                    val span = lm?.spanCount ?: 6
+                    if (pos in 0 until span) {
+                        openFilterDialog()
+                        return true
+                    }
+                }
+            } else if (event.keyCode == android.view.KeyEvent.KEYCODE_MENU) {
+                val focused = currentFocus
+                if (focused != null && isDescendantOf(focused, row)) {
+                    openFilterDialog()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun isDescendantOf(view: View, parent: View): Boolean {
+        var v: View? = view
+        while (v != null) {
+            if (v == parent) return true
+            val p = v.parent
+            v = if (p is View) p else null
+        }
+        return false
     }
 
     private fun openVideo(video: Video) { startActivity(Intent(this, DetailActivity::class.java).putExtra("vod_id", video.vodId)) }

@@ -4,7 +4,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.GestureDetector
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -69,6 +71,7 @@ class PlayerActivity : FragmentActivity() {
     private lateinit var httpFactory: DefaultHttpDataSource.Factory
     private val handler = Handler(Looper.getMainLooper())
     private val hideRunnable = Runnable { setControlsVisible(false) }
+    private lateinit var gestureDetector: GestureDetector
     private val tick = object : Runnable {
         override fun run() {
             updateClock(); updateProgress()
@@ -116,6 +119,31 @@ class PlayerActivity : FragmentActivity() {
         btnIntro.setOnClickListener { adjustIntro() }
         btnOutro.setOnClickListener { adjustOutro() }
         findViewById<View>(R.id.btn_menu).setOnClickListener { showMenu() }
+
+        gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (topBar.visibility == View.VISIBLE) setControlsVisible(false) else showControls()
+                return true
+            }
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                val w = (playerView.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels).coerceAtLeast(1)
+                val x = e.x
+                when {
+                    x < w * 0.35f -> {
+                        player?.let { it.seekTo((it.currentPosition - 10000).coerceAtLeast(0)) }
+                        showControls()
+                    }
+                    x > w * 0.65f -> {
+                        player?.let { val d = it.duration; if (d > 0) it.seekTo((it.currentPosition + 10000).coerceAtMost(d)) }
+                        showControls()
+                    }
+                    else -> {
+                        togglePlay(); showControls()
+                    }
+                }
+                return true
+            }
+        })
 
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) { if (fromUser) tvCurrent.text = fmt(p.toLong()) }
@@ -568,6 +596,23 @@ class PlayerActivity : FragmentActivity() {
         if (visible) { handler.removeCallbacks(hideRunnable); handler.postDelayed(hideRunnable, 5000); btnPlayPause.requestFocus() }
     }
     private fun showControls() { setControlsVisible(true) }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (::gestureDetector.isInitialized) {
+            val inControls = isInView(topBar, ev) || isInView(bottomBar, ev)
+            if (!inControls) gestureDetector.onTouchEvent(ev)
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun isInView(view: View, ev: MotionEvent): Boolean {
+        if (view.visibility != View.VISIBLE) return false
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        val x = ev.rawX.toInt()
+        val y = ev.rawY.toInt()
+        return x >= loc[0] && x <= loc[0] + view.width && y >= loc[1] && y <= loc[1] + view.height
+    }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         when (keyCode) {
