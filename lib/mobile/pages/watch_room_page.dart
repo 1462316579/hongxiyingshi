@@ -387,20 +387,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     ctrl.dispose();
   }
 
-  bool _isValidPlayUrl(String? url) {
-    final v = (url ?? '').trim();
-    if (v.isEmpty) return false;
-    final lower = v.toLowerCase();
-    if (!(lower.startsWith('http://') || lower.startsWith('https://')))
-      return false;
-    if (v.contains('<') ||
-        v.contains('>') ||
-        v.contains('"') ||
-        v.contains("'"))
-      return false;
-    final uri = Uri.tryParse(v);
-    return uri != null && uri.host.isNotEmpty;
-  }
+  bool _isValidPlayUrl(String? url) => isValidPlayUrl(url);
 
   Future<void> _initPlayer() async {
     setState(() {
@@ -409,8 +396,13 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     });
     try {
       // 优先复用房间内已解析直链，避免重复解析
-      String? playUrl = (widget.playUrl ?? '').trim();
-      if (!_isValidPlayUrl(playUrl)) playUrl = null;
+      final suppliedPlayUrl = (widget.playUrl ?? '').trim();
+      if (suppliedPlayUrl.isNotEmpty && !_isValidPlayUrl(suppliedPlayUrl)) {
+        throw Exception('invalid watch play url');
+      }
+      String? playUrl = _isValidPlayUrl(suppliedPlayUrl)
+          ? suppliedPlayUrl
+          : null;
       final headers = <String, String>{
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
@@ -450,19 +442,21 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             needsParse: needsParse,
             from: source.code.isNotEmpty ? source.code : source.show,
           );
-          if (playUrl != null && playUrl.isNotEmpty) {
+          if (_isValidPlayUrl(playUrl)) {
             _api.setWatchResolvedPlayCache(
               vodId: widget.vodId,
               sourceIndex: si,
               episodeIndex: ei,
               rawUrl: raw,
-              url: playUrl,
+              url: playUrl!,
             );
           }
         }
       }
 
-      if (playUrl == null || playUrl.isEmpty) throw Exception('该房间未绑定影片，无法播放');
+      final urlToPlay = (playUrl ?? '').trim();
+      if (urlToPlay.isEmpty) throw Exception('该房间未绑定影片，无法播放');
+      if (!_isValidPlayUrl(urlToPlay)) throw Exception('invalid play url');
       if (!mounted || _disposed) return;
 
       final old = _player;
@@ -471,7 +465,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       await old?.disposeSafely();
 
       final c = MediaKitVideoController();
-      await c.open(playUrl, headers: headers);
+      await c.open(urlToPlay, headers: headers);
       if (!mounted || _disposed) {
         await c.disposeSafely();
         return;
@@ -484,7 +478,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         _lastPos = c.value.position;
         _lastPlaying = c.value.isPlaying;
       });
-      await c.play().catchError((_) {});
+      await c.play();
     } catch (e) {
       if (!mounted || _disposed) return;
       setState(() {
@@ -666,7 +660,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                   const Icon(Icons.error_outline, color: Colors.red, size: 42),
                   const SizedBox(height: 8),
                   Text(
-                    _playerError!,
+                    '播放失败',
                     style: TextStyle(color: Colors.white70, fontSize: 12.5),
                     textAlign: TextAlign.center,
                   ),

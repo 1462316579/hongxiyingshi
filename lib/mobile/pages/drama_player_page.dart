@@ -152,7 +152,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
     if (source == null || episode == null) {
       setState(() {
         _initializing = false;
-        _error = '没有可播放的剧集';
+        _error = '播放失败';
       });
       return;
     }
@@ -167,16 +167,17 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       final resolved = await _resolve(source, episode.url);
       if (!mounted) return;
       if (generation != _loadGeneration) return;
-      if (_resolvedUrl != null && _resolvedUrl != resolved) {
+      final resolvedUrl = resolved?.trim() ?? '';
+      if (_resolvedUrl != null && _resolvedUrl != resolvedUrl) {
         _resolvedUrl = null;
         final previous = _controller;
         _controller = null;
         await previous?.dispose();
       }
-      if (resolved == null || resolved.trim().isEmpty) {
+      if (!isValidPlayUrl(resolvedUrl)) {
         setState(() {
           _initializing = false;
-          _error = '播放地址解析失败，请切换线路后重试';
+          _error = '播放失败';
         });
         return;
       }
@@ -189,7 +190,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       };
 
       final controller = VideoPlayerController.networkUrl(
-        Uri.parse(resolved),
+        Uri.parse(resolvedUrl),
         httpHeaders: headers,
       );
       await controller.initialize();
@@ -212,7 +213,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       _introSkipped = _skipRange.intro == 0;
       _outroTriggered = false;
       setState(() {
-        _resolvedUrl = resolved;
+        _resolvedUrl = resolvedUrl;
         _initializing = false;
       });
       _scheduleHide();
@@ -224,7 +225,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       if (generation != _loadGeneration) return;
       setState(() {
         _initializing = false;
-        _error = '播放失败：${error.toString().replaceFirst('Exception: ', '')}';
+        _error = '播放失败';
       });
     }
   }
@@ -232,7 +233,16 @@ class _PlayerPageState extends State<DramaPlayerPage> {
   /// 每秒检测片头/片尾自动跳过 + 同步 _position 用于弹幕。
   void _onPositionChanged() {
     final c = _controller;
-    if (c == null || !c.value.isInitialized) return;
+    if (c == null) return;
+    if (c.value.hasError) {
+      if (!mounted) return;
+      setState(() {
+        _initializing = false;
+        _error = '播放失败';
+      });
+      return;
+    }
+    if (!c.value.isInitialized) return;
     _position = c.value.position;
     final duration = c.value.duration;
     final posMs = _position.inMilliseconds;
@@ -369,7 +379,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
             ),
           ),
         );
-        if (sniff != null && sniff.url.isNotEmpty) return sniff.url;
+        if (sniff != null && isValidPlayUrl(sniff.url)) return sniff.url;
       }
       // PC/不支持WebView时回退后端服务端嗅探
       final sniffed = await _api.resolvePlayDetailed(
@@ -378,10 +388,10 @@ class _PlayerPageState extends State<DramaPlayerPage> {
         needsParse: needsParse,
         from: source.code.isNotEmpty ? source.code : source.show,
       );
-      if (sniffed.url.isNotEmpty && !sniffed.sniff) return sniffed.url;
+      if (isValidPlayUrl(sniffed.url) && !sniffed.sniff) return sniffed.url;
       return null;
     }
-    return resolved.url.isNotEmpty ? resolved.url : null;
+    return isValidPlayUrl(resolved.url) ? resolved.url : null;
   }
 
   void _onPlayPause() {
@@ -765,7 +775,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
             ),
           if (_error != null)
             _PlayerError(
-              message: _error!,
+              message: '播放失败',
               onRetry: _load,
               onBack: () => Navigator.of(context).maybePop(),
             ),

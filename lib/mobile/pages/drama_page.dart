@@ -833,15 +833,16 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         from: source.code.isNotEmpty ? source.code : source.show,
       );
       if (!mounted || generation != _playGeneration) return;
-      if (resolved == null || resolved.isEmpty) {
+      final resolvedUrl = resolved?.trim() ?? '';
+      if (!isValidPlayUrl(resolvedUrl)) {
         setState(() {
           _videoLoading = false;
-          _videoError = '解析失败，请稍后重试';
+          _videoError = '播放失败';
         });
         return;
       }
       final controller = VideoPlayerController.networkUrl(
-        Uri.parse(resolved),
+        Uri.parse(resolvedUrl),
         httpHeaders: {
           if (source.referer.isNotEmpty) 'Referer': source.referer,
           'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
@@ -883,7 +884,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       if (!mounted || generation != _playGeneration) return;
       setState(() {
         _videoLoading = false;
-        _videoError = error.toString();
+        _videoError = '播放失败';
       });
     }
   }
@@ -925,6 +926,14 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
 
   void _onVideoChanged(VideoPlayerController controller) {
     if (!mounted || !identical(controller, _controller)) return;
+    if (controller.value.hasError) {
+      setState(() {
+        _videoLoading = false;
+        _isPlaying = false;
+        _videoError = '播放失败';
+      });
+      return;
+    }
     final playing = controller.value.isPlaying;
     final pos = controller.value.position.inSeconds;
     if (playing != _isPlaying) {
@@ -1526,7 +1535,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
             Positioned(
               left: 20,
               bottom: 80,
-              child: Text('自动播放失败', style: TextStyle(color: Colors.white70)),
+              child: Text('播放失败', style: TextStyle(color: Colors.white70)),
             ),
         ],
       ),
@@ -2394,15 +2403,16 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         from: source.code.isNotEmpty ? source.code : source.show,
       );
       if (!mounted || generation != _playGeneration) return;
-      if (resolved == null || resolved.isEmpty) {
+      final resolvedUrl = resolved?.trim() ?? '';
+      if (!isValidPlayUrl(resolvedUrl)) {
         setState(() {
           _loading = false;
-          _error = '解析失败，请稍后重试';
+          _error = '播放失败';
         });
         return;
       }
       final controller = VideoPlayerController.networkUrl(
-        Uri.parse(resolved),
+        Uri.parse(resolvedUrl),
         httpHeaders: {
           if (source.referer.isNotEmpty) 'Referer': source.referer,
           'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
@@ -2444,7 +2454,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       if (!mounted || generation != _playGeneration) return;
       setState(() {
         _loading = false;
-        _error = e.toString();
+        _error = '播放失败';
       });
     }
   }
@@ -2476,6 +2486,14 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
 
   void _onChanged(VideoPlayerController c) {
     if (!mounted || !identical(c, _controller)) return;
+    if (c.value.hasError) {
+      setState(() {
+        _loading = false;
+        _isPlaying = false;
+        _error = '播放失败';
+      });
+      return;
+    }
     final playing = c.value.isPlaying;
     final pos = c.value.position.inSeconds;
     if (playing != _isPlaying) {

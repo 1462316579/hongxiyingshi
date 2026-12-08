@@ -11,6 +11,7 @@ import '../../core/models/video.dart';
 import '../../core/session.dart';
 import 'models/mediakit_video_controller.dart';
 import '../../theme/glass_theme.dart';
+import '../../utils/sniff_webview.dart';
 import '../../widgets/liquid_glass.dart';
 
 class WatchRoomPage extends StatefulWidget {
@@ -425,7 +426,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       _playerError = null;
     });
     try {
-      String? playUrl = (directPlayUrl ?? widget.playUrl)?.trim();
+      final suppliedPlayUrl = (directPlayUrl ?? widget.playUrl ?? '').trim();
+      if (suppliedPlayUrl.isNotEmpty && !isValidPlayUrl(suppliedPlayUrl)) {
+        throw Exception('invalid watch play url');
+      }
+      String? playUrl = suppliedPlayUrl.isNotEmpty ? suppliedPlayUrl : null;
       final headers = <String, String>{
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
@@ -469,13 +474,13 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                 customParseUrl: source.needsParse ? source.parseUrl : null,
                 needsParse: needsParse,
               );
-              if (playUrl != null && playUrl.isNotEmpty) {
+              if (isValidPlayUrl(playUrl)) {
                 _api.setWatchResolvedPlayCache(
                   vodId: _vodId,
                   sourceIndex: si,
                   episodeIndex: ei,
                   rawUrl: raw,
-                  url: playUrl,
+                  url: playUrl!,
                 );
               }
             }
@@ -483,7 +488,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         }
       }
 
-      if (playUrl == null || playUrl.isEmpty) throw Exception('该房间未绑定影片，无法播放');
+      final urlToPlay = (playUrl ?? '').trim();
+      if (urlToPlay.isEmpty) throw Exception('该房间未绑定影片，无法播放');
+      if (!isValidPlayUrl(urlToPlay)) throw Exception('invalid play url');
       if (!mounted || _disposed) return;
 
       final old = _player;
@@ -492,7 +499,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       await old?.disposeSafely();
 
       final c = MediaKitVideoController();
-      await c.open(playUrl, headers: headers);
+      await c.open(urlToPlay, headers: headers);
       if (!mounted || _disposed) {
         await c.disposeSafely();
         return;
@@ -505,12 +512,12 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         _lastPos = c.value.position;
         _lastPlaying = c.value.isPlaying;
       });
-      await c.play().catchError((_) {});
+      await c.play();
     } catch (e) {
       if (!mounted || _disposed) return;
       setState(() {
         _playerLoading = false;
-        _playerError = '$e';
+        _playerError = '播放失败';
       });
     }
   }
@@ -521,7 +528,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     final v = c.value;
     if (v.hasError) {
       setState(() {
-        _playerError = v.errorDescription ?? '播放失败';
+        _playerError = '播放失败';
         _playerLoading = false;
       });
       return;
@@ -687,7 +694,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                   const Icon(Icons.error_outline, color: Colors.red, size: 42),
                   const SizedBox(height: 8),
                   Text(
-                    _playerError!,
+                    '播放失败',
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 12.5,

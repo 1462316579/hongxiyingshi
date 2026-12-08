@@ -14,6 +14,33 @@ class SniffResult {
 bool get sniffWebViewSupported =>
     Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
+/// Whether [value] is a clean absolute HTTP(S) playback URL.
+///
+/// Reject malformed, relative, HTML/error, and otherwise dirty payloads before
+/// handing anything to a native player. No particular media extension is
+/// required because many CDNs use signed extensionless URLs.
+bool isValidPlayUrl(String? value) {
+  final v = (value ?? '').trim();
+  if (v.isEmpty) return false;
+  final lower = v.toLowerCase();
+  if (!(lower.startsWith('http://') || lower.startsWith('https://'))) {
+    return false;
+  }
+  if (v.contains('<') ||
+      v.contains('>') ||
+      v.contains('"') ||
+      v.contains("'")) {
+    return false;
+  }
+  if (v.runes.any((r) => r <= 0x20)) return false;
+  // Uri.tryParse would silently rewrite malformed percent escapes to %25.
+  if (RegExp(r'%(?![0-9A-Fa-f]{2})').hasMatch(v)) return false;
+  final uri = Uri.tryParse(v);
+  return uri != null &&
+      (uri.scheme == 'http' || uri.scheme == 'https') &&
+      uri.host.isNotEmpty;
+}
+
 /// 当后端返回嗅探模式时执行 WebView 嗅探；非嗅探模式直接返回解析出的 URL。
 Future<String?> resolveWithSniff(
   BuildContext context, {
