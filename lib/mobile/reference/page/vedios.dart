@@ -23,7 +23,7 @@ import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dart:convert';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/window_manager.dart' as wm;
 
 import 'package:idsfun/mobile/reference/page/models/video_streaming.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -5436,8 +5436,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       try {
-        await WindowManager.instance.ensureInitialized();
-        await WindowManager.instance.setFullScreen(next);
+        await wm.windowManager.ensureInitialized();
+        await wm.windowManager.setFullScreen(next);
       } catch (_) {}
       return;
     }
