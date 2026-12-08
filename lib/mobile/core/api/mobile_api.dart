@@ -220,11 +220,10 @@ class MobileApi {
       if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
     } catch (_) {}
     if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
-      String requestUrl = '';
       try {
         final endpoint = customParseUrl.trim();
         final encoded = Uri.encodeComponent(url);
-        requestUrl = (endpoint.contains('{url}') || endpoint.contains('__URL__'))
+        final requestUrl = (endpoint.contains('{url}') || endpoint.contains('__URL__'))
             ? endpoint.replaceAll('{url}', encoded).replaceAll('__URL__', encoded)
             : (endpoint.endsWith('=') || endpoint.endsWith('&') || endpoint.endsWith('?'))
                 ? (endpoint + url)
@@ -233,10 +232,6 @@ class MobileApi {
         final r = parseOne(data);
         if (r != null && (r.url.isNotEmpty || r.sniffUrl.isNotEmpty)) return r;
       } catch (_) {}
-      // 解析接口失败时回退到WebView嗅探解析页（兼容NBY等接口）
-      if (requestUrl.startsWith('http://') || requestUrl.startsWith('https://')) {
-        return ResolvedPlay(url: requestUrl, sniff: true, sniffUrl: requestUrl);
-      }
     }
     return isHttp ? ResolvedPlay(url: url) : const ResolvedPlay();
   }
