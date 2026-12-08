@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:window_manager/window_manager.dart' hide WindowManager;
+import 'package:window_manager/legacy.dart';
 
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/content_models.dart';

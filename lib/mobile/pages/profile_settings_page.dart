@@ -119,7 +119,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                 children: [
                   const SizedBox(width: 8),
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios,
                       color: Theme.of(context).colorScheme.onSurface,
                       size: 22,

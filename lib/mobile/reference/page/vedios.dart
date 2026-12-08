@@ -4716,7 +4716,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             child: RichText(
                               text: TextSpan(
                                 children: [
-                                  const TextSpan(
+                                  TextSpan(
                                     text: '选集',
                                     style: TextStyle(
                                       fontSize: 18,
