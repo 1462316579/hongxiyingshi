@@ -910,6 +910,13 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   }
 
   Widget _buildActionBar() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final panelColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : const Color(0xFFF4F5F7);
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : const Color(0xFFE7E9EE);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
       child: Row(
@@ -917,9 +924,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-              color: const Color(0xFFF4F5F7),
+              color: panelColor,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE7E9EE)),
+              border: Border.all(color: borderColor),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -962,9 +969,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFF4F5F7),
+                color: panelColor,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE7E9EE)),
+                border: Border.all(color: borderColor),
               ),
               child: Icon(
                 Icons.settings_rounded,
@@ -983,18 +990,23 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     required String label,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE3E6EB)),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.12)
+                : const Color(0xFFE3E6EB),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -1003,7 +1015,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 17, color: GlassPalette.ink),
+            Icon(
+              icon,
+              size: 17,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
             const SizedBox(width: 6),
             Text(
               label,
@@ -1175,10 +1191,14 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
 
   Widget _buildChatList() {
     if (_messages.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           '暂无消息，和大家一起看吧',
-          style: TextStyle(fontSize: 12.5, color: GlassPalette.inkFaint),
+          style: TextStyle(
+            fontSize: 12.5,
+            color: Theme.of(context).colorScheme.onSurface
+                .withValues(alpha: 0.45),
+          ),
         ),
       );
     }
@@ -1208,6 +1228,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         final avatar = mine
             ? (Session.instance.user?.avatar ?? '')
             : asString(m['avatar']);
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final bubble = GestureDetector(
           onTap: () {
             if (mine) return;
@@ -1224,16 +1245,26 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: mine ? const Color(0xFFEAF8F6) : Colors.white,
+                color: mine
+                    ? (isDark
+                          ? const Color(0xFF1F4A46)
+                          : const Color(0xFFEAF8F6))
+                    : (isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : Colors.white),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: mine
-                      ? const Color(0xFFBFEAE5)
-                      : const Color(0xFFECEFF3),
+                      ? (isDark
+                            ? const Color(0xFF2E6A64)
+                            : const Color(0xFFBFEAE5))
+                      : (isDark
+                            ? Colors.white.withValues(alpha: 0.12)
+                            : const Color(0xFFECEFF3)),
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
+                    color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
@@ -1327,7 +1358,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         children: [
           CircleAvatar(
             radius: 21,
-            backgroundColor: const Color(0xFFEDEFF3),
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white.withValues(alpha: 0.12)
+                : const Color(0xFFEDEFF3),
             backgroundImage: url.isNotEmpty ? NetworkImage(url) : null,
             child: url.isEmpty
                 ? Text(
@@ -1350,7 +1383,12 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFC54D),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF1E1E1E)
+                        : Colors.white,
+                    width: 1.5,
+                  ),
                 ),
                 child: const Icon(
                   Icons.star_rounded,
