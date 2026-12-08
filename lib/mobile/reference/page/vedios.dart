@@ -7382,11 +7382,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
+        var submitting = false;
         return StatefulBuilder(
           builder: (context, setSheetState) {
             final bottomInset = MediaQuery.of(context).viewInsets.bottom;
             final text = _reviewController.text;
-            final canSend = !_isSubmittingScore && _myScore > 0;
+            final canSend = !submitting && _myScore > 0;
             return Padding(
               padding: EdgeInsets.only(bottom: bottomInset),
               child: Container(
@@ -7526,8 +7527,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             ElevatedButton(
                               onPressed: canSend
                                   ? () async {
+                                      setSheetState(() => submitting = true);
                                       final ok = await _submitScore();
-                                      if (!context.mounted || !ok) return;
+                                      if (!context.mounted) return;
+                                      if (!ok) {
+                                        setSheetState(() => submitting = false);
+                                        return;
+                                      }
                                       final navigator = Navigator.of(context);
                                       if (navigator.canPop()) {
                                         navigator.pop();
@@ -7549,7 +7555,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   vertical: 10,
                                 ),
                               ),
-                              child: _isSubmittingScore
+                              child: submitting
                                   ? const SizedBox(
                                       width: 16,
                                       height: 16,
