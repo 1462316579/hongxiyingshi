@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   windows:
-    name: Windows (Release EXE)
+    name: Windows (Release EXE Installer)
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -37,28 +37,36 @@ jobs:
       - name: Build Windows EXE
         run: flutter build windows --release --no-pub
 
-      - name: Package Windows release
+      - name: Install Inno Setup
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $releaseDir = 'build/windows/x64/runner/Release'
-          if (-not (Test-Path $releaseDir)) {
-            throw "Release directory not found: $releaseDir"
-          }
-          $exe = Get-ChildItem -Path $releaseDir -Filter *.exe | Select-Object -First 1
-          if (-not $exe) {
-            throw "No .exe found in $releaseDir"
-          }
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $zipPath = Join-Path 'dist' ($exe.BaseName + '-windows-x64.zip')
-          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-          Compress-Archive -Path (Join-Path $releaseDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
-          Write-Host "Packaged: $zipPath"
+          choco install innosetup -y --no-progress
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
+          echo "ISCC_PATH=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Upload Windows artifact
+      - name: Package Windows installer (EXE)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $releaseDir = 'build\windows\x64\runner\Release'
+          if (-not (Test-Path $releaseDir)) { throw "Release directory not found: $releaseDir" }
+          $exe = Get-ChildItem -Path $releaseDir -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "No .exe found in $releaseDir" }
+          $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:\s*(.+)$' | Select-Object -First 1
+          $version = if ($versionLine) { ($versionLine.Matches.Groups[1].Value.Trim() -split '\+')[0] } else { '1.0.0' }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $iscc = $env:ISCC_PATH
+          if (-not $iscc) { $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$((Resolve-Path $releaseDir).Path)" "/DOutputDir=$((Resolve-Path dist).Path)" "windows\packaging\exe\setup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          Get-ChildItem -Path dist -Recurse
+
+      - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v6
         with:
-          name: windows-x64-${{ github.run_number }}
-          path: dist/*.zip
+          name: windows-x64-installer-${{ github.run_number }}
+          path: dist/*.exe
           if-no-files-found: error
           retention-days: 30
