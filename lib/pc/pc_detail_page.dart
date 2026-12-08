@@ -850,36 +850,9 @@ class _PcDetailPageState extends State<PcDetailPage> {
       color: Colors.black,
       child: Column(
         children: [
-          SizedBox(
+          const SizedBox(
             height: 48,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
-              child: PcDragRegion(
-                child: Row(
-                  children: [
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).maybePop(),
-                      child: Container(
-                        width: 26,
-                        height: 26,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFE8E8E8),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back_rounded,
-                          size: 15,
-                          color: Colors.black54,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 22),
-                    const PcWindowControls(),
-                  ],
-                ),
-              ),
-            ),
+            child: PcDragRegion(child: SizedBox.expand()),
           ),
           Expanded(
             child: ListView(
