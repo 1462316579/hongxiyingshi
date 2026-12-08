@@ -40,7 +40,7 @@ class SplashActivity : FragmentActivity() {
                 startActivity(Intent(this, MainActivity::class.java))
                 finish()
             }
-        }, 2500L)
+        }, 3000L)
     }
 
     private fun prefetchHomeData() {

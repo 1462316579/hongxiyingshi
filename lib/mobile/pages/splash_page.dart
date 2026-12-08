@@ -17,6 +17,8 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage> {
+  static const Duration _minSplashDuration = Duration(seconds: 3);
+
   Map<String, bool>? _modules;
   Future<Map<String, bool>?>? _modulesFuture;
   bool _navigated = false;
@@ -47,6 +49,7 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _boot() async {
+    final startedAt = DateTime.now();
     final permFuture = _requestBasePermissions();
     _modulesFuture = MobileApi.instance
         .fetchModuleConfig()
@@ -77,13 +80,18 @@ class _SplashPageState extends State<SplashPage> {
       return;
     }
 
-    // 无广告：短暂展示启动图后进入首页。
+    // 无广告：展示启动图至少 3 秒后进入首页。
     try {
       _modules = await _modulesFuture;
     } catch (_) {
       _modules = null;
     }
     await permFuture.timeout(const Duration(seconds: 8), onTimeout: () {});
+    final elapsed = DateTime.now().difference(startedAt);
+    final remain = _minSplashDuration - elapsed;
+    if (remain > Duration.zero) {
+      await Future<void>.delayed(remain);
+    }
     if (!mounted || _navigated) return;
     _goNext();
   }
