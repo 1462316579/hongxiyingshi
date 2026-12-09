@@ -140,9 +140,14 @@ class CategoryActivity : FragmentActivity() {
                     isFocusableInTouchMode = true
                     setPadding(dp(18), dp(10), dp(18), dp(10))
                     val selected = i == selectedIndex
-                    setBackgroundResource(if (selected) R.drawable.tv_action_btn_bg else R.drawable.tv_focus_bg)
-                    setTextColor(if (selected) 0xFF0E1A14.toInt() else 0xFFE6FFFFFF.toInt())
+                    isSelected = selected
+                    setBackgroundResource(R.drawable.tv_focus_bg)
+                    setTextColor(0xFFE6FFFFFF.toInt())
+                    alpha = if (selected) 1f else 0.88f
                     setOnClickListener { onSelect(i) }
+                    setOnFocusChangeListener { v, hasFocus ->
+                        v.alpha = if (hasFocus || v.isSelected) 1f else 0.88f
+                    }
                 }
                 val lp = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
                 lp.marginEnd = dp(10)

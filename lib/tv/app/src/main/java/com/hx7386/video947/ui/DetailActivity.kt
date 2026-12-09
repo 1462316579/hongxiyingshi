@@ -134,15 +134,36 @@ class DetailActivity : FragmentActivity() {
         for (i in 0 until sourceContainer.childCount) {
             val v = sourceContainer.getChildAt(i) as? TextView ?: continue
             val selected = i == index
-            v.setBackgroundResource(if (selected) R.drawable.tv_action_btn_bg else R.drawable.tv_focus_bg)
-            v.setTextColor(resources.getColor(if (selected) R.color.tv_bg else R.color.tv_text, null))
+            v.isSelected = selected
+            v.setBackgroundResource(R.drawable.tv_focus_bg)
+            v.setTextColor(resources.getColor(R.color.tv_text, null))
+            v.alpha = if (selected) 1f else 0.88f
         }
         selectedEpisode = 0
         renderEpisodes(list[index])
     }
 
+    private fun clearEpisodeAnimations(container: LinearLayout) {
+        for (i in 0 until container.childCount) {
+            cancelWaveAnimations(container.getChildAt(i))
+        }
+    }
+
+    private fun cancelWaveAnimations(view: View) {
+        val tag = view.tag
+        if (tag is android.animation.ObjectAnimator) {
+            tag.cancel()
+        }
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) {
+                cancelWaveAnimations(view.getChildAt(i))
+            }
+        }
+    }
+
     private fun renderEpisodes(source: PlaySource?) {
         val container = findViewById<LinearLayout>(R.id.episode_container)
+        clearEpisodeAnimations(container)
         container.removeAllViews()
         val episodes = source?.episodes ?: emptyList()
         if (episodes.isEmpty()) {
@@ -150,17 +171,87 @@ class DetailActivity : FragmentActivity() {
             return
         }
         episodes.forEachIndexed { index, ep ->
-            val tv = makeChip(ep.name.ifBlank { "${index + 1}" }, index == selectedEpisode) {
+            val chip = makeEpisodeChip(ep.name.ifBlank { "${index + 1}" }, index == selectedEpisode) {
                 selectedEpisode = index
                 renderEpisodes(source)
                 focus(container.getChildAt(index))
             }
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48))
             lp.marginEnd = dp(10)
-            tv.layoutParams = lp
-            container.addView(tv)
+            chip.layoutParams = lp
+            container.addView(chip)
         }
         findViewById<View>(R.id.btn_play_full).nextFocusDownId = R.id.source_container
+    }
+
+    private fun makeEpisodeChip(text: String, selected: Boolean, onClick: () -> Unit): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            isSelected = selected
+            setBackgroundResource(R.drawable.tv_focus_bg)
+            isFocusable = true
+            isFocusableInTouchMode = true
+            isClickable = true
+            setOnClickListener { onClick() }
+        }
+        if (selected) {
+            val wave = createWaveView()
+            row.addView(wave)
+            val gap = View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(6), 1) }
+            row.addView(gap)
+        }
+        val label = TextView(this).apply {
+            this.text = text
+            textSize = 14f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(resources.getColor(R.color.tv_text, null))
+        }
+        row.addView(label)
+        row.alpha = if (selected) 1f else 0.88f
+        row.setOnFocusChangeListener { v, hasFocus ->
+            v.alpha = when {
+                hasFocus -> 1f
+                selected -> 1f
+                else -> 0.88f
+            }
+            v.scaleX = if (hasFocus) 1.02f else 1.0f
+            v.scaleY = if (hasFocus) 1.02f else 1.0f
+        }
+        return row
+    }
+
+    private fun createWaveView(): View {
+        val bars = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16))
+        }
+        val color = resources.getColor(R.color.tv_text, null)
+        fun bar(delay: Long): View {
+            val v = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(3), dp(14)).also { it.marginEnd = dp(2) }
+                setBackgroundColor(color)
+                pivotY = dp(14).toFloat()
+                scaleY = 0.35f
+            }
+            val anim = android.animation.ObjectAnimator.ofFloat(v, "scaleY", 0.35f, 1f).apply {
+                duration = 700
+                startDelay = delay
+                repeatCount = android.animation.ValueAnimator.INFINITE
+                repeatMode = android.animation.ValueAnimator.REVERSE
+                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            }
+            anim.start()
+            v.tag = anim
+            return v
+        }
+        bars.addView(bar(0))
+        bars.addView(bar(180))
+        bars.addView(bar(360))
+        return bars
     }
 
     private fun makeChip(text: String, selected: Boolean, onClick: () -> Unit): TextView {
@@ -168,15 +259,20 @@ class DetailActivity : FragmentActivity() {
             this.text = text
             textSize = 14f
             setPadding(dp(16), dp(8), dp(16), dp(8))
-            setBackgroundResource(if (selected) R.drawable.tv_action_btn_bg else R.drawable.tv_focus_bg)
-            setTextColor(resources.getColor(if (selected) R.color.tv_bg else R.color.tv_text, null))
+            isSelected = selected
+            setBackgroundResource(R.drawable.tv_focus_bg)
+            setTextColor(resources.getColor(R.color.tv_text, null))
+            alpha = if (selected) 1f else 0.88f
             isFocusable = true
             isFocusableInTouchMode = true
             isClickable = true
             setOnClickListener { onClick() }
             setOnFocusChangeListener { v, hasFocus ->
-                val tv = v as TextView
-                tv.alpha = if (hasFocus) 1f else 0.92f
+                v.alpha = when {
+                    hasFocus -> 1f
+                    v.isSelected -> 1f
+                    else -> 0.88f
+                }
             }
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48))
             lp.marginEnd = dp(10)
@@ -258,5 +354,11 @@ class DetailActivity : FragmentActivity() {
             v.scaleX = if (hasFocus) 1.03f else 1.0f
             v.scaleY = if (hasFocus) 1.03f else 1.0f
         }
+    }
+
+    override fun onDestroy() {
+        val container = findViewById<LinearLayout?>(R.id.episode_container)
+        if (container != null) clearEpisodeAnimations(container)
+        super.onDestroy()
     }
 }

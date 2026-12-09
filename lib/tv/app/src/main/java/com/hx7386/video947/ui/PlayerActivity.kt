@@ -546,8 +546,91 @@ class PlayerActivity : FragmentActivity() {
     private fun showEpisodeMenu() {
         val eps = sources.getOrNull(sourceIndex)?.episodes ?: emptyList()
         if (eps.isEmpty()) return
-        val names = eps.mapIndexed { i, e -> if (i == episodeIndex) "▶ ${e.name}" else e.name }.toTypedArray()
-        android.app.AlertDialog.Builder(this).setTitle("选集").setItems(names) { _, which -> episodeIndex = which; playCurrent() }.show()
+
+        val density = resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * density).toInt()
+
+        val listLayout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val animators = mutableListOf<android.animation.ObjectAnimator>()
+        var dialog: android.app.AlertDialog? = null
+
+        eps.forEachIndexed { i, e ->
+            val selected = i == episodeIndex
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                minimumHeight = dp(48)
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+                isFocusable = true
+                isFocusableInTouchMode = true
+                isSelected = selected
+                setBackgroundResource(R.drawable.tv_focus_bg)
+                alpha = if (selected) 1f else 0.88f
+            }
+
+            if (selected) {
+                val wave = android.widget.LinearLayout(this).apply {
+                    orientation = android.widget.LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                    layoutParams = android.widget.LinearLayout.LayoutParams(dp(16), dp(16)).also { it.marginEnd = dp(8) }
+                }
+                fun bar(delay: Long): View {
+                    val v = View(this).apply {
+                        layoutParams = android.widget.LinearLayout.LayoutParams(dp(3), dp(14)).also { it.marginEnd = dp(2) }
+                        setBackgroundColor(resources.getColor(R.color.tv_text, null))
+                        pivotY = dp(14).toFloat()
+                        scaleY = 0.35f
+                    }
+                    val anim = android.animation.ObjectAnimator.ofFloat(v, "scaleY", 0.35f, 1f).apply {
+                        duration = 700
+                        startDelay = delay
+                        repeatCount = android.animation.ValueAnimator.INFINITE
+                        repeatMode = android.animation.ValueAnimator.REVERSE
+                        interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                    }
+                    anim.start()
+                    animators.add(anim)
+                    return v
+                }
+                wave.addView(bar(0)); wave.addView(bar(180)); wave.addView(bar(360))
+                row.addView(wave)
+            }
+
+            val tv = TextView(this).apply {
+                text = e.name
+                textSize = 16f
+                setTextColor(resources.getColor(R.color.tv_text, null))
+            }
+            row.addView(tv)
+            row.setOnClickListener {
+                episodeIndex = i
+                playCurrent()
+                dialog?.dismiss()
+            }
+            row.setOnFocusChangeListener { v, hasFocus ->
+                v.alpha = if (hasFocus || v.isSelected) 1f else 0.88f
+            }
+            val lp = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { it.bottomMargin = dp(8) }
+            listLayout.addView(row, lp)
+        }
+
+        val scroll = android.widget.ScrollView(this).apply { addView(listLayout) }
+        dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("选集")
+            .setView(scroll)
+            .setNegativeButton("关闭", null)
+            .create()
+        dialog.setOnDismissListener { animators.forEach { it.cancel() } }
+        dialog.show()
+        // TV 场景下自动聚焦当前选集，便于遥控器直接上下切换
+        val focusIndex = episodeIndex.coerceIn(0, (listLayout.childCount - 1).coerceAtLeast(0))
+        listLayout.getChildAt(focusIndex)?.post { listLayout.getChildAt(focusIndex)?.requestFocus() }
     }
 
     private fun showKernelMenu() {
