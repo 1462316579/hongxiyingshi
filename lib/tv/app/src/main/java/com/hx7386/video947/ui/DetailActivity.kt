@@ -107,7 +107,10 @@ class DetailActivity : FragmentActivity() {
 
     private fun looksLikeCode(s: String): Boolean {
         val lower = s.lowercase()
-        return lower.contains("m3u8") || lower.contains("modu") || lower.contains("yun") && lower.length < 12 || Regex("^[a-z0-9_-]{2,20}$").matches(lower)
+        return lower.contains("m3u8") ||
+            lower.contains("modu") ||
+            (lower.contains("yun") && lower.length < 12) ||
+            Regex("^[a-z0-9_-]{2,20}$").matches(lower)
     }
 
     private fun renderSources(sources: List<PlaySource>) {
@@ -121,6 +124,11 @@ class DetailActivity : FragmentActivity() {
         selectedSource = selectedSource.coerceIn(0, sources.lastIndex)
         sources.forEachIndexed { index, source ->
             val tv = makeChip(friendlySourceName(source, index), index == selectedSource) { selectSource(index) }
+            val lp = (tv.layoutParams as? LinearLayout.LayoutParams)
+                ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48))
+            lp.height = dp(48)
+            lp.marginEnd = dp(10)
+            tv.layoutParams = lp
             container.addView(tv)
         }
         selectSource(selectedSource)
