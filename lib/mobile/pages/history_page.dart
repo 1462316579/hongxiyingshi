@@ -613,13 +613,15 @@ class _HistoryCard extends StatelessWidget {
     final image = MobileApi.instance.imageUrl(imageSource);
     final percent = duration > 0 ? (progress / duration).clamp(0.0, 1.0) : 0.0;
     final bool isReadMid = mid == 2 || mid == 12;
+    final typeLabel = switch (mid) {
+      13 => '短剧',
+      2 => '小说',
+      12 => '漫画',
+      _ => '剧集',
+    };
     final String progressText;
     if (isReadMid) {
-      if (duration > 0) {
-        progressText = '第${progress.clamp(0, duration - 1) + 1}/$duration页';
-      } else {
-        progressText = '已阅读';
-      }
+      progressText = '已读到第 ${episodeIndex + 1} 章';
     } else {
       progressText = duration > 0
           ? '${formatDuration(Duration(seconds: progress))} / ${formatDuration(Duration(seconds: duration))}'
@@ -650,6 +652,28 @@ class _HistoryCard extends StatelessWidget {
                         placeholder: (context, url) => _fallback(loading: true),
                         errorWidget: (context, url, error) => _fallback(),
                       ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.58),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          typeLabel,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
                     Positioned(
                       left: 0,
                       right: 0,

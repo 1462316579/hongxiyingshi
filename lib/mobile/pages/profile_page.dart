@@ -673,6 +673,14 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildHistoryBlock() {
+    final seen = <String>{};
+    final history = <WatchHistoryItem>[];
+    for (final item in _history) {
+      final key = '${item.mid}-${item.videoId}';
+      if (item.videoId.trim().isEmpty) continue;
+      if (seen.add(key)) history.add(item);
+      if (history.length >= 20) break;
+    }
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _navigateToHistory,
@@ -701,9 +709,9 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           Container(
-            height: 90,
+            height: 108,
             margin: const EdgeInsets.only(top: 0),
-            child: _history.isEmpty
+            child: history.isEmpty
                 ? Center(
                     child: Text(
                       '暂无历史记录',
@@ -712,10 +720,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   )
                 : ListView.builder(
                     scrollDirection: Axis.horizontal,
-                    itemCount: _history.length,
+                    itemCount: history.length,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     itemBuilder: (context, index) {
-                      final item = _history[index];
+                      final item = history[index];
                       return GestureDetector(
                         behavior: HitTestBehavior.translucent,
                         onTap: () => openWatchHistoryDetail(context, item),
@@ -736,9 +744,26 @@ class _ProfilePageState extends State<ProfilePage> {
       return '$m:$s';
     }
 
+    final isRead = item.mid == 2 || item.mid == 12;
+    final typeLabel = switch (item.mid) {
+      13 => '短剧',
+      2 => '小说',
+      12 => '漫画',
+      _ => '剧集',
+    };
+    final progressText = isRead
+        ? '已读第${item.episodeIndex + 1}章'
+        : (item.durationSeconds > 0
+              ? '${formatDuration(item.positionSeconds)}/${formatDuration(item.durationSeconds)}'
+              : '已看${formatDuration(item.positionSeconds)}');
+    final subText = isRead
+        ? '第${item.episodeIndex + 1}章'
+        : '第${item.episodeIndex + 1}集';
+    final cover = MobileApi.instance.imageUrl(item.videoCover);
+    final title = item.videoTitle.trim().isEmpty ? '未命名' : item.videoTitle;
+
     return Container(
-      width: 105,
-      height: 90,
+      width: 108,
       margin: const EdgeInsets.only(right: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -749,51 +774,68 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: Image.network(
-                      MobileApi.instance.imageUrl(item.videoCover),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Image.asset(
-                          'assets/image/touxiang.jpg',
-                          fit: BoxFit.cover,
-                        );
-                      },
+                    child: cover.isEmpty
+                        ? Image.asset(
+                            'assets/image/touxiang.jpg',
+                            fit: BoxFit.cover,
+                          )
+                        : Image.network(
+                            cover,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Image.asset(
+                                'assets/image/touxiang.jpg',
+                                fit: BoxFit.cover,
+                              );
+                            },
+                          ),
+                  ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.58),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        typeLabel,
+                        style: const TextStyle(
+                          fontSize: 9,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    height: 18,
                     child: Container(
+                      padding: const EdgeInsets.fromLTRB(4, 10, 4, 3),
                       decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.only(
-                          bottomLeft: Radius.circular(6),
-                          bottomRight: Radius.circular(6),
-                        ),
                         gradient: LinearGradient(
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
                           colors: [
-                            Colors.black.withValues(alpha: 0.35),
+                            Colors.black.withValues(alpha: 0.55),
                             Colors.transparent,
                           ],
                         ),
                       ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 6,
-                    bottom: 3,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
                       child: Text(
-                        '已看到${formatDuration(item.positionSeconds)}',
-                        style: TextStyle(fontSize: 9, color: Colors.white),
+                        progressText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 9,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -803,7 +845,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 2),
           Text(
-            item.videoTitle,
+            title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -813,8 +855,8 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           Text(
-            '第${item.episodeIndex + 1}集',
-            style: TextStyle(fontSize: 9, color: Colors.grey),
+            subText,
+            style: const TextStyle(fontSize: 9, color: Colors.grey),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

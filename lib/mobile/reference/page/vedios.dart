@@ -3030,14 +3030,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     setState(() => _isCreatingWatchRoom = true);
     try {
       String? safePlayUrl = _currentPlayUrl.trim();
-      final lowerUrl = safePlayUrl.toLowerCase();
-      final validUrl =
-          safePlayUrl.isNotEmpty &&
-          (lowerUrl.startsWith('http://') || lowerUrl.startsWith('https://')) &&
-          !safePlayUrl.contains('<') &&
-          !safePlayUrl.contains('>') &&
-          Uri.tryParse(safePlayUrl)?.host.isNotEmpty == true;
-      if (!validUrl) safePlayUrl = null;
+      if (safePlayUrl.isEmpty) {
+        safePlayUrl = null;
+      } else {
+        // 仅过滤明显非法的 HTML/空串，保留 http/https/本地代理地址，避免创建房间时丢失可播放地址
+        final looksInvalid =
+            safePlayUrl.contains('<') ||
+            safePlayUrl.contains('>') ||
+            safePlayUrl.toLowerCase() == 'null';
+        if (looksInvalid) safePlayUrl = null;
+      }
 
       final info = await _apiManager.createAndJoinWatchRoom(
         roomName: roomName,
