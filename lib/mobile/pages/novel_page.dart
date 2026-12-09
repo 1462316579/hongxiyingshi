@@ -908,16 +908,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       module: 'novel',
       mid: AppConfig.novelMid,
     );
-    if (resolved.content.trim().isNotEmpty) return resolved.content;
-
-    // 兼容个别解析接口把正文放在 url/data 字段但实际是 JSON/文本内容的情况。
-    final url = resolved.url.trim();
-    if (url.isNotEmpty) return url;
-    final sniff = resolved.sniffUrl.trim();
-    if (sniff.isNotEmpty) return sniff;
-
-    // 不回退到章节原始页面 URL，避免抓取网页后把导航/标题显示成正文。
-    return '';
+    // 只显示解析接口获取到的 content 内容。
+    return resolved.content.trim();
   }
 
   Future<String> _fetchNovelText(String raw) async {
@@ -1071,7 +1063,16 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     String novelName,
   ) {
     // 前端不做内容过滤，直接显示解析接口返回的 content 内容。
-    return text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim();
+    // 仅做最小归一化：统一换行 + 把字面量 \n/\r/\t 转成真实换行/制表，便于分段排版。
+    var t = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim();
+    if (t.contains(r'\n') || t.contains(r'\r') || t.contains(r'\t')) {
+      t = t
+          .replaceAll(r'\r\n', '\n')
+          .replaceAll(r'\n', '\n')
+          .replaceAll(r'\r', '\n')
+          .replaceAll(r'\t', '    ');
+    }
+    return t.trim();
   }
 
   static String _stripHtml(String html) {
@@ -1911,6 +1912,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           controller: _pageController,
           physics: const PageScrollPhysics(),
           itemCount: _flatPages.length,
+          allowImplicitScrolling: false,
           onPageChanged: (i) {
             if (i < 0 || i >= _flatPages.length) return;
             final page = _flatPages[i];
