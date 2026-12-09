@@ -56,6 +56,7 @@ class DownloadManager extends ChangeNotifier {
     String contentType = 'video',
     Map<String, String>? headers,
     List<String>? assetUrls,
+    String rawText = '',
   }) {
     final bool autoM3U8 =
         isM3U8 ?? url.trim().toLowerCase().split('?').first.endsWith('.m3u8');
@@ -76,6 +77,7 @@ class DownloadManager extends ChangeNotifier {
       contentType: contentType,
       headers: headers ?? const <String, String>{},
       assetUrls: assetUrls ?? const <String>[],
+      rawText: rawText,
     );
     addTask(task);
   }
@@ -156,11 +158,17 @@ class DownloadManager extends ChangeNotifier {
   }
 
   void resumeTask(DownloadTask task) {
-    if (task.status == 'paused') {
+    if (task.status == 'paused' || task.status == 'failed') {
+      final resume = task.status == 'paused';
       task.status = 'downloading';
       task.error = '';
+      if (!resume) {
+        task.progress = 0;
+        task.fileSize = 0;
+        task.completedSegments = 0;
+      }
       notifyListeners();
-      _startDownload(task, resume: true);
+      _startDownload(task, resume: resume);
     }
   }
 
@@ -568,15 +576,21 @@ class DownloadManager extends ChangeNotifier {
     Directory vodDir,
     CancelToken cancelToken,
   ) async {
-    final response = await dio.get<String>(
-      task.url,
-      options: Options(
-        headers: _headers(task),
-        responseType: ResponseType.plain,
-      ),
-      cancelToken: cancelToken,
-    );
-    final text = _stripHtml(response.data ?? '');
+    String text = task.rawText.trim();
+    if (text.isEmpty) {
+      final response = await dio.get<String>(
+        task.url,
+        options: Options(
+          headers: _headers(task),
+          responseType: ResponseType.plain,
+        ),
+        cancelToken: cancelToken,
+      );
+      text = _stripHtml(response.data ?? '');
+    } else {
+      // 解析接口已返回正文时优先保存原文（不再二次请求/解析失败导致下载失败）
+      text = _stripHtml(text);
+    }
     final fileName = '${task.episode}.txt'.replaceAll(
       RegExp(r'[\\/:*?"<>|]'),
       '_',

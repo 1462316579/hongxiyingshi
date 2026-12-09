@@ -33,6 +33,7 @@ class DownloadTask {
   final String contentType; // video/drama/comic/novel
   final Map<String, String> headers;
   final List<String> assetUrls;
+  final String rawText; // 小说等已解析文本内容（优先保存）
   String error;
 
   DownloadTask({
@@ -56,6 +57,7 @@ class DownloadTask {
     this.contentType = 'video',
     this.headers = const <String, String>{},
     this.assetUrls = const <String>[],
+    this.rawText = '',
     this.error = '',
     List<double>? speedSamples,
   }) : speedSamples = speedSamples ?? [];
@@ -101,20 +103,21 @@ class _DownloadPageState extends State<DownloadPage> {
       animation: DownloadManager(),
       builder: (context, _) {
         final allTasks = DownloadManager().tasks;
-        // 正在下载的任务（只取第一个vod_id）
+        // 正在下载/失败的任务（只取第一个vod_id）
         final downloadingTasks = allTasks
             .where(
               (t) =>
                   t.status == 'downloading' ||
                   t.status == 'paused' ||
-                  t.status == 'waiting',
+                  t.status == 'waiting' ||
+                  t.status == 'failed',
             )
             .toList();
         DownloadTask? downloadingTask;
         if (downloadingTasks.isNotEmpty) {
           downloadingTask = downloadingTasks.first;
         }
-        // 已缓存番剧（每个vod_id只保留已完成的第一个任务）
+        // 已缓存内容（按 mid+vodId 分组）
         final completedTasks = allTasks
             .where((t) => t.status == 'completed')
             .toList();
@@ -122,6 +125,16 @@ class _DownloadPageState extends State<DownloadPage> {
         for (var t in completedTasks) {
           final key = '${t.mid}_${t.vodId}';
           completedByVod.putIfAbsent(key, () => []).add(t);
+        }
+
+        // 失败任务也要可见（否则“已添加下载”但失败后看起来像没下载）
+        final failedTasks = allTasks
+            .where((t) => t.status == 'failed')
+            .toList();
+        final Map<String, List<DownloadTask>> failedByVod = {};
+        for (var t in failedTasks) {
+          final key = '${t.mid}_${t.vodId}';
+          failedByVod.putIfAbsent(key, () => []).add(t);
         }
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -191,7 +204,7 @@ class _DownloadPageState extends State<DownloadPage> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
-              // 已缓存番剧块
+              // 已缓存内容块
               ...completedByVod.values.map((tasks) {
                 final firstTask = tasks.first;
                 return _buildCompletedBlock(
@@ -201,7 +214,22 @@ class _DownloadPageState extends State<DownloadPage> {
                   edit: _editMode,
                 );
               }),
-              if (downloadingTask == null && completedByVod.isEmpty)
+              if (failedByVod.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(left: 16, top: 10, bottom: 8),
+                  child: Text(
+                    '下载失败',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                ...failedByVod.values.map((tasks) {
+                  final firstTask = tasks.first;
+                  return _buildFailedBlock(context, firstTask, tasks.length);
+                }),
+              ],
+              if (downloadingTask == null &&
+                  completedByVod.isEmpty &&
+                  failedByVod.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 80),
                   child: Center(
@@ -554,6 +582,73 @@ class _DownloadPageState extends State<DownloadPage> {
       return '${(size / 1024 / 1024).toStringAsFixed(2)} MB';
     }
     return '${(size / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
+  }
+
+  Widget _buildFailedBlock(BuildContext context, DownloadTask task, int count) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              width: 70,
+              height: 110,
+              child: CachedNetworkImage(
+                imageUrl: task.vodPic,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  task.vodName,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${task.moduleLabel} · 失败 $count 项',
+                  style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                ),
+                if (task.error.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    task.error,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: Colors.red),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: '重试',
+            onPressed: () {
+              for (final t in DownloadManager().tasks.where(
+                (x) =>
+                    x.vodId == task.vodId &&
+                    x.mid == task.mid &&
+                    x.status == 'failed',
+              )) {
+                DownloadManager().resumeTask(t);
+              }
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   // 统计某个内容下所有已完成下载任务的本地文件总大小

@@ -182,7 +182,7 @@ class _HistoryPageState extends State<HistoryPage> {
       if (page == 1) {
         final cached = _historyCache[_historyCacheKey(page)]!.items;
         setState(() {
-          _items = (cached as List<dynamic>)
+          _items = cached
               .map((e) => HistoryItem.fromMap(e as Map<String, dynamic>))
               .toList();
           _loading = false;
@@ -194,7 +194,7 @@ class _HistoryPageState extends State<HistoryPage> {
         setState(() {
           _items = [
             ..._items,
-            ...(cached as List<dynamic>).map(
+            ...cached.map(
               (e) => HistoryItem.fromMap(e as Map<String, dynamic>),
             ),
           ];
@@ -315,6 +315,9 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Future<void> _clearAll() async {
     if (_selectedHistory.isEmpty && _items.isEmpty && _pages == 0) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetText = isDark ? Colors.white : GlassPalette.ink;
+    final sheetSub = isDark ? Colors.white70 : GlassPalette.inkSoft;
     final confirmed = await showGlassSheet<bool>(
       context,
       builder: (sheetContext) => Column(
@@ -325,17 +328,13 @@ class _HistoryPageState extends State<HistoryPage> {
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: Theme.of(sheetContext).colorScheme.onSurface,
+              color: sheetText,
             ),
           ),
           const SizedBox(height: 10),
           Text(
             '将删除所有观看历史记录。',
-            style: TextStyle(
-              fontSize: 12.5,
-              color: Theme.of(sheetContext).colorScheme.onSurface
-                  .withValues(alpha: 0.6),
-            ),
+            style: TextStyle(fontSize: 12.5, color: sheetSub),
           ),
           const SizedBox(height: 22),
           SizedBox(
@@ -350,7 +349,7 @@ class _HistoryPageState extends State<HistoryPage> {
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => Navigator.of(sheetContext).pop(false),
-            child: const Text('取消'),
+            child: Text('取消', style: TextStyle(color: sheetSub)),
           ),
         ],
       ),
@@ -359,37 +358,45 @@ class _HistoryPageState extends State<HistoryPage> {
     final selectedMid = _selectedMid;
     var failed = false;
     try {
-      var page = 1;
-      var pages = 1;
-      while (page <= pages) {
-        final all = await _api.fetchHistoryForModule(
-          mid: selectedMid,
-          page: page,
-          limit: 100,
-        );
-        pages = all.pages;
-        for (final record in all.items) {
-          try {
-            if (record.id > 0) await _api.deleteHistory(record.id);
-          } catch (_) {
-            failed = true;
+      final mids = selectedMid == 0
+          ? _modules.map((e) => e.$1).toList()
+          : <int>[selectedMid];
+      for (final mid in mids) {
+        var page = 1;
+        var pages = 1;
+        while (page <= pages) {
+          final all = await _api.fetchHistoryForModule(
+            mid: mid,
+            page: page,
+            limit: 100,
+          );
+          pages = all.pages;
+          for (final record in all.items) {
+            try {
+              if (record.id > 0) await _api.deleteHistory(record.id);
+            } catch (_) {
+              failed = true;
+            }
           }
+          page++;
         }
-        page++;
       }
     } catch (error) {
-      if (mounted) showGlassMessage(context, '读取完整历史失败：$error');
-      return;
+      if (mounted) showGlassMessage(context, '清空历史失败：$error');
+      failed = true;
     }
-    final remaining = legacy_user.UserStore().watchHistory
-        .where((item) => item.mid != selectedMid)
-        .where(
-          (item) =>
-              selectedMid != AppConfig.dramaMid ||
-              item.mid != AppConfig.videoMid,
-        )
-        .toList();
+
+    final remaining = legacy_user.UserStore().watchHistory.where((item) {
+      if (selectedMid == 0) return false;
+      if (selectedMid == AppConfig.dramaMid) {
+        // 短剧记录可能以 mid=13 或 mid=1 存在
+        return item.mid != AppConfig.dramaMid && item.mid != AppConfig.videoMid;
+      }
+      return item.mid != selectedMid;
+    }).toList();
     await legacy_user.UserStore().saveWatchHistoryList(remaining);
+    // 清空内存缓存，避免后续页面读到旧缓存
+    _historyCache.clear();
     if (!mounted) return;
     if (!failed) {
       setState(() {
@@ -401,6 +408,7 @@ class _HistoryPageState extends State<HistoryPage> {
       showGlassMessage(context, '历史记录已清空');
     } else {
       await _fetch(1);
+      await _loadAllHistory();
       if (mounted) showGlassMessage(context, '部分历史记录删除失败，请重试');
     }
   }

@@ -859,16 +859,23 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     var added = 0;
     for (final chapter in _chapters) {
       if (chapter.url.trim().isEmpty) continue;
+      final chapterUrl = _api.resolveServerUrl(chapter.url);
+      String rawText = '';
+      try {
+        // 小说章节通常是加密 token，需要先走解析接口拿正文；直接下载 URL 会失败/保存错误内容
+        rawText = await _resolveNovelChapterRaw(chapter);
+      } catch (_) {}
       DownloadManager().addAndStartTask(
         vodId: widget.artId.toString(),
         vodName: widget.title,
         vodPic: _detailPic,
-        url: _api.resolveServerUrl(chapter.url),
+        url: chapterUrl,
         referer: '',
         episode: chapter.name,
         forceFormat: 'txt',
         mid: 2,
         contentType: 'novel',
+        rawText: rawText,
       );
       added++;
     }
