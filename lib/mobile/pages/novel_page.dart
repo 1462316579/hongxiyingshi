@@ -1291,7 +1291,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   Future<void> _switchSource() async {
-    if (_sources.isEmpty) {
+    Future<void> reloadSources() async {
       try {
         final chaptersRaw = await _api.fetchNovelChapters(widget.artId);
         final sources = parseChapterSources(
@@ -1300,12 +1300,39 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           baseUrl: _api.baseUrl,
         );
         if (mounted && sources.isNotEmpty) {
-          setState(() => _sources = sources);
+          final currentFrom = _sources.isNotEmpty
+              ? _sources[_sourceIndex.clamp(0, _sources.length - 1)].from
+              : '';
+          final currentLabel = _sources.isNotEmpty
+              ? _sources[_sourceIndex.clamp(0, _sources.length - 1)].label
+              : '';
+          var nextIndex = _sourceIndex;
+          if (currentFrom.isNotEmpty) {
+            final idx = sources.indexWhere((e) => e.from == currentFrom);
+            if (idx >= 0) nextIndex = idx;
+          } else if (currentLabel.isNotEmpty) {
+            final idx = sources.indexWhere((e) => e.label == currentLabel);
+            if (idx >= 0) nextIndex = idx;
+          }
+          nextIndex = nextIndex.clamp(0, sources.length - 1);
+          setState(() {
+            _sources = sources;
+            _sourceIndex = nextIndex;
+          });
         }
       } catch (_) {}
     }
+
+    if (_sources.isEmpty) {
+      await reloadSources();
+    }
     if (_sources.length <= 1) {
-      showGlassMessage(context, '暂无可切换源');
+      // 再尝试刷新一次，避免首次解析/缓存导致误判
+      await reloadSources();
+    }
+    if (_sources.length <= 1) {
+      if (!mounted) return;
+      showGlassMessage(context, _sources.isEmpty ? '暂无可用来源' : '当前仅有1个可用来源');
       return;
     }
     final selected = await showModalBottomSheet<int>(
