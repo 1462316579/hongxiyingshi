@@ -1113,8 +1113,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     String chapterName,
     String novelName,
   ) {
-    // 前端不做内容过滤，直接显示解析接口返回的 content 内容。
-    // 仅做最小归一化：统一换行 + 把字面量 \n/\r/\t 转成真实换行/制表，便于分段排版。
+    // 前端不做内容过滤（不删正文内容），仅做排版归一化：
+    // 统一换行、剥离 HTML 标签/实体、压缩空行，避免段间距过大和底部空白。
     var t = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim();
     if (t.contains(r'\n') || t.contains(r'\r') || t.contains(r'\t')) {
       t = t
@@ -1123,7 +1123,34 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           .replaceAll(r'\r', '\n')
           .replaceAll(r'\t', '    ');
     }
-    return t.trim();
+
+    // 兼容 HTML/富文本片段
+    t = t
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</p\s*>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</div\s*>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</li\s*>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<li[^>]*>', caseSensitive: false), '')
+        .replaceAll(RegExp(r'<p[^>]*>', caseSensitive: false), '')
+        .replaceAll(RegExp(r'<div[^>]*>', caseSensitive: false), '')
+        .replaceAll(RegExp(r'<[^>]+>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&ensp;', ' ')
+        .replaceAll('&emsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'");
+
+    final lines = t
+        .split('\n')
+        .map((e) => e.replaceAll(RegExp(r'\s+$'), ''))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) return '';
+    return lines.join('\n');
   }
 
   String _chapterTitle(int index) {
@@ -1132,8 +1159,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         ? _chapters[index].name.trim()
         : '';
     if (name.isEmpty) return '第$no章';
-    final normalized = name.replaceAll(' ', '');
-    if (RegExp(r'^第[0-9零〇一二三四五六七八九十百千万两]+[章节回卷]').hasMatch(normalized)) {
+    final normalized = name.replaceAll(RegExp(r'\s+'), '');
+    if (RegExp(r'^第[0-9零〇一二三四五六七八九十百千万两]+[章节回卷集部篇]').hasMatch(normalized)) {
       return name;
     }
     return '第$no章 $name';
@@ -1145,14 +1172,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final out = <String>[];
     for (final line in lines) {
       if (line.trim().isEmpty) {
-        out.add('');
-        continue;
+        continue; // 压缩空行，避免段落间距过大
       }
       final stripped = line.replaceFirst(RegExp(r'^[\s\u3000]+'), '');
-      out.add('　　$stripped');
+      out.add('\u3000\u3000$stripped');
     }
-    // 去掉过多连续空行，保持排版紧凑
-    return out.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+    return out.join('\n').trim();
   }
 
   static String _stripHtml(String html) {
@@ -1832,23 +1857,26 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             hi = mid - 1;
           }
         }
-        // 尽量在换行/空格处断页，但不要留下大块空白
+        // 尽量在换行处断页；空格仅在接近页尾时使用，避免过早断页造成底部空白
         var end = offset + fit;
         if (end < text.length) {
-          final minBreak = offset + (fit * 0.85).floor();
+          final minBreak = offset + (fit * 0.92).floor();
           final nl = text.lastIndexOf('\n', end);
           if (nl >= minBreak) {
             end = nl + 1;
           } else {
             final sp = text.lastIndexOf(' ', end);
-            if (sp >= minBreak) end = sp + 1;
+            if (sp >= minBreak && (fit - (sp - offset)) <= 8) end = sp + 1;
           }
         }
         if (end <= offset) end = offset + fit;
-        pageTexts.add(text.substring(offset, end));
+        pageTexts.add(text.substring(offset, end).trimRight());
         offset = end;
+        while (offset < text.length && text[offset] == '\n') {
+          offset++;
+        }
       }
-      if (pageTexts.isEmpty) pageTexts.add(text);
+      if (pageTexts.isEmpty) pageTexts.add(text.trim());
       for (var pi = 0; pi < pageTexts.length; pi++) {
         pages.add({
           'chapter': ci,
