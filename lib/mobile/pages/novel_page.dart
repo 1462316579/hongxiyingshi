@@ -1811,6 +1811,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           'chapter': ci,
           'text': null,
           'title': chapterTitle,
+          'showTitle': true,
           'pageInChapter': 0,
           'totalInChapter': 1,
           'error': content == _kLoadError,
@@ -1828,20 +1829,21 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         maxLines: 2,
         ellipsis: '…',
       )..layout(maxWidth: contentWidth);
-      // 每页顶部都显示“第x章 章节名”
+      // 仅章节开头（第一页）显示“第x章 章节名”
       final titleBlockHeight = (titlePainter.height + 18).clamp(
         36.0,
         contentHeight * 0.35,
       );
-      final bodyHeight = (contentHeight - titleBlockHeight).clamp(
+      final firstBodyHeight = (contentHeight - titleBlockHeight).clamp(
         80.0,
         contentHeight,
       );
+      final nextBodyHeight = contentHeight;
 
       final pageTexts = <String>[];
       var offset = 0;
       while (offset < text.length) {
-        final h = bodyHeight;
+        final h = pageTexts.isEmpty ? firstBodyHeight : nextBodyHeight;
         int lo = 1, hi = text.length - offset, fit = 1;
         while (lo <= hi) {
           final mid = (lo + hi) >> 1;
@@ -1885,6 +1887,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           'chapter': ci,
           'text': pageTexts[pi],
           'title': chapterTitle,
+          'showTitle': pi == 0,
           'pageInChapter': pi,
           'totalInChapter': pageTexts.length,
         });
@@ -2073,12 +2076,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               final ci = page['chapter'] as int;
               final text = page['text'] as String?;
               final title = page['title'] as String? ?? '';
+              final showTitle = page['showTitle'] == true;
               final isError = page['error'] == true;
               if (text == null && !isError && !_loadingChapters.contains(ci))
                 _ensureChapterLoaded(ci);
 
               final cacheKey =
-                  'v$_paginationVersion|s${_lastPaginateSize?.width.toStringAsFixed(0)}x${_lastPaginateSize?.height.toStringAsFixed(0)}|f$_fontSize|ts${(_lastPaginateTextScale ?? 1.0).toStringAsFixed(2)}|bg${_bgMode.name}|c${_customBg.toARGB32()}|fg${fg.toARGB32()}|$idx|$ci|${page['pageInChapter']}|${text?.hashCode ?? (isError ? -1 : 0)}|${title.hashCode}';
+                  'v$_paginationVersion|s${_lastPaginateSize?.width.toStringAsFixed(0)}x${_lastPaginateSize?.height.toStringAsFixed(0)}|f$_fontSize|ts${(_lastPaginateTextScale ?? 1.0).toStringAsFixed(2)}|bg${_bgMode.name}|c${_customBg.toARGB32()}|fg${fg.toARGB32()}|$idx|$ci|${page['pageInChapter']}|$showTitle|${text?.hashCode ?? (isError ? -1 : 0)}|${title.hashCode}';
               final cached = _pageWidgetCache[cacheKey];
               if (cached != null) return cached;
 
@@ -2089,20 +2093,21 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          title.isNotEmpty ? title : _chapterTitle(ci),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: _fontSize + 2,
-                            height: 1.35,
-                            fontWeight: FontWeight.w700,
-                            color: fg,
+                      if (showTitle)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            title.isNotEmpty ? title : _chapterTitle(ci),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: _fontSize + 2,
+                              height: 1.35,
+                              fontWeight: FontWeight.w700,
+                              color: fg,
+                            ),
                           ),
                         ),
-                      ),
                       Expanded(
                         child: text == null
                             ? Center(
