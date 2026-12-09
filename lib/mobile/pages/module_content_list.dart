@@ -253,6 +253,26 @@ class _ModuleContentListState extends State<ModuleContentList> {
             limit: 20,
           ),
         };
+
+        // “推荐”页没有推荐位数据时回退到最新列表，避免小说/漫画推荐页空白。
+        if (_recommendationOnly &&
+            requestedPage == 1 &&
+            (widget.mid == 2 || widget.mid == 12) &&
+            result.items.isEmpty) {
+          result = widget.mid == 2
+              ? await _api.fetchNovelList(
+                  typeId: _category,
+                  keyword: _keyword,
+                  page: requestedPage,
+                  limit: 20,
+                )
+              : await _api.fetchComicList(
+                  typeId: _category,
+                  keyword: _keyword,
+                  page: requestedPage,
+                  limit: 20,
+                );
+        }
       }
       if (!mounted || generation != _generation) return;
       setState(() {
