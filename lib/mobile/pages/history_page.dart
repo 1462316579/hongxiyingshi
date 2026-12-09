@@ -531,14 +531,14 @@ class _HistoryPageState extends State<HistoryPage> {
             );
           }
           final item = _items[index];
+          final itemMid = _selectedMid == 0 ? item.mid : _selectedMid;
           final matches = _selectedHistory.where(
-            (row) =>
-                row.mid == _selectedMid && row.videoId == item.vodId.toString(),
+            (row) => row.mid == itemMid && row.videoId == item.vodId.toString(),
           );
           final localRecord = matches.isEmpty ? null : matches.first;
           final serverRecord = _historyFromServer(
             item,
-            _selectedMid,
+            itemMid,
             fallback: localRecord,
           );
           final useServerRecord =
@@ -549,7 +549,7 @@ class _HistoryPageState extends State<HistoryPage> {
           return _HistoryCard(
             item: item,
             local: localRecord,
-            mid: _selectedMid,
+            mid: itemMid,
             removing: _removingIds.contains(item.id),
             onTap: () => openWatchHistoryDetail(
               context,

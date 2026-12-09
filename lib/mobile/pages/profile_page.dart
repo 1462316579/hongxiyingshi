@@ -676,8 +676,11 @@ class _ProfilePageState extends State<ProfilePage> {
     final seen = <String>{};
     final history = <WatchHistoryItem>[];
     for (final item in _history) {
-      final key = '${item.mid}-${item.videoId}';
-      if (item.videoId.trim().isEmpty) continue;
+      final id = item.videoId.trim();
+      if (id.isEmpty || id == '0') continue;
+      final title = item.videoTitle.trim();
+      if (title.isEmpty || title == '未命名影片' || title == '未命名') continue;
+      final key = '${item.mid}-$id';
       if (seen.add(key)) history.add(item);
       if (history.length >= 20) break;
     }
