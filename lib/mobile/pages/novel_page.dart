@@ -1910,7 +1910,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
         return PageView.builder(
           controller: _pageController,
-          physics: const PageScrollPhysics(),
+          physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
           itemCount: _flatPages.length,
           allowImplicitScrolling: false,
           onPageChanged: (i) {
@@ -1934,7 +1934,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                 _currentPageInChapter != inCh ||
                 _currentIndex != ci ||
                 (_chapterProgress - newProgress).abs() > 0.001;
-            if (!changed) return;
+            if (!changed) {
+              _ensureChapterLoaded(ci);
+              if (ci + 1 < _chapters.length) _ensureChapterLoaded(ci + 1);
+              if (ci - 1 >= 0) _ensureChapterLoaded(ci - 1);
+              return;
+            }
             setState(() {
               _flatPageIndex = i;
               _currentPageInChapter = inCh;
@@ -1944,6 +1949,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             _saveHistory(ci, progress: _chapterProgress);
             _ensureChapterLoaded(ci);
             if (ci + 1 < _chapters.length) _ensureChapterLoaded(ci + 1);
+            if (ci - 1 >= 0) _ensureChapterLoaded(ci - 1);
+            // 靠近章节边界时提前预加载相邻章节，避免翻页时出现空白/卡顿
+            if (inCh >= (total - 2) && ci + 1 < _chapters.length) {
+              _ensureChapterLoaded(ci + 1);
+            }
+            if (inCh <= 1 && ci - 1 >= 0) {
+              _ensureChapterLoaded(ci - 1);
+            }
           },
           itemBuilder: (context, i) {
             Widget buildPage(int idx) {
