@@ -237,33 +237,10 @@ class _DramaPageState extends State<DramaPage> {
     return Scaffold(
       backgroundColor: feedMode
           ? Colors.black
-          : (isDark ? Colors.transparent : const Color(0xFFF6F7FB)),
+          : (isDark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB)),
       body: feedMode
           ? _buildFeed(context)
-          : Container(
-              decoration: BoxDecoration(
-                gradient: isDark
-                    ? const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0xFF1A2A3A),
-                          Color(0xFF0F1A24),
-                          Color(0xFF0A1219),
-                        ],
-                      )
-                    : const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFFEAF2FF),
-                          Color(0xFFF6E9F3),
-                          Color(0xFFE7F6F2),
-                        ],
-                      ),
-              ),
-              child: _buildCategoryGrid(context),
-            ),
+          : AuroraBackground(child: _buildCategoryGrid(context)),
     );
   }
 

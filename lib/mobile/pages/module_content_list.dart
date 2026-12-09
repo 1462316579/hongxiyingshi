@@ -38,6 +38,7 @@ class ModuleContentList extends StatefulWidget {
 class _ModuleContentListState extends State<ModuleContentList> {
   final _api = MobileApi.instance;
   final _search = TextEditingController();
+  final _scrollController = ScrollController();
   List<dynamic> _categories = const [];
   List<Map<String, dynamic>> _items = const [];
   List<BannerModel> _banners = const [];
@@ -122,8 +123,24 @@ class _ModuleContentListState extends State<ModuleContentList> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _loadBanners();
     _loadCategories();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients || _loading || _loadingMore || !_hasMore)
+      return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 600) {
+      _loadMore();
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loading || _loadingMore || !_hasMore) return;
+    _page += 1;
+    await _load();
   }
 
   Future<void> _loadBanners() async {
@@ -160,6 +177,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -520,54 +539,45 @@ class _ModuleContentListState extends State<ModuleContentList> {
         await _loadBanners();
         await _load(refresh: true);
       },
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (notification) {
-          if (notification.metrics.extentAfter < 220 &&
-              !_loadingMore &&
-              _hasMore) {
-            _page++;
-            _load();
-          }
-          return false;
-        },
-        child: CustomScrollView(
-          slivers: [
-            if (_hasVisibleBanners) SliverToBoxAdapter(child: _bannerSection()),
-            if (_items.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 40),
-                  child: GlassEmpty(message: '暂无${widget.title}数据'),
+      child: CustomScrollView(
+        controller: _scrollController,
+        cacheExtent: 800,
+        slivers: [
+          if (_hasVisibleBanners) SliverToBoxAdapter(child: _bannerSection()),
+          if (_items.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: GlassEmpty(message: '暂无${widget.title}数据'),
+              ),
+            )
+          else if (widget.grid)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.62,
                 ),
-              )
-            else if (widget.grid)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 0.62,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => _card(_items[index], grid: true),
-                    childCount: _items.length,
-                  ),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => _card(_items[index], grid: false),
-                    childCount: _items.length,
-                  ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _card(_items[index], grid: true),
+                  childCount: _items.length,
                 ),
               ),
-          ],
-        ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _card(_items[index], grid: false),
+                  childCount: _items.length,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

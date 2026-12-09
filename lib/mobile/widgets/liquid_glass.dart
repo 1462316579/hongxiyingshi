@@ -308,10 +308,8 @@ class GlassPill extends StatelessWidget {
     final accent = selectedColor ?? GlassPalette.accent;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final onSurface = Theme.of(context).colorScheme.onSurface;
-    final unselectedColor = isLight
-        ? onSurface.withValues(alpha: 0.72)
-        : GlassPalette.inkSoft;
-    final selectedTextColor = isLight ? onSurface : GlassPalette.ink;
+    final unselectedColor = onSurface.withValues(alpha: isLight ? 0.72 : 0.78);
+    final selectedTextColor = onSurface;
     final child = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
