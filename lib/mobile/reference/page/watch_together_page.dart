@@ -1,9 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:idsfun/mobile/core/api/api_client.dart';
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:idsfun/mobile/reference/utils/watch_room_events.dart';
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
 import 'package:idsfun/mobile/reference/page/watch_room_page.dart';
 import 'package:idsfun/mobile/pages/watch_create_room_page.dart';
+
+class _RoomCacheEntry {
+  const _RoomCacheEntry({required this.rooms, required this.loadedAt});
+
+  final List<dynamic> rooms;
+  final DateTime loadedAt;
+
+  bool isFresh(Duration ttl, DateTime now) {
+    final age = now.difference(loadedAt);
+    return !age.isNegative && age < ttl;
+  }
+}
 
 class WatchTogetherPage extends StatefulWidget {
   final int? vodId;
@@ -17,8 +30,45 @@ class WatchTogetherPage extends StatefulWidget {
 class _WatchTogetherPageState extends State<WatchTogetherPage> {
   List<dynamic> _rooms = [];
   bool _isLoading = false;
+  bool _hasLoadedRooms = false;
+  DateTime? _lastLoadedAt;
+  String _lastQuery = '';
+  int _loadGeneration = 0;
   final _searchController = TextEditingController();
   bool _showSearch = false;
+
+  static const _roomCacheTtl = Duration(seconds: 30);
+  static final Map<String, _RoomCacheEntry> _roomCache = {};
+
+  String get _queryKey {
+    final keyword = _searchController.text.trim();
+    final vodId = widget.vodId != null && widget.vodId! > 0
+        ? widget.vodId
+        : null;
+    final api = OvoApiManager();
+    return [
+      ApiClient.instance.baseUrl,
+      api.getToken() ?? '',
+      vodId ?? 0,
+      keyword,
+    ].join('\u0000');
+  }
+
+  Map<String, dynamic> get _queryParameters => {
+    'limit': 50,
+    if (_searchController.text.trim().isNotEmpty)
+      'keyword': _searchController.text.trim(),
+    if (widget.vodId != null && widget.vodId! > 0) 'vod_id': widget.vodId,
+  };
+
+  bool get _hasFreshRoomsCache {
+    final loadedAt = _lastLoadedAt;
+    if (!_hasLoadedRooms || loadedAt == null || _lastQuery != _queryKey) {
+      return false;
+    }
+    final cached = _roomCache[_queryKey];
+    return cached != null && cached.isFresh(_roomCacheTtl, DateTime.now());
+  }
 
   @override
   void initState() {
@@ -35,37 +85,68 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
   }
 
   void _onRefreshNotified() {
-    if (mounted) _loadRooms();
+    if (mounted) _loadRooms(force: true);
   }
 
-  Future<void> _loadRooms() async {
+  Future<void> _loadRooms({bool force = false}) async {
+    if (!mounted) return;
+
+    final queryKey = _queryKey;
+    final queryParameters = _queryParameters;
+    final cached = _roomCache[queryKey];
+
+    if (cached != null) {
+      _rooms = List<dynamic>.from(cached.rooms);
+      _hasLoadedRooms = true;
+      _lastLoadedAt = cached.loadedAt;
+      _lastQuery = queryKey;
+
+      if (!force && _hasFreshRoomsCache) {
+        _isLoading = false;
+        if (mounted) setState(() {});
+        return;
+      }
+    } else if (_hasLoadedRooms && _lastQuery != queryKey) {
+      _rooms = [];
+      _hasLoadedRooms = false;
+      _lastLoadedAt = null;
+      _lastQuery = '';
+    }
+
+    final requestId = ++_loadGeneration;
     setState(() => _isLoading = true);
+
     try {
       final api = OvoApiManager();
       final resp = await api.get(
         '/v1/watch/list',
-        queryParameters: {
-          'limit': 50,
-          if (_searchController.text.trim().isNotEmpty)
-            'keyword': _searchController.text.trim(),
-          if (widget.vodId != null && widget.vodId! > 0) 'vod_id': widget.vodId,
-        },
+        queryParameters: queryParameters,
       );
       final rooms = resp is List
           ? resp
           : (resp is Map
                 ? (resp['data'] ?? resp['list'] ?? <dynamic>[])
                 : <dynamic>[]);
-      if (!mounted) return;
       final visible = (rooms is List ? rooms : <dynamic>[])
           .where((r) => r is Map)
           .toList();
+
+      if (!mounted || requestId != _loadGeneration) return;
+      final loadedAt = DateTime.now();
+      _roomCache[queryKey] = _RoomCacheEntry(
+        rooms: List<dynamic>.from(visible),
+        loadedAt: loadedAt,
+      );
       setState(() {
         _rooms = visible;
         _isLoading = false;
+        _hasLoadedRooms = true;
+        _lastLoadedAt = loadedAt;
+        _lastQuery = queryKey;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || requestId != _loadGeneration) return;
+      // Keep any cached rooms for this query visible when revalidation fails.
       setState(() => _isLoading = false);
     }
   }
@@ -156,7 +237,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
           ),
         ),
       );
-      if (mounted) _loadRooms();
+      if (mounted) _loadRooms(force: true);
     } catch (e) {
       if (mounted)
         ScaffoldMessenger.of(context)
@@ -187,7 +268,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loadRooms,
+            onPressed: () => _loadRooms(force: true),
           ),
           IconButton(
             icon: const Icon(Icons.add_rounded),
@@ -201,7 +282,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                       ),
                     ),
                   )
-                  .then((_) => _loadRooms());
+                  .then((_) => _loadRooms(force: true));
             },
           ),
         ],
@@ -227,14 +308,14 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
               ),
             ),
           Expanded(
-            child: _isLoading
+            child: _isLoading && _rooms.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : _rooms.isEmpty
                 ? const Center(
                     child: Text('暂无房间', style: TextStyle(color: Colors.grey)),
                   )
                 : RefreshIndicator(
-                    onRefresh: _loadRooms,
+                    onRefresh: () => _loadRooms(force: true),
                     child: GridView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                       gridDelegate:
