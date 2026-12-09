@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,10 +17,13 @@ class MobileThemeMode extends ChangeNotifier {
   ThemeMode get mode => _mode;
 
   static const _kModeKey = 'mobile_theme_mode_v2';
+  static const _kLegacyModeKey = 'mobile_theme_mode';
 
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
-    final value = preferences.getString(_kModeKey);
+    final value =
+        preferences.getString(_kModeKey) ??
+        preferences.getString(_kLegacyModeKey);
     // 默认跟随系统；仅当用户手动设置过才固定日间/夜间。
     switch (value) {
       case 'light':
@@ -51,6 +55,7 @@ class MobileThemeMode extends ChangeNotifier {
         await preferences.setString(_kModeKey, 'system');
         break;
     }
+    await preferences.remove(_kLegacyModeKey);
   }
 }
 
@@ -107,15 +112,30 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
       scrollBehavior: const _GlassScrollBehavior(),
       home: const SplashPage(),
       builder: (context, child) {
+        final theme = Theme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
+        final overlay = SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness: isDark
+              ? Brightness.light
+              : Brightness.dark,
+          systemNavigationBarDividerColor: Colors.transparent,
+        );
         final media = MediaQuery.of(context);
-        return MediaQuery(
-          data: media.copyWith(
-            textScaler: media.textScaler.clamp(
-              minScaleFactor: 0.9,
-              maxScaleFactor: 1.15,
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlay,
+          child: MediaQuery(
+            data: media.copyWith(
+              textScaler: media.textScaler.clamp(
+                minScaleFactor: 0.9,
+                maxScaleFactor: 1.15,
+              ),
             ),
+            child: AuroraBackground(child: child ?? const SizedBox.shrink()),
           ),
-          child: AuroraBackground(child: child ?? const SizedBox.shrink()),
         );
       },
     );

@@ -53,6 +53,10 @@ class AppIcons {
   static const IconData fullscreen = LucideIcons.maximize;
   static const IconData fullscreenExit = LucideIcons.minimize;
   static const IconData next = LucideIcons.chevronRight;
+  static const IconData prev = LucideIcons.chevronLeft;
+  static const IconData skipNext = LucideIcons.skipForward;
+  static const IconData skipPrev = LucideIcons.skipBack;
+  static const IconData refresh = LucideIcons.rotateCw;
   static const IconData danmakuOff = LucideIcons.messageSquareOff;
   static const IconData danmakuOn = LucideIcons.messageSquareMore;
   static const IconData danmakuSettings = LucideIcons.slidersHorizontal;

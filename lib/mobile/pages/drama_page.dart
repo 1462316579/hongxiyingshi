@@ -395,14 +395,16 @@ class _DramaPageState extends State<DramaPage> {
                     },
                     child: NotificationListener<ScrollNotification>(
                       onNotification: (notification) {
-                        if (notification.metrics.extentAfter < 220 &&
-                            !_loadingMore) {
+                        if (notification.metrics.extentAfter < 320 &&
+                            !_loadingMore &&
+                            !_loading) {
                           _page++;
                           _load();
                         }
                         return false;
                       },
                       child: GridView.builder(
+                        cacheExtent: 800,
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(

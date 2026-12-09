@@ -36,12 +36,19 @@ Future<void> runMobileApp() async {
   unawaited(AdsManager.instance.init());
   await _requestStartupPermissions();
 
+  final platformDark =
+      WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+      Brightness.dark;
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
+    SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFF070B18),
-      systemNavigationBarIconBrightness: Brightness.light,
+      statusBarIconBrightness: platformDark
+          ? Brightness.light
+          : Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: platformDark
+          ? Brightness.light
+          : Brightness.dark,
     ),
   );
   try {

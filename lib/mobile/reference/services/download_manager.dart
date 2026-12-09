@@ -88,23 +88,50 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
+  Future<Directory> _safeManagedDir(String path) async {
+    final dir = Directory(path).absolute;
+    final base = (await _getSaveDir()).trim();
+    final baseDir = Directory(base).absolute;
+    final basePath = baseDir.path;
+    final dirPath = dir.path;
+    final isInside =
+        dirPath == basePath ||
+        dirPath.startsWith('$basePath${Platform.pathSeparator}');
+    if (!isInside) {
+      throw StateError(
+        'Refusing to delete outside download directory: $dirPath',
+      );
+    }
+    return dir;
+  }
+
   void removeTask(DownloadTask task) {
     final key = _taskKey(task);
     _cancelTokens[key]?.cancel();
     _cancelTokens.remove(key);
     // 删除本地文件或目录
     if (task.savePath.isNotEmpty) {
-      try {
-        final dir = Directory(task.savePath);
-        final file = File(task.savePath);
-        if (dir.existsSync() && !FileSystemEntity.isFileSync(task.savePath)) {
-          dir.deleteSync(recursive: true);
-        } else if (file.existsSync()) {
-          file.deleteSync();
+      () async {
+        try {
+          final p = task.savePath;
+          final isDir =
+              Directory(p).existsSync() && !FileSystemEntity.isFileSync(p);
+          if (isDir) {
+            final dir = await _safeManagedDir(p);
+            if (dir.existsSync()) {
+              dir.deleteSync(recursive: true);
+            }
+          } else {
+            final file = File(p);
+            final parent = await _safeManagedDir(file.parent.path);
+            if (file.existsSync() && parent.path.isNotEmpty) {
+              file.deleteSync();
+            }
+          }
+        } catch (e) {
+          appLog('删除本地文件/目录失败: $e');
         }
-      } catch (e) {
-        appLog('删除本地文件/目录失败: $e');
-      }
+      }();
     }
     _tasks.removeWhere((t) => _sameTask(t, task));
     notifyListeners();

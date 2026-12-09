@@ -541,7 +541,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
       },
       child: CustomScrollView(
         controller: _scrollController,
-        cacheExtent: 800,
+        cacheExtent: 900,
         slivers: [
           if (_hasVisibleBanners) SliverToBoxAdapter(child: _bannerSection()),
           if (_items.isEmpty)

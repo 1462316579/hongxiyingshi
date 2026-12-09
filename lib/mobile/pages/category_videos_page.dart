@@ -371,16 +371,34 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
   }
 
   Widget _buildFilterBar() {
+    final color = _filters.isEmpty
+        ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72)
+        : GlassPalette.accent;
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: GlassPill(
-          label: _filterLabel,
-          icon: Icons.tune_rounded,
-          compact: true,
-          selected: !_filters.isEmpty,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
           onTap: _openFilters,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.tune_rounded, size: 18, color: color),
+                const SizedBox(width: 6),
+                Text(
+                  _filterLabel,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

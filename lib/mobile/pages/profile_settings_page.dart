@@ -3,9 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../reference/models/user_model.dart';
+import '../app.dart';
 import '../reference/utils/navigation_guard.dart';
 import '../widgets/liquid_glass.dart';
 import 'change_password_page.dart';
@@ -87,9 +86,18 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
           } catch (_) {}
         }
       }
-      final prefs = await SharedPreferences.getInstance();
-      await UserStore().clearWatchHistory();
-      await prefs.remove('favorites');
+      try {
+        final appSupport = await getApplicationSupportDirectory();
+        final cacheDir = Directory('${appSupport.path}/cache');
+        if (await cacheDir.exists()) {
+          await for (final entity in cacheDir.list(followLinks: false)) {
+            try {
+              await entity.delete(recursive: true);
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+      // "清除缓存" only clears cache files. Keep watch history/favorites/downloads.
       await _loadCacheSize();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -180,6 +188,40 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                     onTap: () => context.pushSafe(
                       MaterialPageRoute(
                         builder: (_) => const DeviceManagementPage(),
+                      ),
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.08),
+                  ),
+                  _buildSettingsItem(
+                    title: '外观模式',
+                    trailing: DropdownButtonHideUnderline(
+                      child: DropdownButton<ThemeMode>(
+                        value: MobileThemeMode.instance.mode,
+                        isDense: true,
+                        onChanged: (mode) {
+                          if (mode == null) return;
+                          MobileThemeMode.instance.set(mode);
+                          if (mounted) setState(() {});
+                        },
+                        items: const [
+                          DropdownMenuItem(
+                            value: ThemeMode.system,
+                            child: Text('跟随系统'),
+                          ),
+                          DropdownMenuItem(
+                            value: ThemeMode.light,
+                            child: Text('日间'),
+                          ),
+                          DropdownMenuItem(
+                            value: ThemeMode.dark,
+                            child: Text('夜间'),
+                          ),
+                        ],
                       ),
                     ),
                   ),

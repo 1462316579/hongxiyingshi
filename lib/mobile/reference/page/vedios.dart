@@ -1,6 +1,9 @@
 import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:idsfun/mobile/reference/utils/watch_room_events.dart';
+
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../ads/ads_config.dart';
@@ -128,6 +131,77 @@ class VideoBlurbDetailPage extends StatelessWidget {
   }
 }
 
+class _PlayingWaveIcon extends StatefulWidget {
+  final Color color;
+  final double size;
+
+  const _PlayingWaveIcon({required this.color, this.size = 14});
+
+  @override
+  State<_PlayingWaveIcon> createState() => _PlayingWaveIconState();
+}
+
+class _PlayingWaveIconState extends State<_PlayingWaveIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.size + 6,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _bar(0.0),
+              const SizedBox(width: 2),
+              _bar(0.28),
+              const SizedBox(width: 2),
+              _bar(0.56),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _bar(double phase) {
+    final v =
+        (math.sin((_controller.value * 2 * math.pi) + (phase * 2 * math.pi)) +
+            1) /
+        2;
+    final minH = widget.size * 0.28;
+    final h = minH + (v * (widget.size - minH));
+    return Container(
+      width: 3,
+      height: h,
+      decoration: BoxDecoration(
+        color: widget.color,
+        borderRadius: BorderRadius.circular(1.5),
+      ),
+    );
+  }
+}
+
 class VideoDetailPage extends StatefulWidget {
   final int vodId;
   final int? initialEpisodeIndex;
@@ -205,8 +279,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   final TextEditingController _commentInputController = TextEditingController();
   bool _isSubmittingComment = false;
 
-  // 当前选中的标签（简介/评论/影评）
-  String _currentTab = '简介';
+  // 当前选中的标签（详情/评论/影评）
+  String _currentTab = '详情';
+  final Set<int> _builtTabs = <int>{0};
 
   // 播放器高度
   final double _playerHeight = 220.0;
@@ -359,7 +434,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   String _lastCastUrl = '';
 
   late final PageController _pageController;
-  double _tabIndicatorPosition = 0.0; // 0为简介，1为评论1
+  double _tabIndicatorPosition = 0.0; // 0为详情，1为评论，2为影评
 
   double? _averageScore;
   bool _isLoadingScore = false;
@@ -471,8 +546,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       _initPositionSeconds = widget.initialPositionSeconds;
     }
     _loadSkipSettings();
-    _pageController = PageController(initialPage: _currentTab == '简介' ? 0 : 1);
-    _tabIndicatorPosition = _currentTab == '简介' ? 0.0 : 1.0;
+    _pageController = PageController(initialPage: _currentTab == '详情' ? 0 : 1);
+    _tabIndicatorPosition = _currentTab == '详情' ? 0.0 : 1.0;
     _pageController.addListener(() {
       if (!mounted) return;
       final pos = _pageController.page;
@@ -1823,6 +1898,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               realUrl,
               rawUrl: result['rawUrl'] ?? url,
               headers: headers,
+              playFromIndex: index,
+              episodeIndex: 0,
             );
           } catch (e) {
             appLog('初始化播放器失败: $e');
@@ -3117,6 +3194,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   @override
   Widget build(BuildContext context) {
+    final showInitialLoading = _isLoading && _videoDetail == null;
     return PopScope(
       canPop: !_isFullScreen,
       onPopInvokedWithResult: (didPop, result) {
@@ -3132,26 +3210,48 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               backgroundColor: Colors.transparent,
               resizeToAvoidBottomInset: false,
               body: SafeArea(
-                child: Column(
-                  children: [
-                    SizedBox(
-                      key: _pipVideoKey,
-                      height: _playerHeight,
-                      width: double.infinity,
-                      child: _buildStackedVideoPlayer(),
-                    ),
-                    Expanded(
-                      child: _videoDetail == null
-                          ? const SizedBox.shrink()
-                          : GlassContainer(
-                              margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                              padding: const EdgeInsets.only(top: 2),
-                              borderRadius: 22,
-                              child: _buildContent(),
+                bottom: false,
+                child: showInitialLoading
+                    ? Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  icon: const Icon(AppIcons.back),
+                                  onPressed: () => Navigator.of(context).maybePop(),
+                                ),
+                                const SizedBox(width: 4),
+                                const Expanded(
+                                  child: Text(
+                                    '视频详情',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
                             ),
-                    ),
-                  ],
-                ),
+                          ),
+                          const Expanded(
+                            child: Center(
+                              child: CircularProgressIndicator(strokeWidth: 2.2),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          SizedBox(
+                            key: _pipVideoKey,
+                            height: _playerHeight,
+                            width: double.infinity,
+                            child: _buildStackedVideoPlayer(),
+                          ),
+                          Expanded(child: _buildContent()),
+                        ],
+                      ),
               ),
             ),
     );
@@ -3187,29 +3287,34 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             fit: _videoFit,
             aspectRatio: _videoAspectRatio,
           ),
-        // 播放前居中播放按钮
+        // 播放前居中播放按钮（现代化）
         if (showPoster && !_isLoading && _errorMessage == null)
           Center(
             child: GestureDetector(
               onTap: _startPlayback,
               child: Container(
-                width: 64,
-                height: 64,
+                width: 60,
+                height: 60,
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.45),
+                  color: Colors.black.withValues(alpha: 0.32),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.2),
                 ),
-                child: const Icon(
-                  AppIcons.playCircle,
-                  color: Colors.white,
-                  size: 40,
+                alignment: Alignment.center,
+                child: const Padding(
+                  padding: EdgeInsets.only(left: 2),
+                  child: Icon(
+                    AppIcons.play,
+                    color: Colors.white,
+                    size: 28,
+                  ),
                 ),
               ),
             ),
           ),
         // 2. 弹幕控件（PiP 窗口内不渲染 Flutter 叠加层，避免黑边和闪烁）
-        if (_danmakuEnabled && !_isInPip)
+        // 详情打开时先显示页面内容，播放器/弹幕等在点击播放后再加载，避免首屏被播放器初始化拖慢。
+        if (hasPlayer && _danmakuEnabled && !_isInPip)
           Positioned.fill(
             child: IgnorePointer(
               child: Opacity(
@@ -3245,12 +3350,34 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         // 3. 加载指示器，始终居中
         if (_isLoading && !_isInPip)
           Positioned.fill(
-            child: Center(
-              child: Image.asset(
-                'assets/image/loading.gif',
-                width: 96,
-                height: 96,
-                fit: BoxFit.contain,
+            child: Container(
+              color: Colors.black.withValues(alpha: 0.12),
+              alignment: Alignment.center,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      '正在加载',
+                      style: TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -3260,11 +3387,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(AppIcons.error, color: Colors.red, size: 42),
-                SizedBox(height: 8),
-                Text(_errorMessage!, style: TextStyle(color: Colors.white)),
-                SizedBox(height: 8),
-                ElevatedButton(
+                const Icon(AppIcons.error, color: Colors.white70, size: 40),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    _errorMessage!,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
                   onPressed: () {
                     if (_currentPlayUrl.isNotEmpty) {
                       _lastInitializedUrl = null;
@@ -3274,12 +3408,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         rawUrl: _currentRawUrl,
                         headers: _currentHeaders,
                       );
+                    } else {
+                      _startPlayback();
                     }
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryColor,
-                  ),
-                  child: Text('重试'),
+                  icon: const Icon(AppIcons.refresh, size: 18),
+                  label: const Text('重试'),
                 ),
               ],
             ),
@@ -3827,11 +3961,22 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           ),
           child: Row(
             children: [
+              // 上一集
+              IconButton(
+                icon: const Icon(AppIcons.skipPrev, size: 22, color: Colors.white),
+                onPressed:
+                    (_currentPlayFromIndex < _playUrlsList.length &&
+                        _currentEpisodeIndex > 0)
+                    ? () => _switchEpisode(_currentEpisodeIndex - 1)
+                    : null,
+                splashRadius: 22,
+                tooltip: '上一集',
+              ),
               // 播放/暂停
               IconButton(
                 icon: Icon(
                   isPlaying ? AppIcons.pause : AppIcons.play,
-                  size: 20,
+                  size: 24,
                   color: Colors.white,
                 ),
                 onPressed: () {
@@ -3842,10 +3987,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                   }
                 },
                 splashRadius: 22,
+                tooltip: isPlaying ? '暂停' : '播放',
               ),
               // 下一集
               IconButton(
-                icon: Icon(AppIcons.next, size: 20, color: Colors.white),
+                icon: const Icon(AppIcons.skipNext, size: 22, color: Colors.white),
                 onPressed:
                     (_currentPlayFromIndex < _playUrlsList.length &&
                         _currentEpisodeIndex + 1 <
@@ -3853,6 +3999,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     ? () => _switchEpisode(_currentEpisodeIndex + 1)
                     : null,
                 splashRadius: 22,
+                tooltip: '下一集',
               ),
               // 已播放时间
               Text(
@@ -3914,11 +4061,22 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       padding: EdgeInsets.only(bottom: 0),
       child: Row(
         children: [
+          // 上一集
+          IconButton(
+            icon: const Icon(AppIcons.skipPrev, size: 22, color: Colors.white),
+            onPressed:
+                (_currentPlayFromIndex < _playUrlsList.length &&
+                    _currentEpisodeIndex > 0)
+                ? () => _switchEpisode(_currentEpisodeIndex - 1)
+                : null,
+            splashRadius: 22,
+            tooltip: '上一集',
+          ),
           // 播放/暂停
           IconButton(
             icon: Icon(
               isPlaying ? AppIcons.pause : AppIcons.play,
-              size: 20,
+              size: 24,
               color: Colors.white,
             ),
             onPressed: () {
@@ -3929,10 +4087,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               }
             },
             splashRadius: 22,
+            tooltip: isPlaying ? '暂停' : '播放',
           ),
           // 下一集
           IconButton(
-            icon: Icon(AppIcons.next, size: 24, color: Colors.white),
+            icon: const Icon(AppIcons.skipNext, size: 22, color: Colors.white),
             onPressed:
                 (_currentPlayFromIndex < _playUrlsList.length &&
                     _currentEpisodeIndex + 1 <
@@ -3940,6 +4099,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 ? () => _switchEpisode(_currentEpisodeIndex + 1)
                 : null,
             splashRadius: 22,
+            tooltip: '下一集',
           ),
           // 弹幕显示开关
           IconButton(
@@ -4085,14 +4245,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _buildDanmakuTabBar(),
         Expanded(
           child: showInitialLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: CircularProgressIndicator(strokeWidth: 2.2),
+                  ),
+                )
               : PageView(
                   controller: _pageController,
                   onPageChanged: (index) {
                     setState(() {
                       _currentTab = index == 0
-                          ? '简介'
+                          ? '详情'
                           : (index == 1 ? '评论' : '影评');
+                      _builtTabs.add(index);
                       if (_currentTab == '影评') {
                         _fetchScoreDetails();
                         _fetchScoreReviews();
@@ -4113,30 +4279,34 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         ],
                       ),
                     ),
-                    Column(
-                      children: [
-                        CustomAdWidget(
-                          position: 5,
-                          height: 80,
-                          margin: EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                        ),
-                        AdsManager.instance.bannerAdWidget(
-                          enabled: AdsConfig.adDetailBannerEnabled,
-                        ),
-                        Expanded(child: _buildComments()),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        AdsManager.instance.bannerAdWidget(
-                          enabled: AdsConfig.adDetailBannerEnabled,
-                        ),
-                        Expanded(child: _buildReviews()),
-                      ],
-                    ),
+                    _builtTabs.contains(1)
+                        ? Column(
+                            children: [
+                              CustomAdWidget(
+                                position: 5,
+                                height: 80,
+                                margin: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                              ),
+                              AdsManager.instance.bannerAdWidget(
+                                enabled: AdsConfig.adDetailBannerEnabled,
+                              ),
+                              Expanded(child: _buildComments()),
+                            ],
+                          )
+                        : const SizedBox.shrink(),
+                    _builtTabs.contains(2)
+                        ? Column(
+                            children: [
+                              AdsManager.instance.bannerAdWidget(
+                                enabled: AdsConfig.adDetailBannerEnabled,
+                              ),
+                              Expanded(child: _buildReviews()),
+                            ],
+                          )
+                        : const SizedBox.shrink(),
                   ],
                 ),
         ),
@@ -4239,7 +4409,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
 
     return Container(
-      color: scheme.surface,
+      color: Colors.transparent,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4252,8 +4422,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: cardBg,
+              color: cardBg.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -4327,7 +4504,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      '简介',
+                                      '详情',
                                       style: TextStyle(
                                         fontSize: 13,
                                         color: textSub,
@@ -4464,8 +4641,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: cardBg,
+              color: cardBg.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -4675,20 +4859,36 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               width: 1,
                             ),
                           ),
-                          child: Text(
-                            episode['name'] ?? '第${idx + 1}集',
-                            style: TextStyle(
-                              color: selected
-                                  ? accent
-                                  : const Color(0xFF374151),
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              fontSize: 13,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          child: selected
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _PlayingWaveIcon(color: accent, size: 14),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        episode['name'] ?? '第${idx + 1}集',
+                                        style: const TextStyle(
+                                          color: Color(0xFF2FA36B),
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Text(
+                                  episode['name'] ?? '第${idx + 1}集',
+                                  style: const TextStyle(
+                                    color: Color(0xFF374151),
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 13,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                         ),
                       );
                     },
@@ -4998,13 +5198,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                     Positioned(
                                       right: 6,
                                       bottom: 4,
-                                      child: Text(
-                                        '···',
-                                        style: TextStyle(
-                                          color: _primaryColor,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                      child: _PlayingWaveIcon(
+                                        color: _primaryColor,
+                                        size: 12,
                                       ),
                                     ),
                                 ],
@@ -5025,7 +5221,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
   }
 
-  // 简介详情弹窗
+  // 详情弹窗
   void _showBlurbDetailBottomSheet(
     String title,
     String content,
@@ -5196,7 +5392,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       ],
                     ),
                   ),
-                  // 简介标题
+                  // 详情标题
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -5205,7 +5401,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     child: Row(
                       children: [
                         Text(
-                          '简介',
+                          '详情',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 17,
@@ -5214,7 +5410,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       ],
                     ),
                   ),
-                  // 简介内容
+                  // 详情内容
                   Expanded(
                     child: ListView(
                       controller: scrollController,
@@ -5224,7 +5420,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       ),
                       children: [
                         Text(
-                          content.isNotEmpty ? content : '暂无简介',
+                          content.isNotEmpty ? content : '暂无详情',
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 14,
@@ -6886,7 +7082,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       margin: EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          _buildTabButton('简介', 0),
+          _buildTabButton('详情', 0),
           SizedBox(width: 12),
           _buildTabButton('评论', 1),
           SizedBox(width: 12),
@@ -6968,7 +7164,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   }
 
   void _onTabTap(String tab) {
-    final target = tab == '简介' ? 0 : (tab == '评论' ? 1 : 2);
+    final target = tab == '详情' ? 0 : (tab == '评论' ? 1 : 2);
     setState(() {
       _currentTab = tab;
       _pageController.animateToPage(

@@ -10,7 +10,6 @@ import 'package:idsfun/mobile/core/api/mobile_api.dart';
 import 'package:idsfun/mobile/reference/utils/responsive.dart';
 import 'package:idsfun/mobile/reference/utils/platform_support.dart';
 import 'package:idsfun/mobile/reference/widgets/fade_in.dart';
-import 'package:idsfun/mobile/reference/widgets/glass_style.dart';
 import 'package:idsfun/mobile/reference/widgets/scroll_away_header.dart';
 
 // 支持扩展分1
@@ -408,7 +407,6 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
   final int _pageSize = 20;
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
-  bool _showFilter = true;
   // 扩展分类相关
   Map<String, List<String>> _extendOptions = {};
   String _selectedArea = '全部';
@@ -674,14 +672,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
                 ],
               );
               return isMobilePlatform
-                  ? AnimatedSize(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                      alignment: Alignment.topCenter,
-                      child: _showFilter
-                          ? header
-                          : const SizedBox(width: double.infinity),
-                    )
+                  ? header
                   : ScrollAwayHeader(child: header);
             }(),
 
@@ -774,12 +765,8 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
       'comments': '评论最多',
     };
 
-    return GlassContainer(
-      borderRadius: 16,
-      blur: true,
-      blurSigma: 10,
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1403,12 +1390,8 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
       'comments': '评论最多',
     };
 
-    return GlassContainer(
-      borderRadius: 16,
-      blur: true,
-      blurSigma: 10,
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:window_manager/legacy.dart';
 
@@ -40,6 +41,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
   final TextEditingController _danmakuCtrl = TextEditingController();
   final GlobalKey<PlayerDanmakuState> _danmakuKey =
       GlobalKey<PlayerDanmakuState>();
+  final FocusNode _playerFocusNode = FocusNode(debugLabel: 'pc_detail_player');
 
   VideoDetail? _detail;
   bool _loading = true;
@@ -55,6 +57,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   double _volume = 100;
+  double _speed = 1.0;
   bool _danmakuEnabled = true;
   bool _fullscreen = false;
 
@@ -464,6 +467,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
     _commentCtrl.dispose();
     _danmakuCtrl.dispose();
     _reviewCtrl.dispose();
+    _playerFocusNode.dispose();
     super.dispose();
   }
 
@@ -491,11 +495,21 @@ class _PcDetailPageState extends State<PcDetailPage> {
       return Scaffold(
         backgroundColor: Colors.black,
         body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(child: _buildVideoSurface()),
-              _buildControlBar(compact: false),
-            ],
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: _playerFocusNode.requestFocus,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _buildVideoSurface(),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _buildControlBar(compact: false),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -642,71 +656,140 @@ class _PcDetailPageState extends State<PcDetailPage> {
       child: Column(
         children: [
           Container(height: 28, color: Colors.black), // 顶部黑色留白
-          Expanded(child: _buildVideoSurface()),
-          _buildControlBar(compact: false),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _buildVideoSurface(),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _buildControlBar(compact: false),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
+  KeyEventResult _handlePlayerKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final primary = FocusManager.instance.primaryFocus;
+    final primaryWidget = primary?.context?.widget;
+    if (primaryWidget is EditableText) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.space) {
+      if (event is! KeyDownEvent) return KeyEventResult.handled;
+      _player.playOrPause();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      final target = _position - const Duration(seconds: 10);
+      _player.seekTo(target < Duration.zero ? Duration.zero : target);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      final max = _duration;
+      final target = _position + const Duration(seconds: 10);
+      _player.seekTo(target > max ? max : target);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      final v = (_volume + 5).clamp(0.0, 100.0);
+      _player.setVolume(v);
+      setState(() => _volume = v);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowDown) {
+      final v = (_volume - 5).clamp(0.0, 100.0);
+      _player.setVolume(v);
+      setState(() => _volume = v);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyF || key == LogicalKeyboardKey.enter) {
+      _toggleFullscreen();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape && _fullscreen) {
+      _toggleFullscreen();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   Widget _buildVideoSurface() {
-    return Container(
-      color: Colors.black,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _player.playOrPause,
-            onDoubleTap: _toggleFullscreen,
-            child: _player.buildView(fit: BoxFit.contain),
-          ),
-          if (_danmakuEnabled)
-            PlayerDanmaku(
-              key: _danmakuKey,
-              vodId: widget.vodId,
-              episodeIndex: _episodeIndex,
-              position: _position,
-              isPlaying: _playing,
-              enabled: _danmakuEnabled,
+    return Focus(
+      focusNode: _playerFocusNode,
+      autofocus: false,
+      onKeyEvent: _handlePlayerKey,
+      child: Container(
+        color: Colors.black,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                _playerFocusNode.requestFocus();
+                _player.playOrPause();
+              },
+              onDoubleTap: _toggleFullscreen,
+              child: _player.buildView(fit: BoxFit.contain),
             ),
-          if (_resolving || _buffering)
-            Center(
-              child: Image.asset(
-                'assets/image/loading.gif',
-                width: 96,
-                height: 96,
-                fit: BoxFit.contain,
+            if (_danmakuEnabled)
+              PlayerDanmaku(
+                key: _danmakuKey,
+                vodId: widget.vodId,
+                episodeIndex: _episodeIndex,
+                position: _position,
+                isPlaying: _playing,
+                enabled: _danmakuEnabled,
               ),
-            ),
-          if (_playerError)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      color: Colors.redAccent,
-                      size: 42,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _playerErrorMessage ?? '播放失败',
-                      style: const TextStyle(color: Colors.white),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: () => _openCurrent(autoPlay: true),
-                      child: const Text('重试'),
-                    ),
-                  ],
+            if (_resolving || _buffering)
+              Center(
+                child: Image.asset(
+                  'assets/image/loading.gif',
+                  width: 96,
+                  height: 96,
+                  fit: BoxFit.contain,
                 ),
               ),
-            ),
-        ],
+            if (_playerError)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        color: Colors.redAccent,
+                        size: 42,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        _playerErrorMessage ?? '播放失败',
+                        style: const TextStyle(color: Colors.white),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: () => _openCurrent(autoPlay: true),
+                        child: const Text('重试'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -718,81 +801,124 @@ class _PcDetailPageState extends State<PcDetailPage> {
         .toDouble()
         .clamp(0, maxMs)
         .toDouble();
+    final speedLabel = _speed == _speed.roundToDouble()
+        ? '${_speed.toStringAsFixed(1)}x'
+        : '${_speed}x';
     return Container(
-      color: const Color(0xFF111318),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(alpha: 0.55),
+            Colors.black.withValues(alpha: 0.85),
+          ],
+        ),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
               IconButton(
-                onPressed: _player.playOrPause,
+                onPressed: () {
+                  _playerFocusNode.requestFocus();
+                  _player.playOrPause();
+                },
                 icon: Icon(
                   _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   color: Colors.white,
+                  size: 28,
                 ),
-              ),
-              Text(
-                _fmt(_position),
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-              Expanded(
-                child: Slider(
-                  value: value,
-                  max: maxMs,
-                  onChanged: (v) =>
-                      _player.seekTo(Duration(milliseconds: v.toInt())),
-                ),
-              ),
-              Text(
-                _fmt(_duration),
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                splashRadius: 20,
+                tooltip: _playing ? '暂停' : '播放',
               ),
               const SizedBox(width: 8),
-              const Icon(
-                Icons.volume_up_rounded,
-                color: Colors.white70,
-                size: 20,
+              Text(
+                '${_fmt(_position)} / ${_fmt(_duration)}',
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
               ),
-              SizedBox(
-                width: 110,
-                child: Slider(
-                  value: _volume.clamp(0, 100).toDouble(),
-                  min: 0,
-                  max: 100,
-                  onChanged: (v) {
-                    setState(() => _volume = v);
-                    _player.setVolume(v);
-                  },
+              const SizedBox(width: 16),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 6,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 14,
+                    ),
+                    activeTrackColor: Colors.white,
+                    inactiveTrackColor: Colors.white24,
+                    thumbColor: Colors.white,
+                    overlayColor: Colors.white24,
+                  ),
+                  child: Slider(
+                    value: value,
+                    max: maxMs,
+                    onChanged: (v) =>
+                        _player.seekTo(Duration(milliseconds: v.toInt())),
+                  ),
                 ),
               ),
+              const SizedBox(width: 16),
+              _VolumeHoverControl(
+                volume: _volume,
+                onChanged: (v) {
+                  setState(() => _volume = v);
+                  _player.setVolume(v);
+                },
+              ),
+              const SizedBox(width: 16),
+              IconButton(
+                tooltip: _danmakuEnabled ? '关闭弹幕' : '开启弹幕',
+                onPressed: () {
+                  _playerFocusNode.requestFocus();
+                  setState(() => _danmakuEnabled = !_danmakuEnabled);
+                },
+                icon: Icon(
+                  _danmakuEnabled
+                      ? Icons.subtitles_outlined
+                      : Icons.subtitles_off_outlined,
+                  color: _danmakuEnabled ? Colors.white : Colors.white54,
+                  size: 22,
+                ),
+                splashRadius: 18,
+              ),
+              const SizedBox(width: 8),
+              _SpeedButton(
+                speed: _speed,
+                label: speedLabel,
+                onSelected: (v) async {
+                  setState(() => _speed = v);
+                  await _player.setPlaybackSpeed(v);
+                  _playerFocusNode.requestFocus();
+                },
+              ),
+              const SizedBox(width: 8),
               IconButton(
                 tooltip: _fullscreen ? '退出全屏' : '全屏',
-                onPressed: _toggleFullscreen,
+                onPressed: () {
+                  _playerFocusNode.requestFocus();
+                  _toggleFullscreen();
+                },
                 icon: Icon(
                   _fullscreen
                       ? Icons.fullscreen_exit_rounded
                       : Icons.fullscreen_rounded,
                   color: Colors.white,
+                  size: 26,
                 ),
+                splashRadius: 20,
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Row(
             children: [
-              IconButton(
-                tooltip: _danmakuEnabled ? '关闭弹幕' : '开启弹幕',
-                onPressed: () =>
-                    setState(() => _danmakuEnabled = !_danmakuEnabled),
-                icon: Icon(
-                  _danmakuEnabled
-                      ? Icons.subtitles_rounded
-                      : Icons.subtitles_off_rounded,
-                  color: _danmakuEnabled ? PcColors.accent : Colors.white54,
-                ),
-              ),
               Expanded(
                 child: SizedBox(
                   height: 38,
@@ -806,7 +932,7 @@ class _PcDetailPageState extends State<PcDetailPage> {
                         fontSize: 13,
                       ),
                       filled: true,
-                      fillColor: const Color(0xFF1A1D24),
+                      fillColor: Colors.white.withValues(alpha: 0.10),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 0,
@@ -1619,6 +1745,118 @@ class _CircleOverlayButtonState extends State<_CircleOverlayButton> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SpeedButton extends StatelessWidget {
+  const _SpeedButton({
+    required this.speed,
+    required this.label,
+    required this.onSelected,
+  });
+
+  final double speed;
+  final String label;
+  final ValueChanged<double> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<double>(
+      tooltip: '倍速',
+      initialValue: speed,
+      onSelected: onSelected,
+      itemBuilder: (context) => const [
+        PopupMenuItem(value: 0.5, child: Text('0.5x')),
+        PopupMenuItem(value: 0.75, child: Text('0.75x')),
+        PopupMenuItem(value: 1.0, child: Text('1.0x')),
+        PopupMenuItem(value: 1.25, child: Text('1.25x')),
+        PopupMenuItem(value: 1.5, child: Text('1.5x')),
+        PopupMenuItem(value: 2.0, child: Text('2.0x')),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VolumeHoverControl extends StatefulWidget {
+  const _VolumeHoverControl({required this.volume, required this.onChanged});
+
+  final double volume;
+  final ValueChanged<double> onChanged;
+
+  @override
+  State<_VolumeHoverControl> createState() => _VolumeHoverControlState();
+}
+
+class _VolumeHoverControlState extends State<_VolumeHoverControl> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = widget.volume <= 0
+        ? Icons.volume_off_rounded
+        : (widget.volume < 50
+              ? Icons.volume_down_rounded
+              : Icons.volume_up_rounded);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: '音量',
+            onPressed: () => widget.onChanged(widget.volume > 0 ? 0 : 100),
+            icon: Icon(icon, color: Colors.white, size: 22),
+            splashRadius: 18,
+          ),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: _hover ? 96 : 0,
+            curve: Curves.easeOut,
+            child: ClipRect(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: 96,
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 5,
+                      ),
+                      overlayShape: const RoundSliderOverlayShape(
+                        overlayRadius: 10,
+                      ),
+                      activeTrackColor: Colors.white,
+                      inactiveTrackColor: Colors.white24,
+                      thumbColor: Colors.white,
+                      overlayColor: Colors.white24,
+                    ),
+                    child: Slider(
+                      value: widget.volume.clamp(0, 100),
+                      min: 0,
+                      max: 100,
+                      onChanged: widget.onChanged,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

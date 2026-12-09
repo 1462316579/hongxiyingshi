@@ -167,6 +167,26 @@ class DownloadService extends ChangeNotifier {
     return '视频';
   }
 
+  Future<Directory> _safeManagedDir(String path) async {
+    final dir = Directory(path).absolute;
+    final base = (_baseDir ?? '').trim();
+    if (base.isEmpty) {
+      throw StateError('Download base directory is not initialized');
+    }
+    final baseDir = Directory(base).absolute;
+    final basePath = baseDir.path;
+    final dirPath = dir.path;
+    final isInside =
+        dirPath == basePath ||
+        dirPath.startsWith('$basePath${Platform.pathSeparator}');
+    if (!isInside) {
+      throw StateError(
+        'Refusing to delete outside download directory: $dirPath',
+      );
+    }
+    return dir;
+  }
+
   Future<bool> _ensureStoragePermission() async {
     if (!Platform.isAndroid) return true;
     try {
@@ -509,19 +529,24 @@ class DownloadService extends ChangeNotifier {
     notifyListeners();
     if (deleteFile) {
       try {
-        final p = task.savePath;
+        await ensureInitialized();
+        final p = task.savePath.trim();
         if (p.isNotEmpty) {
-          final f = File(p);
-          final d = Directory(p);
-          if (await d.exists() && !await FileSystemEntity.isFile(p)) {
-            await d.delete(recursive: true);
-          } else if (await f.exists()) {
-            await f.delete();
+          final isDir =
+              await Directory(p).exists() && !await FileSystemEntity.isFile(p);
+          if (isDir) {
+            final d = await _safeManagedDir(p);
+            if (await d.exists()) await d.delete(recursive: true);
+          } else {
+            final f = File(p);
+            final parent = await _safeManagedDir(f.parent.path);
+            if (await f.exists() && parent.path.isNotEmpty) {
+              await f.delete();
+            }
           }
           // also clean up possible segment dir
-          final segDir = Directory(
-            p.replaceAll(RegExp(r'\.[^.]+$'), '_segments'),
-          );
+          final segPath = p.replaceAll(RegExp(r'\.[^.]+\$'), '_segments');
+          final segDir = await _safeManagedDir(segPath);
           if (await segDir.exists()) await segDir.delete(recursive: true);
         }
       } catch (_) {}

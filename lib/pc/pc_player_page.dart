@@ -34,6 +34,7 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
   late final PcPlayResolver _resolver = PcPlayResolver(_api);
   late final MediaKitVideoController _controller;
   StreamSubscription<bool>? _completedSub;
+  final FocusNode _focusNode = FocusNode(debugLabel: 'pc_player');
 
   int _sourceIndex = 0;
   int _episodeIndex = 0;
@@ -175,9 +176,17 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final primary = FocusManager.instance.primaryFocus;
+    final primaryWidget = primary?.context?.widget;
+    if (primaryWidget is EditableText) {
+      return KeyEventResult.ignored;
+    }
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.space) {
+      if (event is! KeyDownEvent) return KeyEventResult.handled;
       _controller.playOrPause();
       return KeyEventResult.handled;
     }
@@ -216,6 +225,7 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
     _completedSub?.cancel();
     _controller.removeListener(_onValue);
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -230,28 +240,32 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
         .toDouble();
 
     return Focus(
+      focusNode: _focusNode,
       autofocus: true,
       onKeyEvent: _handleKey,
-      child: Container(
-        color: PcColors.bg,
-        padding: const EdgeInsets.all(24),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 5,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        onPressed: () async {
-                          if (_isFullscreen) await _toggleFullscreen();
-                          if (context.mounted) Navigator.of(context).maybePop();
-                        },
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: _focusNode.requestFocus,
+        child: Container(
+          color: PcColors.bg,
+          padding: const EdgeInsets.all(24),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: () async {
+                            if (_isFullscreen) await _toggleFullscreen();
+                            if (context.mounted) Navigator.of(context).maybePop();
+                          },
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -332,14 +346,19 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildControls(dynamic value, double positionMs, double durationMs) {
     final duration = value.duration as Duration;
     final position = value.position as Duration;
     final playing = value.isPlaying as bool;
     final volume = (value.volume as double).clamp(0.0, 100.0);
+    final speed = (value.playbackSpeed as double?) ?? 1.0;
+    final speedLabel = speed == speed.roundToDouble()
+        ? '${speed.toStringAsFixed(1)}x'
+        : '${speed}x';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
@@ -356,19 +375,32 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                 style: const TextStyle(color: PcColors.textSoft, fontSize: 12),
               ),
               Expanded(
-                child: Slider(
-                  value: positionMs,
-                  min: 0,
-                  max: durationMs > 0 ? durationMs : 1,
-                  onChanged: durationMs <= 0
-                      ? null
-                      : (v) => setState(() => _dragValue = v),
-                  onChangeEnd: durationMs <= 0
-                      ? null
-                      : (v) {
-                          setState(() => _dragValue = null);
-                          _controller.seekTo(Duration(milliseconds: v.round()));
-                        },
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 6,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 14,
+                    ),
+                  ),
+                  child: Slider(
+                    value: positionMs,
+                    min: 0,
+                    max: durationMs > 0 ? durationMs : 1,
+                    onChanged: durationMs <= 0
+                        ? null
+                        : (v) => setState(() => _dragValue = v),
+                    onChangeEnd: durationMs <= 0
+                        ? null
+                        : (v) {
+                            setState(() => _dragValue = null);
+                            _controller.seekTo(
+                              Duration(milliseconds: v.round()),
+                            );
+                          },
+                  ),
                 ),
               ),
               Text(
@@ -400,20 +432,18 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                 icon: const Icon(Icons.skip_next_rounded),
                 tooltip: '下一集',
               ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.volume_up_rounded,
-                size: 20,
-                color: PcColors.textSoft,
+              const SizedBox(width: 12),
+              _VolumeHoverControl(
+                volume: volume,
+                onChanged: (v) => _controller.setVolume(v),
+                dark: false,
               ),
-              SizedBox(
-                width: 140,
-                child: Slider(
-                  value: volume,
-                  min: 0,
-                  max: 100,
-                  onChanged: (v) => _controller.setVolume(v),
-                ),
+              const SizedBox(width: 8),
+              _SpeedButton(
+                speed: speed,
+                label: speedLabel,
+                onSelected: (v) => _controller.setPlaybackSpeed(v),
+                dark: false,
               ),
               const Spacer(),
               IconButton(
@@ -517,6 +547,123 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                   ),
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpeedButton extends StatelessWidget {
+  const _SpeedButton({
+    required this.speed,
+    required this.label,
+    required this.onSelected,
+    this.dark = true,
+  });
+
+  final double speed;
+  final String label;
+  final ValueChanged<double> onSelected;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = dark ? Colors.white : PcColors.text;
+    return PopupMenuButton<double>(
+      tooltip: '倍速',
+      initialValue: speed,
+      onSelected: onSelected,
+      itemBuilder: (context) => const [
+        PopupMenuItem(value: 0.5, child: Text('0.5x')),
+        PopupMenuItem(value: 0.75, child: Text('0.75x')),
+        PopupMenuItem(value: 1.0, child: Text('1.0x')),
+        PopupMenuItem(value: 1.25, child: Text('1.25x')),
+        PopupMenuItem(value: 1.5, child: Text('1.5x')),
+        PopupMenuItem(value: 2.0, child: Text('2.0x')),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VolumeHoverControl extends StatefulWidget {
+  const _VolumeHoverControl({
+    required this.volume,
+    required this.onChanged,
+    this.dark = true,
+  });
+
+  final double volume;
+  final ValueChanged<double> onChanged;
+  final bool dark;
+
+  @override
+  State<_VolumeHoverControl> createState() => _VolumeHoverControlState();
+}
+
+class _VolumeHoverControlState extends State<_VolumeHoverControl> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = widget.dark ? Colors.white : PcColors.textSoft;
+    final icon = widget.volume <= 0
+        ? Icons.volume_off_rounded
+        : (widget.volume < 50
+              ? Icons.volume_down_rounded
+              : Icons.volume_up_rounded);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: '音量',
+            onPressed: () => widget.onChanged(widget.volume > 0 ? 0 : 100),
+            icon: Icon(icon, color: iconColor, size: 22),
+            splashRadius: 18,
+          ),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: _hover ? 96 : 0,
+            curve: Curves.easeOut,
+            child: ClipRect(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: 96,
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 5,
+                      ),
+                      overlayShape: const RoundSliderOverlayShape(
+                        overlayRadius: 10,
+                      ),
+                    ),
+                    child: Slider(
+                      value: widget.volume.clamp(0, 100),
+                      min: 0,
+                      max: 100,
+                      onChanged: widget.onChanged,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ],
