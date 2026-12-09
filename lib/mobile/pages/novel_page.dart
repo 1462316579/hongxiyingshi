@@ -899,17 +899,28 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final source = _sources[_sourceIndex];
     final decodedChapterUrl = _decodePrefixedUrl(chapter.url);
     final targetUrl = decodedChapterUrl ?? chapter.url;
-    final resolved = await _api.resolvePlayDetailed(
-      targetUrl,
-      customParseUrl: source.parse.trim().isNotEmpty ? source.parse : null,
-      // 小说章节优先走解析接口拿 content，前端直接展示 content。
-      needsParse: true,
-      from: source.from,
-      module: 'novel',
-      mid: AppConfig.novelMid,
-    );
-    // 只显示解析接口获取到的 content 内容。
-    return resolved.content.trim();
+    try {
+      final resolved = await _api.resolvePlayDetailed(
+        targetUrl,
+        customParseUrl: source.parse.trim().isNotEmpty ? source.parse : null,
+        // 小说章节优先走解析接口拿 content，前端直接展示 content。
+        needsParse: true,
+        from: source.from,
+        module: 'novel',
+        mid: AppConfig.novelMid,
+      );
+      // 只显示解析接口获取到的 content 内容。
+      final content = resolved.content.trim();
+      if (content.isNotEmpty) return content;
+      // 兼容解析接口未返回 content 但返回了可拉取内容的 URL 的情况。
+      final resolvedUrl = resolved.url.trim();
+      if (resolvedUrl.isNotEmpty) return resolvedUrl;
+      final sniffUrl = resolved.sniffUrl.trim();
+      if (sniffUrl.isNotEmpty) return sniffUrl;
+    } catch (_) {
+      // 解析失败时回退到原始章节地址，交给后续抓取逻辑尝试提取 JSON content。
+    }
+    return targetUrl.trim();
   }
 
   Future<String> _fetchNovelText(String raw) async {
@@ -963,12 +974,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       }
     }
 
-    // 如果拿到的是 URL（解析未返回 content 时的兜底），仅接受 JSON content 响应；
-    // 不抓取/不展示章节 HTML 页面，避免把站点导航标题拼进正文。
+    // 如果拿到的是 URL（解析未返回 content 时的兜底）：
+    // 1) 优先尝试直接拉取（兼容返回 JSON content 的接口）
+    // 2) 再尝试走后端 /v1/parse 解析该 URL
+    // 仍不抓取/不展示章节 HTML 页面，避免把站点导航标题拼进正文。
     if (v.startsWith('http://') || v.startsWith('https://')) {
-      try {
-        final fetched = (await _api.fetchText(v)).trim();
-        if (fetched.isEmpty) return '';
+      String? extractContentFromPayload(String payload) {
+        final fetched = payload.trim();
+        if (fetched.isEmpty) return null;
         if (fetched.startsWith('{') &&
             (fetched.contains('"content"') || fetched.contains('"data"'))) {
           try {
@@ -1000,7 +1013,32 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             }
           }
         }
+        return null;
+      }
+
+      try {
+        final fetched = await _api.fetchText(v);
+        final content = extractContentFromPayload(fetched);
+        if (content != null) return content;
       } catch (_) {}
+
+      // 有些章节 URL 需要再次通过解析接口拿到 content（而不是直接 GET 内容）。
+      try {
+        final resolved = await _api.resolvePlayDetailed(
+          v,
+          needsParse: true,
+          module: 'novel',
+          mid: AppConfig.novelMid,
+        );
+        final content = resolved.content.trim();
+        if (content.isNotEmpty) return content;
+        final nextUrl = resolved.url.trim();
+        if (nextUrl.isNotEmpty && nextUrl != v) {
+          final next = await _fetchNovelText(nextUrl);
+          if (next.trim().isNotEmpty) return next;
+        }
+      } catch (_) {}
+
       // URL 不是可用的 content JSON，返回空，避免把网页/链接显示为正文
       return '';
     }
@@ -1694,38 +1732,23 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       height: 1.8,
       color: const Color(0xFF1E2430),
     );
-    final titleStyle = TextStyle(
-      fontSize: _fontSize + 2,
-      fontWeight: FontWeight.w700,
-      height: 1.4,
-      color: const Color(0xFF1E2430),
-    );
     final contentWidth = area.width.clamp(100.0, 2000.0);
     final contentHeight = area.height.clamp(100.0, 5000.0);
     for (var ci = 0; ci < _chapters.length; ci++) {
       final content = _contentCache[ci];
-      final title = _chapters[ci].name;
       if (content == null || content == _kLoadError) {
         pages.add({
           'chapter': ci,
           'text': null,
-          'title': title,
+          'title': '',
           'pageInChapter': 0,
           'totalInChapter': 1,
           'error': content == _kLoadError,
         });
         continue;
       }
+      // 只显示解析接口获取到的 content 内容。
       final text = content.isEmpty ? '(本章暂无内容)' : content;
-      final titlePainter = TextPainter(
-        text: TextSpan(text: title, style: titleStyle),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-        maxLines: null,
-      );
-      titlePainter.layout(maxWidth: contentWidth);
-      var remainingHeight = contentHeight - titlePainter.height - 18;
-      if (remainingHeight < 60) remainingHeight = contentHeight;
       final tp = TextPainter(
         text: TextSpan(text: text, style: style),
         textDirection: TextDirection.ltr,
@@ -1734,11 +1757,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       );
       tp.layout(maxWidth: contentWidth);
       final totalTextHeight = tp.height;
-      if (totalTextHeight <= remainingHeight) {
+      if (totalTextHeight <= contentHeight) {
         pages.add({
           'chapter': ci,
           'text': text,
-          'title': title,
+          'title': '',
           'pageInChapter': 0,
           'totalInChapter': 1,
         });
@@ -1748,7 +1771,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       final pageTexts = <String>[];
       var offset = 0;
       while (offset < text.length) {
-        final h = pageTexts.isEmpty ? remainingHeight : contentHeight;
+        final h = contentHeight;
         int lo = 1, hi = text.length - offset, fit = 1;
         while (lo <= hi) {
           final mid = (lo + hi) >> 1;
@@ -1788,7 +1811,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         pages.add({
           'chapter': ci,
           'text': pageTexts[pi],
-          'title': pi == 0 ? title : '',
+          'title': '',
           'pageInChapter': pi,
           'totalInChapter': pageTexts.length,
         });
@@ -2013,34 +2036,19 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                               )
                             : CircularProgressIndicator(color: fg),
                       )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (title.isNotEmpty) ...[
-                            Text(
-                              title,
-                              style: TextStyle(
-                                fontSize: _fontSize + 2,
-                                fontWeight: FontWeight.w700,
-                                color: fg,
-                                height: 1.4,
-                              ),
+                    : SizedBox.expand(
+                        child: SingleChildScrollView(
+                          physics: const NeverScrollableScrollPhysics(),
+                          child: Text(
+                            text,
+                            style: TextStyle(
+                              fontSize: _fontSize,
+                              height: 1.8,
+                              color: fg,
                             ),
-                            const SizedBox(height: 18),
-                          ],
-                          Expanded(
-                            child: Text(
-                              text,
-                              style: TextStyle(
-                                fontSize: _fontSize,
-                                height: 1.8,
-                                color: fg,
-                              ),
-                              softWrap: true,
-                              overflow: TextOverflow.clip,
-                            ),
+                            softWrap: true,
                           ),
-                        ],
+                        ),
                       ),
               );
             }
@@ -2155,16 +2163,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                _chapters[i].name,
-                style: TextStyle(
-                  fontSize: _fontSize + 2,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 18),
               if (content == _kLoadError)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
