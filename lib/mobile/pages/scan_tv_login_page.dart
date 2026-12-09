@@ -22,7 +22,9 @@ class ScanTvLoginPage extends StatefulWidget {
 class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
-    autoStart: false,
+    // 由组件挂载后自动启动，避免 autoStart=false 时手动 start 的时序问题。
+    autoStart: true,
+    detectionSpeed: DetectionSpeed.noDuplicates,
     formats: const [BarcodeFormat.qrCode],
   );
   bool _handling = false;
@@ -67,9 +69,10 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
       _checkingPermission = false;
     });
     if (granted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _startScanner();
-      });
+      // MobileScanner(autoStart: true) 会在组件可见时自行启动；这里不重复 start。
+      if (mounted) {
+        try { await _controller.start(); } catch (_) {}
+      }
     } else if (status.isPermanentlyDenied && mounted) {
       showGlassMessage(context, '相机权限被拒绝，请在系统设置中开启');
     }
@@ -85,16 +88,7 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     if (!mounted) return;
     try {
       await _controller.start();
-    } catch (_) {
-      // If start fails (e.g. already started), try a safe restart once.
-      try {
-        await _controller.stop();
-      } catch (_) {}
-      if (!mounted) return;
-      try {
-        await _controller.start();
-      } catch (_) {}
-    }
+    } catch (_) {}
   }
 
   @override
