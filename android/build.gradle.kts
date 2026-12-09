@@ -1,5 +1,16 @@
 allprojects {
     repositories {
+        // 雨枫/Adarea 广告 SDK（优先，避免镜像 502 时中断解析）
+        maven {
+            credentials {
+                username = "6b0448e88cddda95c4b75fdd"
+                password = "u9U6Gr[C-U)a"
+            }
+            url = uri("https://packages.aliyun.com/6235de0baf0e54de5e6673ef/maven/yufeng")
+            content {
+                includeGroupByRegex("net\\.adarea.*")
+            }
+        }
         // 国内/镜像优先，避免 Maven Central 429 限流
         maven("https://maven.aliyun.com/repository/public")
         maven("https://maven.aliyun.com/repository/google")
@@ -13,15 +24,7 @@ allprojects {
         // 穿山甲 (Flutter UnionAd) 需要的专用仓库
         maven("https://artifact.bytedance.com/repository/pangle")
         maven("https://artifact.bytedance.com/repository/Volcengine/")
-        // 雨枫/Adarea 广告 SDK
         maven("https://dl-maven-android.mintegral.com/repository/mbridge_android_sdk_support/")
-        maven {
-            credentials {
-                username = "6b0448e88cddda95c4b75fdd"
-                password = "u9U6Gr[C-U)a"
-            }
-            url = uri("https://packages.aliyun.com/6235de0baf0e54de5e6673ef/maven/yufeng")
-        }
         // Ad-Mill/HJ 聚合广告 SDK 本地 AAR
         flatDir {
             dirs(file(project(":flutter_ads_plugin").projectDir.resolve("libs")))
