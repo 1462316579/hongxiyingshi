@@ -182,7 +182,9 @@ class _HistoryPageState extends State<HistoryPage> {
       if (page == 1) {
         final cached = _historyCache[_historyCacheKey(page)]!.items;
         setState(() {
-          _items = cached.cast<HistoryItem>();
+          _items = (cached as List<dynamic>)
+              .map((e) => HistoryItem.fromMap(e as Map<String, dynamic>))
+              .toList();
           _loading = false;
           _loadingMore = false;
         });
@@ -190,7 +192,12 @@ class _HistoryPageState extends State<HistoryPage> {
       } else {
         final cached = _historyCache[_historyCacheKey(page)]!.items;
         setState(() {
-          _items = [..._items, ...cached.cast<HistoryItem>()];
+          _items = [
+            ..._items,
+            ...(cached as List<dynamic>).map(
+              (e) => HistoryItem.fromMap(e as Map<String, dynamic>),
+            ),
+          ];
           _loadingMore = false;
         });
         return;

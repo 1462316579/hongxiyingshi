@@ -24,10 +24,16 @@ import '../utils/sniff_webview.dart';
 
 /// 短剧模块：分类、搜索、分页列表与短剧详情。
 class DramaPage extends StatefulWidget {
-  const DramaPage({super.key, this.asTab = false, this.tabActive = true});
+  const DramaPage({
+    super.key,
+    this.asTab = false,
+    this.tabActive = true,
+    this.onFeedModeChanged,
+  });
 
   final bool asTab;
   final bool tabActive;
+  final ValueChanged<bool>? onFeedModeChanged;
 
   @override
   State<DramaPage> createState() => _DramaPageState();
@@ -73,6 +79,7 @@ class _DramaPageState extends State<DramaPage> {
       _initialLoaded = true;
       _load(refresh: true);
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _notifyFeedMode());
   }
 
   @override
@@ -85,6 +92,7 @@ class _DramaPageState extends State<DramaPage> {
       } else {
         setState(() {});
       }
+      WidgetsBinding.instance.addPostFrameCallback((_) => _notifyFeedMode());
     }
   }
 
@@ -212,10 +220,15 @@ class _DramaPageState extends State<DramaPage> {
 
   void _search(String value) {
     _keyword = value.trim();
+    _notifyFeedMode();
     _load(refresh: true);
   }
 
   bool get _isFeedMode => _selectedCategory == 0 && _keyword.isEmpty;
+
+  void _notifyFeedMode() {
+    widget.onFeedModeChanged?.call(_isFeedMode);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -456,11 +469,7 @@ class _DramaPageState extends State<DramaPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: selected
-                ? GlassPalette.accent
-                : theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.5,
-                  ),
+            color: selected ? GlassPalette.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Text(
@@ -695,6 +704,7 @@ class _DramaPageState extends State<DramaPage> {
           _items = const [];
           _resetExtends();
         });
+        _notifyFeedMode();
         await _fetchExtends();
         _load(refresh: true);
       },

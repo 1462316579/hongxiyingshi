@@ -32,9 +32,21 @@ class NovelPage extends StatefulWidget {
   State<NovelPage> createState() => _NovelPageState();
 }
 
-class _NovelPageState extends State<NovelPage> {
+class _NovelPageState extends State<NovelPage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true; // 开启保活，配合 PageView 使用
+
+  @override
+  void initState() {
+    super.initState();
+    // 首次进入页面时才触发初始化（懒加载）
+    // _fetchData(); // 由子组件或上层决定是否在 initState 中预加载
+  }
+
   @override
   Widget build(BuildContext context) {
+    super.build(context); // 必须调用
     return ModuleContentList(
       title: '小说',
       mid: 2,
@@ -879,7 +891,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     }
     if (raw.contains('<')) return _stripHtml(raw);
     if (raw.contains('\n') || raw.length > 200) return raw.trim();
-    return _stripHtml(await _api.fetchText(raw));
+    // 如果raw不是HTTP_URL，直接去除HTML后返回，避免再次HTTP请求导致失败
+    return _stripHtml(raw);
   }
 
   Future<void> _ensureChapterLoaded(int index) async {

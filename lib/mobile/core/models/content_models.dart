@@ -148,6 +148,22 @@ class HistoryItem {
     );
   }
 
+  factory HistoryItem.fromMap(Map<String, dynamic> map) {
+    return HistoryItem(
+      id: asInt(map['id']),
+      vodId: asInt(map['vodId']),
+      name: asString(map['name']),
+      pic: asString(map['pic']),
+      remarks: asString(map['remarks']),
+      episodeIndex: asInt(map['episodeIndex']),
+      progress: asInt(map['progress']),
+      duration: asInt(map['duration']),
+      time: asInt(map['time']),
+      playSource: asString(map['playSource']),
+      mid: asInt(map['mid']),
+    );
+  }
+
   static List<HistoryItem> listFrom(dynamic raw) {
     return asList(raw)
         .whereType<Map>()

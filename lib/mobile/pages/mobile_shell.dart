@@ -62,6 +62,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   late final Widget _comicPage;
   late final Widget _watchTogetherPage;
   late final Widget _profilePage;
+  bool _isDramaFeedMode = true;
 
   @override
   void initState() {
@@ -229,7 +230,15 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       entries.add(
         _NavEntry(
           label: '短剧',
-          page: DramaPage(asTab: true, tabActive: _selectedTab == '短剧'),
+          page: DramaPage(
+            asTab: true,
+            tabActive: _selectedTab == '短剧',
+            onFeedModeChanged: (isFeed) {
+              if (_isDramaFeedMode != isFeed && mounted) {
+                setState(() => _isDramaFeedMode = isFeed);
+              }
+            },
+          ),
           icon: AppIcons.drama,
           activeIcon: AppIcons.dramaSelected,
         ),
@@ -332,9 +341,10 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
 
     final isDramaTab = _selectedTab == '短剧';
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final navBg = isDramaTab ? Colors.black : Colors.transparent;
-    final navSelected = isDramaTab ? Colors.white : kPrimaryColor;
-    final navUnselected = isDramaTab
+    final isDramaDarkNav = isDramaTab && _isDramaFeedMode;
+    final navBg = isDramaDarkNav ? Colors.black : Colors.transparent;
+    final navSelected = isDramaDarkNav ? Colors.white : kPrimaryColor;
+    final navUnselected = isDramaDarkNav
         ? Colors.white.withValues(alpha: 0.6)
         : (isDark ? const Color(0xFFB8C2D1) : const Color(0xFF8A9099));
 
@@ -343,20 +353,20 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: navBg,
-        systemNavigationBarIconBrightness: (isDramaTab || isDark)
+        systemNavigationBarIconBrightness: (isDramaDarkNav || isDark)
             ? Brightness.light
             : Brightness.dark,
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: (isDramaTab || isDark)
+        statusBarIconBrightness: (isDramaDarkNav || isDark)
             ? Brightness.light
             : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: isDramaTab ? Colors.black : Colors.transparent,
+        backgroundColor: isDramaDarkNav ? Colors.black : Colors.transparent,
         body: body,
         bottomNavigationBar: GlassContainer(
           color: navBg,
-          borderRadius: isDramaTab ? 0 : 20,
+          borderRadius: isDramaDarkNav ? 0 : 20,
           blur: false,
           includeFocusBorder: false,
           padding: const EdgeInsets.only(bottom: 4),
