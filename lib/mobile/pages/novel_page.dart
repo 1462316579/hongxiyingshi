@@ -1029,6 +1029,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       ).trim();
       _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
       _markPaginationDirty();
+      // 预加载相邻章节，跨章节翻页时避免空白/跳变
+      if (index + 1 < _chapters.length) {
+        unawaited(_ensureChapterLoaded(index + 1));
+      }
+      if (index - 1 >= 0) {
+        unawaited(_ensureChapterLoaded(index - 1));
+      }
     } catch (_) {
       _contentCache[index] = _kLoadError;
       _markPaginationDirty();
