@@ -852,10 +852,32 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       showGlassMessage(context, added == 0 ? '暂无可下载章节' : '已添加 $added 章到下载');
   }
 
+  String? _decodePrefixedUrl(String raw) {
+    final value = raw.trim();
+    final match = RegExp(r'^([A-Za-z0-9]+)-([A-Za-z0-9+/_=-]+)$')
+        .firstMatch(value);
+    if (match == null) return null;
+    final payload = match.group(2)!;
+    String normalized = payload.replaceAll('-', '+').replaceAll('_', '/');
+    final mod = normalized.length % 4;
+    if (mod != 0)
+      normalized = normalized.padRight(normalized.length + (4 - mod), '=');
+    try {
+      final decoded = utf8.decode(base64.decode(normalized));
+      final uri = Uri.tryParse(decoded.trim());
+      if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
+        return decoded.trim();
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<String> _resolveNovelChapterRaw(ContentChapter chapter) async {
     final source = _sources[_sourceIndex];
+    final decodedChapterUrl = _decodePrefixedUrl(chapter.url);
+    final targetUrl = decodedChapterUrl ?? chapter.url;
     final resolved = await _api.resolvePlayDetailed(
-      chapter.url,
+      targetUrl,
       customParseUrl: source.needsParse ? source.parse : null,
       needsParse: source.needsParse,
       from: source.from,
@@ -865,10 +887,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (resolved.content.trim().isNotEmpty) return resolved.content;
     if (resolved.url.trim().isNotEmpty) return resolved.url;
     if (resolved.sniffUrl.trim().isNotEmpty) return resolved.sniffUrl;
+    if (decodedChapterUrl != null) return decodedChapterUrl;
     return chapter.url;
   }
 
   Future<String> _fetchNovelText(String raw) async {
+    final decodedPrefixed = _decodePrefixedUrl(raw);
+    if (decodedPrefixed != null) {
+      return _fetchNovelText(decodedPrefixed);
+    }
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
       final fetched = await _api.fetchText(raw);
       final trimmed = fetched.trimLeft();

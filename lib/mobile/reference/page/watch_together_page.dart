@@ -5,6 +5,7 @@ import 'package:idsfun/mobile/reference/utils/watch_room_events.dart';
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
 import 'package:idsfun/mobile/reference/page/watch_room_page.dart';
 import 'package:idsfun/mobile/pages/watch_create_room_page.dart';
+import 'package:idsfun/mobile/widgets/liquid_glass.dart';
 
 class _RoomCacheEntry {
   const _RoomCacheEntry({required this.rooms, required this.loadedAt});
@@ -248,47 +249,52 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      backgroundColor: scheme.surface,
-      appBar: AppBar(
-        backgroundColor: scheme.surface,
-        elevation: 0,
-        title: Text(
-          '一起看',
-          style: TextStyle(
-            color: scheme.onSurface,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        iconTheme: IconThemeData(color: scheme.onSurface),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search_rounded),
-            onPressed: () => setState(() => _showSearch = !_showSearch),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: () => _loadRooms(force: true),
-          ),
-          IconButton(
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () {
-              Navigator.of(context)
-                  .push(
-                    MaterialPageRoute(
-                      builder: (_) => WatchCreateRoomPage(
-                        initialVodId: widget.vodId,
-                        initialVodName: widget.vodName,
-                      ),
-                    ),
-                  )
-                  .then((_) => _loadRooms(force: true));
-            },
-          ),
-        ],
-      ),
-      body: Column(
+    final isDark = scheme.brightness == Brightness.dark;
+    return GlassScaffold(
+      bottomNav: null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '一起看',
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.search_rounded),
+                  onPressed: () => setState(() => _showSearch = !_showSearch),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => _loadRooms(force: true),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_rounded),
+                  onPressed: () {
+                    Navigator.of(context)
+                        .push(
+                          MaterialPageRoute(
+                            builder: (_) => WatchCreateRoomPage(
+                              initialVodId: widget.vodId,
+                              initialVodName: widget.vodName,
+                            ),
+                          ),
+                        )
+                        .then((_) => _loadRooms(force: true));
+                  },
+                ),
+              ],
+            ),
+          ),
           if (_showSearch)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -298,7 +304,9 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
                   hintText: '搜索房间/影片名',
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
-                  fillColor: const Color(0xFFF5F6FA),
+                  fillColor: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : const Color(0xFFF5F6FA),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
