@@ -1327,10 +1327,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         itemCount: _images.length,
         onPageChanged: (i) => _saveHistory(page: i),
         itemBuilder: (context, index) {
-          final pageWidget = GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _controlsVisible = !_controlsVisible),
-            child: _comicImage(_images[index]),
+          final pageWidget = RepaintBoundary(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _controlsVisible = !_controlsVisible),
+              child: _comicImage(_images[index]),
+            ),
           );
 
           Widget wrap(Widget child) {

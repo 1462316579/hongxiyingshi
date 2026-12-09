@@ -495,6 +495,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   List<Map<String, dynamic>> _flatPages = const [];
   int? _pendingGoToChapterEnd;
   double? _savedVolume;
+  final Map<String, Widget> _pageWidgetCache = <String, Widget>{};
   bool _volumeKeyHandling = false;
   bool _volumeKeyPaging = true;
   DateTime _lastVolumeTurnAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -1784,6 +1785,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     return _buildPagedReader(fg);
   }
 
+  void _clearPageWidgetCache() => _pageWidgetCache.clear();
+
   List<Map<String, dynamic>> _buildFlatPages(Size area, TextScaler textScaler) {
     final pages = <Map<String, dynamic>>[];
     if (_chapters.isEmpty) return pages;
@@ -1912,6 +1915,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             ((_lastPaginateTextScale ?? ts) - ts).abs() > 0.01;
         if (needRepaginate) {
           _flatPages = _buildFlatPages(contentArea, textScaler);
+          _clearPageWidgetCache();
           _lastPaginateSize = contentArea;
           _lastPaginateFontSize = _fontSize;
           _lastPaginateTextScale = ts;
@@ -2061,7 +2065,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           itemBuilder: (context, i) {
             Widget buildPage(int idx) {
               if (idx < 0 || idx >= _flatPages.length) {
-                return Container(color: _bgColor(context));
+                return RepaintBoundary(
+                  child: Container(color: _bgColor(context)),
+                );
               }
               final page = _flatPages[idx];
               final ci = page['chapter'] as int;
@@ -2070,76 +2076,99 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               final isError = page['error'] == true;
               if (text == null && !isError && !_loadingChapters.contains(ci))
                 _ensureChapterLoaded(ci);
-              return Container(
-                color: _bgColor(context),
-                padding: pagePadding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(
-                        title.isNotEmpty ? title : _chapterTitle(ci),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: _fontSize + 2,
-                          height: 1.35,
-                          fontWeight: FontWeight.w700,
-                          color: fg,
+
+              final cacheKey =
+                  'v$_paginationVersion|s${_lastPaginateSize?.width.toStringAsFixed(0)}x${_lastPaginateSize?.height.toStringAsFixed(0)}|f$_fontSize|ts${(_lastPaginateTextScale ?? 1.0).toStringAsFixed(2)}|bg${_bgMode.name}|c${_customBg.toARGB32()}|fg${fg.toARGB32()}|$idx|$ci|${page['pageInChapter']}|${text?.hashCode ?? (isError ? -1 : 0)}|${title.hashCode}';
+              final cached = _pageWidgetCache[cacheKey];
+              if (cached != null) return cached;
+
+              final built = RepaintBoundary(
+                child: Container(
+                  color: _bgColor(context),
+                  padding: pagePadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          title.isNotEmpty ? title : _chapterTitle(ci),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: _fontSize + 2,
+                            height: 1.35,
+                            fontWeight: FontWeight.w700,
+                            color: fg,
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      child: text == null
-                          ? Center(
-                              child: isError
-                                  ? GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () {
-                                        _contentCache.remove(ci);
-                                        _ensureChapterLoaded(ci);
-                                      },
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            '正文加载失败，请检查网络或切换线路',
-                                            style: TextStyle(
-                                              color: fg.withValues(alpha: 0.7),
-                                              fontSize: 14,
+                      Expanded(
+                        child: text == null
+                            ? Center(
+                                child: isError
+                                    ? GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () {
+                                          _contentCache.remove(ci);
+                                          _clearPageWidgetCache();
+                                          _ensureChapterLoaded(ci);
+                                          if (mounted) setState(() {});
+                                        },
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              '正文加载失败，请检查网络或切换线路',
+                                              style: TextStyle(
+                                                color: fg.withValues(
+                                                  alpha: 0.7,
+                                                ),
+                                                fontSize: 14,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            '点击重试',
-                                            style: TextStyle(
-                                              color: fg,
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
+                                            const SizedBox(height: 12),
+                                            Text(
+                                              '点击重试',
+                                              style: TextStyle(
+                                                color: fg,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  : CircularProgressIndicator(color: fg),
-                            )
-                          : SingleChildScrollView(
-                              physics: const NeverScrollableScrollPhysics(),
-                              child: Text(
-                                text,
-                                style: TextStyle(
-                                  fontSize: _fontSize,
-                                  height: 1.8,
-                                  color: fg,
+                                          ],
+                                        ),
+                                      )
+                                    : CircularProgressIndicator(color: fg),
+                              )
+                            : SingleChildScrollView(
+                                physics: const NeverScrollableScrollPhysics(),
+                                child: Text(
+                                  text,
+                                  style: TextStyle(
+                                    fontSize: _fontSize,
+                                    height: 1.8,
+                                    color: fg,
+                                  ),
+                                  softWrap: true,
                                 ),
-                                softWrap: true,
                               ),
-                            ),
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               );
+              _pageWidgetCache[cacheKey] = built;
+              // 简单限流，避免缓存无限增长
+              if (_pageWidgetCache.length > 120) {
+                final keys = _pageWidgetCache.keys
+                    .take(_pageWidgetCache.length - 80)
+                    .toList();
+                for (final k in keys) {
+                  _pageWidgetCache.remove(k);
+                }
+              }
+              return built;
             }
 
             final pageWidget = buildPage(i);
