@@ -262,93 +262,94 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
                         IconButton(
                           onPressed: () async {
                             if (_isFullscreen) await _toggleFullscreen();
-                            if (context.mounted) Navigator.of(context).maybePop();
+                            if (context.mounted)
+                              Navigator.of(context).maybePop();
                           },
                           icon: const Icon(Icons.arrow_back_rounded),
                         ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${widget.detail.item.name} · ${episode?.name ?? ''}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: PcColors.text,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${widget.detail.item.name} · ${episode?.name ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              color: PcColors.text,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: Container(
+                          color: Colors.black,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Positioned.fill(
+                                child: _controller.buildView(
+                                  fit: BoxFit.contain,
+                                  aspectRatio: value.aspectRatio,
+                                ),
+                              ),
+                              if (_resolving ||
+                                  (value.isBuffering && !_resolving))
+                                Image.asset(
+                                  'assets/image/loading.gif',
+                                  width: 96,
+                                  height: 96,
+                                  fit: BoxFit.contain,
+                                ),
+                              if (_errorMessage != null)
+                                Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.error_outline_rounded,
+                                        color: Colors.white70,
+                                        size: 40,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        _errorMessage!,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      FilledButton(
+                                        onPressed: _openCurrent,
+                                        child: const Text('重试'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: Container(
-                        color: Colors.black,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned.fill(
-                              child: _controller.buildView(
-                                fit: BoxFit.contain,
-                                aspectRatio: value.aspectRatio,
-                              ),
-                            ),
-                            if (_resolving ||
-                                (value.isBuffering && !_resolving))
-                              Image.asset(
-                                'assets/image/loading.gif',
-                                width: 96,
-                                height: 96,
-                                fit: BoxFit.contain,
-                              ),
-                            if (_errorMessage != null)
-                              Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.error_outline_rounded,
-                                      color: Colors.white70,
-                                      size: 40,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      _errorMessage!,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    FilledButton(
-                                      onPressed: _openCurrent,
-                                      child: const Text('重试'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildControls(value, positionMs, durationMs),
-                ],
+                    const SizedBox(height: 12),
+                    _buildControls(value, positionMs, durationMs),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 20),
-            SizedBox(width: 360, child: _buildSidePanel(source)),
-          ],
+              const SizedBox(width: 20),
+              SizedBox(width: 360, child: _buildSidePanel(source)),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildControls(dynamic value, double positionMs, double durationMs) {
     final duration = value.duration as Duration;

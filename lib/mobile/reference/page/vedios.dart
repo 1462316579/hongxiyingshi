@@ -3220,7 +3220,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               children: [
                                 IconButton(
                                   icon: const Icon(AppIcons.back),
-                                  onPressed: () => Navigator.of(context).maybePop(),
+                                  onPressed: () =>
+                                      Navigator.of(context).maybePop(),
                                 ),
                                 const SizedBox(width: 4),
                                 const Expanded(
@@ -3228,7 +3229,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                     '视频详情',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -3236,7 +3240,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                           ),
                           const Expanded(
                             child: Center(
-                              child: CircularProgressIndicator(strokeWidth: 2.2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                              ),
                             ),
                           ),
                         ],
@@ -3298,16 +3304,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.32),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.2),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    width: 1.2,
+                  ),
                 ),
                 alignment: Alignment.center,
                 child: const Padding(
                   padding: EdgeInsets.only(left: 2),
-                  child: Icon(
-                    AppIcons.play,
-                    color: Colors.white,
-                    size: 28,
-                  ),
+                  child: Icon(AppIcons.play, color: Colors.white, size: 28),
                 ),
               ),
             ),
@@ -3354,11 +3359,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               color: Colors.black.withValues(alpha: 0.12),
               alignment: Alignment.center,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10),
+                  ),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -3963,7 +3973,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             children: [
               // 上一集
               IconButton(
-                icon: const Icon(AppIcons.skipPrev, size: 22, color: Colors.white),
+                icon: const Icon(
+                  AppIcons.skipPrev,
+                  size: 22,
+                  color: Colors.white,
+                ),
                 onPressed:
                     (_currentPlayFromIndex < _playUrlsList.length &&
                         _currentEpisodeIndex > 0)
@@ -3991,7 +4005,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               ),
               // 下一集
               IconButton(
-                icon: const Icon(AppIcons.skipNext, size: 22, color: Colors.white),
+                icon: const Icon(
+                  AppIcons.skipNext,
+                  size: 22,
+                  color: Colors.white,
+                ),
                 onPressed:
                     (_currentPlayFromIndex < _playUrlsList.length &&
                         _currentEpisodeIndex + 1 <
