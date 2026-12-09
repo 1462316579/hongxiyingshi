@@ -897,11 +897,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   Future<String> _resolveNovelChapterRaw(ContentChapter chapter) async {
     final source = _sources[_sourceIndex];
-    final decodedChapterUrl = _decodePrefixedUrl(chapter.url);
-    final targetUrl = decodedChapterUrl ?? chapter.url;
+    final rawChapterUrl = chapter.url.trim();
+    final decodedChapterUrl = _decodePrefixedUrl(rawChapterUrl);
+    // 外部小说解析接口（如 quanben token 解析）通常需要原始章节 token；
+    // 直接解码成目标站 URL 会导致解析器无法识别。
+    final parseTarget = rawChapterUrl;
+    final fallbackTarget = decodedChapterUrl ?? rawChapterUrl;
     try {
       final resolved = await _api.resolvePlayDetailed(
-        targetUrl,
+        parseTarget,
         customParseUrl: source.parse.trim().isNotEmpty ? source.parse : null,
         // 小说章节优先走解析接口拿 content，前端直接展示 content。
         needsParse: true,
@@ -918,16 +922,32 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       final sniffUrl = resolved.sniffUrl.trim();
       if (sniffUrl.isNotEmpty) return sniffUrl;
     } catch (_) {
-      // 解析失败时回退到原始章节地址，交给后续抓取逻辑尝试提取 JSON content。
+      // 解析失败时回退，交给后续抓取逻辑尝试提取 JSON content。
     }
-    return targetUrl.trim();
+
+    // 若原始 token 解析失败，再尝试解码后的真实 URL（兼容只接受 http(s) URL 的解析器）。
+    if (decodedChapterUrl != null && decodedChapterUrl != parseTarget) {
+      try {
+        final resolved = await _api.resolvePlayDetailed(
+          decodedChapterUrl,
+          customParseUrl: source.parse.trim().isNotEmpty ? source.parse : null,
+          needsParse: true,
+          from: source.from,
+          module: 'novel',
+          mid: AppConfig.novelMid,
+        );
+        final content = resolved.content.trim();
+        if (content.isNotEmpty) return content;
+        final resolvedUrl = resolved.url.trim();
+        if (resolvedUrl.isNotEmpty) return resolvedUrl;
+        final sniffUrl = resolved.sniffUrl.trim();
+        if (sniffUrl.isNotEmpty) return sniffUrl;
+      } catch (_) {}
+    }
+    return fallbackTarget;
   }
 
   Future<String> _fetchNovelText(String raw) async {
-    final decodedPrefixed = _decodePrefixedUrl(raw);
-    if (decodedPrefixed != null) {
-      return _fetchNovelText(decodedPrefixed);
-    }
     final v = raw.trim();
     if (v.isEmpty) return v;
 
@@ -1035,6 +1055,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         final nextUrl = resolved.url.trim();
         if (nextUrl.isNotEmpty && nextUrl != v) {
           final next = await _fetchNovelText(nextUrl);
+          if (next.trim().isNotEmpty) return next;
+        }
+        // 兼容解析接口返回 sniffUrl 且该 URL 可直接返回 JSON content 的情况
+        final sniffUrl = resolved.sniffUrl.trim();
+        if (sniffUrl.isNotEmpty && sniffUrl != v && sniffUrl != nextUrl) {
+          final next = await _fetchNovelText(sniffUrl);
           if (next.trim().isNotEmpty) return next;
         }
       } catch (_) {}
