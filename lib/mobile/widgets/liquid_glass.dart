@@ -820,12 +820,14 @@ Future<T?> showGlassSheet<T>(
   required WidgetBuilder builder,
   bool isScrollControlled = true,
 }) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.55),
+    barrierColor: Colors.black.withValues(alpha: isDark ? 0.55 : 0.28),
     builder: (context) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
       return Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -833,8 +835,10 @@ Future<T?> showGlassSheet<T>(
         child: LiquidGlass(
           radius: GlassPalette.radiusXl,
           blur: 30,
-          tint: const Color(0xE60B1224),
-          borderColor: Colors.white.withValues(alpha: 0.14),
+          tint: dark ? const Color(0xE61A2238) : const Color(0xF2FFFFFF),
+          borderColor: dark
+              ? Colors.white.withValues(alpha: 0.14)
+              : Colors.white.withValues(alpha: 0.85),
           child: SafeArea(
             top: false,
             child: Padding(
@@ -848,7 +852,9 @@ Future<T?> showGlassSheet<T>(
                     margin: const EdgeInsets.only(bottom: 14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      color: Colors.white.withValues(alpha: 0.22),
+                      color: (dark ? Colors.white : Colors.black).withValues(
+                        alpha: dark ? 0.22 : 0.16,
+                      ),
                     ),
                   ),
                   builder(context),

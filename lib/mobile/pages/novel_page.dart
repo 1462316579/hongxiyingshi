@@ -1430,56 +1430,75 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       } catch (_) {}
     }
 
-    if (_sources.isEmpty) {
-      await reloadSources();
-    }
+    await reloadSources();
     if (_sources.length <= 1) {
       // 再尝试刷新一次，避免首次解析/缓存导致误判
       await reloadSources();
     }
-    if (_sources.length <= 1) {
-      if (!mounted) return;
-      showGlassMessage(context, _sources.isEmpty ? '暂无可用来源' : '当前仅有1个可用来源');
+    if (!mounted) return;
+    if (_sources.isEmpty) {
+      showGlassMessage(context, '暂无可用来源');
       return;
     }
-    final selected = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                '切换来源',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetText = isDark ? Colors.white : GlassPalette.ink;
+    final sheetSub = isDark ? Colors.white70 : GlassPalette.inkSoft;
+
+    final selected = await showGlassSheet<int>(
+      context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(
+              '切换来源（${_sources.length}）',
+              style: TextStyle(
+                color: sheetText,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            for (var i = 0; i < _sources.length; i++)
-              ListTile(
-                title: Text(
-                  _sources[i].label.isNotEmpty
-                      ? _sources[i].label
-                      : '来源${i + 1}',
-                  style: TextStyle(
-                    color: i == _sourceIndex
-                        ? GlassPalette.accent
-                        : Theme.of(context).colorScheme.onSurface,
+          ),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.55,
+            ),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _sources.length,
+              itemBuilder: (context, i) {
+                final source = _sources[i];
+                final selected = i == _sourceIndex;
+                final label = source.label.isNotEmpty
+                    ? source.label
+                    : (source.from.isNotEmpty ? source.from : '来源${i + 1}');
+                final count = source.chapters.length;
+                return ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  title: Text(
+                    label,
+                    style: TextStyle(
+                      color: selected ? GlassPalette.accent : sheetText,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
                   ),
-                ),
-                trailing: i == _sourceIndex
-                    ? const Icon(Icons.check, color: GlassPalette.accent)
-                    : null,
-                onTap: () => Navigator.of(ctx).pop(i),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
+                  subtitle: Text(
+                    '${count > 0 ? '$count章' : '章节未知'}${source.from.isNotEmpty ? ' · ${source.from}' : ''}',
+                    style: TextStyle(color: sheetSub, fontSize: 12),
+                  ),
+                  trailing: selected
+                      ? const Icon(Icons.check, color: GlassPalette.accent)
+                      : null,
+                  onTap: () => Navigator.of(ctx).pop(i),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
     if (selected == null || selected == _sourceIndex || !mounted) return;
@@ -1495,12 +1514,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _loadingChapters.clear();
       _chapterKeys.clear();
       _markPaginationDirty();
+      _clearPageWidgetCache();
       _flatPages = const [];
       _lastPaginationVersion = -1;
     });
     if (_turnMode != _ReaderTurnMode.vertical) {
       _pageController?.dispose();
-      _pageController = PageController(initialPage: newIndex);
+      _pageController = null;
+      _flatPageIndex = 0;
     }
     await _ensureChapterLoaded(newIndex);
     if (newIndex + 1 < _sources[selected].chapters.length)
@@ -1509,6 +1530,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   Future<void> _openCatalog() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetText = isDark ? Colors.white : GlassPalette.ink;
+    final sheetSub = isDark ? Colors.white70 : GlassPalette.inkSoft;
     final selected = await showGlassSheet<int>(
       context,
       builder: (context) => SizedBox(
@@ -1521,7 +1545,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.onSurface,
+                color: sheetText,
               ),
             ),
             const SizedBox(height: 10),
@@ -1538,8 +1562,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       fontSize: 13,
                       color: i == _currentIndex
                           ? GlassPalette.accent
-                          : Theme.of(context).colorScheme.onSurface
-                                .withValues(alpha: 0.72),
+                          : sheetSub,
                       fontWeight: i == _currentIndex
                           ? FontWeight.w600
                           : FontWeight.normal,
