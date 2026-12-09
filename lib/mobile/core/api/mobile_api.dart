@@ -1043,6 +1043,7 @@ class MobileApi {
     int typeId = 0,
     String keyword = '',
     String level = '',
+    String order = '',
     int page = 1,
     int limit = 30,
   }) async {
@@ -1052,6 +1053,7 @@ class MobileApi {
         'type_id': typeId,
         if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
         if (level.trim().isNotEmpty) 'level': level.trim(),
+        if (order.trim().isNotEmpty) 'order': order.trim(),
         'page': page,
         'limit': limit,
       },
@@ -1084,6 +1086,7 @@ class MobileApi {
     int typeId = 0,
     String keyword = '',
     String level = '',
+    String order = '',
     int page = 1,
     int limit = 30,
   }) async {
@@ -1093,6 +1096,7 @@ class MobileApi {
         'type_id': typeId,
         if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
         if (level.trim().isNotEmpty) 'level': level.trim(),
+        if (order.trim().isNotEmpty) 'order': order.trim(),
         'page': page,
         'limit': limit,
       },
