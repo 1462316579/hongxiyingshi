@@ -1791,9 +1791,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           initialPage: targetFlat.clamp(0, _flatPages.length - 1),
         );
 
+        final useCustomDrag =
+            _turnMode == _ReaderTurnMode.simulation ||
+            _turnMode == _ReaderTurnMode.cover;
         return PageView.builder(
           controller: _pageController,
-          physics: const PageScrollPhysics(),
+          physics: useCustomDrag
+              ? const NeverScrollableScrollPhysics()
+              : const PageScrollPhysics(),
           itemCount: _flatPages.length,
           onPageChanged: (i) {
             if (i < 0 || i >= _flatPages.length) return;
@@ -1941,15 +1946,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       pagePos = _pageController!.page ?? pagePos;
                     final delta = pagePos - i; // >0 当前页向左翻走；<0 下一页被揭开
 
-                    // 当前页：向后翻页时，下一页直接显示在下面，当前页被卷起逐步露出下一页
+                    // 向后翻：当前页卷起，露出下方的下一页（由 PageView 自身布局显示）
                     if (delta > 0 && delta <= 1) {
                       final p = delta.clamp(0.0, 1.0);
                       return Stack(
                         fit: StackFit.expand,
                         children: [
-                          // 下面层：下一页内容（被逐步揭开）
-                          buildPage(i + 1),
-                          // 上面层：当前页，裁掉已卷起区域后剩余部分
                           ClipPath(
                             clipper: _PageCurlClipper(
                               progress: p,
@@ -1957,7 +1959,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                             ),
                             child: c!,
                           ),
-                          // 卷曲边缘阴影（落在下一页上）
                           Positioned.fill(
                             child: IgnorePointer(
                               child: CustomPaint(
@@ -1968,13 +1969,49 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                               ),
                             ),
                           ),
-                          // 卷起的背面
                           Positioned.fill(
                             child: IgnorePointer(
                               child: CustomPaint(
                                 painter: _PageCurlBackPainter(
                                   progress: p,
                                   fromRight: true,
+                                  paperColor: _bgColor(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    // 向前翻：当前页作为被揭开的页面重新出现
+                    if (delta < 0 && delta >= -1) {
+                      final p = (-delta).clamp(0.0, 1.0);
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ClipPath(
+                            clipper: _PageCurlClipper(
+                              progress: p,
+                              fromRight: false,
+                            ),
+                            child: c!,
+                          ),
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: _PageCurlShadowPainter(
+                                  progress: p,
+                                  fromRight: false,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: _PageCurlBackPainter(
+                                  progress: p,
+                                  fromRight: false,
                                   paperColor: _bgColor(context),
                                 ),
                               ),
