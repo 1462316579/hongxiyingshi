@@ -498,6 +498,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   bool _volumeKeyHandling = false;
   bool _volumeKeyPaging = true;
   DateTime _lastVolumeTurnAt = DateTime.fromMillisecondsSinceEpoch(0);
+  // 分页/翻页缓存，避免每次 build 重算导致卡顿
+  int _paginationVersion = 0;
+  Size? _lastPaginateSize;
+  double? _lastPaginateFontSize;
+  double? _lastPaginateTextScale;
+  int _lastPaginationVersion = -1;
 
   final Map<int, String> _contentCache = {};
   final Set<int> _loadingChapters = {};
@@ -676,6 +682,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         _pageController?.dispose();
         _pageController = null;
         _flatPageIndex = 0;
+        _markPaginationDirty();
+        _flatPages = const [];
+        _lastPaginationVersion = -1;
         setState(() {
           if (mode != null) _turnMode = mode;
           _volumeKeyPaging = nextVolume;
@@ -779,6 +788,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         _detailPic = pic;
         _loadingDetail = false;
         if (_currentIndex >= _chapters.length) _currentIndex = 0;
+        _markPaginationDirty();
       });
       await _ensureChapterLoaded(_currentIndex);
       if (_currentIndex + 1 < _chapters.length)
@@ -922,6 +932,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     return _stripHtml(raw);
   }
 
+  void _markPaginationDirty() {
+    _paginationVersion++;
+  }
+
   Future<void> _ensureChapterLoaded(int index) async {
     if (index < 0 || index >= _chapters.length) return;
     if (_contentCache.containsKey(index) || _loadingChapters.contains(index))
@@ -937,8 +951,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         widget.title,
       ).trim();
       _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
+      _markPaginationDirty();
     } catch (_) {
       _contentCache[index] = _kLoadError;
+      _markPaginationDirty();
     } finally {
       _loadingChapters.remove(index);
       if (mounted) setState(() {});
@@ -1255,6 +1271,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _contentCache.clear();
       _loadingChapters.clear();
       _chapterKeys.clear();
+      _markPaginationDirty();
+      _flatPages = const [];
+      _lastPaginationVersion = -1;
     });
     if (_turnMode != _ReaderTurnMode.vertical) {
       _pageController?.dispose();
@@ -1666,10 +1685,21 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           constraints.maxWidth - pagePadding.horizontal,
           (constraints.maxHeight - pagePadding.vertical).clamp(120.0, 5000.0),
         );
-        _flatPages = _buildFlatPages(
-          contentArea,
-          MediaQuery.textScalerOf(context),
-        );
+        final textScaler = MediaQuery.textScalerOf(context);
+        final ts = textScaler.scale(1.0);
+        final needRepaginate =
+            _flatPages.isEmpty ||
+            _lastPaginationVersion != _paginationVersion ||
+            _lastPaginateSize != contentArea ||
+            _lastPaginateFontSize != _fontSize ||
+            ((_lastPaginateTextScale ?? ts) - ts).abs() > 0.01;
+        if (needRepaginate) {
+          _flatPages = _buildFlatPages(contentArea, textScaler);
+          _lastPaginateSize = contentArea;
+          _lastPaginateFontSize = _fontSize;
+          _lastPaginateTextScale = ts;
+          _lastPaginationVersion = _paginationVersion;
+        }
         if (_flatPages.isEmpty)
           return Center(
             child: Text('暂无内容', style: TextStyle(color: fg)),
@@ -1780,11 +1810,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             } else {
               _pendingGoToChapterEnd = null;
             }
+            final newProgress = total <= 1 ? 0.0 : inCh / (total - 1);
+            final changed =
+                _flatPageIndex != i ||
+                _currentPageInChapter != inCh ||
+                _currentIndex != ci ||
+                (_chapterProgress - newProgress).abs() > 0.001;
+            if (!changed) return;
             setState(() {
               _flatPageIndex = i;
               _currentPageInChapter = inCh;
               _currentIndex = ci;
-              _chapterProgress = total <= 1 ? 0.0 : inCh / (total - 1);
+              _chapterProgress = newProgress;
             });
             _saveHistory(ci, progress: _chapterProgress);
             _ensureChapterLoaded(ci);
@@ -1939,41 +1976,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                                   progress: p,
                                   fromRight: true,
                                   paperColor: _bgColor(context),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-
-                    // 上一页：向前翻回时，当前页作为底层，上一页从左侧卷回
-                    if (delta < 0 && delta >= -1) {
-                      final p = (-delta).clamp(0.0, 1.0);
-                      return Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          // 下面层：当前页内容
-                          c!,
-                          // 左侧轻阴影，表现上一页覆盖感
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
-                                    stops: const [0.0, 0.18, 1.0],
-                                    colors: [
-                                      Colors.black.withValues(
-                                        alpha: (0.18 * p).clamp(0.0, 0.18),
-                                      ),
-                                      Colors.black.withValues(
-                                        alpha: (0.04 * p).clamp(0.0, 0.04),
-                                      ),
-                                      Colors.transparent,
-                                    ],
-                                  ),
                                 ),
                               ),
                             ),
@@ -2291,6 +2293,7 @@ class _PageCurlClipper extends CustomClipper<Path> {
 
     final path = Path();
     if (fromRight) {
+      // Keep the left/static part of a page while right edge curls away.
       path.moveTo(0, 0);
       path.lineTo(backX, 0);
       path.quadraticBezierTo(
@@ -2308,11 +2311,23 @@ class _PageCurlClipper extends CustomClipper<Path> {
       path.lineTo(0, h);
       path.close();
     } else {
-      final rFoldX = w - foldX;
-      final rBackX = w - backX;
+      // Mirror: keep right/static part while left edge curls away.
+      final mFoldX = w - foldX;
+      final mBackX = w - backX;
       path.moveTo(w, 0);
-      path.lineTo(rBackX, 0);
-      path.quadraticBezierTo(rFoldX.clamp(0.0, w), h * 0.5, rBackX, h);
+      path.lineTo(mBackX, 0);
+      path.quadraticBezierTo(
+        mFoldX.clamp(0.0, w),
+        h * 0.35,
+        (mFoldX + curlW * 0.35).clamp(0.0, w),
+        h * 0.5,
+      );
+      path.quadraticBezierTo(
+        (mFoldX + curlW * 0.15).clamp(0.0, w),
+        h * 0.72,
+        mBackX,
+        h,
+      );
       path.lineTo(w, h);
       path.close();
     }
