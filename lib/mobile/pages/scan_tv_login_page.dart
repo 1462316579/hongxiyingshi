@@ -22,20 +22,29 @@ class ScanTvLoginPage extends StatefulWidget {
 class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
-    // 由组件挂载后自动启动，避免 autoStart=false 时手动 start 的时序问题。
-    autoStart: true,
+    // 手动控制启动时机，避免 autoStart 与手动 start/热重启状态冲突。
+    autoStart: false,
     detectionSpeed: DetectionSpeed.noDuplicates,
     formats: const [BarcodeFormat.qrCode],
   );
   bool _handling = false;
   bool _cameraGranted = false;
   bool _checkingPermission = true;
+  bool _starting = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _ensureCameraPermission();
+    // 热重启后原生相机状态可能残留，先尝试复位控制器。
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await _controller.stop();
+      } catch (_) {}
+      if (mounted) {
+        await _ensureCameraPermission();
+      }
+    });
   }
 
   @override
@@ -43,13 +52,13 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     if (!_cameraGranted || _checkingPermission) return;
     switch (state) {
       case AppLifecycleState.resumed:
-        _startScanner();
+        _startScanner(forceRestart: true);
         break;
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
-        _controller.stop();
+        _controller.stop().catchError((_) {});
         break;
     }
   }
@@ -69,26 +78,39 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
       _checkingPermission = false;
     });
     if (granted) {
-      // MobileScanner(autoStart: true) 会在组件可见时自行启动；这里不重复 start。
-      if (mounted) {
-        try { await _controller.start(); } catch (_) {}
-      }
+      await _startScanner(forceRestart: true);
     } else if (status.isPermanentlyDenied && mounted) {
       showGlassMessage(context, '相机权限被拒绝，请在系统设置中开启');
     }
   }
 
   Future<void> _startScanner({bool forceRestart = false}) async {
-    if (!_cameraGranted || _handling) return;
-    if (forceRestart) {
-      try {
-        await _controller.stop();
-      } catch (_) {}
-    }
-    if (!mounted) return;
+    if (!_cameraGranted || _handling || _starting) return;
+    _starting = true;
     try {
-      await _controller.start();
-    } catch (_) {}
+      if (forceRestart) {
+        try {
+          await _controller.stop();
+        } catch (_) {}
+        // 给原生相机一点释放时间，降低热重启/恢复后的状态冲突。
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      }
+      if (!mounted || !_cameraGranted || _handling) return;
+      try {
+        await _controller.start();
+      } catch (_) {
+        try {
+          await _controller.stop();
+        } catch (_) {}
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        if (!mounted || !_cameraGranted || _handling) return;
+        try {
+          await _controller.start();
+        } catch (_) {}
+      }
+    } finally {
+      _starting = false;
+    }
   }
 
   @override
@@ -238,6 +260,7 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
 
   Future<void> _resetScanner() async {
     _handling = false;
+    if (mounted) setState(() {});
     await _startScanner(forceRestart: true);
   }
 
@@ -272,8 +295,13 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
         MobileScanner(
           controller: _controller,
           onDetect: _onDetect,
-          errorBuilder: (context, error, child) =>
-              _CameraError(error: error, onRetry: _retryCamera),
+          errorBuilder: (context, error, child) {
+            // 发生 genericError/初始化状态异常时尝试自恢复（不阻塞 UI）。
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _startScanner(forceRestart: true);
+            });
+            return _CameraError(error: error, onRetry: _retryCamera);
+          },
         ),
         const DecoratedBox(
           decoration: BoxDecoration(
