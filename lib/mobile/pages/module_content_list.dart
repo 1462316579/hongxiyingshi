@@ -506,7 +506,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
       }
       return const GlassLoading();
     }
-    if (_error != null && _items.isEmpty) {
+    if (_error != null && _items.isEmpty && !_hasVisibleBanners) {
       return GlassErrorView(
         message: _error!,
         onRetry: () => _load(refresh: true),
