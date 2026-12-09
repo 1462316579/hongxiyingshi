@@ -1791,14 +1791,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           initialPage: targetFlat.clamp(0, _flatPages.length - 1),
         );
 
-        final useCustomDrag =
-            _turnMode == _ReaderTurnMode.simulation ||
-            _turnMode == _ReaderTurnMode.cover;
         return PageView.builder(
           controller: _pageController,
-          physics: useCustomDrag
-              ? const NeverScrollableScrollPhysics()
-              : const PageScrollPhysics(),
+          physics: const PageScrollPhysics(),
           itemCount: _flatPages.length,
           onPageChanged: (i) {
             if (i < 0 || i >= _flatPages.length) return;
@@ -1975,43 +1970,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                                 painter: _PageCurlBackPainter(
                                   progress: p,
                                   fromRight: true,
-                                  paperColor: _bgColor(context),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-                    // 向前翻：当前页作为被揭开的页面重新出现
-                    if (delta < 0 && delta >= -1) {
-                      final p = (-delta).clamp(0.0, 1.0);
-                      return Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          ClipPath(
-                            clipper: _PageCurlClipper(
-                              progress: p,
-                              fromRight: false,
-                            ),
-                            child: c!,
-                          ),
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: CustomPaint(
-                                painter: _PageCurlShadowPainter(
-                                  progress: p,
-                                  fromRight: false,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: CustomPaint(
-                                painter: _PageCurlBackPainter(
-                                  progress: p,
-                                  fromRight: false,
                                   paperColor: _bgColor(context),
                                 ),
                               ),
