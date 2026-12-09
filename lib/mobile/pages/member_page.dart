@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
@@ -71,31 +72,77 @@ class _MemberPageState extends State<MemberPage> {
     final price = asString(goods['price']);
     final canPoints = points > 0;
     final canMoney = price.isNotEmpty && price != '0' && price != '0.0';
-    final payType = canPoints ? 'points' : (canMoney ? 'money' : 'points');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(asString(goods['name'], '会员套餐')),
-        content: Text(
-          canPoints
-              ? '确认使用 $points 积分兑换该套餐？'
-              : (canMoney ? '确认购买该套餐（¥$price）？' : '确认购买该套餐？'),
+    if (!canPoints && !canMoney) {
+      showGlassMessage(context, '该套餐未配置价格');
+      return;
+    }
+
+    String payType = canPoints ? 'points' : 'money';
+    if (canPoints && canMoney) {
+      final selected = await showDialog<String>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(asString(goods['name'], '会员套餐')),
+          children: [
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, 'points'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text('积分购买（$points 积分）'),
+              ),
+            ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, 'money'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text('金额购买（¥$price）'),
+              ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('取消'),
+      );
+      if (selected == null) return;
+      payType = selected;
+    } else {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(asString(goods['name'], '会员套餐')),
+          content: Text(
+            payType == 'points'
+                ? '确认使用 $points 积分兑换该套餐？'
+                : '确认使用金额购买该套餐（¥$price）？',
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text('确认'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('确认'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+
     try {
       final res = await _api.buyMallGoods(goodsId: id, payType: payType);
+      if (payType == 'money') {
+        final orderCode = asString(res['order_code'] ?? res['order_id']);
+        final amount =
+            double.tryParse(asString(res['price'], price)) ??
+            double.tryParse(price) ??
+            0;
+        if (orderCode.isEmpty) {
+          throw Exception(asString(res['msg'], '订单创建失败'));
+        }
+        if (!mounted) return;
+        await _payOrder(orderCode: orderCode, amount: amount);
+        return;
+      }
       final msg = asString(res['msg'], '购买成功');
       if (mounted) showGlassMessage(context, msg);
       await Session.instance.refreshProfile();
@@ -103,6 +150,172 @@ class _MemberPageState extends State<MemberPage> {
     } catch (e) {
       if (mounted) showGlassMessage(context, '购买失败：$e');
     }
+  }
+
+  Future<void> _payOrder({
+    required String orderCode,
+    required double amount,
+  }) async {
+    final config = await _api.fetchPaymentConfig();
+    final methods = asList(config['methods'])
+        .map(asMap)
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
+    if (methods.isEmpty) {
+      throw Exception('后台未配置支付方式');
+    }
+    String selectedMethod = asString(methods.first['type']);
+    final types = asList(methods.first['paytypes'])
+        .map(asMap)
+        .toList(growable: false);
+    String selectedPayType = types.isEmpty ? '' : asString(types.first['type']);
+    if (!mounted) return;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) {
+          final currentMethod = methods.firstWhere(
+            (m) => asString(m['type']) == selectedMethod,
+            orElse: () => methods.first,
+          );
+          final payTypes = asList(currentMethod['paytypes'])
+              .map(asMap)
+              .toList(growable: false);
+          if (!payTypes.any((p) => asString(p['type']) == selectedPayType)) {
+            selectedPayType = payTypes.isEmpty
+                ? ''
+                : asString(payTypes.first['type']);
+          }
+          return AlertDialog(
+            title: const Text('选择支付方式'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('订单金额：¥${amount.toStringAsFixed(2)}'),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final m in methods)
+                      ChoiceChip(
+                        label: Text(asString(m['name'], asString(m['type']))),
+                        selected: selectedMethod == asString(m['type']),
+                        onSelected: (_) => setLocal(() {
+                          selectedMethod = asString(m['type']);
+                          final pts = asList(m['paytypes'])
+                              .map(asMap)
+                              .toList(growable: false);
+                          selectedPayType = pts.isEmpty
+                              ? ''
+                              : asString(pts.first['type']);
+                        }),
+                      ),
+                  ],
+                ),
+                if (payTypes.length > 1) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in payTypes)
+                        ChoiceChip(
+                          label: Text(asString(p['name'], asString(p['type']))),
+                          selected: selectedPayType == asString(p['type']),
+                          onSelected: (_) => setLocal(
+                            () => selectedPayType = asString(p['type']),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('去支付'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (ok != true) return;
+
+    final payResult = await _api.goPay(
+      orderCode: orderCode,
+      payType: selectedMethod,
+      payment: selectedPayType,
+    );
+    final payUrl = asString(payResult['pay_url']);
+    final qrCode = asString(payResult['code_url'] ?? payResult['qr_code']);
+    if (!mounted) return;
+    if (payUrl.isEmpty && qrCode.isEmpty) {
+      throw Exception('未获取到支付链接');
+    }
+    final launchTarget = payUrl.isNotEmpty ? payUrl : qrCode;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('完成支付'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('订单号：$orderCode'),
+            const SizedBox(height: 8),
+            if (qrCode.isNotEmpty)
+              SelectableText(qrCode, style: const TextStyle(fontSize: 12)),
+            if (payUrl.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SelectableText(payUrl, style: const TextStyle(fontSize: 12)),
+            ],
+            const SizedBox(height: 8),
+            const Text('支付完成后点击“我已支付”刷新会员状态。'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('关闭'),
+          ),
+          if (launchTarget.isNotEmpty)
+            TextButton(
+              onPressed: () async {
+                final uri = Uri.tryParse(launchTarget);
+                if (uri != null) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: const Text('打开支付'),
+            ),
+          TextButton(
+            onPressed: () async {
+              final status = await _api.queryPaymentOrder(orderCode);
+              if (asInt(status['order_status']) == 1) {
+                await Session.instance.refreshProfile();
+                if (context.mounted) Navigator.pop(context);
+                if (mounted) {
+                  showGlassMessage(this.context, '支付成功');
+                  _load();
+                }
+              } else {
+                if (mounted) showGlassMessage(this.context, '尚未收到支付结果，请稍后再试');
+              }
+            },
+            child: const Text('我已支付'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _redeemCard() async {
@@ -325,7 +538,11 @@ class _MemberPageState extends State<MemberPage> {
     final price = asString(level['price']);
     final points = asInt(level['points']);
     final hasPrice = price.isNotEmpty && price != '0' && price != '0.0';
-    final priceText = hasPrice ? '¥$price' : (points > 0 ? '$points 积分' : '');
+    final hasPoints = points > 0;
+    final priceText = [
+      if (hasPoints) '$points 积分',
+      if (hasPrice) '¥$price',
+    ].join(' / ');
     return LiquidGlass(
       radius: GlassPalette.radiusMd,
       blur: 12,
