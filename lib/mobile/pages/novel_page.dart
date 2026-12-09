@@ -901,17 +901,23 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final targetUrl = decodedChapterUrl ?? chapter.url;
     final resolved = await _api.resolvePlayDetailed(
       targetUrl,
-      customParseUrl: source.needsParse ? source.parse : null,
-      needsParse: source.needsParse,
+      customParseUrl: source.parse.trim().isNotEmpty ? source.parse : null,
+      // 小说章节优先走解析接口拿 content，前端直接展示 content。
+      needsParse: true,
       from: source.from,
       module: 'novel',
       mid: AppConfig.novelMid,
     );
     if (resolved.content.trim().isNotEmpty) return resolved.content;
-    if (resolved.url.trim().isNotEmpty) return resolved.url;
-    if (resolved.sniffUrl.trim().isNotEmpty) return resolved.sniffUrl;
-    if (decodedChapterUrl != null) return decodedChapterUrl;
-    return chapter.url;
+
+    // 兼容个别解析接口把正文放在 url/data 字段但实际是 JSON/文本内容的情况。
+    final url = resolved.url.trim();
+    if (url.isNotEmpty) return url;
+    final sniff = resolved.sniffUrl.trim();
+    if (sniff.isNotEmpty) return sniff;
+
+    // 不回退到章节原始页面 URL，避免抓取网页后把导航/标题显示成正文。
+    return '';
   }
 
   Future<String> _fetchNovelText(String raw) async {
@@ -919,30 +925,96 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (decodedPrefixed != null) {
       return _fetchNovelText(decodedPrefixed);
     }
-    if (raw.startsWith('http://') || raw.startsWith('https://')) {
-      final fetched = await _api.fetchText(raw);
-      final trimmed = fetched.trimLeft();
-      if (trimmed.startsWith('{') &&
-          (trimmed.contains('"content"') || trimmed.contains('"data"'))) {
-        try {
-          final decoded = jsonDecode(trimmed);
-          if (decoded is Map) {
-            final content =
-                decoded['content'] ??
-                (decoded['data'] is Map
-                    ? (decoded['data'] as Map)['content']
-                    : decoded['data']);
-            if (content is String && content.trim().isNotEmpty)
-              return content.trim();
+    final v = raw.trim();
+    if (v.isEmpty) return v;
+
+    // 兼容后端/解析接口直接返回 JSON 字符串的情况：优先提取 content。
+    if (v.startsWith('{') &&
+        (v.contains('"content"') || v.contains('"data"'))) {
+      try {
+        final decoded = jsonDecode(v);
+        if (decoded is Map) {
+          final content =
+              decoded['content'] ??
+              (decoded['data'] is Map
+                  ? (decoded['data'] as Map)['content']
+                  : decoded['data']);
+          if (content is String && content.trim().isNotEmpty) {
+            return content.trim();
           }
-        } catch (_) {}
-      }
-      return _stripHtml(fetched);
+        }
+      } catch (_) {}
     }
-    if (raw.contains('<')) return _stripHtml(raw);
-    if (raw.contains('\n') || raw.length > 200) return raw.trim();
-    // 如果raw不是HTTP_URL，直接去除HTML后返回，避免再次HTTP请求导致失败
-    return _stripHtml(raw);
+
+    // 兜底：如果文本中夹带 JSON 片段，尝试提取 "content":"..."
+    final m = RegExp(
+      r'"content"\s*:\s*"((?:\\.|[^"\\])*)"',
+      dotAll: true,
+    ).firstMatch(v);
+    if (m != null) {
+      final rawContent = m.group(1);
+      if (rawContent != null && rawContent.isNotEmpty) {
+        try {
+          final decoded = jsonDecode('"$rawContent"');
+          if (decoded is String && decoded.trim().isNotEmpty) {
+            return decoded.trim();
+          }
+        } catch (_) {
+          final unescaped = rawContent
+              .replaceAll(r'\n', '\n')
+              .replaceAll(r'\r', '\r')
+              .replaceAll(r'\t', '\t')
+              .replaceAll(r'\"', '"')
+              .replaceAll(r'\\', '\\');
+          if (unescaped.trim().isNotEmpty) return unescaped.trim();
+        }
+      }
+    }
+
+    // 如果拿到的是 URL（解析未返回 content 时的兜底），仅接受 JSON content 响应；
+    // 不抓取/不展示章节 HTML 页面，避免把站点导航标题拼进正文。
+    if (v.startsWith('http://') || v.startsWith('https://')) {
+      try {
+        final fetched = (await _api.fetchText(v)).trim();
+        if (fetched.isEmpty) return '';
+        if (fetched.startsWith('{') &&
+            (fetched.contains('"content"') || fetched.contains('"data"'))) {
+          try {
+            final decoded = jsonDecode(fetched);
+            if (decoded is Map) {
+              final content =
+                  decoded['content'] ??
+                  (decoded['data'] is Map
+                      ? (decoded['data'] as Map)['content']
+                      : decoded['data']);
+              if (content is String && content.trim().isNotEmpty) {
+                return content.trim();
+              }
+            }
+          } catch (_) {}
+          final m2 = RegExp(
+            r'"content"\s*:\s*"((?:\\.|[^"\\])*)"',
+            dotAll: true,
+          ).firstMatch(fetched);
+          if (m2 != null) {
+            final rawContent = m2.group(1);
+            if (rawContent != null && rawContent.isNotEmpty) {
+              try {
+                final decoded = jsonDecode('"$rawContent"');
+                if (decoded is String && decoded.trim().isNotEmpty) {
+                  return decoded.trim();
+                }
+              } catch (_) {}
+            }
+          }
+        }
+      } catch (_) {}
+      // URL 不是可用的 content JSON，返回空，避免把网页/链接显示为正文
+      return '';
+    }
+
+    // 已经是解析得到的正文内容（非 URL/非 JSON 包装）时直接显示。
+    return v;
   }
 
   void _markPaginationDirty() {
