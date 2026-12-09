@@ -539,18 +539,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _onVolumeChanged,
       fetchInitialVolume: true,
     );
-    VolumeController.instance
-        .getVolume()
-        .then((v) {
-          if (mounted) _savedVolume = v;
-        })
-        .catchError((_) {});
+    unawaited(_captureSystemVolume());
     _loadTurnMode();
     _bootstrap();
   }
 
+  bool get _canUseVolumeKeyPaging => _volumeKeyPaging && !_overlayVisible;
+
   bool _handleVolumeKey(KeyEvent event) {
-    if (!_volumeKeyPaging) return false;
+    if (!_canUseVolumeKeyPaging) return false;
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
     final key = event.logicalKey;
     if (key != LogicalKeyboardKey.audioVolumeUp &&
@@ -562,8 +559,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   void _onVolumeChanged(double v) {
-    if (!mounted || !_volumeKeyPaging) {
-      _savedVolume ??= v;
+    if (!mounted || !_canUseVolumeKeyPaging) {
+      _savedVolume = v;
       return;
     }
     final saved = _savedVolume;
@@ -583,7 +580,23 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     _volumeTurn(next: next);
   }
 
+  Future<void> _captureSystemVolume() async {
+    try {
+      final v = await VolumeController.instance.getVolume();
+      if (mounted) _savedVolume = v;
+    } catch (_) {}
+  }
+
+  Future<void> _restoreSystemVolume() async {
+    final restore = _savedVolume;
+    if (restore == null) return;
+    try {
+      await VolumeController.instance.setVolume(restore);
+    } catch (_) {}
+  }
+
   void _volumeTurn({required bool next}) {
+    if (!_canUseVolumeKeyPaging) return;
     final now = DateTime.now();
     if (now.difference(_lastVolumeTurnAt).inMilliseconds < 300) return;
     _lastVolumeTurnAt = now;
@@ -1032,8 +1045,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     setState(() => _overlayVisible = !_overlayVisible);
     if (_overlayVisible) {
       _exitImmersive();
+      // 菜单显示时恢复系统音量控制（不再拦截音量键翻页）
+      unawaited(_restoreSystemVolume());
     } else {
       _enterImmersive();
+      // 回到全屏阅读时刷新基准音量，避免误触发翻页
+      unawaited(_captureSystemVolume());
     }
   }
 
