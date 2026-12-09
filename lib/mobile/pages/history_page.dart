@@ -13,6 +13,21 @@ import '../reference/models/user_model.dart' as legacy_user;
 import '../reference/utils/history_navigation.dart';
 import '../core/session.dart';
 
+class _HistoryCacheEntry {
+  const _HistoryCacheEntry({required this.items, required this.loadedAt});
+
+  final List<dynamic> items;
+  final DateTime loadedAt;
+
+  bool isFresh(Duration ttl, DateTime now) {
+    final age = now.difference(loadedAt);
+    return !age.isNegative && age < ttl;
+  }
+}
+
+const _historyCacheTtl = Duration(seconds: 30);
+final _historyCache = <String, _HistoryCacheEntry>{};
+
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
 
@@ -140,8 +155,47 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
+  String _historyCacheKey(int page) {
+    final mid = _selectedMid == 0 ? 'all' : _selectedMid;
+    return '$mid-$page';
+  }
+
+  bool _hasFreshHistoryCache(int page) {
+    final cached = _historyCache[_historyCacheKey(page)];
+    return cached != null && cached.isFresh(_historyCacheTtl, DateTime.now());
+  }
+
   Future<void> _fetch(int page) async {
     final generation = _loadGeneration;
+    if (!_hasFreshHistoryCache(page)) {
+      // Cache miss or stale → 设置 loading 并发起请求
+      if (page == 1) {
+        setState(() {
+          _loading = true;
+          _error = null;
+        });
+      } else {
+        setState(() => _loadingMore = true);
+      }
+    } else {
+      // Cache hit → 直接用缓存，无需请求
+      if (page == 1) {
+        final cached = _historyCache[_historyCacheKey(page)]!.items;
+        setState(() {
+          _items = cached.cast<HistoryItem>();
+          _loading = false;
+          _loadingMore = false;
+        });
+        return;
+      } else {
+        final cached = _historyCache[_historyCacheKey(page)]!.items;
+        setState(() {
+          _items = [..._items, ...cached.cast<HistoryItem>()];
+          _loadingMore = false;
+        });
+        return;
+      }
+    }
     if (page == 1) {
       setState(() {
         _loading = true;
@@ -197,6 +251,14 @@ class _HistoryPageState extends State<HistoryPage> {
         _loading = false;
         _loadingMore = false;
       });
+      // 缓存本次请求结果
+      final cachedItems = page == 1
+          ? _items.map((e) => e.toMap()).toList()
+          : _items.map((e) => e.toMap()).toList();
+      _historyCache[_historyCacheKey(page)] = _HistoryCacheEntry(
+        items: cachedItems,
+        loadedAt: DateTime.now(),
+      );
     } catch (error) {
       if (generation != _loadGeneration) return;
       if (!mounted) return;

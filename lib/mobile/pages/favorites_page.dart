@@ -10,6 +10,21 @@ import '../widgets/state_views.dart';
 import '../reference/utils/history_navigation.dart';
 import '../reference/models/user_model.dart' as legacy_user;
 
+class _FavoriteCacheEntry {
+  const _FavoriteCacheEntry({required this.items, required this.loadedAt});
+
+  final List<FavoriteItem> items;
+  final DateTime loadedAt;
+
+  bool isFresh(Duration ttl, DateTime now) {
+    final age = now.difference(loadedAt);
+    return !age.isNegative && age < ttl;
+  }
+}
+
+const _favoriteCacheTtl = Duration(seconds: 30);
+final _favoriteCache = <String, _FavoriteCacheEntry>{};
+
 class FavoritesPage extends StatefulWidget {
   const FavoritesPage({super.key});
 
@@ -60,8 +75,47 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }
   }
 
+  String _favoriteCacheKey(int page) {
+    final mid = _selectedMid == 0 ? 'all' : _selectedMid;
+    return '$mid-$page';
+  }
+
+  bool _hasFreshFavoriteCache(int page) {
+    final cached = _favoriteCache[_favoriteCacheKey(page)];
+    return cached != null && cached.isFresh(_favoriteCacheTtl, DateTime.now());
+  }
+
   Future<void> _fetch(int page) async {
     final generation = _loadGeneration;
+    if (!_hasFreshFavoriteCache(page)) {
+      // Cache miss or stale → 设置 loading 并发起请求
+      if (page == 1) {
+        setState(() {
+          _loading = true;
+          _error = null;
+        });
+      } else {
+        setState(() => _loadingMore = true);
+      }
+    } else {
+      // Cache hit → 直接用缓存，无需请求
+      if (page == 1) {
+        final cached = _favoriteCache[_favoriteCacheKey(page)]!.items;
+        setState(() {
+          _items = page == 1 ? cached : [..._items, ...cached];
+          _loading = false;
+          _loadingMore = false;
+        });
+        return;
+      } else {
+        final cached = _favoriteCache[_favoriteCacheKey(page)]!.items;
+        setState(() {
+          _items = [..._items, ...cached];
+          _loadingMore = false;
+        });
+        return;
+      }
+    }
     if (page == 1) {
       setState(() {
         _loading = true;
@@ -103,6 +157,19 @@ class _FavoritesPageState extends State<FavoritesPage> {
           _loading = false;
           _loadingMore = false;
         });
+        // 缓存本次请求结果
+        final cachedItems = page == 1
+            ? deduped
+            : [
+                ..._items,
+                ...deduped.where(
+                  (it) => !_items.any((x) => x.favoriteId == it.favoriteId),
+                ),
+              ];
+        _favoriteCache[_favoriteCacheKey(page)] = _FavoriteCacheEntry(
+          items: cachedItems,
+          loadedAt: DateTime.now(),
+        );
       } else {
         final result = await _api.fetchFavorites(
           page: page,
@@ -118,6 +185,11 @@ class _FavoritesPageState extends State<FavoritesPage> {
           _loading = false;
           _loadingMore = false;
         });
+        // 缓存本次请求结果
+        _favoriteCache[_favoriteCacheKey(page)] = _FavoriteCacheEntry(
+          items: page == 1 ? result.items : [..._items, ...result.items],
+          loadedAt: DateTime.now(),
+        );
       }
     } catch (error) {
       if (generation != _loadGeneration) return;

@@ -118,6 +118,20 @@ class HistoryItem {
     return (progress / duration).clamp(0.0, 1.0);
   }
 
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'vodId': vodId,
+    'name': name,
+    'pic': pic,
+    'remarks': remarks,
+    'episodeIndex': episodeIndex,
+    'progress': progress,
+    'duration': duration,
+    'time': time,
+    'playSource': playSource,
+    'mid': mid,
+  };
+
   factory HistoryItem.fromJson(Map<String, dynamic> json) {
     return HistoryItem(
       id: asInt(json['ulog_id']),
