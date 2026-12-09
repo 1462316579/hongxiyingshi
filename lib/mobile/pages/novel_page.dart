@@ -1186,23 +1186,36 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   Future<void> _switchSource() async {
+    if (_sources.isEmpty) {
+      try {
+        final chaptersRaw = await _api.fetchNovelChapters(widget.artId);
+        final sources = parseChapterSources(
+          chaptersRaw,
+          fallbackUnit: '章',
+          baseUrl: _api.baseUrl,
+        );
+        if (mounted && sources.isNotEmpty) {
+          setState(() => _sources = sources);
+        }
+      } catch (_) {}
+    }
     if (_sources.length <= 1) {
       showGlassMessage(context, '暂无可切换源');
       return;
     }
     final selected = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: const Color(0xFF17191D),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
+            Padding(
+              padding: const EdgeInsets.all(16),
               child: Text(
                 '切换来源',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -1217,7 +1230,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   style: TextStyle(
                     color: i == _sourceIndex
                         ? GlassPalette.accent
-                        : Colors.white,
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 trailing: i == _sourceIndex
@@ -1263,10 +1276,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           children: [
             Text(
               '目录 · ${_chapters.length} 章',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: GlassPalette.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 10),
@@ -1283,7 +1296,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       fontSize: 13,
                       color: i == _currentIndex
                           ? GlassPalette.accent
-                          : GlassPalette.inkSoft,
+                          : Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: 0.72),
                       fontWeight: i == _currentIndex
                           ? FontWeight.w600
                           : FontWeight.normal,
@@ -1320,7 +1334,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   color: color,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: selected ? GlassPalette.accent : Colors.black12,
+                    color: selected
+                        ? GlassPalette.accent
+                        : Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.2),
                     width: selected ? 2 : 1,
                   ),
                 ),
@@ -1333,20 +1350,23 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                Text(
                   '阅读设置',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    const Text(
+                    Text(
                       '字号',
-                      style: TextStyle(color: GlassPalette.inkSoft),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.72),
+                      ),
                     ),
                     Expanded(
                       child: Slider(
@@ -1364,9 +1384,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   '背景颜色',
-                  style: TextStyle(color: GlassPalette.inkSoft),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.72),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -1416,7 +1439,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                const Text('翻页', style: TextStyle(color: GlassPalette.inkSoft)),
+                Text(
+                  '翻页',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.72),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,

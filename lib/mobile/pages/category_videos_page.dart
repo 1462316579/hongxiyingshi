@@ -111,7 +111,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
   void _onScroll() {
     if (!_controller.hasClients) return;
     final position = _controller.position;
-    if (position.pixels >= position.maxScrollExtent - 320) {
+    if (position.pixels >= position.maxScrollExtent - 600) {
       _loadMore();
     }
   }
@@ -415,6 +415,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                     : (constraints.maxWidth >= 420 ? 4 : 3));
           return CustomScrollView(
             controller: _controller,
+            cacheExtent: 800,
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
             ),

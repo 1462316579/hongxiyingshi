@@ -155,7 +155,12 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                       MaterialPageRoute(builder: (_) => const UserPage()),
                     ),
                   ),
-                  Divider(height: 1, indent: 16, color: Colors.grey.shade200),
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.08),
+                  ),
                   _buildSettingsItem(
                     title: '修改密码',
                     onTap: () => context.pushSafe(
@@ -164,7 +169,12 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                       ),
                     ),
                   ),
-                  Divider(height: 1, indent: 16, color: Colors.grey.shade200),
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.08),
+                  ),
                   _buildSettingsItem(
                     title: '登录设备管理',
                     onTap: () => context.pushSafe(
@@ -173,7 +183,12 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                       ),
                     ),
                   ),
-                  Divider(height: 1, indent: 16, color: Colors.grey.shade200),
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.08),
+                  ),
                   _buildSettingsItem(
                     title: '清除缓存',
                     onTap: _clearCache,
@@ -182,12 +197,17 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                       children: [
                         Text(
                           _cacheSize,
-                          style: TextStyle(fontSize: 14, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: 0.6),
+                          ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right,
-                          color: Colors.grey,
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.45),
                           size: 20,
                         ),
                       ],
@@ -203,7 +223,11 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                 title: '版本管理',
                 trailing: Text(
                   _versionName.isNotEmpty ? _versionName : '-',
-                  style: TextStyle(fontSize: 15, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.6),
+                  ),
                 ),
               ),
             ),
@@ -226,11 +250,22 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            Text(title, style: TextStyle(fontSize: 16, color: Colors.black87)),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
             const Spacer(),
             ?trailing,
             if (onTap != null && trailing == null)
-              const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+              Icon(
+                Icons.chevron_right,
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.45),
+                size: 20,
+              ),
           ],
         ),
       ),

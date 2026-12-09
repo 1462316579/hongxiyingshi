@@ -292,7 +292,11 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
             children: [
               Text(
                 '我的积分',
-                style: TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.68),
+                ),
               ),
               const SizedBox(height: 2),
               Text(
@@ -354,7 +358,11 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
           const SizedBox(height: 8),
           Text(
             '连续 $continuous 天 · 累计 $total 天',
-            style: TextStyle(fontSize: 12, color: GlassPalette.inkSoft),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.68),
+            ),
           ),
           const SizedBox(height: 14),
           GradientButton(
@@ -389,7 +397,8 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                       ? GlassPalette.mint
                       : status == 1
                       ? GlassPalette.amber
-                      : GlassPalette.inkFaint;
+                      : Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.35);
                   return GestureDetector(
                     onTap: status == 1 ? () => _claimMilestone(item) : null,
                     child: SizedBox(

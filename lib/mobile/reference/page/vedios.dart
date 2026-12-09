@@ -4077,58 +4077,66 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 构建内容区域
   Widget _buildContent() {
+    final bool showInitialLoading = _isLoading && _videoDetail == null;
     return Column(
       children: [
         _buildDanmakuTabBar(),
         Expanded(
-          child: PageView(
-            controller: _pageController,
-            onPageChanged: (index) {
-              setState(() {
-                _currentTab = index == 0 ? '简介' : (index == 1 ? '评论' : '影评');
-                if (_currentTab == '影评') {
-                  _fetchScoreDetails();
-                  _fetchScoreReviews();
-                }
-              });
-            },
-            children: [
-              SingleChildScrollView(
-                controller: _mainScrollController,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: showInitialLoading
+              ? const Center(child: CircularProgressIndicator())
+              : PageView(
+                  controller: _pageController,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _currentTab = index == 0
+                          ? '简介'
+                          : (index == 1 ? '评论' : '影评');
+                      if (_currentTab == '影评') {
+                        _fetchScoreDetails();
+                        _fetchScoreReviews();
+                      }
+                    });
+                  },
                   children: [
-                    AdsManager.instance.bannerAdWidget(
-                      enabled: AdsConfig.adDetailBannerEnabled,
-                    ), // 播放器下面SDK广告位
-                    _buildVideoInfo(),
-                    _buildRelatedVideos(),
+                    SingleChildScrollView(
+                      controller: _mainScrollController,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AdsManager.instance.bannerAdWidget(
+                            enabled: AdsConfig.adDetailBannerEnabled,
+                          ), // 播放器下面SDK广告位
+                          _buildVideoInfo(),
+                          _buildRelatedVideos(),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      children: [
+                        CustomAdWidget(
+                          position: 5,
+                          height: 80,
+                          margin: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                        ),
+                        AdsManager.instance.bannerAdWidget(
+                          enabled: AdsConfig.adDetailBannerEnabled,
+                        ),
+                        Expanded(child: _buildComments()),
+                      ],
+                    ),
+                    Column(
+                      children: [
+                        AdsManager.instance.bannerAdWidget(
+                          enabled: AdsConfig.adDetailBannerEnabled,
+                        ),
+                        Expanded(child: _buildReviews()),
+                      ],
+                    ),
                   ],
                 ),
-              ),
-              Column(
-                children: [
-                  CustomAdWidget(
-                    position: 5,
-                    height: 80,
-                    margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  ),
-                  AdsManager.instance.bannerAdWidget(
-                    enabled: AdsConfig.adDetailBannerEnabled,
-                  ),
-                  Expanded(child: _buildComments()),
-                ],
-              ),
-              Column(
-                children: [
-                  AdsManager.instance.bannerAdWidget(
-                    enabled: AdsConfig.adDetailBannerEnabled,
-                  ),
-                  Expanded(child: _buildReviews()),
-                ],
-              ),
-            ],
-          ),
         ),
       ],
     );
@@ -4137,6 +4145,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   // 构建视频信息区域
   Widget _buildVideoInfo() {
     if (_videoDetail == null) {
+      if (_isLoading) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 48),
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
       return const SizedBox.shrink();
     }
 

@@ -60,7 +60,7 @@ class _CategoriesPageState extends State<CategoriesPage>
   void _onScroll() {
     if (!_gridController.hasClients) return;
     final position = _gridController.position;
-    if (position.pixels >= position.maxScrollExtent - 320) {
+    if (position.pixels >= position.maxScrollExtent - 600) {
       _loadMore();
     }
   }
@@ -440,6 +440,7 @@ class _CategoriesPageState extends State<CategoriesPage>
               : (constraints.maxWidth >= 330 ? 3 : 2);
           return GridView.builder(
             controller: _gridController,
+            cacheExtent: 800,
             padding: const EdgeInsets.fromLTRB(8, 2, 18, 120),
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),

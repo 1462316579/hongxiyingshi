@@ -86,7 +86,11 @@ class _SettingsPageState extends State<SettingsPage> {
           Text(
             '将清除登录态、接口地址和本地缓存设置。',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: GlassPalette.inkFaint),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Theme.of(sheetContext).colorScheme.onSurface
+                  .withValues(alpha: 0.6),
+            ),
           ),
           const SizedBox(height: 22),
           SizedBox(

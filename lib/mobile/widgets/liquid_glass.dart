@@ -623,20 +623,21 @@ class SectionHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.3,
-                    color: GlassPalette.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: GlassPalette.inkFaint,
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.6),
                     ),
                   ),
                 ],
@@ -647,7 +648,8 @@ class SectionHeader extends StatelessWidget {
             TextButton(
               onPressed: onTapTrailing,
               style: TextButton.styleFrom(
-                foregroundColor: GlassPalette.inkSoft,
+                foregroundColor: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.72),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
