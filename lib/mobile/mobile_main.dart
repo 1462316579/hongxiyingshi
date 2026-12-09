@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -19,17 +21,17 @@ Future<void> runMobileApp() async {
   try {
     await Session.instance.init();
   } catch (e, st) {
-    debugPrint('Session init failed: $e\n$st');
+    appLog('Session init failed: $e\n$st');
   }
   try {
     MediaKit.ensureInitialized();
   } catch (e, st) {
-    debugPrint('MediaKit init failed: $e\n$st');
+    appLog('MediaKit init failed: $e\n$st');
   }
   try {
     await UserStore().init();
   } catch (e, st) {
-    debugPrint('UserStore init failed: $e\n$st');
+    appLog('UserStore init failed: $e\n$st');
   }
   unawaited(AdsManager.instance.init());
   await _requestStartupPermissions();
@@ -83,8 +85,8 @@ Future<void> _requestStartupPermissions() async {
   try {
     // 首次启动时统一申请常用权限；已授权/系统不支持的权限会被系统自动忽略。
     final statuses = await permissions.request();
-    debugPrint('Startup permissions: $statuses');
+    appLog('Startup permissions: $statuses');
   } catch (e) {
-    debugPrint('Startup permission request failed: $e');
+    appLog('Startup permission request failed: $e');
   }
 }

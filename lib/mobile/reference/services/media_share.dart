@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -24,9 +26,9 @@ Future<void> showMediaShareSheet({
     if (posterUrl.trim().isEmpty) return null;
     try {
       final url = api.resolveServerUrl(posterUrl);
-      final response = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 8));
+      final uri = Uri.tryParse(url);
+      if (uri == null) return null;
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
       final dir = await getTemporaryDirectory();
       final ext = _posterExtension(url);
@@ -36,7 +38,7 @@ Future<void> showMediaShareSheet({
       await file.writeAsBytes(response.bodyBytes);
       return file;
     } catch (e) {
-      debugPrint('准备分享海报失败: $e');
+      appLog('准备分享海报失败: $e');
       return null;
     }
   }

@@ -30,7 +30,6 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
 
   int? _selectedVodId;
   String _selectedVodName = '';
-  String _selectedVodPic = '';
   bool _busy = false;
   bool _obscure = true;
 
@@ -64,7 +63,6 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
     setState(() {
       _selectedVodId = picked.id;
       _selectedVodName = picked.name;
-      _selectedVodPic = picked.pic;
       _titleCtrl.text = picked.name;
     });
   }

@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:convert';
 import 'dart:async';
 
@@ -383,7 +385,7 @@ class OvoApiManager {
       final result = await ApiClient.instance.get(path, query: queryParameters);
       return _resolveMediaUrls(result);
     } catch (e) {
-      debugPrint('GET请求失败: $e');
+      appLog('GET请求失败: $e');
       rethrow;
     }
   }
@@ -395,7 +397,7 @@ class OvoApiManager {
       final result = await ApiClient.instance.post(path, data: data);
       return _resolveMediaUrls(result);
     } catch (e) {
-      debugPrint('POST请求失败: $e');
+      appLog('POST请求失败: $e');
       rethrow;
     }
   }
@@ -446,7 +448,7 @@ class OvoApiManager {
       );
       return await _handleResponse(response);
     } catch (e) {
-      debugPrint('DELETE请求失败: $e');
+      appLog('DELETE请求失败: $e');
       rethrow;
     }
   }
@@ -513,8 +515,8 @@ class OvoApiManager {
     int timestamp,
   ) async {
     try {
-      debugPrint('开始解密数据: $encryptedData');
-      debugPrint('时间戳: $timestamp');
+      appLog('开始解密数据: $encryptedData');
+      appLog('时间戳: $timestamp');
 
       // 获取加密密钥
       final key = getEncryptKey();
@@ -524,33 +526,33 @@ class OvoApiManager {
 
       // Base64解码
       final Uint8List decodedData = base64Decode(encryptedData);
-      debugPrint('Base64解码后数据长度: ${decodedData.length}');
+      appLog('Base64解码后数据长度: ${decodedData.length}');
 
       // 根据时间戳生成IV (api.php中timestamp是毫秒，这里需要秒)
       final int timestampInSeconds = (timestamp / 1000).floor();
-      debugPrint('时间戳(秒): $timestampInSeconds');
-      debugPrint('哈希输入: $timestampInSeconds');
+      appLog('时间戳(秒): $timestampInSeconds');
+      appLog('哈希输入: $timestampInSeconds');
 
       final String fullHash = sha256
           .convert(utf8.encode(timestampInSeconds.toString()))
           .toString();
-      debugPrint('完整哈希: $fullHash');
+      appLog('完整哈希: $fullHash');
 
       final String ivString = fullHash.substring(0, 16);
-      debugPrint('IV字符串: $ivString');
+      appLog('IV字符串: $ivString');
 
       // 确保密钥长度为16字节（AES-128-CBC）
       final String keyString = key.length > 16
           ? key.substring(0, 16)
           : key.padRight(16, '0');
-      debugPrint('16字节密钥: $keyString');
+      appLog('16字节密钥: $keyString');
 
       // 创建AES密钥和IV
       final encrypt.Key aesKey = encrypt.Key.fromUtf8(keyString);
       final encrypt.IV iv = encrypt.IV.fromUtf8(ivString);
 
       // 输出IV的十六进制表示，便于调试
-      debugPrint(
+      appLog(
         'IV: ${ivString.codeUnits.map((e) => e.toRadixString(16).padLeft(2, '0')).join('')}',
       );
 
@@ -563,10 +565,10 @@ class OvoApiManager {
 
       // JSON解码
       final Map<String, dynamic> decryptedData = jsonDecode(decrypted);
-      debugPrint('解密后数据: $decryptedData');
+      appLog('解密后数据: $decryptedData');
       return decryptedData;
     } catch (e) {
-      debugPrint('解密失败: $e');
+      appLog('解密失败: $e');
       return null;
     }
   }
@@ -606,7 +608,7 @@ class OvoApiManager {
       await ApiClient.instance.delete('/v1/user/favorites/$favoriteId');
       return true;
     } catch (e) {
-      debugPrint('删除收藏失败: $e');
+      appLog('删除收藏失败: $e');
       return false;
     }
   }
@@ -670,7 +672,7 @@ class OvoApiManager {
       return result;
     } else {
       // 如果是其他类型，则返回空Map
-      debugPrint('分类视频数据格式不符合预期: $result');
+      appLog('分类视频数据格式不符合预期: $result');
       return {
         'list': [],
         'type': {'type_id': typeId, 'type_name': '', 'type_en': ''},
@@ -702,7 +704,7 @@ class OvoApiManager {
         );
       }
     } catch (e) {
-      debugPrint('获取模块配置失败: $e');
+      appLog('获取模块配置失败: $e');
     }
     return <String, dynamic>{};
   }
@@ -730,7 +732,7 @@ class OvoApiManager {
         };
       }
     } catch (e) {
-      debugPrint('获取公告失败: $e');
+      appLog('获取公告失败: $e');
     }
     return {'list': <dynamic>[], 'total': 0, 'page': page, 'limit': limit};
   }
@@ -744,7 +746,7 @@ class OvoApiManager {
       );
       if (result is Map<String, dynamic>) return result;
     } catch (e) {
-      debugPrint('获取公告详情失败: $e');
+      appLog('获取公告详情失败: $e');
     }
     return <String, dynamic>{};
   }
@@ -757,7 +759,7 @@ class OvoApiManager {
         queryParameters: {'vod_id': vodId, 'episode_index': episodeIndex},
       );
     } catch (e) {
-      debugPrint('获取弹幕失败: $e');
+      appLog('获取弹幕失败: $e');
       rethrow;
     }
   }
@@ -784,7 +786,7 @@ class OvoApiManager {
         },
       );
     } catch (e) {
-      debugPrint('发送弹幕失败: $e');
+      appLog('发送弹幕失败: $e');
       rethrow;
     }
   }
@@ -797,7 +799,7 @@ class OvoApiManager {
         return result['list'] as List<dynamic>;
       }
     } catch (e) {
-      debugPrint('获取广告配置失败: $e');
+      appLog('获取广告配置失败: $e');
     }
     return <dynamic>[];
   }
@@ -1004,7 +1006,7 @@ class OvoApiManager {
         if (resolved.isNotEmpty) return resolved;
       }
     } catch (e) {
-      debugPrint('解析播放地址失败，使用原始地址: $e');
+      appLog('解析播放地址失败，使用原始地址: $e');
     }
     return rawUrl;
   }
@@ -1034,7 +1036,7 @@ class OvoApiManager {
         if (resolved.isNotEmpty) return resolved;
       }
     } catch (e) {
-      debugPrint('调用小说/漫画解析接口失败，使用原始地址: $e');
+      appLog('调用小说/漫画解析接口失败，使用原始地址: $e');
     }
     return rawUrl;
   }
@@ -1042,7 +1044,7 @@ class OvoApiManager {
   /// 获取视频详情
   Future<Map<String, dynamic>> getVideoDetail(int vodId) async {
     try {
-      debugPrint('获取视频详情，ID: $vodId');
+      appLog('获取视频详情，ID: $vodId');
 
       // 获取视频详情数据
       final dynamic result = await MobileApi.instance
@@ -1051,15 +1053,15 @@ class OvoApiManager {
 
       // 检查返回的数据结构
       if (result is Map<String, dynamic>) {
-        debugPrint('获取视频详情成功: ${result.keys}');
+        appLog('获取视频详情成功: ${result.keys}');
         return result;
       } else {
         // 如果是其他类型，则抛出异常
-        debugPrint('视频详情数据格式不符合预期: $result');
+        appLog('视频详情数据格式不符合预期: $result');
         throw Exception('视频详情数据格式不符合预期');
       }
     } catch (e) {
-      debugPrint('获取视频详情失败: $e');
+      appLog('获取视频详情失败: $e');
       rethrow;
     }
   }
@@ -1113,7 +1115,7 @@ class OvoApiManager {
 
       return result;
     } catch (e) {
-      debugPrint('解析播放地址失败: $e');
+      appLog('解析播放地址失败: $e');
       return [];
     }
   }
@@ -1158,7 +1160,7 @@ class OvoApiManager {
         };
       }
     } catch (e) {
-      debugPrint('获取评论列表异常: $e');
+      appLog('获取评论列表异常: $e');
       return {'code': 5001, 'msg': '获取评论列表异常: ${e.toString()}', 'list': []};
     }
   }
@@ -1201,7 +1203,7 @@ class OvoApiManager {
         'msg': response is Map ? (response['msg'] ?? '发表评论失败') : '发表评论失败',
       };
     } catch (e) {
-      debugPrint('发表评论异常: $e');
+      appLog('发表评论异常: $e');
       return {'code': 5002, 'msg': '发表评论异常: ${e.toString()}'};
     }
   }
@@ -1225,7 +1227,7 @@ class OvoApiManager {
         };
       }
     } catch (e) {
-      debugPrint('点赞评论异常: $e');
+      appLog('点赞评论异常: $e');
       return {'code': 5003, 'msg': '点赞评论异常: ${e.toString()}'};
     }
   }
@@ -1249,7 +1251,7 @@ class OvoApiManager {
         };
       }
     } catch (e) {
-      debugPrint('删除评论异常: $e');
+      appLog('删除评论异常: $e');
       return {'code': 5004, 'msg': '删除评论异常: ${e.toString()}'};
     }
   }
@@ -1402,7 +1404,7 @@ class OvoApiManager {
       );
       return result;
     } catch (e) {
-      debugPrint('获取平均分失败: $e');
+      appLog('获取平均分失败: $e');
       rethrow;
     }
   }
@@ -1416,7 +1418,7 @@ class OvoApiManager {
       );
       return result;
     } catch (e) {
-      debugPrint('获取评分详情失败: $e');
+      appLog('获取评分详情失败: $e');
       rethrow;
     }
   }
@@ -1438,7 +1440,7 @@ class OvoApiManager {
       final result = await post('/v1/score/add', data: data);
       return result;
     } catch (e) {
-      debugPrint('新增评分失败: $e');
+      appLog('新增评分失败: $e');
       rethrow;
     }
   }
@@ -1455,7 +1457,7 @@ class OvoApiManager {
         queryParameters: {'vod_id': vodId, 'page': page, 'limit': limit},
       );
     } catch (e) {
-      debugPrint('获取影评列表失败: $e');
+      appLog('获取影评列表失败: $e');
       rethrow;
     }
   }
@@ -1468,7 +1470,7 @@ class OvoApiManager {
         data: {'review_id': reviewId, 'comment_id': reviewId},
       );
     } catch (e) {
-      debugPrint('影评点赞失败: $e');
+      appLog('影评点赞失败: $e');
       rethrow;
     }
   }
@@ -1478,7 +1480,7 @@ class OvoApiManager {
     try {
       return await post('/v1/score/report', data: {'review_id': reviewId});
     } catch (e) {
-      debugPrint('影评举报失败: $e');
+      appLog('影评举报失败: $e');
       rethrow;
     }
   }
@@ -1488,7 +1490,7 @@ class OvoApiManager {
     try {
       return await get('/v1/user/register_config');
     } catch (e) {
-      debugPrint('获取注册配置失败: $e');
+      appLog('获取注册配置失败: $e');
       rethrow;
     }
   }
@@ -1501,7 +1503,7 @@ class OvoApiManager {
     try {
       return await post('/v1/user/send_code', data: {'ac': ac, 'to': to});
     } catch (e) {
-      debugPrint('发送验证码失败: $e');
+      appLog('发送验证码失败: $e');
       rethrow;
     }
   }
@@ -1598,7 +1600,7 @@ class OvoApiManager {
       final result = await post('/v1/user/register', data: data);
       return result;
     } catch (e) {
-      debugPrint('注册失败: $e');
+      appLog('注册失败: $e');
       rethrow;
     }
   }
@@ -1646,7 +1648,7 @@ class OvoApiManager {
       await delete('/v1/user/history/$historyId');
       return true;
     } catch (e) {
-      debugPrint('删除单个历史记录失败: $e');
+      appLog('删除单个历史记录失败: $e');
       return false;
     }
   }
@@ -1658,7 +1660,7 @@ class OvoApiManager {
       await delete('/v1/user/history/all$query');
       return true;
     } catch (e) {
-      debugPrint('删除全部历史记录失败: $e');
+      appLog('删除全部历史记录失败: $e');
       return false;
     }
   }
@@ -1729,7 +1731,7 @@ class OvoApiManager {
       }
       return null;
     } catch (e) {
-      debugPrint('获取正在观看人数失败: $e');
+      appLog('获取正在观看人数失败: $e');
       return null;
     }
   }
@@ -1739,7 +1741,7 @@ class OvoApiManager {
     try {
       return await MobileApi.instance.isLiked(vodId);
     } catch (e) {
-      debugPrint('查询视频点赞状态失败: $e');
+      appLog('查询视频点赞状态失败: $e');
       return false;
     }
   }
@@ -1754,7 +1756,7 @@ class OvoApiManager {
       await MobileApi.instance.toggleLike(vodId: vodId, like: like);
       return {'zan': like};
     } catch (e) {
-      debugPrint('视频点赞/取消点赞失败: $e');
+      appLog('视频点赞/取消点赞失败: $e');
       return {'zan': false, 'vod_up': 0};
     }
   }
@@ -1764,7 +1766,7 @@ class OvoApiManager {
     try {
       return await MobileApi.instance.isFavorite(vodId, mid: mid);
     } catch (e) {
-      debugPrint('查询视频收藏状态失败: $e');
+      appLog('查询视频收藏状态失败: $e');
       return false;
     }
   }
@@ -1779,7 +1781,7 @@ class OvoApiManager {
       );
       return true;
     } catch (e) {
-      debugPrint('添加收藏失败: $e');
+      appLog('添加收藏失败: $e');
       return false;
     }
   }
@@ -1794,7 +1796,7 @@ class OvoApiManager {
       );
       return true;
     } catch (e) {
-      debugPrint('取消收藏失败: $e');
+      appLog('取消收藏失败: $e');
       return false;
     }
   }

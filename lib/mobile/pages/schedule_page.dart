@@ -26,7 +26,7 @@ class _SchedulePageState extends State<SchedulePage>
   late final List<DateTime> _dates;
   final _bannerController = PageController();
   Timer? _bannerTimer;
-  int _bannerCount = 0;
+
   static const _cacheTtl = Duration(minutes: 10);
   static String? _cachedBase;
   static DateTime? _cachedAt;
@@ -104,7 +104,6 @@ class _SchedulePageState extends State<SchedulePage>
   void _startBanner() {
     _bannerTimer?.cancel();
     final count = _data['banner']?.length ?? 0;
-    _bannerCount = count;
     if (count < 2) return;
     if (!_bannerController.hasClients) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -137,64 +136,6 @@ class _SchedulePageState extends State<SchedulePage>
   }
 
   String _scheduleKey(int dayIndex) => '${dayIndex + 1 + 7 * _weekOffset}';
-
-  Widget _buildBanner(List<VideoItem> videos) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(
-        height: 150,
-        child: PageView.builder(
-          controller: _bannerController,
-          itemCount: videos.length > 1 ? videos.length * 10000 : videos.length,
-          onPageChanged: (index) {
-            if (_bannerCount > 1 && index >= _bannerCount * 9999) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted && _bannerController.hasClients) {
-                  _bannerController.jumpToPage(
-                    _bannerCount * 5000 + index % _bannerCount,
-                  );
-                }
-              });
-            }
-          },
-          itemBuilder: (context, index) {
-            final video = videos[index % videos.length];
-            final url = _api.imageUrl(video.pic);
-            return InkWell(
-              onTap: () => openGlassPage(context, DetailPage(vodId: video.id)),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const ColoredBox(color: Colors.black54),
-                  if (url.isNotEmpty)
-                    Image.network(
-                      url,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      color: Colors.black54,
-                      child: Text(
-                        video.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    ),
-  );
 
   List<VideoItem> _itemsFor(String key) {
     final dayIndex = (int.parse(key) - 1) % 7;

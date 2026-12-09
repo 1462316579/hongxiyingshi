@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:idsfun/mobile/core/app_log.dart';
 
 /// Banner数据模型类
 class BannerModel {
@@ -23,7 +23,7 @@ class BannerModel {
   /// @return BannerModel对象
   factory BannerModel.fromJson(Map<String, dynamic> json) {
     // 打印原始JSON数据，便于调试
-    debugPrint('Banner原始JSON数据: $json');
+    appLog('Banner原始JSON数据: $json');
 
     // 增强类型安全处理，支持多种可能的字段名
     return BannerModel(
@@ -45,7 +45,7 @@ class BannerModel {
     }
 
     // 如果找不到匹配的字段，返回默认值
-    debugPrint('警告: 找不到ID字段，使用默认值0');
+    appLog('警告: 找不到ID字段，使用默认值0');
     return 0;
   }
 
@@ -63,7 +63,7 @@ class BannerModel {
     }
 
     // 如果找不到匹配的字段，返回默认值
-    debugPrint('警告: 找不到名称字段，使用默认值"未知名称"');
+    appLog('警告: 找不到名称字段，使用默认值"未知名称"');
     return '未知名称';
   }
 
@@ -88,7 +88,7 @@ class BannerModel {
 
     // 如果找不到匹配的字段，返回默认值
     if (url == null) {
-      debugPrint('警告: 找不到图片URL字段，使用默认值""');
+      appLog('警告: 找不到图片URL字段，使用默认值""');
       return '';
     }
 

@@ -1,3 +1,4 @@
+import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:flutter/material.dart';
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -79,7 +80,7 @@ class _ClassifyModuleState extends State<ClassifyModule> {
         });
       }
     } catch (e) {
-      debugPrint('获取分类视频失败: $e');
+      appLog('获取分类视频失败: $e');
       if (mounted) {
         setState(() {
           _errorMessage = '获取分类视频失败: $e';
@@ -408,7 +409,6 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
   bool _showFilter = true;
-  double _lastScrollOffset = 0;
   // 扩展分类相关
   Map<String, List<String>> _extendOptions = {};
   String _selectedArea = '全部';
@@ -445,7 +445,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
           await UserStore.saveExtends(widget.typeId, res);
         }
       } catch (e) {
-        debugPrint('请求扩展筛选失败，回退缓存: $e');
+        appLog('请求扩展筛选失败，回退缓存: $e');
       }
       res ??= await UserStore.getExtends(widget.typeId);
       if (res != null) {
@@ -487,7 +487,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
         }
       }
     } catch (e) {
-      debugPrint('获取扩展分类失败: $e');
+      appLog('获取扩展分类失败: $e');
     }
   }
 
@@ -555,7 +555,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
         });
       }
     } catch (e) {
-      debugPrint('获取分类视频失败: $e');
+      appLog('获取分类视频失败: $e');
       if (mounted) {
         setState(() {
           _errorMessage = '获取分类视频失败: $e';
@@ -617,7 +617,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
         });
       }
     } catch (e) {
-      debugPrint('加载更多分类视频失败: $e');
+      appLog('加载更多分类视频失败: $e');
       if (mounted) {
         setState(() {
           _isLoadingMore = false;
@@ -1136,7 +1136,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
           await UserStore.saveExtends(widget.typeId, res);
         }
       } catch (e) {
-        debugPrint('请求扩展筛选失败，回退缓存: $e');
+        appLog('请求扩展筛选失败，回退缓存: $e');
       }
       res ??= await UserStore.getExtends(widget.typeId);
       if (res != null) {
@@ -1178,7 +1178,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
         }
       }
     } catch (e) {
-      debugPrint('获取扩展分类失败: $e');
+      appLog('获取扩展分类失败: $e');
     }
   }
 
@@ -1246,7 +1246,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
         });
       }
     } catch (e) {
-      debugPrint('获取分类视频失败: $e');
+      appLog('获取分类视频失败: $e');
       if (mounted) {
         setState(() {
           _errorMessage = '获取分类视频失败: $e';
@@ -1308,7 +1308,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
         });
       }
     } catch (e) {
-      debugPrint('加载更多分类视频失败: $e');
+      appLog('加载更多分类视频失败: $e');
       if (mounted) {
         setState(() {
           _isLoadingMore = false;

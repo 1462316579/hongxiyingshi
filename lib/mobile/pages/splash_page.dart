@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -44,7 +46,7 @@ class _SplashPageState extends State<SplashPage> {
         Permission.notification,
       ];
       final statuses = await permissions.request();
-      debugPrint('Base permissions: $statuses');
+      appLog('Base permissions: $statuses');
     } catch (_) {}
   }
 
@@ -123,7 +125,7 @@ class _SplashPageState extends State<SplashPage> {
         callBack: YFSplashCallBack(
           onClose: _goNext,
           onError: (code, message) {
-            debugPrint('开屏广告错误: $code $message');
+            appLog('开屏广告错误: $code $message');
             _goNext();
           },
         ),

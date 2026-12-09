@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -107,7 +109,7 @@ class AdsManager {
         _lastDetailRewardAt = DateTime.now();
         return; // 弹激励视频时不再弹插屏
       } catch (e) {
-        debugPrint('详情页激励视频失败，回退插屏: $e');
+        appLog('详情页激励视频失败，回退插屏: $e');
       }
     }
     final n = AdsConfig.adDetailInsertTimes;
@@ -125,7 +127,7 @@ class AdsManager {
       _lastDownloadRewardAt = DateTime.now();
       return true;
     } catch (e) {
-      debugPrint('下载激励视频失败: $e');
+      appLog('下载激励视频失败: $e');
       return false;
     }
   }
@@ -139,7 +141,7 @@ class AdsManager {
       _lastCuigengRewardAt = DateTime.now();
       return true;
     } catch (e) {
-      debugPrint('催更激励视频失败: $e');
+      appLog('催更激励视频失败: $e');
       return false;
     }
   }
@@ -181,33 +183,32 @@ class AdsManager {
   void _ensureYfAdStream() {
     _yfAdStream ??= FlutterAdStream.initAdStream(
       interstitialCallBack: YFInterstitialCallBack(
-        onLoad: () => debugPrint('雨枫插屏广告读取'),
-        onClick: () => debugPrint('雨枫插屏广告点击'),
-        onClose: () => debugPrint('雨枫插屏广告关闭'),
-        onError: (code, msg) => debugPrint('雨枫插屏广告错误: $code $msg'),
-        onExposure: () => debugPrint('雨枫插屏广告展示'),
+        onLoad: () => appLog('雨枫插屏广告读取'),
+        onClick: () => appLog('雨枫插屏广告点击'),
+        onClose: () => appLog('雨枫插屏广告关闭'),
+        onError: (code, msg) => appLog('雨枫插屏广告错误: $code $msg'),
+        onExposure: () => appLog('雨枫插屏广告展示'),
       ),
       flutterRewardCallback: YFRewardCallBack(
-        onLoad: () => debugPrint('激励广告读取'),
-        onExposure: () => debugPrint('激励广告展示'),
-        onClick: () => debugPrint('激励广告点击'),
-        onClose: () => debugPrint('激励广告关闭'),
-        onError: (code, message) =>
-            debugPrint('激励广告错误，code:$code,msg:$message'),
-        onVideoComplete: () => debugPrint('激励播放完成'),
-        onReward: () => debugPrint('激励回调'),
+        onLoad: () => appLog('激励广告读取'),
+        onExposure: () => appLog('激励广告展示'),
+        onClick: () => appLog('激励广告点击'),
+        onClose: () => appLog('激励广告关闭'),
+        onError: (code, message) => appLog('激励广告错误，code:$code,msg:$message'),
+        onVideoComplete: () => appLog('激励播放完成'),
+        onReward: () => appLog('激励回调'),
       ),
     );
   }
 
   Future<void> init() async {
     if (isDesktopPlatform) {
-      debugPrint('桌面端跳过广告 SDK');
+      appLog('桌面端跳过广告 SDK');
       return;
     }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
       // iOS 暂不接入 SDK 广告，避免插件初始化导致启动异常。
-      debugPrint('iOS 暂不初始化 SDK 广告');
+      appLog('iOS 暂不初始化 SDK 广告');
       try {
         final data = await MobileApi.instance.getLegacy(
           '/v1/advert/config?platform=mobile',
@@ -222,7 +223,7 @@ class AdsManager {
           }
         }
       } catch (e) {
-        debugPrint('iOS 加载自定义广告配置失败: $e');
+        appLog('iOS 加载自定义广告配置失败: $e');
       }
       revision.value++;
       return;
@@ -251,7 +252,7 @@ class AdsManager {
         AdsConfig.apply(data);
       }
     } catch (e) {
-      debugPrint('加载广告配置失败: $e');
+      appLog('加载广告配置失败: $e');
     }
     revision.value++;
 
@@ -263,7 +264,7 @@ class AdsManager {
   Future<void> _initPangle() async {
     if (_initialized) return;
     if (!AdsConfig.pangleEnabled || AdsConfig.pangleAppId.isEmpty) {
-      debugPrint('穿山甲广告未开启或未配置 appId，跳过 SDK 注册');
+      appLog('穿山甲广告未开启或未配置 appId，跳过 SDK 注册');
       return;
     }
     try {
@@ -302,51 +303,51 @@ class AdsManager {
       );
       _initialized = result == true;
       revision.value++;
-      debugPrint('穿山甲 SDK 注册结果: $_initialized');
+      appLog('穿山甲 SDK 注册结果: $_initialized');
     } catch (e) {
-      debugPrint('穿山甲 SDK 注册失败: $e');
+      appLog('穿山甲 SDK 注册失败: $e');
     }
   }
 
   Future<void> _initYf() async {
     if (_yfInitialized) return;
     if (!AdsConfig.yfEnabled || AdsConfig.yfAppId.isEmpty) {
-      debugPrint('雨枫广告未开启或未配置 appId，跳过 SDK 注册');
+      appLog('雨枫广告未开启或未配置 appId，跳过 SDK 注册');
       return;
     }
     try {
       _yfAdStream?.cancel();
       _yfAdStream = FlutterAdStream.initAdStream(
         flutterRewardCallback: YFRewardCallBack(
-          onLoad: () => debugPrint('雨枫激励广告加载'),
-          onExposure: () => debugPrint('雨枫激励广告曝光'),
-          onClick: () => debugPrint('雨枫激励广告点击'),
-          onClose: () => debugPrint('雨枫激励广告关闭'),
-          onError: (code, message) => debugPrint('雨枫激励广告错误: $code $message'),
-          onVideoComplete: () => debugPrint('雨枫激励视频播放完成'),
-          onReward: () => debugPrint('雨枫激励回调'),
+          onLoad: () => appLog('雨枫激励广告加载'),
+          onExposure: () => appLog('雨枫激励广告曝光'),
+          onClick: () => appLog('雨枫激励广告点击'),
+          onClose: () => appLog('雨枫激励广告关闭'),
+          onError: (code, message) => appLog('雨枫激励广告错误: $code $message'),
+          onVideoComplete: () => appLog('雨枫激励视频播放完成'),
+          onReward: () => appLog('雨枫激励回调'),
         ),
         interstitialCallBack: YFInterstitialCallBack(
-          onLoad: () => debugPrint('雨枫插屏广告加载'),
-          onExposure: () => debugPrint('雨枫插屏广告曝光'),
-          onClick: () => debugPrint('雨枫插屏广告点击'),
-          onClose: () => debugPrint('雨枫插屏广告关闭'),
-          onError: (code, msg) => debugPrint('雨枫插屏广告错误: $code $msg'),
+          onLoad: () => appLog('雨枫插屏广告加载'),
+          onExposure: () => appLog('雨枫插屏广告曝光'),
+          onClick: () => appLog('雨枫插屏广告点击'),
+          onClose: () => appLog('雨枫插屏广告关闭'),
+          onError: (code, msg) => appLog('雨枫插屏广告错误: $code $msg'),
         ),
       );
       final ok = await _yfPlugin.initSdk(AdsConfig.yfAppId);
       _yfInitialized = ok == true;
       revision.value++;
-      debugPrint('雨枫 SDK 初始化结果: $_yfInitialized');
+      appLog('雨枫 SDK 初始化结果: $_yfInitialized');
     } catch (e) {
-      debugPrint('雨枫 SDK 初始化失败: $e');
+      appLog('雨枫 SDK 初始化失败: $e');
     }
   }
 
   Future<void> _initAdMill() async {
     if (_adMillInitialized || _huijingInitialized) return;
     if (!AdsConfig.adMillEnabled || AdsConfig.adMillAppId.isEmpty) {
-      debugPrint('Ad-Mill广告未开启或未配置 appId，跳过 SDK 注册');
+      appLog('Ad-Mill广告未开启或未配置 appId，跳过 SDK 注册');
       return;
     }
     try {
@@ -354,15 +355,15 @@ class AdsManager {
         await HjAd.init(AdsConfig.adMillAppId);
         _huijingInitialized = true;
         revision.value++;
-        debugPrint('Huijing(iOS) SDK 初始化完成');
+        appLog('Huijing(iOS) SDK 初始化完成');
         return;
       }
       _adMillPlugin.initAd(AdsConfig.adMillAppId, 1);
       _adMillInitialized = true;
       revision.value++;
-      debugPrint('Ad-Mill SDK 初始化完成');
+      appLog('Ad-Mill SDK 初始化完成');
     } catch (e) {
-      debugPrint('Ad-Mill SDK 初始化失败: $e');
+      appLog('Ad-Mill SDK 初始化失败: $e');
     }
   }
 
@@ -387,7 +388,7 @@ class AdsManager {
                 onExposure: onShow,
                 onClose: onHide,
                 onError: (code, message) {
-                  debugPrint('雨枫banner错误: $code $message');
+                  appLog('雨枫banner错误: $code $message');
                   onHide();
                 },
               ),
@@ -432,7 +433,7 @@ class AdsManager {
               callBack: FlutterUnionadBannerCallBack(
                 onShow: () => onShow(),
                 onFail: (error) {
-                  debugPrint('banner广告加载失败: $error');
+                  appLog('banner广告加载失败: $error');
                   onHide();
                 },
               ),
@@ -462,7 +463,7 @@ class AdsManager {
         listener: _HjSplashCb(),
       );
       ad.loadAd().then((_) => ad.showAd()).catchError((e) {
-        debugPrint('Huijing开屏失败: $e');
+        appLog('Huijing开屏失败: $e');
       });
       return const SizedBox.shrink();
     }
@@ -470,9 +471,9 @@ class AdsManager {
       // Ad-Mill 开屏为原生全屏调用，无 Flutter widget。
       _adMillPlugin.loadAndShowSplash(
         adMillId,
-        onSplashClosed: () => debugPrint('Ad-Mill开屏关闭'),
+        onSplashClosed: () => appLog('Ad-Mill开屏关闭'),
         onSplashAdFailToLoad: (code, msg, pid) =>
-            debugPrint('Ad-Mill开屏失败: $code $msg'),
+            appLog('Ad-Mill开屏失败: $code $msg'),
       );
     }
     return const SizedBox.shrink();
@@ -502,7 +503,7 @@ class AdsManager {
           userID: '',
         );
       } catch (e) {
-        debugPrint('激励视频预加载失败: $e');
+        appLog('激励视频预加载失败: $e');
       }
     }
   }
@@ -590,10 +591,10 @@ class AdsManager {
           final res = extra != null && extra.isNotEmpty
               ? await _yfPlugin.rewardWithExtra(yfId, extra)
               : await _yfPlugin.reward(yfId);
-          debugPrint('雨枫激励广告调用结果: $res');
+          appLog('雨枫激励广告调用结果: $res');
           return;
         } catch (e) {
-          debugPrint('雨枫激励视频展示失败: $e');
+          appLog('雨枫激励视频展示失败: $e');
           rethrow;
         }
       }
@@ -607,7 +608,7 @@ class AdsManager {
           await _showHuijingRewardAd(adMillId, extra: extra);
           return;
         } catch (e) {
-          debugPrint('Huijing激励视频展示失败: $e');
+          appLog('Huijing激励视频展示失败: $e');
           rethrow;
         }
       }
@@ -620,11 +621,11 @@ class AdsManager {
             onVideoAdLoadSuccess: (_) =>
                 _adMillPlugin.showReward(<String, dynamic>{}),
             onVideoAdLoadError: (code, msg, pid) =>
-                debugPrint('Ad-Mill激励加载失败: $code $msg'),
+                appLog('Ad-Mill激励加载失败: $code $msg'),
           );
           return;
         } catch (e) {
-          debugPrint('Ad-Mill激励视频展示失败: $e');
+          appLog('Ad-Mill激励视频展示失败: $e');
           rethrow;
         }
       }
@@ -638,7 +639,7 @@ class AdsManager {
           await FlutterUnionad.showRewardVideoAd();
           return;
         } catch (e) {
-          debugPrint('激励视频展示失败: $e');
+          appLog('激励视频展示失败: $e');
           rethrow;
         }
       }
@@ -676,7 +677,7 @@ class AdsManager {
           _lastInterstitialAt = DateTime.now();
           return;
         } catch (e) {
-          debugPrint('雨枫插屏广告展示失败: $e');
+          appLog('雨枫插屏广告展示失败: $e');
         }
       }
     }
@@ -697,9 +698,9 @@ class AdsManager {
             _lastInterstitialAt = DateTime.now();
             return;
           }
-          debugPrint('穿山甲插屏加载未就绪: $pangleId');
+          appLog('穿山甲插屏加载未就绪: $pangleId');
         } catch (e) {
-          debugPrint('穿山甲插屏展示失败: $e');
+          appLog('穿山甲插屏展示失败: $e');
         }
       }
     }
@@ -726,14 +727,14 @@ class AdsManager {
             },
             onInterstitialAdLoadError: (code, msg, pid) {
               handled = true;
-              debugPrint('Ad-Mill插屏失败: $code $msg');
+              appLog('Ad-Mill插屏失败: $code $msg');
             },
           );
           // 给回调一点时间；若已触发展示则结束，否则继续尝试下一个广告位/平台。
           await Future.delayed(const Duration(seconds: 2));
           if (handled) return;
         } catch (e) {
-          debugPrint('Ad-Mill插屏展示失败: $e');
+          appLog('Ad-Mill插屏展示失败: $e');
         }
       }
     }

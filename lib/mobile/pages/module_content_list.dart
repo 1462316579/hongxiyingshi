@@ -66,6 +66,11 @@ class _ModuleContentListState extends State<ModuleContentList> {
       _selectedClass != '全部' ||
       _selectedSort != 'new';
 
+  bool get _recommendationOnly => _category == 0 && _keyword.isEmpty;
+
+  bool get _hasVisibleBanners =>
+      widget.showBanner && _category == 0 && _banners.isNotEmpty;
+
   void _resetExtends() {
     _selectedArea = '全部';
     _selectedLang = '全部';
@@ -165,23 +170,17 @@ class _ModuleContentListState extends State<ModuleContentList> {
       if (!mounted) return;
       setState(() {
         _categories = categories;
-        if (!widget.showFeatured && _category == 0 && categories.isNotEmpty) {
-          final dynamic first = categories.first;
-          if (first is Map) {
-            _category = asInt(first['type_id'] ?? first['id']);
-          } else {
-            _category = asInt(first.id);
-          }
-        }
       });
     } catch (_) {
       // Keep the curated category available when category loading fails.
     }
     if (_category > 0) await _fetchExtends();
+    if (!mounted) return;
     _load();
   }
 
   Future<void> _load({bool refresh = false}) async {
+    if (!mounted) return;
     if (refresh) {
       _page = 1;
       _hasMore = true;
@@ -217,12 +216,14 @@ class _ModuleContentListState extends State<ModuleContentList> {
           2 => await _api.fetchNovelList(
             typeId: _category,
             keyword: _keyword,
+            level: _recommendationOnly ? '9' : '',
             page: requestedPage,
             limit: 20,
           ),
           12 => await _api.fetchComicList(
             typeId: _category,
             keyword: _keyword,
+            level: _recommendationOnly ? '9' : '',
             page: requestedPage,
             limit: 20,
           ),
@@ -360,7 +361,10 @@ class _ModuleContentListState extends State<ModuleContentList> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
-                    if (widget.showFeatured) _categoryChip(0, '精选'),
+                    if (widget.showFeatured)
+                      _categoryChip(0, '精选')
+                    else if (widget.showBanner)
+                      _categoryChip(0, '推荐'),
                     for (final category in _categories)
                       _categoryChip(category.id, category.name),
                   ],
@@ -485,7 +489,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
 
   Widget _body() {
     if (_loading && _items.isEmpty) {
-      if (_loadingBanners || _banners.isNotEmpty) {
+      if (_category == 0 && (_loadingBanners || _hasVisibleBanners)) {
         return RefreshIndicator(
           onRefresh: () => _load(refresh: true),
           child: ListView(
@@ -508,7 +512,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
         onRetry: () => _load(refresh: true),
       );
     }
-    if (_items.isEmpty && _banners.isEmpty) {
+    if (_items.isEmpty && !_hasVisibleBanners) {
       return GlassEmpty(message: '暂无${widget.title}数据');
     }
     return RefreshIndicator(
@@ -528,8 +532,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
         },
         child: CustomScrollView(
           slivers: [
-            if (_banners.isNotEmpty)
-              SliverToBoxAdapter(child: _bannerSection()),
+            if (_hasVisibleBanners) SliverToBoxAdapter(child: _bannerSection()),
             if (_items.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
@@ -570,7 +573,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
   }
 
   Widget _bannerSection() {
-    if (!widget.showBanner || _banners.isEmpty) return const SizedBox.shrink();
+    if (!_hasVisibleBanners) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: BannerWidget(

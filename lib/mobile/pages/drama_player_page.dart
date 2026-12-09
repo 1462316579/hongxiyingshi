@@ -193,14 +193,24 @@ class _PlayerPageState extends State<DramaPlayerPage> {
         Uri.parse(resolvedUrl),
         httpHeaders: headers,
       );
-      await controller.initialize();
+      try {
+        await controller.initialize();
+      } catch (_) {
+        await controller.dispose();
+        rethrow;
+      }
       if (generation != _loadGeneration || !mounted) {
         await controller.dispose();
         return;
       }
-      await controller.setPlaybackSpeed(_rate);
-      await controller.setVolume(_volume);
-      await controller.play();
+      try {
+        await controller.setPlaybackSpeed(_rate);
+        await controller.setVolume(_volume);
+        await controller.play();
+      } catch (_) {
+        await controller.dispose();
+        rethrow;
+      }
       controller.addListener(_onPositionChanged);
       if (!mounted) {
         await controller.dispose();

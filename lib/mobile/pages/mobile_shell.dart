@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -94,7 +96,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         );
       });
     } catch (error) {
-      debugPrint('加载模块配置失败: $error');
+      appLog('加载模块配置失败: $error');
     }
   }
 

@@ -1,3 +1,4 @@
+import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/custom_ad_widget.dart';
@@ -167,7 +168,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         _noticeText = text;
       });
     } catch (e) {
-      debugPrint('获取公告失败: $e');
+      appLog('获取公告失败: $e');
       if (mounted) {
         setState(() {
           _noticeText = '';
@@ -218,7 +219,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         _tabController!.addListener(_handleTabSelection);
       });
     } catch (e) {
-      debugPrint('获取分类数据失败: $e');
+      appLog('获取分类数据失败: $e');
       setState(() {
         _loadingCategories = false;
         _categories = [
@@ -264,7 +265,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           );
           banners.add(BannerModel.fromJson(raw));
         } catch (e) {
-          debugPrint('解析Banner数据失败: $e');
+          appLog('解析Banner数据失败: $e');
         }
       }
 
@@ -273,7 +274,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         _loadingBanners = false;
       });
     } catch (e) {
-      debugPrint('获取Banner数据失败: $e');
+      appLog('获取Banner数据失败: $e');
       setState(() {
         _loadingBanners = false;
       });

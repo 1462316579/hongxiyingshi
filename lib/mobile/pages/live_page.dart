@@ -406,14 +406,29 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
 
   Future<void> _init() async {
     final old = _controller;
+    _controller = null;
+    await old?.dispose();
+    if (!mounted) return;
     setState(() {
       _initializing = true;
       _error = null;
     });
     try {
-      final c = VideoPlayerController.networkUrl(Uri.parse(_line.url));
-      await c.initialize();
-      await c.play();
+      if (widget.lines.isEmpty) throw Exception('没有可用直播线路');
+      final uri = Uri.tryParse(_line.url.trim());
+      if (uri == null ||
+          !(uri.scheme == 'http' || uri.scheme == 'https') ||
+          uri.host.isEmpty) {
+        throw Exception('无效的直播地址');
+      }
+      final c = VideoPlayerController.networkUrl(uri);
+      try {
+        await c.initialize();
+        await c.play();
+      } catch (_) {
+        await c.dispose();
+        rethrow;
+      }
       if (!mounted) {
         await c.dispose();
         return;
@@ -422,7 +437,6 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
       setState(() {
         _initializing = false;
       });
-      old?.dispose();
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -101,7 +103,7 @@ class DownloadManager extends ChangeNotifier {
           file.deleteSync();
         }
       } catch (e) {
-        debugPrint('删除本地文件/目录失败: $e');
+        appLog('删除本地文件/目录失败: $e');
       }
     }
     _tasks.removeWhere((t) => _sameTask(t, task));
@@ -142,7 +144,7 @@ class DownloadManager extends ChangeNotifier {
       final manage = await Permission.manageExternalStorage.request();
       if (manage.isGranted) return true;
     } catch (e) {
-      debugPrint('申请所有文件访问权限失败: $e');
+      appLog('申请所有文件访问权限失败: $e');
     }
     final legacy = await Permission.storage.request();
     return legacy.isGranted;
@@ -239,13 +241,13 @@ class DownloadManager extends ChangeNotifier {
         if (!await episodeDir.exists()) {
           await episodeDir.create(recursive: true);
         }
-        debugPrint('[M3U8] 下载m3u8内容: ${task.url}');
+        appLog('[M3U8] 下载m3u8内容: ${task.url}');
         final result = await _resolveTsUrlsWithContent(
           task.url,
           headers: _headers(task),
         );
         final tsUrls = result['tsUrls'] as List<String>;
-        debugPrint('[M3U8] 解析到分片数: ${tsUrls.length}');
+        appLog('[M3U8] 解析到分片数: ${tsUrls.length}');
         task.totalSegments = tsUrls.length;
         task.completedSegments = 0;
         task.fileSize = 0;
@@ -283,7 +285,7 @@ class DownloadManager extends ChangeNotifier {
           final url = tsUrls[i];
           final tsName = 'seg_${i.toString().padLeft(5, '0')}.ts';
           final savePath = '${episodeDir.path}/$tsName';
-          debugPrint('[M3U8] 下载分片: $url -> $savePath');
+          appLog('[M3U8] 下载分片: $url -> $savePath');
           int retry = 0;
           while (retry < 3) {
             try {
@@ -310,7 +312,7 @@ class DownloadManager extends ChangeNotifier {
               break;
             } catch (e) {
               retry++;
-              debugPrint('[M3U8] 分片下载失败: $url, 第$retry次, $e');
+              appLog('[M3U8] 分片下载失败: $url, 第$retry次, $e');
               if (retry >= 3) {
                 hasError = true;
                 task.status = 'failed';

@@ -499,7 +499,12 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       await old?.disposeSafely();
 
       final c = MediaKitVideoController();
-      await c.open(urlToPlay, headers: headers);
+      try {
+        await c.open(urlToPlay, headers: headers);
+      } catch (_) {
+        await c.disposeSafely();
+        rethrow;
+      }
       if (!mounted || _disposed) {
         await c.disposeSafely();
         return;
@@ -514,6 +519,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       });
       await c.play();
     } catch (e) {
+      final failedPlayer = _player;
+      _player = null;
+      _lastPlaying = false;
+      failedPlayer?.removeListener(_onPlayerUpdate);
+      await failedPlayer?.disposeSafely();
       if (!mounted || _disposed) return;
       setState(() {
         _playerLoading = false;

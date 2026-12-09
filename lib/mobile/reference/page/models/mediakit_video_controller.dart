@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -231,7 +233,7 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
           .setProperty(property, value)
           .timeout(const Duration(seconds: 3));
     } catch (e) {
-      debugPrint('media_kit 设置 $property=$value 失败: $e');
+      appLog('media_kit 设置 $property=$value 失败: $e');
     }
   }
 
@@ -434,7 +436,7 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     try {
       await _player.dispose().timeout(const Duration(seconds: 3));
     } catch (e) {
-      debugPrint('释放 media_kit Player 失败: $e');
+      appLog('释放 media_kit Player 失败: $e');
     }
     super.dispose();
   }

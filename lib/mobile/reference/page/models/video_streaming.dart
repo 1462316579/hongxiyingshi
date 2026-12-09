@@ -1,3 +1,4 @@
+import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:flutter/material.dart';
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:idsfun/mobile/reference/utils/responsive.dart';
@@ -104,7 +105,7 @@ class _VideoStreamingState extends State<VideoStreaming> {
         });
       }
     } catch (e) {
-      debugPrint('获取视频列表失败: $e');
+      appLog('获取视频列表失败: $e');
       setState(() {
         _errorMessage = '获取视频列表失败: ${e.toString()}';
         _isLoading = false;

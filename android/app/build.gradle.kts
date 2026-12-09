@@ -23,7 +23,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.yf.lelian.hxi"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -61,11 +60,13 @@ android {
     buildTypes {
         release {
             val releaseSigning = signingConfigs.getByName("release")
-            signingConfig = if (releaseSigning.storeFile?.exists() == true) {
-                releaseSigning
-            } else {
-                signingConfigs.getByName("debug")
+            signingConfig = releaseSigning
+            check(releaseSigning.storeFile?.exists() == true) {
+                "Release keystore missing. Provide android/key.properties or ANDROID_KEYSTORE_PATH with valid signing credentials."
             }
+            check(!releaseSigning.storePassword.isNullOrBlank()) { "Release keystore storePassword is missing." }
+            check(!releaseSigning.keyAlias.isNullOrBlank()) { "Release keystore keyAlias is missing." }
+            check(!releaseSigning.keyPassword.isNullOrBlank()) { "Release keystore keyPassword is missing." }
             // 正式版：R8 代码/资源收缩 + 混淆，降低 APK 体积并提高反编译难度。
             // 不使用 native `.so` 压缩后安装时解压的 useLegacyPackaging。
             isMinifyEnabled = true

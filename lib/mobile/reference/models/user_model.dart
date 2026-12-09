@@ -1,3 +1,5 @@
+import 'package:idsfun/mobile/core/app_log.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -188,7 +190,7 @@ class UserStore extends ChangeNotifier {
         }
       }
     } on FormatException catch (error) {
-      debugPrint("Invalid playback history: $error");
+      appLog("Invalid playback history: $error");
     }
   }
 
@@ -223,7 +225,7 @@ class UserStore extends ChangeNotifier {
               duration: item.durationSeconds,
             )
             .catchError((Object error) {
-              debugPrint("Could not sync playback history: $error");
+              appLog("Could not sync playback history: $error");
             }),
       );
     }

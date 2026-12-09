@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 import '../core/app_config.dart';
-import '../core/api/api_client.dart';
 import '../core/api/mobile_api.dart';
 import '../core/reader_settings.dart';
 import '../core/models/content_chapters.dart';

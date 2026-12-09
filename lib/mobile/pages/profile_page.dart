@@ -1,3 +1,4 @@
+import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -81,7 +82,7 @@ class _ProfilePageState extends State<ProfilePage> {
         await _mergeCloudHistory(generation);
       }
     } catch (e) {
-      debugPrint('加载用户数据失败: $e');
+      appLog('加载用户数据失败: $e');
     } finally {
       if (mounted && generation == _historyRequestGeneration) {
         setState(() => _isLoading = false);

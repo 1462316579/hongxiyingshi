@@ -59,6 +59,7 @@ Future<String?> resolveWithSniff(
     module: module,
   );
   if (resolved.sniff && isValidPlayUrl(resolved.sniffUrl)) {
+    if (!context.mounted) return null;
     if (sniffWebViewSupported) {
       final sniff = await Navigator.of(context).push<SniffResult>(
         MaterialPageRoute(

@@ -848,7 +848,12 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
           'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
         },
       );
-      await controller.initialize();
+      try {
+        await controller.initialize();
+      } catch (_) {
+        await controller.dispose();
+        rethrow;
+      }
       if (!mounted || generation != _playGeneration) {
         await controller.dispose();
         return;
@@ -881,6 +886,10 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         ),
       );
     } catch (error) {
+      final failedController = _controller;
+      _controller = null;
+      _isPlaying = false;
+      await failedController?.dispose();
       if (!mounted || generation != _playGeneration) return;
       setState(() {
         _videoLoading = false;
@@ -2418,7 +2427,12 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
           'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
         },
       );
-      await controller.initialize();
+      try {
+        await controller.initialize();
+      } catch (_) {
+        await controller.dispose();
+        rethrow;
+      }
       if (!mounted || generation != _playGeneration) {
         await controller.dispose();
         return;
@@ -2451,6 +2465,10 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         ),
       );
     } catch (e) {
+      final failedController = _controller;
+      _controller = null;
+      _isPlaying = false;
+      await failedController?.dispose();
       if (!mounted || generation != _playGeneration) return;
       setState(() {
         _loading = false;

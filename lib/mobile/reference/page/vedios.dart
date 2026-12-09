@@ -1,3 +1,4 @@
+import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:idsfun/mobile/reference/utils/watch_room_events.dart';
 import 'package:flutter/material.dart';
@@ -39,8 +40,6 @@ import 'package:battery_plus/battery_plus.dart';
 import 'package:idsfun/mobile/reference/page/download_page.dart';
 
 import '../services/download_manager.dart';
-
-import 'package:idsfun/mobile/theme/glass_theme.dart';
 
 import 'package:idsfun/mobile/pages/login_page.dart';
 import 'package:idsfun/mobile/core/navigation.dart';
@@ -218,7 +217,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 主题色
   final Color _primaryColor = kPrimaryColor;
-  final Color _textColor = kTextColor;
   final Color _secondaryTextColor = kSecondaryTextColor;
 
   // 弹幕相关
@@ -371,7 +369,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   double _myScore = 0.0;
   final TextEditingController _reviewController = TextEditingController();
   final FocusNode _reviewFocusNode = FocusNode();
-  bool _reviewExpanded = false;
+
   bool _isSubmittingScore = false;
   bool _hasRated = false;
   bool _isFetchingScoreDetails = false;
@@ -536,7 +534,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final vodIdStr = widget.vodId.toString();
     final list = DownloadHelper.getDownloadedEpisodesByVodId(vodIdStr);
     _downloadedEpisodes = {for (var e in list) e['episode']!: e['localPath']!};
-    debugPrint('本地已下载集数: $_downloadedEpisodes');
+    appLog('本地已下载集数: $_downloadedEpisodes');
   }
 
   Future<void> _fetchFavoriteStatus() async {
@@ -613,7 +611,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     try {
       _brightnessValue = await ScreenBrightness().current;
     } catch (e) {
-      debugPrint('获取亮度失败: $e');
+      appLog('获取亮度失败: $e');
     }
   }
 
@@ -634,7 +632,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       });
     } catch (e) {
-      debugPrint('设置亮度失败: $e');
+      appLog('设置亮度失败: $e');
     }
   }
 
@@ -655,13 +653,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       });
     } catch (e) {
-      debugPrint('设置音量失败: $e');
+      appLog('设置音量失败: $e');
     }
   }
 
   /// 启动进度条更新定时器
   void _startProgressUpdateTimer() {
-    debugPrint('进入_startProgressUpdateTimer');
+    appLog('进入_startProgressUpdateTimer');
     _progressUpdateTimer?.cancel();
     _progressUpdateTimer = Timer.periodic(Duration(milliseconds: 200), (timer) {
       if (!mounted ||
@@ -693,7 +691,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         isVideoLoaded &&
         position.inMilliseconds > 0 &&
         _videoPlayerController!.value.isPlaying) {
-      debugPrint('视频开始播放，设置 _videoStarted = true');
+      appLog('视频开始播放，设置 _videoStarted = true');
       _videoStarted = true;
 
       // 清空之前可能已经发送的弹幕状态
@@ -703,13 +701,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
       // 清空弹幕屏幕
       if (_danmakuController != null) {
-        debugPrint('清空弹幕屏幕');
+        appLog('清空弹幕屏幕');
         _danmakuController!.clear();
       }
 
       // 确保弹幕控制器处于运行状态
       if (_danmakuController != null) {
-        debugPrint('恢复弹幕控制器运行');
+        appLog('恢复弹幕控制器运行');
         _danmakuController!.resume();
         _danmakuRunning = true;
       }
@@ -753,7 +751,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 })
                 .catchError((e) {
                   // 解析失败不影响主流程
-                  debugPrint('提前解析下一集失败: $e');
+                  appLog('提前解析下一集失败: $e');
                 });
           }
         }
@@ -774,7 +772,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     if (_isDisposingResources) return;
     _isDisposingResources = true;
 
-    debugPrint('释放所有播放器资源');
+    appLog('释放所有播放器资源');
 
     try {
       // 停止所有定时器
@@ -791,7 +789,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         try {
           await _videoPlayerController!.pause();
         } catch (e) {
-          debugPrint('暂停播放失败: $e');
+          appLog('暂停播放失败: $e');
         }
       }
 
@@ -802,7 +800,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         try {
           await controller.disposeSafely();
         } catch (e) {
-          debugPrint('释放 MediaKit 播放器失败: $e');
+          appLog('释放 MediaKit 播放器失败: $e');
         } finally {
           _videoPlayerController = null;
         }
@@ -811,7 +809,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       // 强制垃圾回收
       await Future.delayed(Duration(milliseconds: 300));
     } catch (e) {
-      debugPrint('释放播放器资源时发生异常: $e');
+      appLog('释放播放器资源时发生异常: $e');
     } finally {
       _isDisposingResources = false;
     }
@@ -819,7 +817,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   @override
   void dispose() {
-    debugPrint("VideoDetailPage dispose called");
+    appLog("VideoDetailPage dispose called");
     _pipStateSubscription?.cancel();
     if (_isInPip) unawaited(MediaControlService.exitPictureInPicture());
     // 取消所有定时器
@@ -853,7 +851,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
 
     // 移除错误的 disable 调用
-    // _floating.disable().catchError((e) => debugPrint('退出PiP失败: $e'));
+    // _floating.disable().catchError((e) => appLog('退出PiP失败: $e'));
 
     _volumeSubscription?.cancel();
     _speedTipAnimController?.dispose();
@@ -898,7 +896,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         unawaited(UserStore().addWatchHistory(item));
       }
     } catch (e) {
-      debugPrint('保存观看历史失败: $e');
+      appLog('保存观看历史失败: $e');
     }
   }
 
@@ -974,7 +972,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       }
     } catch (e) {
-      debugPrint('获取视频详情失败: $e');
+      appLog('获取视频详情失败: $e');
       if (mounted) {
         setState(() {
           _errorMessage = '获取视频详情失败: ${e.toString()}';
@@ -1029,9 +1027,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       }
     }
 
-    debugPrint('播放源: $_playFromList');
-    debugPrint('播放地址列表: $_playUrlsList');
-    debugPrint('最大集数: $_maxEpisodes');
+    appLog('播放源: $_playFromList');
+    appLog('播放地址列表: $_playUrlsList');
+    appLog('最大集数: $_maxEpisodes');
   }
 
   /// 解析player_list
@@ -1181,7 +1179,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             )
             .timeout(const Duration(seconds: 8));
       } catch (e) {
-        debugPrint('校验播放地址可用性失败: $e');
+        appLog('校验播放地址可用性失败: $e');
         return null;
       }
     }
@@ -1201,7 +1199,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             .timeout(const Duration(seconds: 8));
         return response.body;
       } catch (e) {
-        debugPrint('读取分享页正文失败: $e');
+        appLog('读取分享页正文失败: $e');
         return '';
       }
     }
@@ -1230,7 +1228,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         final embeddedResponse = await probe(embedded);
         if (embeddedResponse != null &&
             _isPlayableHttpResponse(embeddedResponse)) {
-          debugPrint('从页面中提取真实媒体地址: $embedded');
+          appLog('从页面中提取真实媒体地址: $embedded');
           return embedded;
         }
       }
@@ -1246,7 +1244,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     if (!needsParse) {
       final playable = await tryCandidate(normalized);
       if (playable != null) {
-        debugPrint('直连播放（播放器未配置解析接口）: $playable');
+        appLog('直连播放（播放器未配置解析接口）: $playable');
         return {'url': playable, 'headers': headers, 'rawUrl': normalized};
       }
       throw Exception('解析失败');
@@ -1272,7 +1270,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     // 只有播放器明确配置了 JSON 解析接口时，才请求该接口。
     final apiUrl = parseApi + Uri.encodeComponent(normalized);
-    debugPrint('解析URL: $apiUrl');
+    appLog('解析URL: $apiUrl');
     try {
       final resp = await http
           .get(Uri.parse(apiUrl), headers: {'User-Agent': defaultUa})
@@ -1282,15 +1280,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         final resolved = (data is Map ? data['url'] : null)?.toString() ?? '';
         final playable = resolved.isEmpty ? null : await tryCandidate(resolved);
         if (playable != null) {
-          debugPrint('解析成功，真实URL: $playable');
+          appLog('解析成功，真实URL: $playable');
           return {'url': playable, 'headers': headers, 'rawUrl': normalized};
         }
-        debugPrint('JSON解析结果不是可播放媒体: $resolved');
+        appLog('JSON解析结果不是可播放媒体: $resolved');
       } else {
-        debugPrint('HTTP请求失败: ${resp.statusCode}');
+        appLog('HTTP请求失败: ${resp.statusCode}');
       }
     } catch (e) {
-      debugPrint('JSON解析异常: $e');
+      appLog('JSON解析异常: $e');
     }
 
     // 解析接口失败时仍走后端 /v1/parse，但仅限“需要解析”的播放源。
@@ -1305,7 +1303,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         return {'url': playable, 'headers': headers, 'rawUrl': normalized};
       }
     } catch (e) {
-      debugPrint('后端解析播放地址失败: $e');
+      appLog('后端解析播放地址失败: $e');
     }
 
     throw Exception('解析失败');
@@ -1400,7 +1398,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     _playerErrorRetryCount++;
     final url = _currentPlayUrl;
     if (url.isEmpty) return;
-    debugPrint('播放运行时错误，降级重试($_playerErrorRetryCount): $description');
+    appLog('播放运行时错误，降级重试($_playerErrorRetryCount): $description');
     _lastInitializedUrl = null;
     _initializePlayer(
       url,
@@ -1447,7 +1445,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         headers: headers,
       );
     } catch (e) {
-      debugPrint('启动播放失败: $e');
+      appLog('启动播放失败: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -1469,14 +1467,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     // 防止重复初始化同一个URL；出错后的“重试”必须允许再次初始化同一地址
     if (_isPlayerInitializing ||
         (url == _lastInitializedUrl && _errorMessage == null)) {
-      debugPrint('播放器正在初始化或URL未改变，跳过');
+      appLog('播放器正在初始化或URL未改变，跳过');
       return;
     }
 
     // 如果当前有正在进行的初始化，等待它完成
     if (_playerInitializationCompleter != null &&
         !_playerInitializationCompleter!.isCompleted) {
-      debugPrint('等待上一个播放器初始化完成...');
+      appLog('等待上一个播放器初始化完成...');
       await _playerInitializationCompleter!.future;
     }
 
@@ -1512,7 +1510,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     // 释放旧的播放器资源
     await _disposeAllPlayers();
 
-    debugPrint('开始初始化播放器: $url');
+    appLog('开始初始化播放器: $url');
 
     try {
       // 检查是否为HTML页面
@@ -1536,8 +1534,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           return null;
         }
         final formatHint = forcedFormat == null ? '' : '，强制格式 $forcedFormat';
-        debugPrint('初始化播放器url: $candidateUrl$formatHint');
-        debugPrint('初始化播放器headers: $candidateHeaders');
+        appLog('初始化播放器url: $candidateUrl$formatHint');
+        appLog('初始化播放器headers: $candidateHeaders');
         final controller = MediaKitVideoController(tvMode: false);
         try {
           await controller.open(
@@ -1552,7 +1550,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           }
           return controller;
         } catch (e) {
-          debugPrint('播放器候选地址初始化失败: $e');
+          appLog('播放器候选地址初始化失败: $e');
           lastError = e;
           await controller.disposeSafely();
           return null;
@@ -1603,7 +1601,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       _videoPlayerController = selectedController;
       _videoAspectRatio = selectedController.value.aspectRatio;
       _videoFit = BoxFit.contain;
-      debugPrint('播放器初始化成功');
+      appLog('播放器初始化成功');
       _startProgressUpdateTimer();
 
       if (!mounted) {
@@ -1692,7 +1690,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       // 标记初始化成功
       _playerInitializationCompleter!.complete(true);
     } catch (e) {
-      debugPrint('播放器初始化失败: $e');
+      appLog('播放器初始化失败: $e');
       if (mounted) {
         setState(() {
           _errorMessage = '播放器初始化失败: ${e.toString()}';
@@ -1760,18 +1758,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     // 检测播放状态变化
     if (isPlaying != _isPlaying) {
-      debugPrint('视频播放状态变化: [32m${isPlaying ? "播放" : "暂停"}[0m');
+      appLog('视频播放状态变化: [32m${isPlaying ? "播放" : "暂停"}[0m');
       setState(() {
         _isPlaying = isPlaying;
       });
 
       // 如果暂停播放，重置弹幕发送状态，已完成
       if (!isPlaying) {
-        debugPrint('视频暂停，暂停弹幕发送');
+        appLog('视频暂停，暂停弹幕发送');
         _danmakuController?.pause();
         _danmakuRunning = false;
       } else if (isVideoLoaded) {
-        debugPrint('视频播放，恢复弹幕发送');
+        appLog('视频播放，恢复弹幕发送');
         _danmakuController?.resume();
         _danmakuRunning = true;
       }
@@ -1827,7 +1825,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               headers: headers,
             );
           } catch (e) {
-            debugPrint('初始化播放器失败: $e');
+            appLog('初始化播放器失败: $e');
             if (mounted) {
               setState(() {
                 _errorMessage = '播放地址解析失败';
@@ -1838,7 +1836,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       }
     } catch (e) {
-      debugPrint('切换播放源失败: $e');
+      appLog('切换播放源失败: $e');
       if (mounted) {
         setState(() {
           _errorMessage = '切换播放源失败: ${e.toString()}';
@@ -1878,7 +1876,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       // 优先本地
       String? localPath = _downloadedEpisodes[episodeName];
       if (localPath != null && localPath.isNotEmpty) {
-        debugPrint('使用本地已下载: $localPath');
+        appLog('使用本地已下载: $localPath');
         await _initializePlayer(
           localPath,
           rawUrl: localPath,
@@ -1944,7 +1942,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             headers: headers,
           );
         } catch (e) {
-          debugPrint('初始化播放器失败: $e');
+          appLog('初始化播放器失败: $e');
           if (token != _switchEpisodeToken || !mounted) return;
           setState(() {
             _errorMessage = '播放地址解析失败';
@@ -1965,7 +1963,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _saveWatchHistory();
       }
     } catch (e) {
-      debugPrint('切换集数失败: $e');
+      appLog('切换集数失败: $e');
       if (mounted && token == _switchEpisodeToken) {
         setState(() {
           _isLoading = false;
@@ -2024,7 +2022,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         });
       }
     } catch (e) {
-      debugPrint('获取评论列表异常: $e');
+      appLog('获取评论列表异常: $e');
       if (mounted) {
         setState(() {
           _commentErrorMessage = '获取评论失败: ${e.toString()}';
@@ -2086,7 +2084,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _danmakuItems = parsedItems;
       });
     } catch (e) {
-      debugPrint('获取弹幕失败: $e');
+      appLog('获取弹幕失败: $e');
       if (mounted) {
         setState(() {
           _danmakuErrorMessage = '获取弹幕失败: ${e.toString()}';
@@ -2109,7 +2107,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         DanmakuContentItem(text, color: color, type: type),
       );
     } catch (e) {
-      debugPrint('添加弹幕失败: $e');
+      appLog('添加弹幕失败: $e');
     }
   }
 
@@ -2153,7 +2151,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       }
     } catch (e) {
-      debugPrint('解析颜色失败: $colorStr, $e');
+      appLog('解析颜色失败: $colorStr, $e');
     }
     return Colors.white; // 默认白色
   }
@@ -2161,20 +2159,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   // 在视频播放状态变化时同步弹幕控制器状态
   void _syncDanmakuControllerState() {
     if (_danmakuController == null) {
-      debugPrint('弹幕控制器未初始化');
+      appLog('弹幕控制器未初始化');
       return;
     }
 
     if (_videoPlayerController != null &&
         _videoPlayerController!.value.isPlaying) {
       if (!_danmakuRunning) {
-        debugPrint('视频播放中，恢复弹幕控制器');
+        appLog('视频播放中，恢复弹幕控制器');
         _danmakuController!.resume();
         _danmakuRunning = true;
       }
     } else {
       if (_danmakuRunning) {
-        debugPrint('视频已暂停，暂停弹幕控制器');
+        appLog('视频已暂停，暂停弹幕控制器');
         _danmakuController!.pause();
         _danmakuRunning = false;
       }
@@ -6647,7 +6645,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           try {
             final devices = await CastScreen.discoverDevice(
               timeout: const Duration(seconds: 3),
-              onError: (e) => debugPrint('error: $e'),
+              onError: (e) => appLog('error: $e'),
             );
             if (!context.mounted) return;
             setState(() {
@@ -6976,13 +6974,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     });
     try {
       final result = await MobileApi.instance.fetchScoreAverage(widget.vodId);
-      debugPrint('评分接口返回: $result');
+      appLog('评分接口返回: $result');
       double? avg;
       // Go /v1/score/average 返回 `score`；保留 average_score 兼容旧端点。
       final rawScore = (result['score'] ?? result['average_score']);
       if (rawScore != null) {
         final raw = rawScore;
-        debugPrint('raw score: $raw, type: ${raw.runtimeType}');
+        appLog('raw score: $raw, type: ${raw.runtimeType}');
         if (raw is num) {
           avg = raw.toDouble();
         } else if (raw is String) {
@@ -7042,7 +7040,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _scoreDistribution = distribution;
       });
     } catch (e) {
-      debugPrint('获取评分详情失败: $e');
+      appLog('获取评分详情失败: $e');
     } finally {
       _isFetchingScoreDetails = false;
     }
@@ -7060,7 +7058,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (!mounted) return;
       setState(() => _reviewList = page.items);
     } catch (e) {
-      debugPrint('获取影评列表失败: $e');
+      appLog('获取影评列表失败: $e');
     } finally {
       if (mounted) setState(() => _isLoadingReviews = false);
     }
@@ -7136,6 +7134,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   /// 提交影评评分。后端 /v1/score/add 使用 1-10 分，前端按 5 星（半星）展示。
   Future<bool> _submitScore() async {
+    if (_isSubmittingScore) return false;
     if (UserStore().user == null) {
       Navigator.of(context).push(GlassPageRoute(page: const LoginPage()));
       return false;
@@ -7159,7 +7158,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       setState(() {
         _hasRated = true;
         _reviewController.clear();
-        _reviewExpanded = false;
       });
       _reviewFocusNode.unfocus();
       if (mounted) {
@@ -7774,14 +7772,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       final count = await _apiManager.getWatchingCount(
         int.tryParse(vodId.toString()) ?? 0,
       );
-      debugPrint('watching_count接口返回: $count');
+      appLog('watching_count接口返回: $count');
       if (mounted) {
         setState(() {
           _watchingCount = count;
         });
       }
     } catch (e) {
-      debugPrint('watching_count接口异常: $e');
+      appLog('watching_count接口异常: $e');
     }
   }
 
