@@ -316,9 +316,11 @@ class _MemberPageState extends State<MemberPage> {
   }
 
   Widget _buildLevelCardBody(Map<String, dynamic> level) {
+    final groupName = asString(level['group_name']);
+    final days = asInt(level['days']);
     final details = <String>[
-      asString(level['group_name']),
-      if (asInt(level['days']) > 0) '${asInt(level['days'])} 天',
+      if (groupName.isNotEmpty) 'VIP会员组：$groupName',
+      if (days > 0) 'VIP天数：$days 天',
     ].where((item) => item.isNotEmpty).join(' · ');
     final price = asString(level['price']);
     final points = asInt(level['points']);
