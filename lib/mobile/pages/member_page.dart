@@ -7,7 +7,7 @@ import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
 
-/// 会员状态、会员套餐（积分商城VIP商品）与积分/金额商品。
+/// 会员状态与会员套餐（对接后台会员套餐/VIP商品）。
 class MemberPage extends StatefulWidget {
   const MemberPage({super.key});
 
@@ -22,7 +22,6 @@ class _MemberPageState extends State<MemberPage> {
   String? _error;
   Map<String, dynamic> _current = const {};
   List<Map<String, dynamic>> _levels = const [];
-  List<Map<String, dynamic>> _goods = const [];
 
   @override
   void initState() {
@@ -41,15 +40,10 @@ class _MemberPageState extends State<MemberPage> {
           .map(asMap)
           .where((item) => item.isNotEmpty)
           .toList(growable: false);
-      final goods = asList(data['goods'])
-          .map(asMap)
-          .where((item) => item.isNotEmpty)
-          .toList(growable: false);
       if (!mounted) return;
       setState(() {
         _current = asMap(data['current']);
         _levels = levels;
-        _goods = goods;
         _loading = false;
       });
     } catch (error) {
@@ -81,11 +75,11 @@ class _MemberPageState extends State<MemberPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(asString(goods['name'], '商品')),
+        title: Text(asString(goods['name'], '会员套餐')),
         content: Text(
           canPoints
-              ? '确认使用 $points 积分兑换？'
-              : (canMoney ? '确认购买该商品（¥$price）？' : '确认购买该商品？'),
+              ? '确认使用 $points 积分兑换该套餐？'
+              : (canMoney ? '确认购买该套餐（¥$price）？' : '确认购买该套餐？'),
         ),
         actions: [
           TextButton(
@@ -101,8 +95,9 @@ class _MemberPageState extends State<MemberPage> {
     );
     if (ok != true) return;
     try {
-      await _api.buyMallGoods(goodsId: id, payType: payType);
-      if (mounted) showGlassMessage(context, '购买成功');
+      final res = await _api.buyMallGoods(goodsId: id, payType: payType);
+      final msg = asString(res['msg'], '购买成功');
+      if (mounted) showGlassMessage(context, msg);
       await Session.instance.refreshProfile();
       await _load();
     } catch (e) {
@@ -199,7 +194,7 @@ class _MemberPageState extends State<MemberPage> {
                         const SizedBox(height: 24),
                         const SectionHeader(
                           title: '会员套餐',
-                          subtitle: '套餐由积分商城（VIP商品）配置',
+                          subtitle: '选择适合你的会员套餐',
                         ),
                         if (_levels.isEmpty)
                           const GlassEmpty(
@@ -208,15 +203,6 @@ class _MemberPageState extends State<MemberPage> {
                           )
                         else
                           ..._levels.map(_buildLevelCard),
-                        const SizedBox(height: 20),
-                        const SectionHeader(title: '积分商城', subtitle: '积分/金额商品'),
-                        if (_goods.isEmpty)
-                          const GlassEmpty(
-                            message: '暂无商品',
-                            icon: Icons.storefront_outlined,
-                          )
-                        else
-                          ..._goods.map(_buildGoodsCard),
                       ],
                     ),
                   ),
@@ -336,10 +322,8 @@ class _MemberPageState extends State<MemberPage> {
     ].where((item) => item.isNotEmpty).join(' · ');
     final price = asString(level['price']);
     final points = asInt(level['points']);
-    final priceText = [
-      if (points > 0) '$points 积分',
-      if (price.isNotEmpty && price != '0' && price != '0.0') '¥$price',
-    ].join(' / ');
+    final hasPrice = price.isNotEmpty && price != '0' && price != '0.0';
+    final priceText = hasPrice ? '¥$price' : (points > 0 ? '$points 积分' : '');
     return LiquidGlass(
       radius: GlassPalette.radiusMd,
       blur: 12,
@@ -382,57 +366,6 @@ class _MemberPageState extends State<MemberPage> {
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: GlassPalette.amber,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGoodsCard(Map<String, dynamic> goods) {
-    return GestureDetector(
-      onTap: () => _buyGoods(goods),
-      child: _buildGoodsCardBody(goods),
-    );
-  }
-
-  Widget _buildGoodsCardBody(Map<String, dynamic> goods) {
-    final price = asString(goods['price']);
-    final points = asInt(goods['points']);
-    final priceText = [
-      if (points > 0) '$points 积分',
-      if (price.isNotEmpty && price != '0' && price != '0.0') '¥$price',
-    ].join(' / ');
-    return LiquidGlass(
-      radius: GlassPalette.radiusMd,
-      blur: 12,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.redeem_rounded,
-            color: GlassPalette.accent,
-            size: 24,
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Text(
-              asString(goods['name'], '商品'),
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            priceText.isEmpty ? '-' : priceText,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: GlassPalette.accent,
             ),
           ),
         ],

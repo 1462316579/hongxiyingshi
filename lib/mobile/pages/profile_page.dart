@@ -15,7 +15,6 @@ import 'favorites_page.dart';
 import '../reference/page/download_page.dart';
 import 'messages_page.dart';
 import 'task_center_page.dart';
-import 'recharge_page.dart';
 import 'member_page.dart';
 import 'scan_tv_login_page.dart';
 import '../reference/utils/history_navigation.dart';
@@ -220,7 +219,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _goRecharge() => _requireLogin(() {
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const RechargePage()));
+        .push(MaterialPageRoute(builder: (_) => const MemberPage()));
   });
 
   Future<void> _showSponsorDialog() async {
@@ -469,8 +468,8 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             ElevatedButton.icon(
-              icon: const Icon(Icons.account_balance_wallet, size: 16),
-              label: const Text('充值中心'),
+              icon: const Icon(Icons.workspace_premium_rounded, size: 16),
+              label: const Text('会员中心'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: kPrimaryColor,
                 foregroundColor: Colors.white,
