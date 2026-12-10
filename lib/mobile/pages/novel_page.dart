@@ -1953,7 +1953,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final pagePadding = const EdgeInsets.fromLTRB(20, 16, 20, 24);
+        // 左侧略收紧，避免边缘留白过大造成“白缝”观感；背景仍铺满整页
+        final pagePadding = const EdgeInsets.fromLTRB(16, 16, 16, 24);
         final contentArea = Size(
           constraints.maxWidth - pagePadding.horizontal,
           (constraints.maxHeight - pagePadding.vertical).clamp(120.0, 5000.0),
