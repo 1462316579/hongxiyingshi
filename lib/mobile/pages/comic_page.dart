@@ -792,7 +792,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         raw = await _api.fetchText(raw);
       }
       var images = parseChapterImages(raw)
-          .map((e) => _api.imageUrl(e))
+          .map((e) => _api.imageUrl(e, proxy: true))
           .where((e) => e.startsWith('http://') || e.startsWith('https://'))
           .toList(growable: false);
       if (images.isEmpty) {
@@ -805,7 +805,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                 : '';
             if (content is String && content.trim().isNotEmpty) {
               images = parseChapterImages(content)
-                  .map((e) => _api.imageUrl(e))
+                  .map((e) => _api.imageUrl(e, proxy: true))
                   .where(
                     (e) => e.startsWith('http://') || e.startsWith('https://'),
                   )
@@ -819,7 +819,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         final fallback = await _resolveChapterClientSide(chapter.url);
         if (fallback.trim().isNotEmpty) {
           images = parseChapterImages(fallback)
-              .map((e) => _api.imageUrl(e))
+              .map((e) => _api.imageUrl(e, proxy: true))
               .where((e) => e.startsWith('http://') || e.startsWith('https://'))
               .toList(growable: false);
         }
@@ -1373,33 +1373,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     );
   }
 
-  Map<String, String> _imageHeaders(String url) {
-    final uri = Uri.tryParse(url);
-    final host = (uri?.host ?? '').toLowerCase();
-    String referer;
-    if (host.contains('baozimh') ||
-        host.contains('bzmh') ||
-        host.contains('webmota')) {
-      referer = 'https://www.baozimh.com/';
-    } else if (uri != null && uri.hasScheme && uri.host.isNotEmpty) {
-      referer = '${uri.scheme}://${uri.host}/';
-    } else {
-      referer = 'https://www.baozimh.com/';
-    }
-    return {
-      'Referer': referer,
-      'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-    };
-  }
-
   Widget _comicImage(String url, {BoxFit fit = BoxFit.contain}) =>
       CachedNetworkImage(
         imageUrl: url,
         fit: fit,
         width: double.infinity,
         memCacheWidth: 1080,
-        httpHeaders: _imageHeaders(url),
         placeholder: (_, _) => const AspectRatio(
           aspectRatio: 3 / 4,
           child: Center(
