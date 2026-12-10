@@ -1953,8 +1953,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       );
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 左侧略收紧，避免边缘留白过大造成“白缝”观感；背景仍铺满整页
-        final pagePadding = const EdgeInsets.fromLTRB(16, 16, 16, 24);
+        // 给仿真翻页/阅读留出安全边距：右侧更大，避免卷边遮挡正文；分页宽度同步扣除。
+        final pagePadding = const EdgeInsets.fromLTRB(24, 20, 34, 28);
         final contentArea = Size(
           constraints.maxWidth - pagePadding.horizontal,
           (constraints.maxHeight - pagePadding.vertical).clamp(120.0, 5000.0),
@@ -2289,17 +2289,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                                 ),
                               ),
                             ),
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: CustomPaint(
-                                  painter: _PageCurlBackPainter(
-                                    progress: p,
-                                    fromRight: true,
-                                    paperColor: _bgColor(context),
-                                  ),
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       );
@@ -2609,7 +2598,7 @@ class _PageCurlClipper extends CustomClipper<Path> {
     if (p >= 1) return Path();
 
     final foldX = w * (1.0 - p);
-    final curlW = (w * 0.10 * (1 - (p - 0.5).abs() * 0.6)).clamp(8.0, w * 0.18);
+    final curlW = (w * 0.06 * (1 - (p - 0.5).abs() * 0.5)).clamp(6.0, w * 0.10);
     final backX = (foldX - curlW).clamp(0.0, w);
 
     final path = Path();
@@ -2620,11 +2609,11 @@ class _PageCurlClipper extends CustomClipper<Path> {
       path.quadraticBezierTo(
         foldX.clamp(0.0, w),
         h * 0.35,
-        (foldX - curlW * 0.35).clamp(0.0, w),
+        (foldX - curlW * 0.25).clamp(0.0, w),
         h * 0.5,
       );
       path.quadraticBezierTo(
-        (foldX - curlW * 0.15).clamp(0.0, w),
+        (foldX - curlW * 0.10).clamp(0.0, w),
         h * 0.72,
         backX,
         h,
@@ -2640,11 +2629,11 @@ class _PageCurlClipper extends CustomClipper<Path> {
       path.quadraticBezierTo(
         mFoldX.clamp(0.0, w),
         h * 0.35,
-        (mFoldX + curlW * 0.35).clamp(0.0, w),
+        (mFoldX + curlW * 0.25).clamp(0.0, w),
         h * 0.5,
       );
       path.quadraticBezierTo(
-        (mFoldX + curlW * 0.15).clamp(0.0, w),
+        (mFoldX + curlW * 0.10).clamp(0.0, w),
         h * 0.72,
         mBackX,
         h,
@@ -2675,13 +2664,13 @@ class _PageCurlShadowPainter extends CustomPainter {
     final p = progress.clamp(0.0, 1.0);
     if (p <= 0 || p >= 1) return;
     final foldX = w * (1.0 - p);
-    final curlW = (w * 0.10 * (1 - (p - 0.5).abs() * 0.6)).clamp(8.0, w * 0.18);
+    final curlW = (w * 0.06 * (1 - (p - 0.5).abs() * 0.5)).clamp(6.0, w * 0.10);
     final backX = (foldX - curlW).clamp(0.0, w);
 
     final shadowRect = Rect.fromLTRB(
-      (backX - curlW * 0.8).clamp(0.0, w),
+      (backX - curlW * 1.2).clamp(0.0, w),
       0,
-      (foldX + curlW * 0.2).clamp(0.0, w),
+      (foldX + curlW * 0.15).clamp(0.0, w),
       h,
     );
     final paint = Paint()
@@ -2690,21 +2679,23 @@ class _PageCurlShadowPainter extends CustomPainter {
         end: Alignment.centerRight,
         colors: [
           Colors.transparent,
-          Colors.black.withValues(alpha: (0.10 + 0.18 * p).clamp(0.0, 0.28)),
-          Colors.black.withValues(alpha: (0.02 + 0.04 * p).clamp(0.0, 0.08)),
+          Colors.black.withValues(
+            alpha: (0.06 + 0.10 * (1 - (p - 0.5).abs() * 2)).clamp(0.0, 0.16),
+          ),
+          Colors.black.withValues(alpha: (0.01 + 0.02 * p).clamp(0.0, 0.04)),
         ],
-        stops: const [0.0, 0.72, 1.0],
+        stops: const [0.0, 0.78, 1.0],
       ).createShader(shadowRect);
     canvas.drawRect(shadowRect, paint);
 
     final linePaint = Paint()
       ..color = Colors.white.withValues(
-        alpha: (0.25 * (1 - p * 0.3)).clamp(0.0, 0.25),
+        alpha: (0.10 * (1 - p * 0.5)).clamp(0.0, 0.10),
       )
-      ..strokeWidth = 1.2;
+      ..strokeWidth = 0.8;
     canvas.drawLine(
       Offset(foldX.clamp(0.0, w), 0),
-      Offset((foldX - curlW * 0.35).clamp(0.0, w), h),
+      Offset((foldX - curlW * 0.25).clamp(0.0, w), h),
       linePaint,
     );
   }
@@ -2712,78 +2703,4 @@ class _PageCurlShadowPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PageCurlShadowPainter old) =>
       old.progress != progress || old.fromRight != fromRight;
-}
-
-class _PageCurlBackPainter extends CustomPainter {
-  final double progress;
-  final bool fromRight;
-  final Color paperColor;
-  const _PageCurlBackPainter({
-    required this.progress,
-    required this.fromRight,
-    required this.paperColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final p = progress.clamp(0.0, 1.0);
-    if (p <= 0 || p >= 1) return;
-    final foldX = w * (1.0 - p);
-    final curlW = (w * 0.10 * (1 - (p - 0.5).abs() * 0.6)).clamp(8.0, w * 0.18);
-    final backX = (foldX - curlW).clamp(0.0, w);
-    final tipX = foldX.clamp(0.0, w);
-
-    final path = Path();
-    path.moveTo(backX, 0);
-    path.lineTo(tipX, 0);
-    path.quadraticBezierTo(
-      (tipX + curlW * 0.25).clamp(0.0, w),
-      h * 0.35,
-      tipX,
-      h * 0.5,
-    );
-    path.quadraticBezierTo(
-      (tipX + curlW * 0.10).clamp(0.0, w),
-      h * 0.72,
-      tipX,
-      h,
-    );
-    path.lineTo(backX, h);
-    path.quadraticBezierTo(
-      (foldX - curlW * 0.15).clamp(0.0, w),
-      h * 0.72,
-      (foldX - curlW * 0.35).clamp(0.0, w),
-      h * 0.5,
-    );
-    path.quadraticBezierTo(foldX.clamp(0.0, w), h * 0.35, backX, 0);
-    path.close();
-
-    final rect = Rect.fromLTRB(backX, 0, (tipX + curlW * 0.3).clamp(0.0, w), h);
-    final paint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [
-          Color.lerp(paperColor, Colors.black, 0.10)!,
-          Color.lerp(paperColor, Colors.white, 0.02)!,
-          Color.lerp(paperColor, Colors.black, 0.18)!,
-        ],
-        stops: const [0.0, 0.45, 1.0],
-      ).createShader(rect);
-    canvas.drawPath(path, paint);
-
-    final edgePaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.12)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
-    canvas.drawPath(path, edgePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _PageCurlBackPainter old) =>
-      old.progress != progress ||
-      old.fromRight != fromRight ||
-      old.paperColor != paperColor;
 }
