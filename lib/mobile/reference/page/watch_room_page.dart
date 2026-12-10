@@ -453,7 +453,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           } else {
             final ei = _episodeIndex.clamp(0, source.episodes.length - 1);
             final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
-            if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
+            // 优先保留创建房间时传入的实际播放请求头；缺失时再用来源 Referer 补齐
+            if (source.referer.isNotEmpty && !headers.containsKey('Referer')) {
+              headers['Referer'] = source.referer;
+            }
             if (playUrl == null || playUrl.isEmpty) {
               playUrl = await _api.getWatchResolvedPlayCache(
                 vodId: _vodId,

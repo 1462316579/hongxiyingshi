@@ -1632,15 +1632,21 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       }
 
+      String? selectedUrl;
+      Map<String, String>? selectedHeaders;
+
       // 第一轮：降低 libmpv 探测分数后按请求头组合逐个尝试。
       for (final candidate in candidates) {
-        final controller = await tryCandidate(
-          candidate['url'] as String,
-          Map<String, String>.from(candidate['headers'] as Map<String, String>),
+        final candidateUrl = candidate['url'] as String;
+        final candidateHeaders = Map<String, String>.from(
+          candidate['headers'] as Map<String, String>,
         );
+        final controller = await tryCandidate(candidateUrl, candidateHeaders);
         if (!mounted) return;
         if (controller != null) {
           selectedController = controller;
+          selectedUrl = candidateUrl;
+          selectedHeaders = candidateHeaders;
           lastError = null;
           break;
         }
@@ -1653,16 +1659,19 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           final candidateUrl = candidate['url'] as String;
           final forcedFormat = _guessLavfFormat(candidateUrl);
           if (forcedFormat == null) continue;
+          final candidateHeaders = Map<String, String>.from(
+            candidate['headers'] as Map<String, String>,
+          );
           final controller = await tryCandidate(
             candidateUrl,
-            Map<String, String>.from(
-              candidate['headers'] as Map<String, String>,
-            ),
+            candidateHeaders,
             forcedFormat: forcedFormat,
           );
           if (!mounted) return;
           if (controller != null) {
             selectedController = controller;
+            selectedUrl = candidateUrl;
+            selectedHeaders = candidateHeaders;
             lastError = null;
             break;
           }
@@ -1671,6 +1680,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
       if (selectedController == null) {
         throw lastError ?? Exception('播放器初始化失败');
+      }
+      // 记录实际播放成功的地址/请求头，供一起看/投屏/重试复用，避免复用失败候选。
+      if (selectedUrl != null && selectedUrl.isNotEmpty) {
+        _currentPlayUrl = selectedUrl;
+        _lastInitializedUrl = selectedUrl;
+      }
+      if (selectedHeaders != null) {
+        _currentHeaders = selectedHeaders;
       }
       selectedController.addListener(_onVideoPositionChanged);
       _videoPlayerController = selectedController;
@@ -3132,15 +3149,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       );
       if (!mounted) return;
 
-      // 把当前播放源需要的 Referer 一并带给房间播放器。
-      final headers = <String, String>{};
+      // 把当前实际播放成功的请求头带给房间播放器（优先），避免复用失败候选导致播放失败。
+      final headers = <String, String>{..._currentHeaders};
       if (_playFromList.isNotEmpty &&
           _currentPlayFromIndex < _playFromList.length) {
         final referer =
             _playerMap[_playFromList[_currentPlayFromIndex]]?['referer']
                 ?.toString() ??
             '';
-        if (referer.isNotEmpty) headers['Referer'] = referer;
+        // 仅在没有更具体的 Referer 时补充来源配置
+        if (referer.isNotEmpty && !headers.containsKey('Referer')) {
+          headers['Referer'] = referer;
+        }
       }
       // 房间页有自己的播放器，先暂停详情页播放器避免双音轨。
       final wasPlaying = _videoPlayerController?.value.isPlaying ?? false;
