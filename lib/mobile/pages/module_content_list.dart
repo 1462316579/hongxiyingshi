@@ -60,10 +60,12 @@ class _ModuleContentListState extends State<ModuleContentList> {
   String _selectedClass = '全部';
   String _selectedSort = 'new';
 
+  bool get _showYearFilter => widget.mid != 12;
+
   bool get _hasExtendFilter =>
       _selectedArea != '全部' ||
       _selectedLang != '全部' ||
-      _selectedYear != '全部' ||
+      (_showYearFilter && _selectedYear != '全部') ||
       _selectedClass != '全部' ||
       _selectedSort != 'new';
 
@@ -226,7 +228,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
           limit: 20,
           area: _selectedArea == '全部' ? '' : _selectedArea,
           lang: _selectedLang == '全部' ? '' : _selectedLang,
-          year: _selectedYear == '全部' ? '' : _selectedYear,
+          year: (_showYearFilter && _selectedYear != '全部') ? _selectedYear : '',
           className: _selectedClass == '全部' ? '' : _selectedClass,
           sort: _selectedSort,
         );
@@ -475,7 +477,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
             }),
             const SizedBox(height: 6),
           ],
-          if ((_extendOptions['year'] ?? []).isNotEmpty)
+          if (_showYearFilter && (_extendOptions['year'] ?? []).isNotEmpty)
             row(_selectedYear, _extendOptions['year']!, (v) {
               setState(() => _selectedYear = v);
               _load(refresh: true);
