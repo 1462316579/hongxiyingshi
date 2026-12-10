@@ -96,9 +96,13 @@ class VideoBlurbDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC),
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF1A1C24)
+          : const Color(0xFFF8F9FC),
       appBar: AppBar(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF1A1C24)
+            : const Color(0xFFF8F9FC),
         elevation: 0,
         leading: IconButton(
           icon: Icon(
@@ -474,6 +478,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   bool _isCreatingWatchRoom = false;
 
   double _danmakuDurationOrigin = 10.0; // 记录原始弹幕速度
+
+  bool _isDraggingProgress = false;
+  double _dragProgress = 0.0;
 
   bool _isFavorited = false;
 
@@ -3264,7 +3271,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               body: SafeArea(child: _buildStackedVideoPlayer()),
             )
           : Scaffold(
-              backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC),
+              backgroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF1A1C24)
+                  : const Color(0xFFF8F9FC),
               resizeToAvoidBottomInset: false,
               body: SafeArea(
                 bottom: false,
@@ -3939,8 +3948,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           final duration = value.duration;
           final isPlaying = value.isPlaying;
           final progress = duration.inMilliseconds > 0
-              ? position.inMilliseconds / duration.inMilliseconds
+              ? (position.inMilliseconds / duration.inMilliseconds).clamp(
+                  0.0,
+                  1.0,
+                )
               : 0.0;
+          final shownProgress = _isDraggingProgress ? _dragProgress : progress;
+          final shownPositionMs = _isDraggingProgress
+              ? (duration.inMilliseconds * _dragProgress).round()
+              : position.inMilliseconds;
           return Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -3959,7 +3975,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 Row(
                   children: [
                     Text(
-                      _formatDurationHMS(position.inMilliseconds),
+                      _formatDurationHMS(shownPositionMs),
                       style: TextStyle(color: Colors.white, fontSize: 12),
                     ),
                     Expanded(
@@ -3974,14 +3990,37 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                           ),
                         ),
                         child: Slider(
-                          value: progress,
-                          onChanged: (v) {
-                            final seekTo = (duration.inMilliseconds * v)
-                                .toInt();
-                            _videoPlayerController?.seekTo(
-                              Duration(milliseconds: seekTo),
-                            );
-                          },
+                          value: shownProgress.clamp(0.0, 1.0),
+                          onChangeStart: duration.inMilliseconds > 0
+                              ? (v) {
+                                  setState(() {
+                                    _isDraggingProgress = true;
+                                    _dragProgress = v.clamp(0.0, 1.0);
+                                  });
+                                }
+                              : null,
+                          onChanged: duration.inMilliseconds > 0
+                              ? (v) {
+                                  setState(() {
+                                    _dragProgress = v.clamp(0.0, 1.0);
+                                  });
+                                }
+                              : null,
+                          onChangeEnd: duration.inMilliseconds > 0
+                              ? (v) {
+                                  final seekTo =
+                                      (duration.inMilliseconds *
+                                              v.clamp(0.0, 1.0))
+                                          .round();
+                                  _videoPlayerController?.seekTo(
+                                    Duration(milliseconds: seekTo),
+                                  );
+                                  setState(() {
+                                    _isDraggingProgress = false;
+                                    _dragProgress = v.clamp(0.0, 1.0);
+                                  });
+                                }
+                              : null,
                           activeColor: _primaryColor,
                           inactiveColor: Colors.white24,
                         ),
@@ -4015,8 +4054,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         final duration = value.duration;
         final isPlaying = value.isPlaying;
         final progress = duration.inMilliseconds > 0
-            ? position.inMilliseconds / duration.inMilliseconds
+            ? (position.inMilliseconds / duration.inMilliseconds).clamp(
+                0.0,
+                1.0,
+              )
             : 0.0;
+        final shownProgress = _isDraggingProgress ? _dragProgress : progress;
+        final shownPositionMs = _isDraggingProgress
+            ? (duration.inMilliseconds * _dragProgress).round()
+            : position.inMilliseconds;
         return Container(
           padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: BoxDecoration(
@@ -4078,7 +4124,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               ),
               // 已播放时间
               Text(
-                _formatDurationHMS(position.inMilliseconds),
+                _formatDurationHMS(shownPositionMs),
                 style: TextStyle(color: Colors.white, fontSize: 12),
               ),
               // 进度条
@@ -4090,13 +4136,36 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     overlayShape: RoundSliderOverlayShape(overlayRadius: 12),
                   ),
                   child: Slider(
-                    value: progress,
-                    onChanged: (v) {
-                      final seekTo = (duration.inMilliseconds * v).toInt();
-                      _videoPlayerController?.seekTo(
-                        Duration(milliseconds: seekTo),
-                      );
-                    },
+                    value: shownProgress.clamp(0.0, 1.0),
+                    onChangeStart: duration.inMilliseconds > 0
+                        ? (v) {
+                            setState(() {
+                              _isDraggingProgress = true;
+                              _dragProgress = v.clamp(0.0, 1.0);
+                            });
+                          }
+                        : null,
+                    onChanged: duration.inMilliseconds > 0
+                        ? (v) {
+                            setState(() {
+                              _dragProgress = v.clamp(0.0, 1.0);
+                            });
+                          }
+                        : null,
+                    onChangeEnd: duration.inMilliseconds > 0
+                        ? (v) {
+                            final seekTo =
+                                (duration.inMilliseconds * v.clamp(0.0, 1.0))
+                                    .round();
+                            _videoPlayerController?.seekTo(
+                              Duration(milliseconds: seekTo),
+                            );
+                            setState(() {
+                              _isDraggingProgress = false;
+                              _dragProgress = v.clamp(0.0, 1.0);
+                            });
+                          }
+                        : null,
                     activeColor: _primaryColor,
                     inactiveColor: Colors.white24,
                   ),
