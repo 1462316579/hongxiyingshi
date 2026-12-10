@@ -62,9 +62,6 @@ class _DramaPageState extends State<DramaPage> {
   bool _detailOpen = false;
 
   Map<String, List<String>> _extendOptions = {};
-  String _selectedArea = '全部';
-  String _selectedLang = '全部';
-  String _selectedYear = '全部';
   String _selectedClass = '全部';
   String _selectedSort = 'new';
 
@@ -103,12 +100,7 @@ class _DramaPageState extends State<DramaPage> {
     super.dispose();
   }
 
-  bool get _hasExtendFilter =>
-      _selectedArea != '全部' ||
-      _selectedLang != '全部' ||
-      _selectedYear != '全部' ||
-      _selectedClass != '全部' ||
-      _selectedSort != 'new';
+  bool get _hasExtendFilter => _selectedClass != '全部' || _selectedSort != 'new';
 
   Future<void> _fetchExtends() async {
     if (_selectedCategory <= 0) {
@@ -171,9 +163,6 @@ class _DramaPageState extends State<DramaPage> {
           mid: AppConfig.dramaMid,
           page: page,
           limit: 20,
-          area: _selectedArea == '全部' ? '' : _selectedArea,
-          lang: _selectedLang == '全部' ? '' : _selectedLang,
-          year: _selectedYear == '全部' ? '' : _selectedYear,
           className: _selectedClass == '全部' ? '' : _selectedClass,
           sort: _selectedSort,
         );
@@ -211,9 +200,6 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   void _resetExtends() {
-    _selectedArea = '全部';
-    _selectedLang = '全部';
-    _selectedYear = '全部';
     _selectedClass = '全部';
     _selectedSort = 'new';
   }
@@ -493,33 +479,11 @@ class _DramaPageState extends State<DramaPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if ((_extendOptions['area'] ?? []).isNotEmpty) ...[
-            row('area', _selectedArea, _extendOptions['area']!, (v) {
-              setState(() => _selectedArea = v);
-              _load(refresh: true);
-            }),
-            const SizedBox(height: 6),
-          ],
-          if ((_extendOptions['class'] ?? []).isNotEmpty) ...[
+          if ((_extendOptions['class'] ?? []).isNotEmpty)
             row('class', _selectedClass, _extendOptions['class']!, (v) {
               setState(() => _selectedClass = v);
               _load(refresh: true);
             }),
-            const SizedBox(height: 6),
-          ],
-          if ((_extendOptions['lang'] ?? []).isNotEmpty) ...[
-            row('lang', _selectedLang, _extendOptions['lang']!, (v) {
-              setState(() => _selectedLang = v);
-              _load(refresh: true);
-            }),
-            const SizedBox(height: 6),
-          ],
-          if ((_extendOptions['year'] ?? []).isNotEmpty) ...[
-            row('year', _selectedYear, _extendOptions['year']!, (v) {
-              setState(() => _selectedYear = v);
-              _load(refresh: true);
-            }),
-          ],
         ],
       ),
     );
