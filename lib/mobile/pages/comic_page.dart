@@ -460,6 +460,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   bool _controlsVisible = true;
   String _cover = '';
   int _verticalIndex = 0;
+  double? _dragPage; // null=未拖动；拖动时暂存页码，松手再跳转
   bool _pendingGoToEnd = false;
   bool _chapterSwitching = false;
   double? _savedVolume;
@@ -1072,6 +1073,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     setState(() {
       _index = next;
       _pendingGoToEnd = goToEnd;
+      _dragPage = null;
     });
     _load();
   }
@@ -1121,6 +1123,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       setState(() {
         _index = selected;
         _verticalIndex = 0;
+        _dragPage = null;
       });
       if (_pageController.hasClients) {
         _pageController.jumpToPage(0);
@@ -1158,6 +1161,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       _sourceIndex = selected;
       _index = _index.clamp(0, _chapters.length - 1);
       _verticalIndex = 0;
+      _dragPage = null;
       _controlsVisible = true;
     });
     _syncNativeVolumeKeyPaging();
@@ -1238,51 +1242,100 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                             child: const Text('上一话'),
                           ),
                           Expanded(
-                            child: Slider(
-                              value: _images.isEmpty
-                                  ? 0
-                                  : (_currentPage + 1)
-                                        .clamp(1, _images.length)
-                                        .toDouble(),
-                              min: _images.isEmpty ? 0 : 1,
-                              max: _images.isEmpty
-                                  ? 1
-                                  : _images.length.toDouble(),
-                              divisions: _images.isEmpty
-                                  ? null
-                                  : (_images.length > 1
-                                        ? _images.length - 1
-                                        : 1),
-                              label: _images.isEmpty
-                                  ? null
-                                  : '${(_currentPage + 1).clamp(1, _images.length)}',
-                              onChanged: _images.isEmpty
-                                  ? null
-                                  : (value) {
-                                      final target =
-                                          value.round().clamp(
-                                            1,
-                                            _images.length,
-                                          ) -
-                                          1;
-                                      if (_readerSettings.pageTurn ==
-                                          ReaderPageTurn.vertical) {
-                                        if (_scrollController.hasClients) {
-                                          final pos =
-                                              _scrollController.position;
-                                          final maxExt = pos.maxScrollExtent;
-                                          final ratio = _images.length <= 1
-                                              ? 0.0
-                                              : target / (_images.length - 1);
-                                          _scrollController.jumpTo(
-                                            ratio * maxExt,
-                                          );
-                                        }
-                                        setState(() => _verticalIndex = target);
-                                      } else if (_pageController.hasClients) {
-                                        _pageController.jumpToPage(target);
-                                      }
-                                    },
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Slider(
+                                  value: _images.isEmpty
+                                      ? 0
+                                      : (_dragPage ??
+                                                (_currentPage + 1)
+                                                    .clamp(1, _images.length)
+                                                    .toDouble())
+                                            .clamp(
+                                              _images.isEmpty ? 0.0 : 1.0,
+                                              _images.isEmpty
+                                                  ? 1.0
+                                                  : _images.length.toDouble(),
+                                            ),
+                                  min: _images.isEmpty ? 0 : 1,
+                                  max: _images.isEmpty
+                                      ? 1
+                                      : _images.length.toDouble(),
+                                  divisions: _images.isEmpty
+                                      ? null
+                                      : (_images.length > 1
+                                            ? _images.length - 1
+                                            : 1),
+                                  label: _images.isEmpty
+                                      ? null
+                                      : '${(_dragPage ?? (_currentPage + 1).toDouble()).round().clamp(1, _images.length)}',
+                                  onChanged: _images.isEmpty
+                                      ? null
+                                      : (value) {
+                                          // 拖动时只更新 UI，松手再跳转（避免卡顿）
+                                          setState(() => _dragPage = value);
+                                        },
+                                  onChangeEnd: _images.isEmpty
+                                      ? null
+                                      : (value) {
+                                          final target =
+                                              value.round().clamp(
+                                                1,
+                                                _images.length,
+                                              ) -
+                                              1;
+                                          setState(() => _dragPage = null);
+                                          if (_readerSettings.pageTurn ==
+                                              ReaderPageTurn.vertical) {
+                                            if (_scrollController.hasClients) {
+                                              final pos =
+                                                  _scrollController.position;
+                                              final maxExt =
+                                                  pos.maxScrollExtent;
+                                              final ratio = _images.length <= 1
+                                                  ? 0.0
+                                                  : target /
+                                                        (_images.length - 1);
+                                              _scrollController.jumpTo(
+                                                ratio * maxExt,
+                                              );
+                                            }
+                                            setState(
+                                              () => _verticalIndex = target,
+                                            );
+                                          } else if (_pageController
+                                              .hasClients) {
+                                            _pageController.jumpToPage(target);
+                                          }
+                                          _saveHistory(page: target);
+                                        },
+                                ),
+                                Text(
+                                  _images.isEmpty
+                                      ? '0 / 0 (0%)'
+                                      : () {
+                                          final p =
+                                              (_dragPage ??
+                                                      (_currentPage + 1)
+                                                          .clamp(
+                                                            1,
+                                                            _images.length,
+                                                          )
+                                                          .toDouble())
+                                                  .round()
+                                                  .clamp(1, _images.length);
+                                          final pct = (p / _images.length * 100)
+                                              .clamp(0, 100)
+                                              .round();
+                                          return '$p / ${_images.length} ($pct%)';
+                                        }(),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           TextButton(

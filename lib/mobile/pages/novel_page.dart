@@ -477,6 +477,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   int _sourceIndex = 0;
   int _currentIndex = 0;
   double _chapterProgress = 0.0;
+  double? _dragChapterProgress; // 拖动时暂存，松手再跳转
   bool _initialProgressApplied = false;
   bool _loadingDetail = true;
   String _detailPic = '';
@@ -1313,7 +1314,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (index < 0 || index >= _chapters.length) return;
     _ensureChapterLoaded(index);
     if (index + 1 < _chapters.length) _ensureChapterLoaded(index + 1);
-    if (resetProgress) _chapterProgress = 0.0;
+    if (resetProgress) {
+      _chapterProgress = 0.0;
+      _dragChapterProgress = null;
+    }
     if (_turnMode != _ReaderTurnMode.vertical) {
       setState(() => _currentIndex = index);
       final target = _flatPages.indexWhere((p) => p['chapter'] == index);
@@ -1557,6 +1561,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         _sourceIndex = selected;
         _currentIndex = newIndex;
         _chapterProgress = 0.0;
+        _dragChapterProgress = null;
         _contentCache.clear();
         _loadingChapters.clear();
         _chapterKeys.clear();
@@ -2138,7 +2143,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               _flatPageIndex = i;
               _currentPageInChapter = inCh;
               _currentIndex = ci;
-              _chapterProgress = newProgress;
+              if (_dragChapterProgress == null) {
+                _chapterProgress = newProgress;
+              }
             });
             _saveHistory(ci, progress: _chapterProgress);
             _ensureChapterLoaded(ci);
@@ -2537,16 +2544,28 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                         ),
                       ),
                       child: Slider(
-                        value: _chapterProgress.clamp(0.0, 1.0),
+                        value: (_dragChapterProgress ?? _chapterProgress).clamp(
+                          0.0,
+                          1.0,
+                        ),
                         min: 0,
                         max: 1,
                         onChanged: _chapters.isEmpty
                             ? null
-                            : (v) => _seekChapterProgress(v),
+                            : (v) {
+                                // 拖动时只更新 UI，松手再跳转（避免卡顿）
+                                setState(() => _dragChapterProgress = v);
+                              },
+                        onChangeEnd: _chapters.isEmpty
+                            ? null
+                            : (v) {
+                                setState(() => _dragChapterProgress = null);
+                                _seekChapterProgress(v);
+                              },
                       ),
                     ),
                     Text(
-                      '${(_chapterProgress.clamp(0.0, 1.0) * 100).round()}% · 本章进度',
+                      '${((_dragChapterProgress ?? _chapterProgress).clamp(0.0, 1.0) * 100).round()}% · 本章进度',
                       style: TextStyle(
                         fontSize: 11,
                         color: barFg.withValues(alpha: 0.7),
