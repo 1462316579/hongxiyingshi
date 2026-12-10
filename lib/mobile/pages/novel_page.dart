@@ -857,31 +857,36 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       showGlassMessage(context, '暂无可下载章节');
       return;
     }
-    var added = 0;
-    for (final chapter in _chapters) {
-      if (chapter.url.trim().isEmpty) continue;
-      final chapterUrl = _api.resolveServerUrl(chapter.url);
-      String rawText = '';
-      try {
-        // 小说章节通常是加密 token，需要先走解析接口拿正文；直接下载 URL 会失败/保存错误内容
-        rawText = await _resolveNovelChapterRaw(chapter);
-      } catch (_) {}
-      DownloadManager().addAndStartTask(
-        vodId: widget.artId.toString(),
-        vodName: widget.title,
-        vodPic: _detailPic,
-        url: chapterUrl,
-        referer: '',
-        episode: chapter.name,
-        forceFormat: 'txt',
-        mid: 2,
-        contentType: 'novel',
-        rawText: rawText,
-      );
-      added++;
-    }
-    if (mounted)
-      showGlassMessage(context, added == 0 ? '暂无可下载章节' : '已添加 $added 章到下载');
+    final chapters = List<NovelChapter>.from(_chapters);
+    showGlassMessage(context, '正在准备下载 ${chapters.length} 章...');
+    unawaited(() async {
+      var added = 0;
+      for (final chapter in chapters) {
+        if (chapter.url.trim().isEmpty) continue;
+        final chapterUrl = _api.resolveServerUrl(chapter.url);
+        String rawText = '';
+        try {
+          // 小说章节通常是加密 token，需要先走解析接口拿正文；直接下载 URL 会失败/保存错误内容
+          rawText = await _resolveNovelChapterRaw(chapter);
+        } catch (_) {}
+        DownloadManager().addAndStartTask(
+          vodId: widget.artId.toString(),
+          vodName: widget.title,
+          vodPic: _detailPic,
+          url: chapterUrl,
+          referer: '',
+          episode: chapter.name,
+          forceFormat: 'txt',
+          mid: 2,
+          contentType: 'novel',
+          rawText: rawText,
+        );
+        added++;
+      }
+      if (mounted) {
+        showGlassMessage(context, added == 0 ? '暂无可下载章节' : '已添加 $added 章到下载');
+      }
+    }());
   }
 
   String? _decodePrefixedUrl(String raw) {

@@ -355,6 +355,12 @@ class _FavoriteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = MobileApi.instance.imageUrl(item.pic);
+    final typeLabel = switch (item.mid) {
+      13 => '短剧',
+      2 => '小说',
+      12 => '漫画',
+      _ => '剧集',
+    };
     return GestureDetector(
       onTap: onTap,
       child: LiquidGlass(
@@ -368,14 +374,42 @@ class _FavoriteCard extends StatelessWidget {
               child: SizedBox(
                 width: 74,
                 height: 104,
-                child: image.isEmpty
-                    ? _fallback()
-                    : CachedNetworkImage(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (image.isEmpty)
+                      _fallback()
+                    else
+                      CachedNetworkImage(
                         imageUrl: image,
                         fit: BoxFit.cover,
                         placeholder: (context, url) => _fallback(loading: true),
                         errorWidget: (context, url, error) => _fallback(),
                       ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.58),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          typeLabel,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 14),

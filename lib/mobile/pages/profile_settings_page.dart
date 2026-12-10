@@ -191,40 +191,7 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                       ),
                     ),
                   ),
-                  Divider(
-                    height: 1,
-                    indent: 16,
-                    color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.08),
-                  ),
-                  _buildSettingsItem(
-                    title: '外观模式',
-                    trailing: DropdownButtonHideUnderline(
-                      child: DropdownButton<ThemeMode>(
-                        value: MobileThemeMode.instance.mode,
-                        isDense: true,
-                        onChanged: (mode) {
-                          if (mode == null) return;
-                          MobileThemeMode.instance.set(mode);
-                          if (mounted) setState(() {});
-                        },
-                        items: const [
-                          DropdownMenuItem(
-                            value: ThemeMode.system,
-                            child: Text('跟随系统'),
-                          ),
-                          DropdownMenuItem(
-                            value: ThemeMode.light,
-                            child: Text('日间'),
-                          ),
-                          DropdownMenuItem(
-                            value: ThemeMode.dark,
-                            child: Text('夜间'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+
                   Divider(
                     height: 1,
                     indent: 16,
@@ -255,22 +222,24 @@ class _SettingsPageState extends State<ProfileSettingsPage> {
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              color: Colors.transparent,
-              child: _buildSettingsItem(
-                title: '版本管理',
-                trailing: Text(
-                  _versionName.isNotEmpty ? _versionName : '-',
-                  style: TextStyle(
-                    fontSize: 15,
+                  Divider(
+                    height: 1,
+                    indent: 16,
                     color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.6),
+                        .withValues(alpha: 0.08),
                   ),
-                ),
+                  _buildSettingsItem(
+                    title: '版本管理',
+                    trailing: Text(
+                      _versionName.isNotEmpty ? _versionName : '-',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const Spacer(),
