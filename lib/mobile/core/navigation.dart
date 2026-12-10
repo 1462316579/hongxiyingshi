@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 class GlassPageRoute<T> extends PageRouteBuilder<T> {
   GlassPageRoute({required Widget page, super.settings})
     : super(
+        opaque: true,
         transitionDuration: const Duration(milliseconds: 280),
         reverseTransitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (context, animation, secondaryAnimation) => page,

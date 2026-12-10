@@ -96,9 +96,9 @@ class VideoBlurbDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC),
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC),
         elevation: 0,
         leading: IconButton(
           icon: Icon(
@@ -3264,7 +3264,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               body: SafeArea(child: _buildStackedVideoPlayer()),
             )
           : Scaffold(
-              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC),
               resizeToAvoidBottomInset: false,
               body: SafeArea(
                 bottom: false,
