@@ -60,12 +60,12 @@ class _ModuleContentListState extends State<ModuleContentList> {
   String _selectedClass = '全部';
   String _selectedSort = 'new';
 
-  bool get _showYearFilter => widget.mid != 12;
+  bool get _showExtendAreaLangYear => widget.mid != 12;
 
   bool get _hasExtendFilter =>
-      _selectedArea != '全部' ||
-      _selectedLang != '全部' ||
-      (_showYearFilter && _selectedYear != '全部') ||
+      (_showExtendAreaLangYear && _selectedArea != '全部') ||
+      (_showExtendAreaLangYear && _selectedLang != '全部') ||
+      (_showExtendAreaLangYear && _selectedYear != '全部') ||
       _selectedClass != '全部' ||
       _selectedSort != 'new';
 
@@ -226,9 +226,15 @@ class _ModuleContentListState extends State<ModuleContentList> {
           mid: widget.mid,
           page: requestedPage,
           limit: 20,
-          area: _selectedArea == '全部' ? '' : _selectedArea,
-          lang: _selectedLang == '全部' ? '' : _selectedLang,
-          year: (_showYearFilter && _selectedYear != '全部') ? _selectedYear : '',
+          area: (_showExtendAreaLangYear && _selectedArea != '全部')
+              ? _selectedArea
+              : '',
+          lang: (_showExtendAreaLangYear && _selectedLang != '全部')
+              ? _selectedLang
+              : '',
+          year: (_showExtendAreaLangYear && _selectedYear != '全部')
+              ? _selectedYear
+              : '',
           className: _selectedClass == '全部' ? '' : _selectedClass,
           sort: _selectedSort,
         );
@@ -456,7 +462,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if ((_extendOptions['area'] ?? []).isNotEmpty) ...[
+          if (_showExtendAreaLangYear &&
+              (_extendOptions['area'] ?? []).isNotEmpty) ...[
             row(_selectedArea, _extendOptions['area']!, (v) {
               setState(() => _selectedArea = v);
               _load(refresh: true);
@@ -470,14 +477,16 @@ class _ModuleContentListState extends State<ModuleContentList> {
             }),
             const SizedBox(height: 6),
           ],
-          if ((_extendOptions['lang'] ?? []).isNotEmpty) ...[
+          if (_showExtendAreaLangYear &&
+              (_extendOptions['lang'] ?? []).isNotEmpty) ...[
             row(_selectedLang, _extendOptions['lang']!, (v) {
               setState(() => _selectedLang = v);
               _load(refresh: true);
             }),
             const SizedBox(height: 6),
           ],
-          if (_showYearFilter && (_extendOptions['year'] ?? []).isNotEmpty)
+          if (_showExtendAreaLangYear &&
+              (_extendOptions['year'] ?? []).isNotEmpty)
             row(_selectedYear, _extendOptions['year']!, (v) {
               setState(() => _selectedYear = v);
               _load(refresh: true);
