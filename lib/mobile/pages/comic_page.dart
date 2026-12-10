@@ -1373,16 +1373,33 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     );
   }
 
+  Map<String, String> _imageHeaders(String url) {
+    final uri = Uri.tryParse(url);
+    final host = (uri?.host ?? '').toLowerCase();
+    String referer;
+    if (host.contains('baozimh') ||
+        host.contains('bzmh') ||
+        host.contains('webmota')) {
+      referer = 'https://www.baozimh.com/';
+    } else if (uri != null && uri.hasScheme && uri.host.isNotEmpty) {
+      referer = '${uri.scheme}://${uri.host}/';
+    } else {
+      referer = 'https://www.baozimh.com/';
+    }
+    return {
+      'Referer': referer,
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
+      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+    };
+  }
+
   Widget _comicImage(String url, {BoxFit fit = BoxFit.contain}) =>
       CachedNetworkImage(
         imageUrl: url,
         fit: fit,
         width: double.infinity,
         memCacheWidth: 1080,
-        httpHeaders: const {
-          'Referer': 'https://www.baozimh.com/',
-          'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-        },
+        httpHeaders: _imageHeaders(url),
         placeholder: (_, _) => const AspectRatio(
           aspectRatio: 3 / 4,
           child: Center(
