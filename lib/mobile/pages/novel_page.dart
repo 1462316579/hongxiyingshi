@@ -469,6 +469,7 @@ class NovelReaderPage extends StatefulWidget {
 
 class _NovelReaderPageState extends State<NovelReaderPage> {
   final _api = MobileApi.instance;
+  static const MethodChannel _mediaChannel = MethodChannel('idsfun/volume_key');
   final ScrollController _scrollController = ScrollController();
   PageController? _pageController;
 
@@ -535,6 +536,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     }
     _enterImmersive();
     _scrollController.addListener(_onScroll);
+    _mediaChannel.setMethodCallHandler(_handleNativeVolumeKey);
     HardwareKeyboard.instance.addHandler(_handleVolumeKey);
     VolumeController.instance.showSystemUI = false;
     VolumeController.instance.addListener(
@@ -547,6 +549,27 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   bool get _canUseVolumeKeyPaging => _volumeKeyPaging && !_overlayVisible;
+
+  Future<void> _syncNativeVolumeKeyPaging() async {
+    try {
+      await _mediaChannel.invokeMethod(
+        'setVolumeKeyPagingEnabled',
+        _canUseVolumeKeyPaging,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _handleNativeVolumeKey(MethodCall call) async {
+    if (!_canUseVolumeKeyPaging || !mounted) return;
+    final now = DateTime.now();
+    if (now.difference(_lastVolumeTurnAt).inMilliseconds < 220) return;
+    _lastVolumeTurnAt = now;
+    if (call.method == 'onVolumeDown') {
+      _volumeTurn(next: true);
+    } else if (call.method == 'onVolumeUp') {
+      _volumeTurn(next: false);
+    }
+  }
 
   bool _handleVolumeKey(KeyEvent event) {
     if (!_canUseVolumeKeyPaging) return false;
@@ -669,6 +692,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   @override
   void dispose() {
+    try {
+      _mediaChannel.setMethodCallHandler(null);
+      _mediaChannel.invokeMethod('setVolumeKeyPagingEnabled', false);
+    } catch (_) {}
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
     _saveHistory(_currentIndex);
@@ -707,6 +734,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       } else if (vk != null && vk != _volumeKeyPaging) {
         setState(() => _volumeKeyPaging = vk);
       }
+      if (mounted) _syncNativeVolumeKeyPaging();
     } catch (_) {}
   }
 
@@ -1235,6 +1263,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   void _toggleOverlay() {
     setState(() => _overlayVisible = !_overlayVisible);
+    _syncNativeVolumeKeyPaging();
     if (_overlayVisible) {
       _exitImmersive();
       // 菜单显示时恢复系统音量控制（不再拦截音量键翻页）
@@ -1775,6 +1804,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   onChanged: (v) {
                     setSheetState(() => _volumeKeyPaging = v);
                     setState(() => _volumeKeyPaging = v);
+                    _syncNativeVolumeKeyPaging();
                     _saveTurnMode();
                   },
                 ),
