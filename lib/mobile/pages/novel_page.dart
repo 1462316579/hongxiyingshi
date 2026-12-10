@@ -1860,15 +1860,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         ellipsis: '…',
       )..layout(maxWidth: contentWidth);
       // 仅章节开头（第一页）显示“第x章 章节名”
-      final titleBlockHeight = (titlePainter.height + 18).clamp(
-        36.0,
-        contentHeight * 0.35,
-      );
-      final firstBodyHeight = (contentHeight - titleBlockHeight).clamp(
+      // 与渲染一致：标题文字高度 + 底部间距(10)；留 2px 安全边距避免 TextPainter 舍入导致溢出
+      final titleBlockHeight = titlePainter.height + 10;
+      final firstBodyHeight = (contentHeight - titleBlockHeight - 2).clamp(
         80.0,
         contentHeight,
       );
-      final nextBodyHeight = contentHeight;
+      final nextBodyHeight = (contentHeight - 2).clamp(80.0, contentHeight);
 
       final pageTexts = <String>[];
       var offset = 0;
@@ -1905,9 +1903,22 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           }
         }
         if (end <= offset) end = offset + fit;
+        // 避免把一个“半行/半字符边界”之后的空白字符留到下一页顶部
+        while (end < text.length) {
+          final c = text[end];
+          if (c == ' ' || c == '\t' || c == '\r') {
+            end++;
+            continue;
+          }
+          break;
+        }
         pageTexts.add(text.substring(offset, end).trimRight());
         offset = end;
-        while (offset < text.length && text[offset] == '\n') {
+        while (offset < text.length &&
+            (text[offset] == '\n' ||
+                text[offset] == ' ' ||
+                text[offset] == '\t' ||
+                text[offset] == '\r')) {
           offset++;
         }
       }
@@ -2050,6 +2061,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
           itemCount: _flatPages.length,
           allowImplicitScrolling: false,
+          clipBehavior: Clip.hardEdge,
           onPageChanged: (i) {
             if (i < 0 || i >= _flatPages.length) return;
             final page = _flatPages[i];
@@ -2117,79 +2129,81 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               if (cached != null) return cached;
 
               final built = RepaintBoundary(
-                child: Container(
-                  color: _bgColor(context),
-                  padding: pagePadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (showTitle)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Text(
-                            title.isNotEmpty ? title : _chapterTitle(ci),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: _fontSize + 2,
-                              height: 1.35,
-                              fontWeight: FontWeight.w700,
-                              color: fg,
+                child: ClipRect(
+                  child: Container(
+                    color: _bgColor(context),
+                    padding: pagePadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (showTitle)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              title.isNotEmpty ? title : _chapterTitle(ci),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: _fontSize + 2,
+                                height: 1.35,
+                                fontWeight: FontWeight.w700,
+                                color: fg,
+                              ),
                             ),
                           ),
-                        ),
-                      Expanded(
-                        child: text == null
-                            ? Center(
-                                child: isError
-                                    ? GestureDetector(
-                                        behavior: HitTestBehavior.opaque,
-                                        onTap: () {
-                                          _contentCache.remove(ci);
-                                          _clearPageWidgetCache();
-                                          _ensureChapterLoaded(ci);
-                                          if (mounted) setState(() {});
-                                        },
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              '正文加载失败，请检查网络或切换线路',
-                                              style: TextStyle(
-                                                color: fg.withValues(
-                                                  alpha: 0.7,
+                        Expanded(
+                          child: text == null
+                              ? Center(
+                                  child: isError
+                                      ? GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () {
+                                            _contentCache.remove(ci);
+                                            _clearPageWidgetCache();
+                                            _ensureChapterLoaded(ci);
+                                            if (mounted) setState(() {});
+                                          },
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                '正文加载失败，请检查网络或切换线路',
+                                                style: TextStyle(
+                                                  color: fg.withValues(
+                                                    alpha: 0.7,
+                                                  ),
+                                                  fontSize: 14,
                                                 ),
-                                                fontSize: 14,
                                               ),
-                                            ),
-                                            const SizedBox(height: 12),
-                                            Text(
-                                              '点击重试',
-                                              style: TextStyle(
-                                                color: fg,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
+                                              const SizedBox(height: 12),
+                                              Text(
+                                                '点击重试',
+                                                style: TextStyle(
+                                                  color: fg,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    : CircularProgressIndicator(color: fg),
-                              )
-                            : SingleChildScrollView(
-                                physics: const NeverScrollableScrollPhysics(),
-                                child: Text(
-                                  text,
-                                  style: TextStyle(
-                                    fontSize: _fontSize,
-                                    height: 1.8,
-                                    color: fg,
+                                            ],
+                                          ),
+                                        )
+                                      : CircularProgressIndicator(color: fg),
+                                )
+                              : SingleChildScrollView(
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  child: Text(
+                                    text,
+                                    style: TextStyle(
+                                      fontSize: _fontSize,
+                                      height: 1.8,
+                                      color: fg,
+                                    ),
+                                    softWrap: true,
                                   ),
-                                  softWrap: true,
                                 ),
-                              ),
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -2239,22 +2253,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     if (_pageController!.position.haveDimensions) {
                       pagePos = _pageController!.page ?? pagePos;
                     }
-                    final base = pagePos.floor();
-                    final frac = (pagePos - base).clamp(0.0, 1.0);
-                    final width = MediaQuery.of(context).size.width;
+                    final delta = pagePos - i; // >0 当前页向左翻走
 
-                    // 当前页：保持静止，下一页铺在下面；当前页从右向左卷起露出下一页。
-                    if (i == base && frac > 0 && frac < 1) {
-                      final next = buildPage(base + 1);
-                      return Transform.translate(
-                        offset: Offset(frac * width, 0),
+                    // 向后翻：当前页卷起，露出后方下一页（由 PageView 自身布局显示）。
+                    if (delta > 0 && delta < 1) {
+                      final p = delta.clamp(0.0, 1.0);
+                      return ClipRect(
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            next,
                             ClipPath(
                               clipper: _PageCurlClipper(
-                                progress: frac,
+                                progress: p,
                                 fromRight: true,
                               ),
                               child: c!,
@@ -2263,7 +2273,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                               child: IgnorePointer(
                                 child: CustomPaint(
                                   painter: _PageCurlShadowPainter(
-                                    progress: frac,
+                                    progress: p,
                                     fromRight: true,
                                   ),
                                 ),
@@ -2273,7 +2283,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                               child: IgnorePointer(
                                 child: CustomPaint(
                                   painter: _PageCurlBackPainter(
-                                    progress: frac,
+                                    progress: p,
                                     fromRight: true,
                                     paperColor: _bgColor(context),
                                   ),
@@ -2285,12 +2295,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       );
                     }
 
-                    // 下一页在翻页过程中已由 base 页的 Stack 渲染到底层，避免重复显示。
-                    if (i == base + 1 && frac > 0 && frac < 1) {
-                      return Opacity(opacity: 0, child: c);
-                    }
-
-                    return c!;
+                    return ClipRect(child: c!);
                   },
                   child: child,
                 );
