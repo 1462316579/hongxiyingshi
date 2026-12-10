@@ -445,6 +445,7 @@ class ComicReaderPage extends StatefulWidget {
 }
 
 class _ComicReaderPageState extends State<ComicReaderPage> {
+  static const MethodChannel _mediaChannel = MethodChannel('idsfun/media');
   final _api = MobileApi.instance;
   final _scrollController = ScrollController();
   late final PageController _pageController;
@@ -474,6 +475,32 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       ? null
       : _chapters[_index.clamp(0, _chapters.length - 1)];
 
+  bool get _volumeKeyPagingActive => _volumeKeyPaging && !_controlsVisible;
+
+  Future<void> _syncNativeVolumeKeyPaging() async {
+    try {
+      await _mediaChannel.invokeMethod('setVolumeKeyPagingEnabled', _volumeKeyPagingActive);
+    } catch (_) {}
+  }
+
+  Future<void> _handleNativeVolumeKey(MethodCall call) async {
+    if (!_volumeKeyPagingActive || !mounted) return;
+    final now = DateTime.now();
+    if (now.difference(_lastVolumeTurnAt).inMilliseconds < 220) return;
+    _lastVolumeTurnAt = now;
+    if (call.method == 'onVolumeDown') {
+      _volumeTurn(next: true);
+    } else if (call.method == 'onVolumeUp') {
+      _volumeTurn(next: false);
+    }
+  }
+
+  void _setControlsVisible(bool visible) {
+    if (_controlsVisible == visible) return;
+    setState(() => _controlsVisible = visible);
+    _syncNativeVolumeKeyPaging();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -483,6 +510,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     _cover = widget.cover;
     _pageController = PageController();
     _scrollController.addListener(_onVerticalScroll);
+    _mediaChannel.setMethodCallHandler(_handleNativeVolumeKey);
     HardwareKeyboard.instance.addHandler(_handleVolumeKey);
     VolumeController.instance.showSystemUI = false;
     VolumeController.instance.addListener(
@@ -497,6 +525,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         .catchError((_) {});
     _loadReaderSettings();
     _bootstrap();
+    _syncNativeVolumeKeyPaging();
   }
 
   Future<void> _bootstrap() async {
@@ -654,6 +683,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   @override
   void dispose() {
+    try {
+      _mediaChannel.setMethodCallHandler(null);
+      _mediaChannel.invokeMethod('setVolumeKeyPagingEnabled', false);
+    } catch (_) {}
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
     _scrollController.removeListener(_onVerticalScroll);
@@ -664,7 +697,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   Future<void> _loadReaderSettings() async {
     final settings = await ReaderSettings.load();
-    if (mounted) setState(() => _readerSettings = settings);
+    if (mounted) {
+      setState(() => _readerSettings = settings);
+      _syncNativeVolumeKeyPaging();
+    }
   }
 
   Future<void> _openReaderSettings() async {
@@ -1053,6 +1089,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       _verticalIndex = 0;
       _controlsVisible = true;
     });
+    _syncNativeVolumeKeyPaging();
     if (_pageController.hasClients) _pageController.jumpToPage(0);
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
     _load();
@@ -1207,7 +1244,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
               Positioned.fill(
                 child: GestureDetector(
                   behavior: HitTestBehavior.translucent,
-                  onTap: () => setState(() => _controlsVisible = true),
+                  onTap: () => _setControlsVisible(true),
                 ),
               ),
           ],
@@ -1289,7 +1326,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     }
     if (_readerSettings.pageTurn == ReaderPageTurn.vertical) {
       return GestureDetector(
-        onTap: () => setState(() => _controlsVisible = !_controlsVisible),
+        onTap: () => _setControlsVisible(!_controlsVisible),
         child: ListView.builder(
           controller: _scrollController,
           padding: EdgeInsets.zero,
@@ -1333,7 +1370,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
           final pageWidget = RepaintBoundary(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _controlsVisible = !_controlsVisible),
+              onTap: () => _setControlsVisible(!_controlsVisible),
               child: _comicImage(_images[index]),
             ),
           );

@@ -8,14 +8,18 @@ import android.graphics.Rect
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.util.Rational
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val channelName = "idsfun/media"
+    private val volumeChannelName = "idsfun/volume_key"
     private var mediaChannel: MethodChannel? = null
+    private var volumeChannel: MethodChannel? = null
     private var multicastLock: WifiManager.MulticastLock? = null
+    @Volatile private var volumeKeyPagingEnabled: Boolean = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -50,6 +54,41 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        volumeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, volumeChannelName)
+        volumeChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setVolumeKeyPagingEnabled" -> {
+                    volumeKeyPagingEnabled = (call.arguments as? Boolean) == true
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeKeyPagingEnabled) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    volumeChannel?.invokeMethod("onVolumeDown", null)
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    volumeChannel?.invokeMethod("onVolumeUp", null)
+                    return true
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeKeyPagingEnabled &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)
+        ) {
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     private fun enterPip(args: Map<*, *>?, result: MethodChannel.Result) {
