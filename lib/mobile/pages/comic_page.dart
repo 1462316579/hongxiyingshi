@@ -792,7 +792,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         raw = await _api.fetchText(raw);
       }
       var images = parseChapterImages(raw)
-          .map((e) => _api.imageUrl(e, proxy: true))
+          .map((e) => _api.imageUrl(e))
           .where((e) => e.startsWith('http://') || e.startsWith('https://'))
           .toList(growable: false);
       if (images.isEmpty) {
@@ -805,7 +805,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                 : '';
             if (content is String && content.trim().isNotEmpty) {
               images = parseChapterImages(content)
-                  .map((e) => _api.imageUrl(e, proxy: true))
+                  .map((e) => _api.imageUrl(e))
                   .where(
                     (e) => e.startsWith('http://') || e.startsWith('https://'),
                   )
@@ -819,7 +819,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         final fallback = await _resolveChapterClientSide(chapter.url);
         if (fallback.trim().isNotEmpty) {
           images = parseChapterImages(fallback)
-              .map((e) => _api.imageUrl(e, proxy: true))
+              .map((e) => _api.imageUrl(e))
               .where((e) => e.startsWith('http://') || e.startsWith('https://'))
               .toList(growable: false);
         }
