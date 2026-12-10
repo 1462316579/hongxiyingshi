@@ -4662,7 +4662,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            _watchingCount != null
+                            (_watchingCount != null && _watchingCount! > 0)
                                 ? '$_watchingCount 人在看'
                                 : (content.isNotEmpty
                                       ? content
