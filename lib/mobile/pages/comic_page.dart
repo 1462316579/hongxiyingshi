@@ -139,8 +139,10 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
     for (final chapter in _chapters) {
       final resolved = await _api.resolvePlayDetailed(
         chapter.url,
-        customParseUrl: (source?.needsParse ?? false) ? source?.parse : null,
-        needsParse: source?.needsParse ?? false,
+        customParseUrl: (source?.parse.trim().isNotEmpty ?? false)
+            ? source?.parse
+            : null,
+        needsParse: true,
         from: source?.from ?? '',
         module: 'comic',
         mid: AppConfig.comicMid,
@@ -770,8 +772,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       final source = _sources[_sourceIndex];
       final resolved = await _api.resolvePlayDetailed(
         chapter.url,
-        customParseUrl: source.needsParse ? source.parse : null,
-        needsParse: source.needsParse,
+        customParseUrl: source.parse.trim().isNotEmpty ? source.parse : null,
+        // 漫画章节常为加密 token 链接，优先走解析接口拿图片列表
+        needsParse: true,
         from: source.from,
         module: 'comic',
         mid: AppConfig.comicMid,

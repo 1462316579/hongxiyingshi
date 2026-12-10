@@ -267,7 +267,15 @@ class MobileApi {
       if (content.isNotEmpty)
         return ResolvedPlay(url: u, headers: headers, content: content);
       if (u.isNotEmpty) return ResolvedPlay(url: u, headers: headers);
-      // data 可能是字符串URL
+      // data 可能是字符串URL 或 图片URL数组（漫画解析）
+      final dataVal = map['data'];
+      if (dataVal is List) {
+        final joined = dataVal
+            .map((e) => asString(e).trim())
+            .where((e) => e.isNotEmpty)
+            .join('\n');
+        if (joined.isNotEmpty) return ResolvedPlay(content: joined);
+      }
       final dataStr = asString(map['data']);
       if (dataStr.startsWith('http://') || dataStr.startsWith('https://'))
         return ResolvedPlay(url: dataStr);
