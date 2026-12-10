@@ -1689,6 +1689,21 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (selectedHeaders != null) {
         _currentHeaders = selectedHeaders;
       }
+      // 详情页解析成功后将直链临时缓存到 Redis，创建一起看房间时可直接复用。
+      if (_currentPlayUrl.trim().isNotEmpty) {
+        final cacheRaw = (rawUrl ?? _currentRawUrl).trim();
+        final cacheEp = episodeIndex ?? _currentEpisodeIndex;
+        final cacheSrc = playFromIndex ?? _currentPlayFromIndex;
+        MobileApi.instance
+            .setWatchResolvedPlayCache(
+              vodId: widget.vodId,
+              sourceIndex: cacheSrc,
+              episodeIndex: cacheEp,
+              rawUrl: cacheRaw,
+              url: _currentPlayUrl,
+            )
+            .catchError((_) {});
+      }
       selectedController.addListener(_onVideoPositionChanged);
       _videoPlayerController = selectedController;
       _videoAspectRatio = selectedController.value.aspectRatio;
@@ -3134,6 +3149,27 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             safePlayUrl.toLowerCase() == 'null';
         if (looksInvalid) safePlayUrl = null;
       }
+      String currentRawUrl = _currentRawUrl.trim();
+      if (currentRawUrl.isEmpty &&
+          _playUrlsList.isNotEmpty &&
+          _currentPlayFromIndex < _playUrlsList.length) {
+        final eps = _playUrlsList[_currentPlayFromIndex];
+        if (_currentEpisodeIndex >= 0 && _currentEpisodeIndex < eps.length) {
+          currentRawUrl = (eps[_currentEpisodeIndex]['url'] ?? '').trim();
+        }
+      }
+      // 播放后创建房间：优先复用内存直链；缺失时从 Redis 缓存取回（详情页播放成功已写入）。
+      if (safePlayUrl == null) {
+        final cached = await MobileApi.instance.getWatchResolvedPlayCache(
+          vodId: widget.vodId,
+          sourceIndex: _currentPlayFromIndex,
+          episodeIndex: _currentEpisodeIndex,
+          rawUrl: currentRawUrl,
+        );
+        if (cached != null && cached.trim().isNotEmpty) {
+          safePlayUrl = cached.trim();
+        }
+      }
 
       final info = await _apiManager.createAndJoinWatchRoom(
         roomName: roomName,
@@ -3146,6 +3182,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         playUrl: safePlayUrl,
         episodeIndex: _currentEpisodeIndex,
         sourceIndex: _currentPlayFromIndex,
+        rawUrl: currentRawUrl,
       );
       if (!mounted) return;
 

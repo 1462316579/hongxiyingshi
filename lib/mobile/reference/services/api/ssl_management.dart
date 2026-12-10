@@ -201,6 +201,7 @@ class OvoApiManager {
     String? playUrl,
     int? episodeIndex,
     int? sourceIndex,
+    String? rawUrl,
   }) async {
     final created = await post(
       '/v1/watch/create',
@@ -215,6 +216,7 @@ class OvoApiManager {
         if (playUrl != null && playUrl.isNotEmpty) 'play_url': playUrl,
         if (episodeIndex != null) 'episode_index': episodeIndex,
         if (sourceIndex != null) 'source_index': sourceIndex,
+        if (rawUrl != null && rawUrl.isNotEmpty) 'raw_url': rawUrl,
       },
     );
     final info = created is Map
