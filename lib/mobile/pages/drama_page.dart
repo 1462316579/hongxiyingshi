@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
@@ -21,6 +23,57 @@ import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
 import 'detail_page.dart';
 import '../utils/sniff_webview.dart';
+
+Future<String> _resolveDramaPlayUrl(
+  BuildContext context, {
+  required MobileApi api,
+  required String rawUrl,
+  required PlaySource source,
+}) async {
+  final raw = rawUrl.trim().replaceAll(r'\/', '/');
+  final needsParse = source.needsParse;
+  final from = source.code.isNotEmpty ? source.code : source.show;
+  final parseUrl = source.parseUrl.trim();
+
+  // 1) 统一走后端解析/嗅探（与剧集一致）
+  try {
+    final resolved = await resolveWithSniff(
+      context,
+      api: api,
+      rawUrl: raw,
+      customParseUrl: parseUrl.isNotEmpty ? parseUrl : null,
+      needsParse: needsParse,
+      from: from,
+      module: 'vod',
+    );
+    final v = (resolved ?? '').trim();
+    if (isValidPlayUrl(v)) return v;
+  } catch (_) {}
+
+  // 2) 解析源兜底：直接调用播放器解析接口（与剧集 legacy fallback 一致）
+  if (needsParse && parseUrl.isNotEmpty) {
+    try {
+      final apiUrl = parseUrl + Uri.encodeComponent(raw);
+      final resp = await http
+          .get(
+            Uri.parse(apiUrl),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:138.0) Gecko/20100101 Firefox/138.0',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
+      if (resp.statusCode == 200) {
+        final data = json.decode(resp.body);
+        final u = (data is Map ? data['url'] : null)?.toString().trim() ?? '';
+        if (isValidPlayUrl(u)) return u;
+      }
+    } catch (_) {}
+  }
+
+  // 3) 直连源兜底：原始地址
+  if (!needsParse && isValidPlayUrl(raw)) return raw;
+  return '';
+}
 
 /// 短剧模块：分类、搜索、分页列表与短剧详情。
 class DramaPage extends StatefulWidget {
@@ -775,30 +828,13 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       _videoError = null;
     });
     try {
-      final rawUrl = source.episodes[episodeIndex].url.trim().replaceAll(
-        r'\/',
-        '/',
-      );
-      final needsParse = source.needsParse;
-      final resolved = await resolveWithSniff(
+      final resolvedUrl = await _resolveDramaPlayUrl(
         context,
         api: widget.api,
-        rawUrl: rawUrl,
-        customParseUrl: source.parseUrl.trim().isNotEmpty
-            ? source.parseUrl
-            : null,
-        needsParse: needsParse,
-        from: source.code.isNotEmpty ? source.code : source.show,
-        module: 'vod',
+        rawUrl: source.episodes[episodeIndex].url,
+        source: source,
       );
       if (!mounted || generation != _playGeneration) return;
-      var resolvedUrl = (resolved ?? '').trim();
-      if (!isValidPlayUrl(resolvedUrl)) {
-        // 与剧集直连兜底一致：解析结果无效时回退原始地址尝试播放
-        if (isValidPlayUrl(rawUrl) && !needsParse) {
-          resolvedUrl = rawUrl;
-        }
-      }
       if (!isValidPlayUrl(resolvedUrl)) {
         setState(() {
           _videoLoading = false;
@@ -1003,23 +1039,12 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
             duration: Duration(seconds: 1),
           ),
         );
-      final rawUrl = ep.url.trim().replaceAll(r'\/', '/');
-      final needsParse = source.needsParse;
-      final resolved = await resolveWithSniff(
+      final resolvedUrl = await _resolveDramaPlayUrl(
         context,
         api: widget.api,
-        rawUrl: rawUrl,
-        customParseUrl: source.parseUrl.trim().isNotEmpty
-            ? source.parseUrl
-            : null,
-        needsParse: needsParse,
-        from: source.code.isNotEmpty ? source.code : source.show,
-        module: 'vod',
+        rawUrl: ep.url,
+        source: source,
       );
-      var resolvedUrl = (resolved ?? '').trim();
-      if (!isValidPlayUrl(resolvedUrl)) {
-        if (isValidPlayUrl(rawUrl) && !needsParse) resolvedUrl = rawUrl;
-      }
       if (resolvedUrl.isEmpty) {
         throw Exception('无法获取下载地址');
       }
@@ -2288,23 +2313,12 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
             duration: Duration(seconds: 1),
           ),
         );
-      final rawUrl = ep.url.trim().replaceAll(r'\/', '/');
-      final needsParse = source.needsParse;
-      final resolved = await resolveWithSniff(
+      final resolvedUrl = await _resolveDramaPlayUrl(
         context,
         api: widget.api,
-        rawUrl: rawUrl,
-        customParseUrl: source.parseUrl.trim().isNotEmpty
-            ? source.parseUrl
-            : null,
-        needsParse: needsParse,
-        from: source.code.isNotEmpty ? source.code : source.show,
-        module: 'vod',
+        rawUrl: ep.url,
+        source: source,
       );
-      var resolvedUrl = (resolved ?? '').trim();
-      if (!isValidPlayUrl(resolvedUrl)) {
-        if (isValidPlayUrl(rawUrl) && !needsParse) resolvedUrl = rawUrl;
-      }
       if (resolvedUrl.isEmpty) throw Exception('无法获取下载地址');
       DownloadManager().addAndStartTask(
         vodId: widget.detail.item.id.toString(),
@@ -2382,30 +2396,13 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       _error = null;
     });
     try {
-      final rawUrl = source.episodes[widget.episodeIndex].url.trim().replaceAll(
-        r'\/',
-        '/',
-      );
-      final needsParse = source.needsParse;
-      final resolved = await resolveWithSniff(
+      final resolvedUrl = await _resolveDramaPlayUrl(
         context,
         api: widget.api,
-        rawUrl: rawUrl,
-        customParseUrl: source.parseUrl.trim().isNotEmpty
-            ? source.parseUrl
-            : null,
-        needsParse: needsParse,
-        from: source.code.isNotEmpty ? source.code : source.show,
-        module: 'vod',
+        rawUrl: source.episodes[widget.episodeIndex].url,
+        source: source,
       );
       if (!mounted || generation != _playGeneration) return;
-      var resolvedUrl = (resolved ?? '').trim();
-      if (!isValidPlayUrl(resolvedUrl)) {
-        // 与剧集直连兜底一致：解析结果无效时回退原始地址尝试播放
-        if (isValidPlayUrl(rawUrl) && !needsParse) {
-          resolvedUrl = rawUrl;
-        }
-      }
       if (!isValidPlayUrl(resolvedUrl)) {
         setState(() {
           _loading = false;
