@@ -41,6 +41,23 @@ class MobileThemeMode extends ChangeNotifier {
   }
 
   Future<void> set(ThemeMode mode) async {
+    if (_mode == mode) {
+      final preferences = await SharedPreferences.getInstance();
+      // 仍然确保持久化与旧 key 清理一致
+      switch (mode) {
+        case ThemeMode.light:
+          await preferences.setString(_kModeKey, 'light');
+          break;
+        case ThemeMode.dark:
+          await preferences.setString(_kModeKey, 'dark');
+          break;
+        case ThemeMode.system:
+          await preferences.setString(_kModeKey, 'system');
+          break;
+      }
+      await preferences.remove(_kLegacyModeKey);
+      return;
+    }
     _mode = mode;
     notifyListeners();
     final preferences = await SharedPreferences.getInstance();
@@ -77,10 +94,8 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
 
   @override
   void didChangePlatformBrightness() {
-    // When no explicit light/dark override is saved, rebuild with system brightness.
-    if (mounted && MobileThemeMode.instance.mode == ThemeMode.system) {
-      setState(() {});
-    }
+    // MaterialApp(themeMode: ThemeMode.system) 已自动响应系统亮度变化；
+    // 这里再 setState 会导致整棵应用额外重建一次，加重深浅色切换卡顿。
   }
 
   @override
