@@ -485,6 +485,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   bool _overlayVisible = false;
   bool _favorite = false;
   bool _favoriteBusy = false;
+  bool _sourceSwitching = false;
 
   double _fontSize = 18;
   _ReaderBgMode _bgMode = _ReaderBgMode.day;
@@ -1405,135 +1406,143 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   Future<void> _switchSource() async {
-    Future<void> reloadSources() async {
-      try {
-        final chaptersRaw = await _api.fetchNovelChapters(widget.artId);
-        final sources = parseChapterSources(
-          chaptersRaw,
-          fallbackUnit: '章',
-          baseUrl: _api.baseUrl,
-        );
-        if (mounted && sources.isNotEmpty) {
-          final currentFrom = _sources.isNotEmpty
-              ? _sources[_sourceIndex.clamp(0, _sources.length - 1)].from
-              : '';
-          final currentLabel = _sources.isNotEmpty
-              ? _sources[_sourceIndex.clamp(0, _sources.length - 1)].label
-              : '';
-          var nextIndex = _sourceIndex;
-          if (currentFrom.isNotEmpty) {
-            final idx = sources.indexWhere((e) => e.from == currentFrom);
-            if (idx >= 0) nextIndex = idx;
-          } else if (currentLabel.isNotEmpty) {
-            final idx = sources.indexWhere((e) => e.label == currentLabel);
-            if (idx >= 0) nextIndex = idx;
+    if (_sourceSwitching) return;
+    _sourceSwitching = true;
+    try {
+      Future<void> reloadSources() async {
+        try {
+          final chaptersRaw = await _api.fetchNovelChapters(widget.artId);
+          final sources = parseChapterSources(
+            chaptersRaw,
+            fallbackUnit: '章',
+            baseUrl: _api.baseUrl,
+          );
+          if (mounted && sources.isNotEmpty) {
+            final currentFrom = _sources.isNotEmpty
+                ? _sources[_sourceIndex.clamp(0, _sources.length - 1)].from
+                : '';
+            final currentLabel = _sources.isNotEmpty
+                ? _sources[_sourceIndex.clamp(0, _sources.length - 1)].label
+                : '';
+            var nextIndex = _sourceIndex;
+            if (currentFrom.isNotEmpty) {
+              final idx = sources.indexWhere((e) => e.from == currentFrom);
+              if (idx >= 0) nextIndex = idx;
+            } else if (currentLabel.isNotEmpty) {
+              final idx = sources.indexWhere((e) => e.label == currentLabel);
+              if (idx >= 0) nextIndex = idx;
+            }
+            nextIndex = nextIndex.clamp(0, sources.length - 1);
+            setState(() {
+              _sources = sources;
+              _sourceIndex = nextIndex;
+            });
           }
-          nextIndex = nextIndex.clamp(0, sources.length - 1);
-          setState(() {
-            _sources = sources;
-            _sourceIndex = nextIndex;
-          });
-        }
-      } catch (_) {}
-    }
+        } catch (_) {}
+      }
 
-    await reloadSources();
-    if (_sources.length <= 1) {
-      // 再尝试刷新一次，避免首次解析/缓存导致误判
       await reloadSources();
-    }
-    if (!mounted) return;
-    if (_sources.isEmpty) {
-      showGlassMessage(context, '暂无可用来源');
-      return;
-    }
+      if (_sources.length <= 1) {
+        // 再尝试刷新一次，避免首次解析/缓存导致误判
+        await reloadSources();
+      }
+      if (!mounted) return;
+      if (_sources.isEmpty) {
+        showGlassMessage(context, '暂无可用来源');
+        return;
+      }
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetText = isDark ? Colors.white : GlassPalette.ink;
-    final sheetSub = isDark ? Colors.white70 : GlassPalette.inkSoft;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final sheetText = isDark ? Colors.white : GlassPalette.ink;
+      final sheetSub = isDark ? Colors.white70 : GlassPalette.inkSoft;
 
-    final selected = await showGlassSheet<int>(
-      context,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-            child: Text(
-              '切换来源（${_sources.length}）',
-              style: TextStyle(
-                color: sheetText,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+      final selected = await showGlassSheet<int>(
+        context,
+        builder: (ctx) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Text(
+                '切换来源（${_sources.length}）',
+                style: TextStyle(
+                  color: sheetText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(ctx).size.height * 0.55,
-            ),
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: _sources.length,
-              itemBuilder: (context, i) {
-                final source = _sources[i];
-                final selected = i == _sourceIndex;
-                final label = source.label.isNotEmpty
-                    ? source.label
-                    : (source.from.isNotEmpty ? source.from : '来源${i + 1}');
-                final count = source.chapters.length;
-                return ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  title: Text(
-                    label,
-                    style: TextStyle(
-                      color: selected ? GlassPalette.accent : sheetText,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.55,
+              ),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: _sources.length,
+                itemBuilder: (context, i) {
+                  final source = _sources[i];
+                  final selected = i == _sourceIndex;
+                  final label = source.label.isNotEmpty
+                      ? source.label
+                      : (source.from.isNotEmpty ? source.from : '来源${i + 1}');
+                  final count = source.chapters.length;
+                  return ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    title: Text(
+                      label,
+                      style: TextStyle(
+                        color: selected ? GlassPalette.accent : sheetText,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
                     ),
-                  ),
-                  subtitle: Text(
-                    '${count > 0 ? '$count章' : '章节未知'}${source.from.isNotEmpty ? ' · ${source.from}' : ''}',
-                    style: TextStyle(color: sheetSub, fontSize: 12),
-                  ),
-                  trailing: selected
-                      ? const Icon(Icons.check, color: GlassPalette.accent)
-                      : null,
-                  onTap: () => Navigator.of(ctx).pop(i),
-                );
-              },
+                    subtitle: Text(
+                      '${count > 0 ? '$count章' : '章节未知'}${source.from.isNotEmpty ? ' · ${source.from}' : ''}',
+                      style: TextStyle(color: sheetSub, fontSize: 12),
+                    ),
+                    trailing: selected
+                        ? const Icon(Icons.check, color: GlassPalette.accent)
+                        : null,
+                    onTap: () => Navigator.of(ctx).pop(i),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-    if (selected == null || selected == _sourceIndex || !mounted) return;
-    final newIndex = _currentIndex.clamp(
-      0,
-      (_sources[selected].chapters.length - 1).clamp(0, 999999),
-    );
-    setState(() {
-      _sourceIndex = selected;
-      _currentIndex = newIndex;
-      _chapterProgress = 0.0;
-      _contentCache.clear();
-      _loadingChapters.clear();
-      _chapterKeys.clear();
-      _markPaginationDirty();
-      _clearPageWidgetCache();
-      _flatPages = const [];
-      _lastPaginationVersion = -1;
-    });
-    if (_turnMode != _ReaderTurnMode.vertical) {
-      _pageController?.dispose();
-      _pageController = null;
-      _flatPageIndex = 0;
+          ],
+        ),
+      );
+      if (selected == null || selected == _sourceIndex || !mounted) return;
+      final newIndex = _currentIndex.clamp(
+        0,
+        (_sources[selected].chapters.length - 1).clamp(0, 999999),
+      );
+      setState(() {
+        _sourceIndex = selected;
+        _currentIndex = newIndex;
+        _chapterProgress = 0.0;
+        _contentCache.clear();
+        _loadingChapters.clear();
+        _chapterKeys.clear();
+        _markPaginationDirty();
+        _clearPageWidgetCache();
+        _flatPages = const [];
+        _lastPaginationVersion = -1;
+      });
+      if (_turnMode != _ReaderTurnMode.vertical) {
+        _pageController?.dispose();
+        _pageController = null;
+        _flatPageIndex = 0;
+      }
+      await _ensureChapterLoaded(newIndex);
+      if (newIndex + 1 < _sources[selected].chapters.length)
+        await _ensureChapterLoaded(newIndex + 1);
+      if (mounted) setState(() {});
+    } finally {
+      _sourceSwitching = false;
     }
-    await _ensureChapterLoaded(newIndex);
-    if (newIndex + 1 < _sources[selected].chapters.length)
-      await _ensureChapterLoaded(newIndex + 1);
-    if (mounted) setState(() {});
   }
 
   Future<void> _openCatalog() async {
