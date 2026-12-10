@@ -479,7 +479,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   Future<void> _syncNativeVolumeKeyPaging() async {
     try {
-      await _mediaChannel.invokeMethod('setVolumeKeyPagingEnabled', _volumeKeyPagingActive);
+      await _mediaChannel.invokeMethod(
+        'setVolumeKeyPagingEnabled',
+        _volumeKeyPagingActive,
+      );
     } catch (_) {}
   }
 
@@ -695,6 +698,44 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     super.dispose();
   }
 
+  Future<void> _preloadNextChapter() async {
+    final nextIndex = _index + 1;
+    if (nextIndex < 0 || nextIndex >= _chapters.length) return;
+    final next = _chapters[nextIndex];
+    if (next.url.trim().isEmpty) return;
+    try {
+      final source = _sources.isNotEmpty
+          ? _sources[_sourceIndex.clamp(0, _sources.length - 1)]
+          : null;
+      final resolved = await _api.resolvePlayDetailed(
+        next.url,
+        customParseUrl: (source?.parse.trim().isNotEmpty ?? false)
+            ? source?.parse
+            : null,
+        needsParse: true,
+        from: source?.from ?? '',
+        module: 'comic',
+        mid: AppConfig.comicMid,
+      );
+      final raw = resolved.content.trim().isNotEmpty
+          ? resolved.content
+          : (resolved.url.trim().isNotEmpty ? resolved.url : next.url);
+      final urls = parseChapterImages(raw)
+          .map((e) => _api.imageUrl(e))
+          .where((e) => e.startsWith('http://') || e.startsWith('https://'))
+          .take(3)
+          .toList(growable: false);
+      if (!mounted) return;
+      for (final u in urls) {
+        // ignore: discarded_futures
+        precacheImage(
+          CachedNetworkImageProvider(u),
+          context,
+        ).catchError((_) {});
+      }
+    } catch (_) {}
+  }
+
   Future<void> _loadReaderSettings() async {
     final settings = await ReaderSettings.load();
     if (mounted) {
@@ -869,6 +910,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _images = images;
         _loading = false;
       });
+      _preloadNextChapter();
     } catch (e) {
       if (!mounted) return;
       if (generation != _loadGeneration) return;
@@ -1386,13 +1428,24 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                     pagePos = _pageController.page ?? pagePos;
                   }
                   final delta = pagePos - index;
+                  // 下一页保持静止在底下，当前页随 PageView 滑走露出下一页（揭开效果）
+                  if (delta < 0 && delta >= -1) {
+                    return Transform.translate(
+                      offset: Offset(
+                        -delta * MediaQuery.of(context).size.width,
+                        0,
+                      ),
+                      child: c,
+                    );
+                  }
+                  // 上一页回翻时保持在上层可见
                   if (delta > 0 && delta <= 1) {
                     return Transform.translate(
                       offset: Offset(
                         delta * MediaQuery.of(context).size.width,
                         0,
                       ),
-                      child: c,
+                      child: IgnorePointer(child: c),
                     );
                   }
                   return c!;
@@ -1400,7 +1453,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                 child: child,
               );
             }
-            // 仿真翻页已移除
+            // 仿真翻页已移除（当前使用覆盖/平移/上下模式）
             return child;
           }
 
