@@ -1378,6 +1378,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         imageUrl: url,
         fit: fit,
         width: double.infinity,
+        memCacheWidth: 1080,
         httpHeaders: const {
           'Referer': 'https://www.baozimh.com/',
           'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
