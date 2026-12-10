@@ -559,7 +559,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   }
 
   bool _handleVolumeKey(KeyEvent event) {
-    if (!_volumeKeyPaging) return false;
+    if (!_volumeKeyPaging || _controlsVisible) return false;
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
     final key = event.logicalKey;
     if (key != LogicalKeyboardKey.audioVolumeUp &&
@@ -571,7 +571,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   }
 
   void _onVolumeChanged(double v) {
-    if (!mounted || !_volumeKeyPaging) {
+    if (!mounted || !_volumeKeyPaging || _controlsVisible) {
       _savedVolume ??= v;
       return;
     }
