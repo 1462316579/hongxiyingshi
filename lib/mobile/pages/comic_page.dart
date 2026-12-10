@@ -466,6 +466,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   bool _volumeKeyHandling = false;
   bool _volumeKeyPaging = true;
   DateTime _lastVolumeTurnAt = DateTime.fromMillisecondsSinceEpoch(0);
+  final Map<int, List<String>> _chapterImagesCache = {};
 
   List<ContentChapter> get _chapters => _sources.isEmpty
       ? const []
@@ -698,46 +699,115 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     super.dispose();
   }
 
-  Future<void> _preloadNextChapter() async {
-    final nextIndex = _index + 1;
-    if (nextIndex < 0 || nextIndex >= _chapters.length) return;
-    final next = _chapters[nextIndex];
-    if (next.url.trim().isEmpty) return;
-    try {
-      final source = _sources.isNotEmpty
-          ? _sources[_sourceIndex.clamp(0, _sources.length - 1)]
-          : null;
-      final resolved = await _api.resolvePlayDetailed(
-        next.url,
-        customParseUrl: (source?.parse.trim().isNotEmpty ?? false)
-            ? source?.parse
-            : null,
-        needsParse: true,
-        from: source?.from ?? '',
-        module: 'comic',
-        mid: AppConfig.comicMid,
-      );
-      final raw = resolved.content.trim().isNotEmpty
-          ? resolved.content
-          : (resolved.url.trim().isNotEmpty ? resolved.url : next.url);
-      final urls = parseChapterImages(raw)
-          .map((e) => _api.imageUrl(e))
-          .where((e) => e.startsWith('http://') || e.startsWith('https://'))
-          .take(3)
-          .toList(growable: false);
-      if (!mounted) return;
-      for (final u in urls) {
-        // ignore: discarded_futures
-        precacheImage(
-          CachedNetworkImageProvider(u),
-          context,
-        ).catchError((_) {});
+  Future<List<String>> _resolveChapterImages(ContentChapter chapter) async {
+    final source = _sources.isNotEmpty
+        ? _sources[_sourceIndex.clamp(0, _sources.length - 1)]
+        : null;
+    final resolved = await _api.resolvePlayDetailed(
+      chapter.url,
+      customParseUrl: (source?.parse.trim().isNotEmpty ?? false)
+          ? source?.parse
+          : null,
+      // 漫画章节常为加密 token 链接，优先走解析接口拿图片列表
+      needsParse: true,
+      from: source?.from ?? '',
+      module: 'comic',
+      mid: AppConfig.comicMid,
+    );
+    String raw;
+    if (resolved.content.trim().isNotEmpty) {
+      raw = resolved.content;
+    } else if (resolved.url.trim().isNotEmpty) {
+      raw = resolved.url;
+    } else if (resolved.sniffUrl.trim().isNotEmpty) {
+      raw = resolved.sniffUrl;
+    } else {
+      raw = chapter.url;
+    }
+    if (raw.startsWith('http://') && !_looksLikeImage(raw)) {
+      raw = await _api.fetchText(raw);
+    }
+    var images = parseChapterImages(raw)
+        .map((e) => _api.imageUrl(e))
+        .where((e) => e.startsWith('http://') || e.startsWith('https://'))
+        .toList(growable: false);
+    if (images.isEmpty) {
+      final trimmed = raw.trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is Map && decoded['data'] is List) {
+            images = (decoded['data'] as List)
+                .map((e) => e.toString())
+                .where(
+                  (e) => e.startsWith('http://') || e.startsWith('https://'),
+                )
+                .map((e) => _api.imageUrl(e))
+                .toList(growable: false);
+          }
+        } catch (_) {}
       }
-    } catch (_) {}
+    }
+    if (images.isEmpty) {
+      final fallback = await _resolveChapterClientSide(chapter.url);
+      if (fallback.trim().isNotEmpty) {
+        images = parseChapterImages(fallback)
+            .map((e) => _api.imageUrl(e))
+            .where((e) => e.startsWith('http://') || e.startsWith('https://'))
+            .toList(growable: false);
+      }
+    }
+    return images;
+  }
+
+  void _pruneChapterCache() {
+    final keep = <int>{_index - 1, _index, _index + 1, _index + 2};
+    final removeKeys = _chapterImagesCache.keys
+        .where((k) => !keep.contains(k))
+        .toList(growable: false);
+    for (final k in removeKeys) {
+      final urls = _chapterImagesCache.remove(k) ?? const <String>[];
+      for (final u in urls.take(24)) {
+        // best-effort 释放图片缓存
+        CachedNetworkImage.evictFromCache(u);
+      }
+    }
+  }
+
+  Future<void> _preloadNextChapters() async {
+    _pruneChapterCache();
+    final targets = <int>[_index + 1, _index + 2];
+    for (final idx in targets) {
+      if (!mounted) return;
+      if (idx < 0 || idx >= _chapters.length) continue;
+      if (_chapterImagesCache.containsKey(idx)) continue;
+      final chapter = _chapters[idx];
+      if (chapter.url.trim().isEmpty) continue;
+      try {
+        final images = await _resolveChapterImages(chapter);
+        if (images.isEmpty) continue;
+        _chapterImagesCache[idx] = images;
+        // 仅预热前几张，避免一次性解码过多
+        if (mounted) {
+          for (final u in images.take(3)) {
+            // ignore: discarded_futures
+            precacheImage(
+              CachedNetworkImageProvider(u),
+              context,
+            ).catchError((_) {});
+          }
+        }
+      } catch (_) {}
+    }
+    _pruneChapterCache();
   }
 
   Future<void> _loadReaderSettings() async {
     final settings = await ReaderSettings.load();
+    // 漫画不使用仿真翻页
+    if (settings.pageTurn == ReaderPageTurn.simulation) {
+      settings.pageTurn = ReaderPageTurn.cover;
+    }
     if (mounted) {
       setState(() => _readerSettings = settings);
       _syncNativeVolumeKeyPaging();
@@ -839,78 +909,37 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       });
       return;
     }
+
+    final cached = _chapterImagesCache[_index];
+    if (cached != null && cached.isNotEmpty) {
+      setState(() {
+        _images = cached;
+        _loading = false;
+        _error = null;
+      });
+      _pruneChapterCache();
+      _preloadNextChapters();
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
     });
-    _saveHistory();
     try {
-      String raw;
-      final source = _sources[_sourceIndex];
-      final resolved = await _api.resolvePlayDetailed(
-        chapter.url,
-        customParseUrl: source.parse.trim().isNotEmpty ? source.parse : null,
-        // 漫画章节常为加密 token 链接，优先走解析接口拿图片列表
-        needsParse: true,
-        from: source.from,
-        module: 'comic',
-        mid: AppConfig.comicMid,
-      );
-      if (resolved.content.trim().isNotEmpty) {
-        raw = resolved.content;
-      } else if (resolved.url.trim().isNotEmpty) {
-        raw = resolved.url;
-      } else if (resolved.sniffUrl.trim().isNotEmpty) {
-        raw = resolved.sniffUrl;
-      } else {
-        raw = chapter.url;
-      }
-      if (raw.startsWith('http://') && !_looksLikeImage(raw)) {
-        raw = await _api.fetchText(raw);
-      }
-      var images = parseChapterImages(raw)
-          .map((e) => _api.imageUrl(e))
-          .where((e) => e.startsWith('http://') || e.startsWith('https://'))
-          .toList(growable: false);
-      if (images.isEmpty) {
-        final trimmed = raw.trim();
-        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-          try {
-            final decoded = jsonDecode(trimmed);
-            final content = decoded is Map
-                ? (decoded['content'] ?? decoded['url'] ?? '')
-                : '';
-            if (content is String && content.trim().isNotEmpty) {
-              images = parseChapterImages(content)
-                  .map((e) => _api.imageUrl(e))
-                  .where(
-                    (e) => e.startsWith('http://') || e.startsWith('https://'),
-                  )
-                  .toList(growable: false);
-            }
-          } catch (_) {}
-        }
-      }
-      if (images.isEmpty) {
-        // 最后再尝试客户端解析
-        final fallback = await _resolveChapterClientSide(chapter.url);
-        if (fallback.trim().isNotEmpty) {
-          images = parseChapterImages(fallback)
-              .map((e) => _api.imageUrl(e))
-              .where((e) => e.startsWith('http://') || e.startsWith('https://'))
-              .toList(growable: false);
-        }
-      }
+      final images = await _resolveChapterImages(chapter);
       if (images.isEmpty) {
         throw Exception('未解析到可显示的图片，请检查漫画源/解析接口配置');
       }
       if (!mounted) return;
       if (generation != _loadGeneration) return;
+      _chapterImagesCache[_index] = images;
+      _pruneChapterCache();
       setState(() {
         _images = images;
         _loading = false;
       });
-      _preloadNextChapter();
+      _preloadNextChapters();
     } catch (e) {
       if (!mounted) return;
       if (generation != _loadGeneration) return;
