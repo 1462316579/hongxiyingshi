@@ -96,9 +96,9 @@ class VideoBlurbDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
@@ -3264,7 +3264,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               body: SafeArea(child: _buildStackedVideoPlayer()),
             )
           : Scaffold(
-              backgroundColor: Colors.transparent,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               resizeToAvoidBottomInset: false,
               body: SafeArea(
                 bottom: false,
@@ -4628,7 +4628,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                     color: textSub,
                                   ),
                                 ),
-                              if (episodesCount > 0)
+                              if (episodesCount > 0 &&
+                                  (remarks.isEmpty ||
+                                      !RegExp(r'\d+\s*集|全$|完结|更新')
+                                          .hasMatch(remarks)))
                                 Text(
                                   '共$episodesCount集',
                                   style: TextStyle(
