@@ -857,7 +857,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       showGlassMessage(context, '暂无可下载章节');
       return;
     }
-    final chapters = List<NovelChapter>.from(_chapters);
+    final chapters = List<ContentChapter>.from(_chapters);
     showGlassMessage(context, '正在准备下载 ${chapters.length} 章...');
     unawaited(() async {
       var added = 0;
