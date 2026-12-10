@@ -60,7 +60,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
   String _selectedClass = '全部';
   String _selectedSort = 'new';
 
-  bool get _showExtendAreaLangYear => widget.mid != 12;
+  bool get _showExtendAreaLangYear => widget.mid != 12 && widget.mid != 2;
 
   bool get _hasExtendFilter =>
       (_showExtendAreaLangYear && _selectedArea != '全部') ||
