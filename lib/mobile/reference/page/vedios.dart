@@ -331,7 +331,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Timer? _progressUpdateTimer;
 
   // 自定义控制器拖动进度
-  final bool _isDraggingProgress = false;
 
   // 视频总时长缓存
 
