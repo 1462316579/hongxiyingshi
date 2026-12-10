@@ -708,6 +708,8 @@ class MobileApi {
     }
   }
 
+  static Map<String, bool>? cachedModuleConfig;
+
   Future<Map<String, bool>> fetchModuleConfig() async {
     final data = await _client.get('/v1/module_config');
     final map = asMap(data);
@@ -718,7 +720,9 @@ class MobileApi {
         : nested.isNotEmpty
         ? nested
         : map;
-    return source.map((key, value) => MapEntry(key, asBool(value)));
+    final result = source.map((key, value) => MapEntry(key, asBool(value)));
+    cachedModuleConfig = result;
+    return result;
   }
 
   Future<Paged<NoticeItem>> fetchNotices({int page = 1, int limit = 20}) async {

@@ -244,14 +244,16 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         ),
       );
     }
-    entries.add(
-      _NavEntry(
-        label: '一起看',
-        page: _watchTogetherPage,
-        icon: AppIcons.watchTogether,
-        activeIcon: AppIcons.watchTogetherSelected,
-      ),
-    );
+    if (_modules['watch_together'] != false) {
+      entries.add(
+        _NavEntry(
+          label: '一起看',
+          page: _watchTogetherPage,
+          icon: AppIcons.watchTogether,
+          activeIcon: AppIcons.watchTogetherSelected,
+        ),
+      );
+    }
     entries.add(
       _NavEntry(
         label: '我的',

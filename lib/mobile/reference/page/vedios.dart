@@ -4772,12 +4772,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       label: '下载',
                       onTap: _showDownloadSheet,
                     ),
-                    actionItem(
-                      icon: AppIcons.watchTogether,
-                      label: '建房间',
-                      onTap: _showCreateWatchRoomDialog,
-                      onLongPress: _browseWatchRooms,
-                    ),
+                    if (MobileApi.cachedModuleConfig?['watch_together'] !=
+                        false)
+                      actionItem(
+                        icon: AppIcons.watchTogether,
+                        label: '建房间',
+                        onTap: _showCreateWatchRoomDialog,
+                        onLongPress: _browseWatchRooms,
+                      ),
                   ],
                 ),
               ],
