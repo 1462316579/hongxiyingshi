@@ -22,28 +22,24 @@ class ScanTvLoginPage extends StatefulWidget {
 class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
-    // 手动控制启动时机，避免 autoStart 与手动 start/热重启状态冲突。
     autoStart: false,
     detectionSpeed: DetectionSpeed.noDuplicates,
     formats: const [BarcodeFormat.qrCode],
   );
+
   bool _handling = false;
   bool _cameraGranted = false;
   bool _checkingPermission = true;
   bool _starting = false;
+  bool _startRequested = false;
+  bool _showScanner = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // 热重启后原生相机状态可能残留，先尝试复位控制器。
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await _controller.stop();
-      } catch (_) {}
-      if (mounted) {
-        await _ensureCameraPermission();
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _ensureCameraPermission();
     });
   }
 
@@ -52,21 +48,19 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     if (!_cameraGranted || _checkingPermission) return;
     switch (state) {
       case AppLifecycleState.resumed:
-        _startScanner(forceRestart: true);
+        if (!_handling) _startScanner();
         break;
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
-        _controller.stop().catchError((_) {});
+        _stopScanner();
         break;
     }
   }
 
   Future<void> _ensureCameraPermission() async {
-    setState(() {
-      _checkingPermission = true;
-    });
+    setState(() => _checkingPermission = true);
     var status = await Permission.camera.status;
     if (!status.isGranted) {
       status = await Permission.camera.request();
@@ -76,47 +70,59 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     setState(() {
       _cameraGranted = granted;
       _checkingPermission = false;
+      _startRequested = false;
     });
     if (granted) {
-      await _startScanner(forceRestart: true);
+      await _startScanner();
     } else if (status.isPermanentlyDenied && mounted) {
       showGlassMessage(context, '相机权限被拒绝，请在系统设置中开启');
     }
   }
 
-  Future<void> _startScanner({bool forceRestart = false}) async {
-    if (!_cameraGranted || _handling || _starting) return;
+  Future<void> _startScanner() async {
+    if (!_cameraGranted || _handling || _starting || _startRequested) return;
     _starting = true;
     try {
-      if (forceRestart) {
-        try {
-          await _controller.stop();
-        } catch (_) {}
-        // 给原生相机一点释放时间，降低热重启/恢复后的状态冲突。
-        await Future<void>.delayed(const Duration(milliseconds: 120));
-      }
+      // 给相机硬件/权限状态一个短暂缓冲，避免 genericError
+      await Future<void>.delayed(const Duration(milliseconds: 180));
       if (!mounted || !_cameraGranted || _handling) return;
+      await _controller.start();
+      if (mounted) {
+        setState(() => _startRequested = true);
+      }
+    } catch (_) {
+      // 启动失败时重建一次扫描器组件，让底层重新初始化
+      if (!mounted) return;
       try {
-        await _controller.start();
-      } catch (_) {
-        try {
-          await _controller.stop();
-        } catch (_) {}
+        await _controller.stop();
+      } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _showScanner = false;
+          _startRequested = false;
+        });
         await Future<void>.delayed(const Duration(milliseconds: 120));
-        if (!mounted || !_cameraGranted || _handling) return;
-        try {
-          await _controller.start();
-        } catch (_) {}
+        if (!mounted) return;
+        setState(() => _showScanner = true);
       }
     } finally {
       _starting = false;
     }
   }
 
+  Future<void> _stopScanner() async {
+    _startRequested = false;
+    try {
+      await _controller.stop();
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
+    try {
+      _controller.dispose();
+    } catch (_) {}
     super.dispose();
   }
 
@@ -131,16 +137,17 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     return null;
   }
 
-  void _onDetect(BarcodeCapture capture) {
+  Future<void> _onDetect(BarcodeCapture capture) async {
     if (_handling) return;
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null || raw.isEmpty) continue;
       final ticket = _parseTicket(raw);
       if (ticket == null) continue;
-      _handling = true;
-      _controller.stop();
-      _confirmLogin(ticket);
+      if (!mounted) return;
+      setState(() => _handling = true);
+      await _stopScanner();
+      await _confirmLogin(ticket);
       return;
     }
   }
@@ -237,16 +244,17 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
         imageQuality: 100,
       );
       if (image == null) return;
-      try {
-        await _controller.stop();
-      } catch (_) {}
-      // mobile_scanner 3.x returns bool and triggers onDetect when found.
-      _handling = false;
+      await _stopScanner();
+      if (!mounted) return;
+      setState(() => _handling = false);
+
       final found = await _controller.analyzeImage(image.path);
-      if (!found) {
-        if (mounted) showGlassMessage(context, '未识别到二维码');
+      if (!mounted) return;
+      if (found != true) {
+        showGlassMessage(context, '未识别到二维码');
         await _resetScanner();
       }
+      // found==true 时由 onDetect 处理
     } catch (error) {
       if (mounted) {
         showGlassMessage(
@@ -259,16 +267,25 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
   }
 
   Future<void> _resetScanner() async {
-    _handling = false;
-    if (mounted) setState(() {});
-    await _startScanner(forceRestart: true);
+    if (!mounted) return;
+    setState(() {
+      _handling = false;
+      _startRequested = false;
+    });
+    await _startScanner();
   }
 
   Future<void> _retryCamera() async {
     _handling = false;
+    _startRequested = false;
+    await _stopScanner();
+    if (mounted) {
+      setState(() => _showScanner = false);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted) return;
+      setState(() => _showScanner = true);
+    }
     await _ensureCameraPermission();
-    if (!_cameraGranted || !mounted) return;
-    await _startScanner(forceRestart: true);
   }
 
   @override
@@ -282,8 +299,9 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
 
   Widget _buildScanner() {
     if (_checkingPermission) {
-      return const Center(
-        child: CircularProgressIndicator(color: Colors.white),
+      return const ColoredBox(
+        color: Colors.black,
+        child: Center(child: CircularProgressIndicator(color: Colors.white)),
       );
     }
     if (!_cameraGranted) {
@@ -292,17 +310,16 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     return Stack(
       fit: StackFit.expand,
       children: [
-        MobileScanner(
-          controller: _controller,
-          onDetect: _onDetect,
-          errorBuilder: (context, error, child) {
-            // 发生 genericError/初始化状态异常时尝试自恢复（不阻塞 UI）。
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _startScanner(forceRestart: true);
-            });
-            return _CameraError(error: error, onRetry: _retryCamera);
-          },
-        ),
+        if (_showScanner)
+          MobileScanner(
+            controller: _controller,
+            onDetect: _onDetect,
+            errorBuilder: (context, error, child) {
+              return _CameraError(error: error, onRetry: _retryCamera);
+            },
+          )
+        else
+          const ColoredBox(color: Colors.black),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -368,6 +385,19 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 24,
+          right: 24,
+          bottom: 80,
+          child: Text(
+            '将 TV 端登录二维码放入框内自动识别',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: 13,
             ),
           ),
         ),
@@ -469,19 +499,14 @@ class _CameraPermissionView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const Text(
-                '需要相机权限才能扫码登录 TV',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.7,
-                  color: GlassPalette.inkSoft,
-                ),
+                '未授予相机权限，无法扫码',
+                style: TextStyle(fontSize: 13, color: GlassPalette.inkSoft),
               ),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  TextButton(onPressed: onRetry, child: const Text('授权相机')),
+                  TextButton(onPressed: onRetry, child: const Text('重试')),
                   TextButton(
                     onPressed: () => openAppSettings(),
                     child: const Text('去设置'),
