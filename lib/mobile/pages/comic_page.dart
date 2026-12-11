@@ -793,34 +793,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     }
   }
 
-  Future<void> _preloadNextChapters() async {
-    _pruneChapterCache();
-    final targets = <int>[_index + 1, _index + 2];
-    for (final idx in targets) {
-      if (!mounted) return;
-      if (idx < 0 || idx >= _chapters.length) continue;
-      if (_chapterImagesCache.containsKey(idx)) continue;
-      final chapter = _chapters[idx];
-      if (chapter.url.trim().isEmpty) continue;
-      try {
-        final images = await _resolveChapterImages(chapter);
-        if (images.isEmpty) continue;
-        _chapterImagesCache[idx] = images;
-        // 仅预热前几张，避免一次性解码过多
-        if (mounted) {
-          for (final u in images.take(3)) {
-            // ignore: discarded_futures
-            precacheImage(
-              CachedNetworkImageProvider(u),
-              context,
-            ).catchError((_) {});
-          }
-        }
-      } catch (_) {}
-    }
-    _pruneChapterCache();
-  }
-
   Future<void> _loadReaderSettings() async {
     final settings = await ReaderSettings.load();
     // 漫画不使用仿真翻页
@@ -970,7 +942,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _error = null;
       });
       _pruneChapterCache();
-      _preloadNextChapters();
       return;
     }
 
@@ -991,7 +962,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _images = images;
         _loading = false;
       });
-      _preloadNextChapters();
     } catch (e) {
       if (!mounted) return;
       if (generation != _loadGeneration) return;
