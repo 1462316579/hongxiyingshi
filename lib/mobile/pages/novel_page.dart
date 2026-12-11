@@ -2782,7 +2782,10 @@ class _PageCurlClipper extends CustomClipper<Path> {
     if (p >= 1) return Path();
 
     final foldX = w * (1.0 - p);
-    final curlW = (w * 0.06 * (1 - (p - 0.5).abs() * 0.5)).clamp(6.0, w * 0.10);
+    final curlW = (w * 0.08 * (1 - (p - 0.5).abs() * 0.45)).clamp(
+      10.0,
+      w * 0.14,
+    );
     final backX = (foldX - curlW).clamp(0.0, w);
 
     final path = Path();
@@ -2848,40 +2851,77 @@ class _PageCurlShadowPainter extends CustomPainter {
     final p = progress.clamp(0.0, 1.0);
     if (p <= 0 || p >= 1) return;
     final foldX = w * (1.0 - p);
-    final curlW = (w * 0.06 * (1 - (p - 0.5).abs() * 0.5)).clamp(6.0, w * 0.10);
+    final curlW = (w * 0.08 * (1 - (p - 0.5).abs() * 0.45)).clamp(
+      10.0,
+      w * 0.14,
+    );
     final backX = (foldX - curlW).clamp(0.0, w);
 
-    final shadowRect = Rect.fromLTRB(
-      (backX - curlW * 1.2).clamp(0.0, w),
+    // 1) 投在“下一页(底层)”上的阴影：折痕右侧
+    final castRect = Rect.fromLTRB(
+      backX.clamp(0.0, w),
       0,
-      (foldX + curlW * 0.15).clamp(0.0, w),
+      (backX + curlW * 1.8).clamp(0.0, w),
       h,
     );
-    final paint = Paint()
+    final castPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          Colors.black.withValues(
+            alpha: (0.18 * (1 - (p - 0.5).abs() * 1.2)).clamp(0.0, 0.22),
+          ),
+          Colors.black.withValues(alpha: 0.04),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.35, 1.0],
+      ).createShader(castRect);
+    canvas.drawRect(castRect, castPaint);
+
+    // 2) 卷起纸张背面的阴影/厚度感：折痕左侧
+    final curlRect = Rect.fromLTRB(
+      (backX - curlW * 0.9).clamp(0.0, w),
+      0,
+      (foldX + curlW * 0.2).clamp(0.0, w),
+      h,
+    );
+    final curlPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
         colors: [
           Colors.transparent,
-          Colors.black.withValues(
-            alpha: (0.06 + 0.10 * (1 - (p - 0.5).abs() * 2)).clamp(0.0, 0.16),
-          ),
-          Colors.black.withValues(alpha: (0.01 + 0.02 * p).clamp(0.0, 0.04)),
+          Colors.black.withValues(alpha: 0.10),
+          Colors.white.withValues(alpha: 0.10),
+          Colors.black.withValues(alpha: 0.03),
         ],
-        stops: const [0.0, 0.78, 1.0],
-      ).createShader(shadowRect);
-    canvas.drawRect(shadowRect, paint);
+        stops: const [0.0, 0.45, 0.82, 1.0],
+      ).createShader(curlRect);
+    canvas.drawRect(curlRect, curlPaint);
 
+    // 3) 折痕高光线（纸张边缘）
     final linePaint = Paint()
       ..color = Colors.white.withValues(
-        alpha: (0.10 * (1 - p * 0.5)).clamp(0.0, 0.10),
+        alpha: (0.22 * (1 - (p - 0.5).abs() * 0.8)).clamp(0.0, 0.26),
       )
-      ..strokeWidth = 0.8;
-    canvas.drawLine(
-      Offset(foldX.clamp(0.0, w), 0),
-      Offset((foldX - curlW * 0.25).clamp(0.0, w), h),
-      linePaint,
-    );
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+    final edge = Path()
+      ..moveTo(backX.clamp(0.0, w), 0)
+      ..quadraticBezierTo(
+        foldX.clamp(0.0, w),
+        h * 0.35,
+        (foldX - curlW * 0.25).clamp(0.0, w),
+        h * 0.5,
+      )
+      ..quadraticBezierTo(
+        (foldX - curlW * 0.10).clamp(0.0, w),
+        h * 0.72,
+        backX.clamp(0.0, w),
+        h,
+      );
+    canvas.drawPath(edge, linePaint);
   }
 
   @override
