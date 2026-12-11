@@ -218,11 +218,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               : 0,
         );
         _tabController!.addListener(_handleTabSelection);
-        if (pre.banners.isEmpty) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _fetchBanners();
-          });
-        }
+        // 轮播图始终后台刷新，避免预加载空结果/旧缓存导致推荐9不显示
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _fetchBanners();
+        });
       } else {
         _applyPreloadOrFetch();
       }
@@ -296,10 +295,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       );
       _tabController!.addListener(_handleTabSelection);
     });
-    // 预加载时轮播图可能因时序/网络拿到空，进入首页后补拉一次
-    if (pre.banners.isEmpty) {
-      _fetchBanners();
-    }
+    // 轮播图始终后台刷新，避免预加载空结果/旧缓存导致推荐9不显示
+    _fetchBanners();
   }
 
   Future<void> _applyPreloadOrFetch() async {
@@ -413,9 +410,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Future<void> _fetchBanners() async {
     if (!mounted) return;
     try {
-      setState(() {
-        _loadingBanners = true;
-      });
+      if (_banners.isEmpty) {
+        setState(() {
+          _loadingBanners = true;
+        });
+      }
 
       final bannerData = await _apiManager.getBanners();
       if (!mounted) return;
