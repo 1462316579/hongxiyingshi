@@ -380,33 +380,12 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
             ),
           ),
         ),
-        Center(
-          child: IgnorePointer(
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: GlassPalette.accent.withValues(alpha: 0.9),
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: GlassPalette.accent.withValues(alpha: 0.16),
-                    blurRadius: 28,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
         Positioned(
           left: 24,
           right: 24,
           bottom: 80,
           child: Text(
-            '将 TV 端登录二维码放入框内自动识别',
+            '将 TV 端登录二维码对准屏幕自动识别',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.85),
