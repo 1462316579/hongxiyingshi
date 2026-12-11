@@ -490,11 +490,14 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent * 0.8 &&
-        !_isLoading &&
-        !_isLoadingMore &&
-        _hasMore) {
+    if (!_scrollController.hasClients ||
+        _isLoading ||
+        _isLoadingMore ||
+        !_hasMore)
+      return;
+    final position = _scrollController.position;
+    if (position.maxScrollExtent <= 0) return;
+    if (position.pixels >= position.maxScrollExtent * 0.8) {
       _loadMoreVideos();
     }
   }
@@ -602,15 +605,17 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
 
       if (mounted) {
         setState(() {
-          if (result is Map &&
-              result.containsKey('list') &&
-              result['list'] is List) {
-            _videos.addAll(result['list']);
+          final newItems = (result is Map && result['list'] is List)
+              ? (result['list'] as List)
+              : const [];
+          if (newItems.isNotEmpty) {
+            _videos.addAll(newItems);
+            _currentPage++;
           }
-          _currentPage++;
-          _hasMore = (result is Map && result['total'] != null)
-              ? result['total'] > _videos.length
-              : false;
+          final total = (result is Map && result['total'] != null)
+              ? (result['total'] as num).toInt()
+              : _videos.length;
+          _hasMore = newItems.isNotEmpty && _videos.length < total;
           _isLoadingMore = false;
         });
       }
@@ -1186,11 +1191,14 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent * 0.8 &&
-        !_isLoading &&
-        !_isLoadingMore &&
-        _hasMore) {
+    if (!_scrollController.hasClients ||
+        _isLoading ||
+        _isLoadingMore ||
+        !_hasMore)
+      return;
+    final position = _scrollController.position;
+    if (position.maxScrollExtent <= 0) return;
+    if (position.pixels >= position.maxScrollExtent * 0.8) {
       _loadMoreVideos();
     }
   }
@@ -1298,15 +1306,17 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
 
       if (mounted) {
         setState(() {
-          if (result is Map &&
-              result.containsKey('list') &&
-              result['list'] is List) {
-            _videos.addAll(result['list']);
+          final newItems = (result is Map && result['list'] is List)
+              ? (result['list'] as List)
+              : const [];
+          if (newItems.isNotEmpty) {
+            _videos.addAll(newItems);
+            _currentPage++;
           }
-          _currentPage++;
-          _hasMore = (result is Map && result['total'] != null)
-              ? result['total'] > _videos.length
-              : false;
+          final total = (result is Map && result['total'] != null)
+              ? (result['total'] as num).toInt()
+              : _videos.length;
+          _hasMore = newItems.isNotEmpty && _videos.length < total;
           _isLoadingMore = false;
         });
       }

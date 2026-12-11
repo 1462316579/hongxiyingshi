@@ -58,8 +58,10 @@ class _CategoriesPageState extends State<CategoriesPage>
   }
 
   void _onScroll() {
-    if (!_gridController.hasClients) return;
+    if (!_gridController.hasClients || _loading || _loadingMore) return;
+    if (_pages > 0 && _page >= _pages) return;
     final position = _gridController.position;
+    if (position.maxScrollExtent <= 0) return;
     if (position.pixels >= position.maxScrollExtent - 600) {
       _loadMore();
     }

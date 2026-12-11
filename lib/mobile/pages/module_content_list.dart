@@ -143,6 +143,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
     if (!_scrollController.hasClients || _loading || _loadingMore || !_hasMore)
       return;
     final pos = _scrollController.position;
+    if (pos.maxScrollExtent <= 0) return;
     if (pos.pixels >= pos.maxScrollExtent - 600) {
       _loadMore();
     }
