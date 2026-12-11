@@ -514,14 +514,14 @@ class _DramaPageState extends State<DramaPage> {
                     ),
                   ),
                 ),
-              const Spacer(),
               if (_loading && _items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 24),
+                const Expanded(
                   child: Center(
                     child: CircularProgressIndicator(color: Colors.white),
                   ),
-                ),
+                )
+              else
+                const Spacer(),
             ],
           ),
         ),
