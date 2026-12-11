@@ -88,7 +88,7 @@ class BannerItem {
     return asList(raw)
         .whereType<Map>()
         .map((item) => BannerItem.fromJson(asMap(item)))
-        .where((item) => item.vodId > 0 && item.imageUrl.isNotEmpty)
+        .where((item) => item.vodId > 0)
         .toList(growable: false);
   }
 }
