@@ -12,12 +12,15 @@ class DownloadDetailPage extends StatelessWidget {
   final String vodName;
   final String vodPic;
   final int mid;
+  /// true: 只显示下载中的章节；false: 只显示已缓存完成章节
+  final bool downloadingOnly;
   const DownloadDetailPage({
     super.key,
     required this.vodId,
     required this.vodName,
     required this.vodPic,
     this.mid = 1,
+    this.downloadingOnly = false,
   });
 
   @override
@@ -120,23 +123,25 @@ class DownloadDetailPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          _sectionTitle('下载中'),
-          _taskCard(
-            children: downloading.isEmpty
-                ? [_emptyTip('暂无下载中的内容')]
-                : downloading
-                      .map((task) => _buildDownloadingItem(context, task))
-                      .toList(),
-          ),
-          const SizedBox(height: 12),
-          _sectionTitle('已完成'),
-          _taskCard(
-            children: completed.isEmpty
-                ? [_emptyTip('暂无已完成的内容')]
-                : completed
-                      .map((task) => _buildCompletedItem(context, task))
-                      .toList(),
-          ),
+          if (downloadingOnly) ...[
+            _sectionTitle('下载中'),
+            _taskCard(
+              children: downloading.isEmpty
+                  ? [_emptyTip('暂无下载中的内容')]
+                  : downloading
+                        .map((task) => _buildDownloadingItem(context, task))
+                        .toList(),
+            ),
+          ] else ...[
+            _sectionTitle('已完成'),
+            _taskCard(
+              children: completed.isEmpty
+                  ? [_emptyTip('暂无已完成的内容')]
+                  : completed
+                        .map((task) => _buildCompletedItem(context, task))
+                        .toList(),
+            ),
+          ],
         ],
       ),
     );
