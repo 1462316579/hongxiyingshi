@@ -60,7 +60,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   late Widget _homePage;
   late final Widget _novelPage;
   late final Widget _comicPage;
-  late final Widget _watchTogetherPage;
   late final Widget _profilePage;
   bool _isDramaFeedMode = true;
 
@@ -76,7 +75,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     );
     _novelPage = const NovelPage(asTab: true);
     _comicPage = const ComicPage(asTab: true);
-    _watchTogetherPage = const WatchTogetherPage();
     _profilePage = const ProfilePage();
     WidgetsBinding.instance.addObserver(this);
     if (initial == null) _loadModules();
@@ -159,12 +157,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
           activeIcon: AppIcons.seriesSelected,
         ),
         _NavEntry(
-          label: '一起看',
-          page: _watchTogetherPage,
-          icon: AppIcons.watchTogether,
-          activeIcon: AppIcons.watchTogetherSelected,
-        ),
-        _NavEntry(
           label: '我的',
           page: _profilePage,
           icon: AppIcons.profile,
@@ -179,12 +171,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
           page: _homePage,
           icon: AppIcons.series,
           activeIcon: AppIcons.seriesSelected,
-        ),
-        _NavEntry(
-          label: '一起看',
-          page: _watchTogetherPage,
-          icon: AppIcons.watchTogether,
-          activeIcon: AppIcons.watchTogetherSelected,
         ),
         _NavEntry(
           label: '我的',
@@ -244,16 +230,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         ),
       );
     }
-    if (_modules['watch_together'] != false) {
-      entries.add(
-        _NavEntry(
-          label: '一起看',
-          page: _watchTogetherPage,
-          icon: AppIcons.watchTogether,
-          activeIcon: AppIcons.watchTogetherSelected,
-        ),
-      );
-    }
     entries.add(
       _NavEntry(
         label: '我的',
@@ -300,6 +276,8 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
               KeyedSubtree(key: ValueKey(entry.label), child: entry.page),
         )
         .toList();
+    final showWatchTogetherFab =
+        _selectedTab == '剧集' && (!_modulesLoaded || _modules['watch_together'] != false);
     final content = Stack(
       children: [
         IndexedStack(index: selectedIndex, children: pages),
@@ -316,6 +294,45 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
               duration: const Duration(milliseconds: 400),
               curve: Curves.easeIn,
               child: _buildContinueWatchBar(context),
+            ),
+          ),
+        if (showWatchTogetherFab)
+          Positioned(
+            right: 16,
+            bottom: isDesktopPlatform ? 24 : 88,
+            child: SafeArea(
+              child: GestureDetector(
+                onTap: () => context.pushSafe(
+                  MaterialPageRoute(builder: (_) => const WatchTogetherPage()),
+                ),
+                child: Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFF6FAE), Color(0xFFFF9A7A)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFF6FAE).withValues(alpha: 0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.people_alt_rounded, color: Colors.white, size: 22),
+                      SizedBox(height: 2),
+                      Text('一起看', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
       ],
