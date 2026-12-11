@@ -1366,8 +1366,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (x < w * 0.28) {
       if (_flatPageIndex > 0) {
         _pageController?.previousPage(
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeInOutCubic,
         );
       } else {
         _toggleOverlay();
@@ -1375,8 +1375,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     } else if (x > w * 0.72) {
       if (_flatPageIndex < _flatPages.length - 1) {
         _pageController?.nextPage(
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeInOutCubic,
         );
       } else {
         _toggleOverlay();
