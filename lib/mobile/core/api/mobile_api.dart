@@ -383,10 +383,16 @@ class MobileApi {
     int vodId,
     String content, {
     int mid = AppConfig.videoMid,
+    int pid = 0,
   }) async {
     await _client.post(
       '/v1/comment/addComment',
-      data: {'vod_id': vodId, 'mid': mid, 'content': content},
+      data: {
+        'vod_id': vodId,
+        'mid': mid,
+        'content': content,
+        if (pid > 0) 'pid': pid,
+      },
     );
   }
 

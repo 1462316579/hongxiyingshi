@@ -11,6 +11,8 @@ class CommentItem {
     this.score = 0,
     this.avatar = '',
     this.userId = 0,
+    this.pid = 0,
+    this.replies = const [],
   });
 
   final int id;
@@ -21,8 +23,11 @@ class CommentItem {
   final int score;
   final String avatar;
   final int userId;
+  final int pid;
+  final List<CommentItem> replies;
 
   factory CommentItem.fromJson(Map<String, dynamic> json) {
+    final repliesRaw = json['replies'];
     return CommentItem(
       id: asInt(json['comment_id']),
       name: asString(json['comment_name'], '匿名用户'),
@@ -32,6 +37,13 @@ class CommentItem {
       score: asInt(json['comment_score']),
       avatar: asString(json['user_portrait']),
       userId: asInt(json['user_id']),
+      pid: asInt(json['comment_pid']),
+      replies: repliesRaw is List
+          ? repliesRaw
+                .whereType<Map>()
+                .map((e) => CommentItem.fromJson(asMap(e)))
+                .toList(growable: false)
+          : const [],
     );
   }
 

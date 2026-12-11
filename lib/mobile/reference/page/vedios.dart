@@ -284,6 +284,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   List<dynamic> _commentList = [];
   String? _commentErrorMessage;
   final TextEditingController _commentInputController = TextEditingController();
+  int? _replyToCommentId;
+  String? _replyToName;
   bool _isSubmittingComment = false;
 
   // 当前选中的标签（详情/评论/影评）
@@ -5705,29 +5707,173 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: _commentList.length,
         itemBuilder: (context, index) {
-          final comment = _commentList[index];
-          final String? portraitUrl = comment['user_portrait'];
-          return ListTile(
-            leading: CircleAvatar(
-              child:
-                  portraitUrl != null &&
-                      portraitUrl.isNotEmpty &&
-                      portraitUrl != "null"
-                  ? CachedNetworkImage(
-                      imageUrl: portraitUrl,
-                      placeholder: (context, url) =>
-                          CircularProgressIndicator(),
-                      errorWidget: (context, url, error) =>
-                          const Icon(AppIcons.person, color: Color(0xFF9CA3AF)),
-                      fit: BoxFit.cover,
-                    )
-                  : Icon(Icons.person),
-            ),
-            title: Text(comment['comment_name'] ?? '匿名用户'),
-            subtitle: Text(comment['comment_content'] ?? ''),
-            trailing: Text(
-              _formatCommentTime(comment['comment_time'] ?? 0),
-              style: TextStyle(fontSize: 12, color: _secondaryTextColor),
+          final comment = _commentList[index] is Map
+              ? Map<String, dynamic>.from(_commentList[index] as Map)
+              : <String, dynamic>{};
+          final portraitUrl = (comment['user_portrait'] ?? '').toString();
+          final name = (comment['comment_name'] ?? '匿名用户').toString();
+          final content = (comment['comment_content'] ?? '').toString();
+          final time = _formatCommentTime(
+            int.tryParse((comment['comment_time'] ?? 0).toString()) ?? 0,
+          );
+          final commentId =
+              int.tryParse((comment['comment_id'] ?? 0).toString()) ?? 0;
+          final repliesRaw = comment['replies'];
+          final replies = repliesRaw is List ? repliesRaw : const [];
+
+          Widget avatar() {
+            final has = portraitUrl.isNotEmpty && portraitUrl != 'null';
+            return CircleAvatar(
+              radius: 18,
+              backgroundColor: Colors.grey.withValues(alpha: 0.2),
+              backgroundImage: has
+                  ? CachedNetworkImageProvider(portraitUrl)
+                  : null,
+              child: has
+                  ? null
+                  : const Icon(
+                      Icons.person,
+                      size: 18,
+                      color: Color(0xFF9CA3AF),
+                    ),
+            );
+          }
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                avatar(),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              name,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _secondaryTextColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            time,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: _secondaryTextColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        content,
+                        style: const TextStyle(fontSize: 14, height: 1.4),
+                      ),
+                      const SizedBox(height: 6),
+                      GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _replyToCommentId = commentId;
+                            _replyToName = name;
+                          });
+                        },
+                        child: Text(
+                          '回复',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: _secondaryTextColor,
+                          ),
+                        ),
+                      ),
+                      if (replies.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final r in replies.take(3))
+                                Builder(
+                                  builder: (context) {
+                                    final rm = r is Map
+                                        ? Map<String, dynamic>.from(r)
+                                        : <String, dynamic>{};
+                                    final rname = (rm['comment_name'] ?? '匿名用户')
+                                        .toString();
+                                    final rcontent =
+                                        (rm['comment_content'] ?? '')
+                                            .toString();
+                                    final rid =
+                                        int.tryParse(
+                                          (rm['comment_id'] ?? 0).toString(),
+                                        ) ??
+                                        0;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 6),
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          setState(() {
+                                            _replyToCommentId = rid > 0
+                                                ? rid
+                                                : commentId;
+                                            _replyToName = rname;
+                                          });
+                                        },
+                                        child: RichText(
+                                          text: TextSpan(
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
+                                            ),
+                                            children: [
+                                              TextSpan(
+                                                text: '$rname：',
+                                                style: TextStyle(
+                                                  color: _secondaryTextColor,
+                                                ),
+                                              ),
+                                              TextSpan(text: rcontent),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              if (replies.length > 3)
+                                GestureDetector(
+                                  onTap: () => _showRepliesSheet(comment),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      '共${replies.length}条回复 >',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.blueAccent,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           );
         },
@@ -5742,8 +5888,138 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
   }
 
+  void _showRepliesSheet(Map<String, dynamic> comment) {
+    final repliesRaw = comment['replies'];
+    final replies = repliesRaw is List ? repliesRaw : const [];
+    final name = (comment['comment_name'] ?? '匿名用户').toString();
+    final content = (comment['comment_content'] ?? '').toString();
+    final time = _formatCommentTime(
+      int.tryParse((comment['comment_time'] ?? 0).toString()) ?? 0,
+    );
+    final portraitUrl = (comment['user_portrait'] ?? '').toString();
+    final commentId =
+        int.tryParse((comment['comment_id'] ?? 0).toString()) ?? 0;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Container(
+          height: MediaQuery.of(ctx).size.height * 0.75,
+          decoration: BoxDecoration(
+            color: Theme.of(ctx).brightness == Brightness.dark
+                ? const Color(0xFF1E2230)
+                : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[400],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        '讨论详情',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundImage:
+                      (portraitUrl.isNotEmpty && portraitUrl != 'null')
+                      ? CachedNetworkImageProvider(portraitUrl)
+                      : null,
+                  child: (portraitUrl.isNotEmpty && portraitUrl != 'null')
+                      ? null
+                      : const Icon(Icons.person),
+                ),
+                title: Text(name),
+                subtitle: Text(content),
+                trailing: Text(
+                  time,
+                  style: TextStyle(fontSize: 12, color: _secondaryTextColor),
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: replies.length,
+                  itemBuilder: (context, i) {
+                    final rm = replies[i] is Map
+                        ? Map<String, dynamic>.from(replies[i] as Map)
+                        : <String, dynamic>{};
+                    final rname = (rm['comment_name'] ?? '匿名用户').toString();
+                    final rcontent = (rm['comment_content'] ?? '').toString();
+                    final rtime = _formatCommentTime(
+                      int.tryParse((rm['comment_time'] ?? 0).toString()) ?? 0,
+                    );
+                    final rportrait = (rm['user_portrait'] ?? '').toString();
+                    final rid =
+                        int.tryParse((rm['comment_id'] ?? 0).toString()) ?? 0;
+                    return ListTile(
+                      leading: CircleAvatar(
+                        radius: 16,
+                        backgroundImage:
+                            (rportrait.isNotEmpty && rportrait != 'null')
+                            ? CachedNetworkImageProvider(rportrait)
+                            : null,
+                        child: (rportrait.isNotEmpty && rportrait != 'null')
+                            ? null
+                            : const Icon(Icons.person, size: 16),
+                      ),
+                      title: Text(rname),
+                      subtitle: Text(rcontent),
+                      trailing: Text(
+                        rtime,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _secondaryTextColor,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() {
+                          _replyToCommentId = rid > 0 ? rid : commentId;
+                          _replyToName = rname;
+                        });
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   /// 评论页底部输入框
   Widget _buildDetailCommentInputBar() {
+    final hint = _replyToName != null && _replyToName!.isNotEmpty
+        ? '回复 @$_replyToName'
+        : '发表你的评论...';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -5754,38 +6030,73 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: TextField(
-                controller: _commentInputController,
-                maxLines: 1,
-                textInputAction: TextInputAction.send,
-                decoration: glassInputDecoration(context, '发表你的评论...'),
-                onSubmitted: (_) => _submitDetailComment(),
-              ),
-            ),
-            const SizedBox(width: 8),
-            ElevatedButton(
-              onPressed: _isSubmittingComment ? null : _submitDetailComment,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryColor,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-              child: _isSubmittingComment
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+            if (_replyToName != null && _replyToName!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '回复 @$_replyToName',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _secondaryTextColor,
+                        ),
                       ),
-                    )
-                  : const Text('发送'),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _replyToCommentId = null;
+                          _replyToName = null;
+                        });
+                      },
+                      child: Icon(
+                        Icons.close,
+                        size: 16,
+                        color: _secondaryTextColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _commentInputController,
+                    maxLines: 1,
+                    textInputAction: TextInputAction.send,
+                    decoration: glassInputDecoration(context, hint),
+                    onSubmitted: (_) => _submitDetailComment(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _isSubmittingComment ? null : _submitDetailComment,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryColor,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: _isSubmittingComment
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('发送'),
+                ),
+              ],
             ),
           ],
         ),
@@ -5796,11 +6107,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   /// 提交当前详情页评论
   Future<void> _submitDetailComment() async {
     final content = _commentInputController.text.trim();
-    if (content.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('评论内容不能为空')));
-      return;
-    }
+    if (content.isEmpty) return;
     if (UserStore().user == null) {
       Navigator.of(context).push(GlassPageRoute(page: const LoginPage()));
       return;
@@ -5808,13 +6115,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     setState(() => _isSubmittingComment = true);
     try {
-      await MobileApi.instance.addComment(widget.vodId, content);
+      await MobileApi.instance.addComment(
+        widget.vodId,
+        content,
+        mid: widget.mid,
+        pid: _replyToCommentId ?? 0,
+      );
       if (!mounted) return;
       _commentInputController.clear();
+      setState(() {
+        _replyToCommentId = null;
+        _replyToName = null;
+      });
       _fetchComments();
       _reportTaskProgress('post_comment');
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('评论发表成功')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -7791,10 +8105,24 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: Colors.grey.withValues(alpha: 0.18),
-                child: const Icon(Icons.person, size: 16),
+              Builder(
+                builder: (context) {
+                  final portrait =
+                      (item['user_portrait'] ??
+                              item['avatar'] ??
+                              item['user_avatar'] ??
+                              '')
+                          .toString();
+                  final has = portrait.isNotEmpty && portrait != 'null';
+                  return CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Colors.grey.withValues(alpha: 0.18),
+                    backgroundImage: has
+                        ? CachedNetworkImageProvider(portrait)
+                        : null,
+                    child: has ? null : const Icon(Icons.person, size: 16),
+                  );
+                },
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -7836,22 +8164,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                   style: TextStyle(
                     fontSize: 12,
                     color: liked ? _primaryColor : _secondaryTextColor,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: () => _reportReview(index),
-                icon: Icon(
-                  reported ? Icons.flag : Icons.flag_outlined,
-                  size: 16,
-                  color: reported ? Colors.red : _secondaryTextColor,
-                ),
-                label: Text(
-                  reported ? '已举报' : '举报',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: reported ? Colors.red : _secondaryTextColor,
                   ),
                 ),
               ),
