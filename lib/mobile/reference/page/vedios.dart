@@ -1073,18 +1073,22 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             _currentEpisodeIndex = episodeIndex;
           });
         }
-        // 进入详情页自动播放（不需要点击封面）
+        // 进入详情页自动播放（不需要点击封面）——延后到首帧后，避免阻塞页面进入
         if (!_autoStartedPlayback &&
             _playFromList.isNotEmpty &&
             _playUrlsList.isNotEmpty) {
           _autoStartedPlayback = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _startPlayback();
+            Future<void>.delayed(const Duration(milliseconds: 250), () {
+              if (mounted) _startPlayback();
+            });
           });
         }
 
-        // 获取评论
-        _fetchComments();
+        // 获取评论（延后，避免与首屏渲染/播放初始化争抢主线程）
+        Future<void>.delayed(const Duration(milliseconds: 400), () {
+          if (mounted) _fetchComments();
+        });
       } else {
         if (mounted) {
           setState(() {
@@ -1149,9 +1153,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       }
     }
 
-    appLog('播放源: $_playFromList');
-    appLog('播放地址列表: $_playUrlsList');
-    appLog('最大集数: $_maxEpisodes');
+    appLog('播放源数量: ${_playFromList.length}, 最大集数: $_maxEpisodes');
   }
 
   /// 解析player_list
