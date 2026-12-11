@@ -94,9 +94,11 @@ class _SplashPageState extends State<SplashPage> {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => MobileShell(initialModules: _modules),
-        transitionDuration: const Duration(milliseconds: 250),
-        transitionsBuilder: (_, animation, _, child) =>
-            FadeTransition(opacity: animation, child: child),
+        transitionDuration: const Duration(milliseconds: 220),
+        transitionsBuilder: (_, animation, _, child) => ColoredBox(
+          color: Colors.black,
+          child: FadeTransition(opacity: animation, child: child),
+        ),
       ),
     );
   }
