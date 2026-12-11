@@ -1483,19 +1483,48 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     if (_readerSettings.pageTurn == ReaderPageTurn.vertical) {
       return GestureDetector(
         onTap: () => _setControlsVisible(!_controlsVisible),
-        child: ListView.builder(
-          controller: _scrollController,
-          padding: EdgeInsets.zero,
-          itemCount: _images.length,
-          itemBuilder: (context, index) =>
-              _comicImage(_images[index], fit: BoxFit.fitWidth),
+        child: NotificationListener<OverscrollNotification>(
+          onNotification: (n) {
+            if (_chapterSwitching) return false;
+            if (n.overscroll < 0 && _index > 0 &&
+                _scrollController.hasClients &&
+                _scrollController.position.pixels <= 0) {
+              _chapterSwitching = true;
+              _goChapter(-1, goToEnd: true);
+              Future.delayed(const Duration(milliseconds: 400), () {
+                _chapterSwitching = false;
+              });
+              return true;
+            }
+            if (n.overscroll > 0 &&
+                _index < _chapters.length - 1 &&
+                _scrollController.hasClients &&
+                _scrollController.position.pixels >=
+                    _scrollController.position.maxScrollExtent - 2) {
+              _chapterSwitching = true;
+              _goChapter(1);
+              Future.delayed(const Duration(milliseconds: 400), () {
+                _chapterSwitching = false;
+              });
+              return true;
+            }
+            return false;
+          },
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: EdgeInsets.zero,
+            itemCount: _images.length,
+            itemBuilder: (context, index) =>
+                _comicImage(_images[index], fit: BoxFit.fitWidth),
+          ),
         ),
       );
     }
     return NotificationListener<OverscrollNotification>(
       onNotification: (n) {
         if (_chapterSwitching) return false;
-        if (n.overscroll > 0 && _currentPage <= 0 && _index > 0) {
+        // 起始页继续右拉/上拉：上一章（末页）
+        if (n.overscroll < 0 && _currentPage <= 0 && _index > 0) {
           _chapterSwitching = true;
           _goChapter(-1, goToEnd: true);
           Future.delayed(const Duration(milliseconds: 400), () {
@@ -1503,7 +1532,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
           });
           return true;
         }
-        if (n.overscroll < 0 &&
+        // 末页继续左拉/下拉：下一章
+        if (n.overscroll > 0 &&
             _currentPage >= _images.length - 1 &&
             _index < _chapters.length - 1) {
           _chapterSwitching = true;
