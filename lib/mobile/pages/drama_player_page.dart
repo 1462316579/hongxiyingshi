@@ -14,6 +14,10 @@ import '../core/models/video.dart';
 import '../core/session.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
+import '../reference/models/ads_model.dart';
+import '../reference/page/download_page.dart';
+import '../reference/services/download_manager.dart';
+
 import '../widgets/player_danmaku.dart';
 import '../widgets/player_settings_sheet.dart';
 import '../widgets/state_views.dart';
@@ -402,6 +406,259 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       return null;
     }
     return isValidPlayUrl(resolved.url) ? resolved.url : null;
+  }
+
+  void _showDownloadSheet() {
+    final source = _source;
+    final episodes = source?.episodes ?? const <PlayEpisode>[];
+    if (episodes.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('暂无可下载剧集')));
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(ctx).brightness == Brightness.dark
+                ? const Color(0xFF1E2238)
+                : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 8, 8),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          '下载',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(ctx).size.height * 0.45,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    itemCount: episodes.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 2.6,
+                        ),
+                    itemBuilder: (context, index) {
+                      final ep = episodes[index];
+                      return GestureDetector(
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          await _downloadEpisode(ep, index);
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            ep.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            Navigator.pop(ctx);
+                            await _downloadAllEpisodes(episodes);
+                          },
+                          child: Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[100],
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Text(
+                              '全部下载',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const DownloadPage(),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[100],
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Text(
+                              '查看下载页',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _downloadEpisode(PlayEpisode ep, int index) async {
+    final allowDownload = await AdsManager.instance.maybeShowDownloadRewardAd();
+    if (!allowDownload) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('请先观看激励视频后再下载')));
+      }
+      return;
+    }
+    await _enqueueDownload(ep, index);
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('已添加下载：${ep.name}')));
+    }
+  }
+
+  Future<void> _downloadAllEpisodes(List<PlayEpisode> episodes) async {
+    final allowDownload = await AdsManager.instance.maybeShowDownloadRewardAd();
+    if (!allowDownload) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('请先观看激励视频后再下载')));
+      }
+      return;
+    }
+    var added = 0;
+    for (var i = 0; i < episodes.length; i++) {
+      final ok = await _enqueueDownload(episodes[i], i, silent: true);
+      if (ok) added++;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('已添加 $added 个下载任务')));
+    }
+  }
+
+  Future<bool> _enqueueDownload(
+    PlayEpisode ep,
+    int index, {
+    bool silent = false,
+  }) async {
+    final source = _source;
+    if (source == null) return false;
+    final rawUrl = ep.url;
+    if (rawUrl.isEmpty) return false;
+    try {
+      String url = rawUrl;
+      Map<String, String> headers = <String, String>{};
+      final normalized = rawUrl.trim();
+      final lower = normalized.toLowerCase().split('?').first;
+      final isDirect =
+          lower.endsWith('.m3u8') ||
+          lower.endsWith('.mp4') ||
+          lower.endsWith('.flv') ||
+          lower.endsWith('.mkv') ||
+          lower.endsWith('.webm') ||
+          lower.endsWith('.mov') ||
+          lower.endsWith('.ts');
+      if (!isDirect) {
+        final needsParse = source.needsParse;
+        final resolved = await _api.resolvePlayDetailed(
+          normalized,
+          customParseUrl: needsParse ? source.parseUrl : null,
+          needsParse: needsParse,
+          from: source.code.isNotEmpty ? source.code : source.show,
+        );
+        url = resolved.url.isNotEmpty ? resolved.url : normalized;
+        headers = Map<String, String>.from(resolved.headers);
+      }
+      final isM3u8 = url.toLowerCase().split('?').first.endsWith('.m3u8');
+      DownloadManager().addTask(
+        DownloadTask(
+          vodId: _detail.item.id.toString(),
+          vodName: _detail.item.name,
+          vodPic: _detail.item.pic,
+          url: url,
+          referer: headers['Referer'] ?? '',
+          episode: ep.name.isNotEmpty ? ep.name : '第${index + 1}集',
+          forceFormat: isM3u8 ? 'ts' : 'mp4',
+          isM3U8: isM3u8,
+          headers: headers,
+          mid: 13,
+          contentType: 'drama',
+        ),
+      );
+      return true;
+    } catch (e) {
+      if (!silent && mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('下载失败：$e')));
+      }
+      return false;
+    }
   }
 
   void _onPlayPause() {
@@ -1017,6 +1274,13 @@ class _PlayerPageState extends State<DramaPlayerPage> {
                       size: 40,
                       iconSize: 22,
                       onTap: _pickEpisode,
+                    ),
+                    const SizedBox(width: 8),
+                    GlassIconButton(
+                      icon: Icons.download_rounded,
+                      size: 40,
+                      iconSize: 21,
+                      onTap: _showDownloadSheet,
                     ),
                     const SizedBox(width: 8),
                     GlassIconButton(
