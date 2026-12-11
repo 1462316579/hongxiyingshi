@@ -408,6 +408,172 @@ class _PlayerPageState extends State<DramaPlayerPage> {
     return isValidPlayUrl(resolved.url) ? resolved.url : null;
   }
 
+  void _showMoreSettings() {
+    final controller = _controller;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        double currentSpeed = _rate;
+        bool miniWindow = false;
+        final speedOptions = <double>[0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
+        return StatefulBuilder(
+          builder: (ctx, setSheet) {
+            Widget buildSettingItem({
+              required IconData icon,
+              required String title,
+              Widget? trailing,
+              VoidCallback? onTap,
+            }) {
+              return ListTile(
+                onTap: onTap,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: Icon(icon, color: Colors.black87, size: 24),
+                title: Text(title, style: const TextStyle(fontSize: 16, color: Colors.black87)),
+                trailing: trailing,
+              );
+            }
+
+            return Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF7F8FA),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              padding: const EdgeInsets.only(top: 12, bottom: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[400],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.speed, color: Colors.black87, size: 22),
+                            SizedBox(width: 8),
+                            Text('倍速', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: speedOptions.map((speed) {
+                            final isSelected = currentSpeed == speed;
+                            return GestureDetector(
+                              onTap: () async {
+                                currentSpeed = speed;
+                                setSheet(() {});
+                                setState(() => _rate = speed);
+                                await controller?.setPlaybackSpeed(speed);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: isSelected ? Colors.white : const Color(0xFFF2F3F5),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: isSelected ? Colors.black87 : Colors.transparent,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  '$speed',
+                                  style: TextStyle(
+                                    color: isSelected ? Colors.black : Colors.black54,
+                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        buildSettingItem(
+                          icon: Icons.fullscreen_exit,
+                          title: '清屏播放',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            setState(() => _controlsVisible = false);
+                          },
+                        ),
+                        const Divider(height: 1, indent: 50),
+                        buildSettingItem(
+                          icon: Icons.picture_in_picture_alt,
+                          title: '小窗模式',
+                          trailing: Switch(
+                            value: miniWindow,
+                            activeColor: Colors.white,
+                            activeTrackColor: Colors.redAccent,
+                            onChanged: (value) async {
+                              setSheet(() => miniWindow = value);
+                              Navigator.pop(ctx);
+                              if (value) {
+                                await _enterPictureInPicture();
+                              }
+                            },
+                          ),
+                        ),
+                        const Divider(height: 1, indent: 50),
+                        buildSettingItem(
+                          icon: Icons.download_outlined,
+                          title: '离线缓存',
+                          trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black26),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _showDownloadSheet();
+                          },
+                        ),
+                        const Divider(height: 1, indent: 50),
+                        buildSettingItem(
+                          icon: Icons.cast,
+                          title: '投屏',
+                          trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black26),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _openCastDevices();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _showDownloadSheet() {
     final source = _source;
     final episodes = source?.episodes ?? const <PlayEpisode>[];
@@ -1051,6 +1217,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _toggleControls,
+                onLongPress: _showMoreSettings,
                 onVerticalDragStart: _onVerticalDragStart,
                 onVerticalDragUpdate: _onVerticalDragUpdate,
                 onVerticalDragEnd: _onVerticalDragEnd,
@@ -1274,13 +1441,6 @@ class _PlayerPageState extends State<DramaPlayerPage> {
                       size: 40,
                       iconSize: 22,
                       onTap: _pickEpisode,
-                    ),
-                    const SizedBox(width: 8),
-                    GlassIconButton(
-                      icon: Icons.download_rounded,
-                      size: 40,
-                      iconSize: 21,
-                      onTap: _showDownloadSheet,
                     ),
                     const SizedBox(width: 8),
                     GlassIconButton(
