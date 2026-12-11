@@ -843,6 +843,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             child: ClassifyWithFilterModule(
               typeId: category['type_id'],
               title: category['type_name'],
+              active: _selectedCategoryIndex == index,
             ),
           );
         }

@@ -1066,10 +1066,12 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
 class ClassifyWithFilterModule extends StatefulWidget {
   final int typeId;
   final String title;
+  final bool active;
   const ClassifyWithFilterModule({
     super.key,
     required this.typeId,
     required this.title,
+    this.active = true,
   });
 
   @override
@@ -1093,13 +1095,27 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
   String _selectedYear = '全部';
   String _selectedClass = '全部';
   String _selectedSort = 'new';
+  bool _didLoad = false;
 
   @override
   void initState() {
     super.initState();
-    _fetchExtends();
-    _fetchVideos();
     _scrollController.addListener(_onScroll);
+    if (widget.active) {
+      _didLoad = true;
+      _fetchExtends();
+      _fetchVideos();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ClassifyWithFilterModule oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active && !_didLoad) {
+      _didLoad = true;
+      _fetchExtends();
+      _fetchVideos();
+    }
   }
 
   @override
