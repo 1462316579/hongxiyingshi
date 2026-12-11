@@ -3259,7 +3259,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   @override
   Widget build(BuildContext context) {
-    final showInitialLoading = _isLoading && _videoDetail == null;
+    final showInitialLoading = false; // 进入详情页不阻塞加载
     return PopScope(
       canPop: !_isFullScreen,
       onPopInvokedWithResult: (didPop, result) {
@@ -4380,7 +4380,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 构建内容区域
   Widget _buildContent() {
-    final bool showInitialLoading = _isLoading && _videoDetail == null;
+    final bool showInitialLoading = false; // 进入详情页不阻塞加载
     return Column(
       children: [
         _buildDanmakuTabBar(),
@@ -4458,12 +4458,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   // 构建视频信息区域
   Widget _buildVideoInfo() {
     if (_videoDetail == null) {
-      if (_isLoading) {
-        return const Padding(
-          padding: EdgeInsets.symmetric(vertical: 48),
-          child: Center(child: CircularProgressIndicator()),
-        );
-      }
       return const SizedBox.shrink();
     }
 
