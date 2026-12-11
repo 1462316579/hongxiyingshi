@@ -591,6 +591,31 @@ class _UserPageState extends State<UserPage> {
                         ],
                       ],
                     ),
+                    if (Session.instance.isLoggedIn) ...[
+                      const SizedBox(height: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.red,
+                              side: const BorderSide(color: Colors.redAccent),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () async {
+                              await Session.instance.logout();
+                              if (!context.mounted) return;
+                              Navigator.of(context).popUntil((route) => route.isFirst);
+                            },
+                            child: const Text('退出登录', style: TextStyle(fontSize: 16)),
+                          ),
+                        ),
+                      ),
+                    ],
             ),
           ],
         ),
