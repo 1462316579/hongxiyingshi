@@ -51,6 +51,7 @@ class _NavEntry {
 
 class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   String _selectedTab = '剧集';
+  final Set<String> _activatedTabs = {'剧集'};
   Map<String, bool> _modules = const {};
   bool _modulesLoaded = false;
   bool _showContinueWatch = true;
@@ -273,10 +274,16 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     final entries = _buildNavEntries();
     var selectedIndex = entries.indexWhere((e) => e.label == _selectedTab);
     if (selectedIndex < 0) selectedIndex = entries.isEmpty ? 0 : 0;
+    final selectedLabel = entries.isEmpty ? '' : entries[selectedIndex].label;
+    if (selectedLabel.isNotEmpty) _activatedTabs.add(selectedLabel);
     final pages = entries
         .map(
-          (entry) =>
-              KeyedSubtree(key: ValueKey(entry.label), child: entry.page),
+          (entry) => KeyedSubtree(
+            key: ValueKey(entry.label),
+            child: _activatedTabs.contains(entry.label)
+                ? entry.page
+                : const SizedBox.shrink(),
+          ),
         )
         .toList();
     final showWatchTogetherFab =
