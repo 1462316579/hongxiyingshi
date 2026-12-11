@@ -1,0 +1,292 @@
+import 'package:flutter/material.dart';
+
+import '../core/api/mobile_api.dart';
+import '../core/models/json_utils.dart';
+import '../core/models/video.dart';
+import '../core/navigation.dart';
+import '../theme/glass_theme.dart';
+import '../widgets/liquid_glass.dart';
+import '../widgets/poster_card.dart';
+import '../widgets/state_views.dart';
+import 'comic_page.dart';
+import 'detail_page.dart';
+import 'drama_page.dart';
+import 'novel_page.dart';
+
+class ModuleSearchPage extends StatefulWidget {
+  const ModuleSearchPage({super.key, required this.title, required this.mid});
+
+  final String title;
+  final int mid;
+
+  @override
+  State<ModuleSearchPage> createState() => _ModuleSearchPageState();
+}
+
+class _ModuleSearchPageState extends State<ModuleSearchPage> {
+  final _api = MobileApi.instance;
+  final _controller = TextEditingController();
+  final _scrollController = ScrollController();
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = false;
+  bool _loadingMore = false;
+  String _keyword = '';
+  int _page = 1;
+  int _total = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients || _loadingMore || _loading) return;
+    if (_items.length >= _total && _total > 0) return;
+    final p = _scrollController.position;
+    if (p.pixels >= p.maxScrollExtent - 320) _search(_keyword, loadMore: true);
+  }
+
+  Future<void> _search(String value, {bool loadMore = false}) async {
+    final keyword = value.trim();
+    if (keyword.isEmpty) return;
+    final nextPage = loadMore ? _page + 1 : 1;
+    setState(() {
+      _loading = !loadMore;
+      _loadingMore = loadMore;
+      _keyword = keyword;
+      if (!loadMore) {
+        _items = const [];
+        _total = 0;
+      }
+    });
+    try {
+      final result = switch (widget.mid) {
+        2 => await _api.fetchNovelList(
+          keyword: keyword,
+          page: nextPage,
+          limit: 30,
+        ),
+        12 => await _api.fetchComicList(
+          keyword: keyword,
+          page: nextPage,
+          limit: 30,
+        ),
+        _ => await _api.fetchDramaList(
+          keyword: keyword,
+          page: nextPage,
+          limit: 30,
+        ),
+      };
+      if (!mounted) return;
+      setState(() {
+        _page = nextPage;
+        _total = result.total;
+        _items = loadMore ? [..._items, ...result.items] : result.items;
+      });
+    } catch (e) {
+      if (mounted) {
+        showGlassMessage(context, '搜索失败：$e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadingMore = false;
+        });
+      }
+    }
+  }
+
+  void _openItem(Map<String, dynamic> item) {
+    switch (widget.mid) {
+      case 2:
+        final id = asInt(item['art_id'] ?? item['id']);
+        if (id <= 0) return;
+        openGlassPage(
+          context,
+          NovelReaderPage(
+            artId: id,
+            title: asString(item['art_name'] ?? item['name'] ?? '小说'),
+            pic: asString(item['art_pic'] ?? item['pic'] ?? item['cover']),
+          ),
+        );
+        return;
+      case 12:
+        final id = asInt(item['manga_id'] ?? item['id']);
+        if (id <= 0) return;
+        openGlassPage(
+          context,
+          ComicReaderPage(
+            mangaId: id,
+            title: asString(item['manga_name'] ?? item['name'] ?? '漫画'),
+            cover: asString(item['manga_pic'] ?? item['pic'] ?? item['cover']),
+          ),
+        );
+        return;
+      default:
+        final id = asInt(item['vod_id'] ?? item['id']);
+        if (id <= 0) return;
+        openGlassPage(context, DramaDetailPage(vodId: id));
+        return;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = Theme.of(context).colorScheme.onSurface;
+    return GlassScaffold(
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: Icon(Icons.arrow_back_ios_new_rounded, color: fg),
+                  ),
+                  Expanded(
+                    child: SizedBox(
+                      height: 40,
+                      child: TextField(
+                        controller: _controller,
+                        autofocus: true,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: _search,
+                        style: TextStyle(color: fg, fontSize: 14),
+                        decoration: InputDecoration(
+                          hintText: '搜索${widget.title}',
+                          hintStyle: TextStyle(
+                            color: fg.withValues(alpha: 0.45),
+                            fontSize: 14,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            size: 20,
+                            color: fg.withValues(alpha: 0.55),
+                          ),
+                          suffixIcon: ListenableBuilder(
+                            listenable: _controller,
+                            builder: (context, _) => _controller.text.isEmpty
+                                ? const SizedBox.shrink()
+                                : IconButton(
+                                    onPressed: () {
+                                      _controller.clear();
+                                      setState(() {
+                                        _keyword = '';
+                                        _items = const [];
+                                        _total = 0;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      color: fg.withValues(alpha: 0.7),
+                                    ),
+                                  ),
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFFF2F3F5),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 0,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_loading) const LinearProgressIndicator(minHeight: 2),
+            Expanded(
+              child: _items.isEmpty && !_loading
+                  ? Center(
+                      child: Text(
+                        _keyword.isEmpty
+                            ? '输入关键词搜索${widget.title}'
+                            : '没有找到相关内容',
+                        style: TextStyle(color: fg.withValues(alpha: 0.55)),
+                      ),
+                    )
+                  : GridView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _items.length + (_loadingMore ? 1 : 0),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 0.55,
+                          ),
+                      itemBuilder: (context, index) {
+                        if (index >= _items.length) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          );
+                        }
+                        final item = _items[index];
+                        final video = _toVideoItem(item);
+                        return PosterCard(
+                          video: video,
+                          onTap: () => _openItem(item),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  VideoItem _toVideoItem(Map<String, dynamic> item) {
+    switch (widget.mid) {
+      case 2:
+        return VideoItem(
+          id: asInt(item['art_id'] ?? item['id']),
+          name: asString(item['art_name'] ?? item['name']),
+          pic: asString(item['art_pic'] ?? item['pic'] ?? item['cover']),
+          remarks: asString(item['art_remarks'] ?? item['remarks']),
+          score: asString(item['art_score'] ?? item['score']),
+          sub: asString(item['art_blurb'] ?? item['sub'] ?? item['blurb']),
+          actor: asString(
+            item['art_author'] ?? item['actor'] ?? item['author'],
+          ),
+          area: asString(item['type_name'] ?? item['area']),
+        );
+      case 12:
+        return VideoItem(
+          id: asInt(item['manga_id'] ?? item['id']),
+          name: asString(item['manga_name'] ?? item['name']),
+          pic: asString(item['manga_pic'] ?? item['pic'] ?? item['cover']),
+          remarks: asString(item['manga_remarks'] ?? item['remarks']),
+          score: asString(item['manga_score'] ?? item['score']),
+          sub: asString(item['manga_blurb'] ?? item['sub'] ?? item['blurb']),
+          actor: asString(
+            item['manga_author'] ?? item['actor'] ?? item['author'],
+          ),
+          area: asString(item['type_name'] ?? item['area']),
+        );
+      default:
+        return VideoItem.fromJson(item);
+    }
+  }
+}

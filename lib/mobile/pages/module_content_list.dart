@@ -9,6 +9,8 @@ import '../reference/page/models/banner.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
+import '../core/navigation.dart';
+import 'module_search_page.dart';
 
 /// Shared search, category and paginated list used by novel, comic and drama.
 class ModuleContentList extends StatefulWidget {
@@ -37,7 +39,6 @@ class ModuleContentList extends StatefulWidget {
 
 class _ModuleContentListState extends State<ModuleContentList> {
   final _api = MobileApi.instance;
-  final _search = TextEditingController();
   final _scrollController = ScrollController();
   List<dynamic> _categories = const [];
   List<Map<String, dynamic>> _items = const [];
@@ -181,7 +182,6 @@ class _ModuleContentListState extends State<ModuleContentList> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-    _search.dispose();
     super.dispose();
   }
 
@@ -285,17 +285,11 @@ class _ModuleContentListState extends State<ModuleContentList> {
     }
   }
 
-  void _searchFor(String value) {
-    _keyword = value.trim();
-    _load(refresh: true);
-  }
-
   Future<void> _selectCategory(int id) async {
     if (_category == id && _keyword.isEmpty) return;
     setState(() {
       _category = id;
       _keyword = '';
-      _search.clear();
       _items = const [];
       _resetExtends();
     });
@@ -328,56 +322,44 @@ class _ModuleContentListState extends State<ModuleContentList> {
                       const SizedBox(width: 8),
                     ],
                     Expanded(
-                      child: SizedBox(
-                        height: 40,
-                        child: TextField(
-                          controller: _search,
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: _searchFor,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurface,
-                            fontSize: 14,
+                      child: GestureDetector(
+                        onTap: () => openGlassPage(
+                          context,
+                          ModuleSearchPage(
+                            title: widget.title,
+                            mid: widget.mid,
                           ),
-                          decoration: InputDecoration(
-                            hintText: '搜索${widget.title}',
-                            hintStyle: TextStyle(
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.45,
-                              ),
-                              fontSize: 14,
-                            ),
-                            prefixIcon: Icon(
-                              Icons.search_rounded,
-                              size: 20,
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                            ),
-                            filled: true,
-                            fillColor: isDark
+                        ),
+                        child: Container(
+                          height: 40,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: isDark
                                 ? Colors.white.withValues(alpha: 0.08)
                                 : const Color(0xFFF2F3F5),
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 0,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              borderSide: BorderSide.none,
-                            ),
-                            suffixIcon: _search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    onPressed: () {
-                                      _search.clear();
-                                      _searchFor('');
-                                    },
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                      size: 18,
-                                    ),
-                                  ),
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                          onChanged: (_) => setState(() {}),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.search_rounded,
+                                size: 20,
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.55,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '搜索${widget.title}',
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.45,
+                                  ),
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

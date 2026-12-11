@@ -22,6 +22,7 @@ import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
 import 'detail_page.dart';
 import '../utils/sniff_webview.dart';
+import 'module_search_page.dart';
 
 bool _looksLikeDirectMediaUrl(String url) {
   final lower = url.toLowerCase().split('?').first.split('#').first;
@@ -159,7 +160,6 @@ class DramaPage extends StatefulWidget {
 
 class _DramaPageState extends State<DramaPage> {
   final _api = MobileApi.instance;
-  final _searchController = TextEditingController();
   final PageController _feedController = PageController();
   late Future<List<dynamic>> _categoriesFuture;
   List<Map<String, dynamic>> _items = const [];
@@ -213,7 +213,6 @@ class _DramaPageState extends State<DramaPage> {
 
   @override
   void dispose() {
-    _searchController.dispose();
     _feedController.dispose();
     super.dispose();
   }
@@ -320,12 +319,6 @@ class _DramaPageState extends State<DramaPage> {
   void _resetExtends() {
     _selectedClass = '全部';
     _selectedSort = 'new';
-  }
-
-  void _search(String value) {
-    _keyword = value.trim();
-    _notifyFeedMode();
-    _load(refresh: true);
   }
 
   bool get _isFeedMode => _selectedCategory == 0 && _keyword.isEmpty;
@@ -614,46 +607,34 @@ class _DramaPageState extends State<DramaPage> {
         : const Color(0xFFF2F3F5);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: SizedBox(
-        height: 40,
-        child: TextField(
-          controller: _searchController,
-          textInputAction: TextInputAction.search,
-          onSubmitted: _search,
-          style: TextStyle(color: fg, fontSize: 14),
-          decoration: InputDecoration(
-            hintText: '搜索短剧',
-            hintStyle: TextStyle(
-              color: fg.withValues(alpha: 0.45),
-              fontSize: 14,
-            ),
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              size: 20,
-              color: fg.withValues(alpha: 0.55),
-            ),
-            filled: true,
-            fillColor: fill,
-            contentPadding: const EdgeInsets.symmetric(vertical: 0),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide.none,
-            ),
-            suffixIcon: ListenableBuilder(
-              listenable: _searchController,
-              builder: (context, _) => _searchController.text.isEmpty
-                  ? const SizedBox.shrink()
-                  : IconButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        _search('');
-                      },
-                      icon: Icon(
-                        Icons.close_rounded,
-                        color: fg.withValues(alpha: 0.7),
-                      ),
-                    ),
-            ),
+      child: GestureDetector(
+        onTap: () => openGlassPage(
+          context,
+          const ModuleSearchPage(title: '短剧', mid: 13),
+        ),
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: fg.withValues(alpha: 0.55),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '搜索短剧',
+                style: TextStyle(
+                  color: fg.withValues(alpha: 0.45),
+                  fontSize: 14,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1639,104 +1620,6 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   );
 }
 
-class _DramaSearchPage extends StatefulWidget {
-  const _DramaSearchPage();
-
-  @override
-  State<_DramaSearchPage> createState() => _DramaSearchPageState();
-}
-
-class _DramaSearchPageState extends State<_DramaSearchPage> {
-  final _api = MobileApi.instance;
-  final _controller = TextEditingController();
-  List<VideoItem> _items = const [];
-  bool _loading = false;
-
-  Future<void> _search(String value) async {
-    final keyword = value.trim();
-    if (keyword.isEmpty) return;
-    setState(() => _loading = true);
-    try {
-      final result = await _api.fetchDramaList(
-        keyword: keyword,
-        page: 1,
-        limit: 30,
-      );
-      if (mounted) {
-        setState(() => _items = result.items.map(VideoItem.fromJson).toList());
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => GlassScaffold(
-    child: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: SizedBox(
-            height: 40,
-            child: TextField(
-              controller: _controller,
-              autofocus: true,
-              onSubmitted: _search,
-              style: const TextStyle(fontSize: 14),
-              decoration: InputDecoration(
-                hintText: '搜索短剧',
-                hintStyle: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: 0.45),
-                  fontSize: 14,
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: 0.55),
-                ),
-                filled: true,
-                fillColor: const Color(0xFFF2F3F5),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (_loading) const LinearProgressIndicator(),
-        Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: _items.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.55,
-            ),
-            itemBuilder: (context, index) => PosterCard(
-              video: _items[index],
-              onTap: () =>
-                  openGlassPage(context, DetailPage(vodId: _items[index].id)),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// 短剧详情：海报、简介、线路与选集，直接调用短剧专用接口。
 class DramaDetailPage extends StatefulWidget {
   const DramaDetailPage({
     super.key,
