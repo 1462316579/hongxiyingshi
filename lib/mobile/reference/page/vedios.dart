@@ -377,6 +377,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 1. state加字段
   Map<String, String> _downloadedEpisodes = {};
+  bool _autoStartedPlayback = false;
 
   // 更新弹幕参数
   void _updateDanmakuOption({
@@ -966,7 +967,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 _currentEpisodeIndex = episodeIndex;
               });
             }
-            // 不自动播放：等待用户点击播放，避免 media_kit/解析在进页时阻塞导致卡死
+            // 进入详情页自动播放（延后执行，避免进页首帧卡顿）
+            if (!_autoStartedPlayback &&
+                _playFromList.isNotEmpty &&
+                _playUrlsList.isNotEmpty) {
+              _autoStartedPlayback = true;
+              Future<void>.delayed(const Duration(milliseconds: 900), () {
+                if (!mounted) return;
+                if (_isPlayerInitializing || _videoPlayerController != null)
+                  return;
+                _startPlayback();
+              });
+            }
           });
         });
 
