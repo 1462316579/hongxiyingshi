@@ -2438,7 +2438,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                               ClipPath(
                                 clipper: _PageCurlClipper(
                                   progress: 1 - p,
-                                  fromRight: true,
+                                  fromRight: false,
                                 ),
                                 child: RepaintBoundary(child: topPage),
                               ),
@@ -2447,7 +2447,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                                   child: CustomPaint(
                                     painter: _PageCurlShadowPainter(
                                       progress: 1 - p,
-                                      fromRight: true,
+                                      fromRight: false,
                                     ),
                                   ),
                                 ),
@@ -2850,6 +2850,20 @@ class _PageCurlShadowPainter extends CustomPainter {
     final h = size.height;
     final p = progress.clamp(0.0, 1.0);
     if (p <= 0 || p >= 1) return;
+    if (!fromRight) {
+      canvas.save();
+      canvas.translate(w, 0);
+      canvas.scale(-1, 1);
+      _paintCurl(canvas, Size(w, h), p);
+      canvas.restore();
+      return;
+    }
+    _paintCurl(canvas, size, p);
+  }
+
+  void _paintCurl(Canvas canvas, Size size, double p) {
+    final w = size.width;
+    final h = size.height;
     final foldX = w * (1.0 - p);
     final curlW = (w * 0.08 * (1 - (p - 0.5).abs() * 0.45)).clamp(
       10.0,
