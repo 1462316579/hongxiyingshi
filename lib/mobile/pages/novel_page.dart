@@ -716,20 +716,40 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   static const _kTurnModeKey = 'novel_turn_mode';
   static const _kVolumeKeyPagingKey = 'novel_volume_key_paging';
+  static const _kKeepScreenOnKey = 'novel_keep_screen_on';
+  static const _kFontSizeKey = 'novel_font_size';
+  static const _kBgModeKey = 'novel_bg_mode';
   static const _kLoadError = '__NOVEL_LOAD_ERROR__';
+  bool _keepScreenOn = true;
 
   Future<void> _loadTurnMode() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final v = prefs.getString(_kTurnModeKey);
       final vk = prefs.getBool(_kVolumeKeyPagingKey);
+      final keepOn = prefs.getBool(_kKeepScreenOnKey);
+      final fontSize = prefs.getDouble(_kFontSizeKey);
+      final bgModeName = prefs.getString(_kBgModeKey);
       if (!mounted) return;
       final mode = v == null
           ? null
           : _ReaderTurnMode.values.where((e) => e.name == v).firstOrNull;
       final nextVolume = vk ?? _volumeKeyPaging;
-      if ((mode != null && mode != _turnMode) ||
-          nextVolume != _volumeKeyPaging) {
+      final nextKeepOn = keepOn ?? _keepScreenOn;
+      final nextFont = (fontSize ?? _fontSize).clamp(14.0, 28.0);
+      final nextBg = bgModeName == null
+          ? _bgMode
+          : _ReaderBgMode.values
+                    .where((e) => e.name == bgModeName)
+                    .firstOrNull ??
+                _bgMode;
+      final modeChanged =
+          (mode != null && mode != _turnMode) ||
+          nextVolume != _volumeKeyPaging ||
+          (fontSize != null && (nextFont - _fontSize).abs() > 0.01) ||
+          nextBg != _bgMode ||
+          nextKeepOn != _keepScreenOn;
+      if (modeChanged) {
         _pageController?.dispose();
         _pageController = null;
         _flatPageIndex = 0;
@@ -739,20 +759,39 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         setState(() {
           if (mode != null) _turnMode = mode;
           _volumeKeyPaging = nextVolume;
+          _keepScreenOn = nextKeepOn;
+          _fontSize = nextFont;
+          _bgMode = nextBg;
         });
-      } else if (vk != null && vk != _volumeKeyPaging) {
-        setState(() => _volumeKeyPaging = vk);
       }
+      _applyKeepScreenOn();
       if (mounted) _syncNativeVolumeKeyPaging();
     } catch (_) {}
   }
 
-  Future<void> _saveTurnMode() async {
+  void _applyKeepScreenOn() {
+    try {
+      if (_keepScreenOn) {
+        WakelockPlus.enable();
+      } else {
+        WakelockPlus.disable();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveReaderPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kTurnModeKey, _turnMode.name);
       await prefs.setBool(_kVolumeKeyPagingKey, _volumeKeyPaging);
+      await prefs.setBool(_kKeepScreenOnKey, _keepScreenOn);
+      await prefs.setDouble(_kFontSizeKey, _fontSize);
+      await prefs.setString(_kBgModeKey, _bgMode.name);
     } catch (_) {}
+  }
+
+  Future<void> _saveTurnMode() async {
+    await _saveReaderPrefs();
   }
 
   void _enterImmersive() {
@@ -1740,6 +1779,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                           setSheetState(() => _fontSize = v);
                           setState(() {});
                         },
+                        onChangeEnd: (_) => _saveReaderPrefs(),
                       ),
                     ),
                   ],
@@ -1761,6 +1801,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       onTap: () {
                         setSheetState(() => _bgMode = _ReaderBgMode.day);
                         setState(() {});
+                        _saveReaderPrefs();
                       },
                     ),
                     colorDot(
@@ -1769,6 +1810,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       onTap: () {
                         setSheetState(() => _bgMode = _ReaderBgMode.night);
                         setState(() {});
+                        _saveReaderPrefs();
                       },
                     ),
                     colorDot(
@@ -1782,6 +1824,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                           _customBg = const Color(0xFFE9DCC3);
                         });
                         setState(() {});
+                        _saveReaderPrefs();
                       },
                     ),
                     colorDot(
@@ -1795,11 +1838,39 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                           _customBg = const Color(0xFFDCE8D2);
                         });
                         setState(() {});
+                        _saveReaderPrefs();
                       },
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '屏幕常亮',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.86),
+                      fontSize: 14,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '阅读时保持屏幕不息屏',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.55),
+                      fontSize: 12,
+                    ),
+                  ),
+                  value: _keepScreenOn,
+                  onChanged: (v) {
+                    setSheetState(() => _keepScreenOn = v);
+                    setState(() => _keepScreenOn = v);
+                    _applyKeepScreenOn();
+                    _saveReaderPrefs();
+                  },
+                ),
+                const SizedBox(height: 4),
                 Text(
                   '翻页',
                   style: TextStyle(
