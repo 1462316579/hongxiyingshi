@@ -790,9 +790,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _chapterProgress = foundProgress;
     });
     _saveHistory(chapterIndex);
-    _ensureChapterLoaded(chapterIndex);
-    if (chapterIndex + 1 < _chapters.length)
-      _ensureChapterLoaded(chapterIndex + 1);
+    _ensureChapterLoaded(chapterIndex, preloadAhead: true);
   }
 
   Future<void> _bootstrap() async {
@@ -1131,6 +1129,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       if (next >= 0 && next < _chapters.length && !_contentCache.containsKey(next) && !_loadingChapters.contains(next)) {
         unawaited(_ensureChapterLoaded(next));
       }
+    }
+    _trimChapterCache(index);
+  }
+
+  void _trimChapterCache(int currentIndex) {
+    final keep = <int>{currentIndex, currentIndex + 1, currentIndex + 2};
+    final removeKeys = _contentCache.keys.where((k) => !keep.contains(k)).toList();
+    for (final k in removeKeys) {
+      _contentCache.remove(k);
+    }
+    if (removeKeys.isNotEmpty) {
+      _markPaginationDirty();
     }
   }
 
