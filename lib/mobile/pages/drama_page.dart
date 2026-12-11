@@ -89,11 +89,13 @@ class _DramaPageState extends State<DramaPage> {
           .toList();
       final banners = asList(boot['banners'])
           .whereType<Map>()
-          .map((m) => BannerModel(
-                vodId: asInt(m['vod_id']),
-                vodName: asString(m['vod_name']),
-                imageUrl: asString(m['image_url']),
-              ))
+          .map(
+            (m) => BannerModel(
+              vodId: asInt(m['vod_id']),
+              vodName: asString(m['vod_name']),
+              imageUrl: asString(m['image_url']),
+            ),
+          )
           .where((b) => b.imageUrl.trim().isNotEmpty)
           .toList();
       setState(() {
@@ -155,7 +157,7 @@ class _DramaPageState extends State<DramaPage> {
     });
     try {
       final res = await _api.fetchDramaList(
-        typeId: _selectedCategory > 0 ? _selectedCategory : null,
+        typeId: _selectedCategory > 0 ? _selectedCategory : 0,
         page: nextPage,
         limit: 18,
       );

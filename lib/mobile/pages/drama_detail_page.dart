@@ -423,7 +423,7 @@ class _DramaPlayerViewState extends State<_DramaPlayerView> {
               itemBuilder: (_, i) {
                 final selected = i == widget.sourceIndex;
                 return ChoiceChip(
-                  label: Text(sources[i].name),
+                  label: Text(sources[i].show),
                   selected: selected,
                   onSelected: (_) => widget.onSourceChanged(i),
                 );
@@ -530,7 +530,7 @@ class _DramaInlinePlayerState extends State<_DramaInlinePlayer> {
           raw,
           from: widget.source.code,
           mid: AppConfig.dramaMid,
-          customParseUrl: widget.source.parseApi,
+          customParseUrl: widget.source.parseUrl,
           needsParse: widget.source.needsParse,
         );
         final url = sniffed.url.trim();
