@@ -64,8 +64,14 @@ class HomePage extends StatefulWidget {
   /// 头像点击后切换到“我的”页；具体索引由底部导航动态计算。
   final VoidCallback? onNavigateToProfile;
   final bool showLive;
+  final bool active;
 
-  const HomePage({super.key, this.onNavigateToProfile, this.showLive = false});
+  const HomePage({
+    super.key,
+    this.onNavigateToProfile,
+    this.showLive = false,
+    this.active = true,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -97,11 +103,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   // Tab控制器
   TabController? _tabController; // 修改为可空类型
 
+  bool _didLoad = false;
+
   @override
   void initState() {
     super.initState();
     _loadUserInfo();
-    _fetchData();
     // 个人资料更新后自动刷新首页头像/昵称。
     UserStore().revision.addListener(_onUserChanged);
     // 首页插屏广告（受后台开关 + 插屏间隔控制）
@@ -109,6 +116,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       if (!mounted) return;
       AdsManager.instance.maybeShowHomeInsertAd();
     });
+    if (widget.active) {
+      _didLoad = true;
+      _fetchData();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active && !_didLoad) {
+      _didLoad = true;
+      _fetchData();
+    }
   }
 
   void _onUserChanged() {

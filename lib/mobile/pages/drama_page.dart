@@ -192,10 +192,13 @@ class _DramaPageState extends State<DramaPage> {
   void initState() {
     unawaited(AdsManager.instance.showInterstitialAd());
     super.initState();
-    _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
     if (widget.tabActive || !widget.asTab) {
+      _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
       _initialLoaded = true;
       _load(refresh: true);
+    } else {
+      // 短剧分类懒加载：进入 tab 时再加载
+      _categoriesFuture = Future.value(const <dynamic>[]);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _notifyFeedMode());
   }
@@ -204,12 +207,13 @@ class _DramaPageState extends State<DramaPage> {
   void didUpdateWidget(covariant DramaPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.tabActive && !oldWidget.tabActive) {
-      if (!_initialLoaded) {
-        _initialLoaded = true;
-        _load(refresh: true);
-      } else {
-        setState(() {});
-      }
+      // 每次进入短剧页都重新加载分类和列表
+      setState(() {
+        _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
+        _page = 1;
+        _items = const [];
+      });
+      _load(refresh: true);
       WidgetsBinding.instance.addPostFrameCallback((_) => _notifyFeedMode());
     }
   }

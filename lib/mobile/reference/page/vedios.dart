@@ -1493,9 +1493,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   void _showSourceSwitchSheet() {
     if (_playFromList.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('暂无可用线路')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('暂无可用线路')));
       return;
     }
     showModalBottomSheet<void>(
@@ -4859,11 +4858,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       onTap: _toggleFavorite,
                     ),
                     actionItem(
-                      icon: AppIcons.share,
-                      label: '分享',
-                      onTap: _shareVideo,
-                    ),
-                    actionItem(
                       icon: AppIcons.download,
                       label: '下载',
                       onTap: _showDownloadSheet,
@@ -4876,6 +4870,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         onTap: _showCreateWatchRoomDialog,
                         onLongPress: _browseWatchRooms,
                       ),
+                    actionItem(
+                      icon: AppIcons.share,
+                      label: '分享',
+                      onTap: _shareVideo,
+                    ),
                   ],
                 ),
               ],

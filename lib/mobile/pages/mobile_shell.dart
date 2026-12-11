@@ -57,7 +57,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   Timer? _continueWatchTimer;
   bool _continueWatchSlideOut = false;
   bool _continueWatchTimerHasFired = false;
-  late Widget _homePage;
   late final Widget _novelPage;
   late final Widget _comicPage;
   late final Widget _profilePage;
@@ -69,10 +68,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     final initial = widget.initialModules;
     _modules = initial ?? const {};
     _modulesLoaded = initial != null;
-    _homePage = HomePage(
-      onNavigateToProfile: _navigateToProfile,
-      showLive: _modules['live'] == true,
-    );
     _novelPage = const NovelPage(asTab: true);
     _comicPage = const ComicPage(asTab: true);
     _profilePage = const ProfilePage();
@@ -89,10 +84,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       setState(() {
         _modules = modules;
         _modulesLoaded = true;
-        _homePage = HomePage(
-          onNavigateToProfile: _navigateToProfile,
-          showLive: modules['live'] == true,
-        );
       });
     } catch (error) {
       appLog('加载模块配置失败: $error');
@@ -152,7 +143,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       return [
         _NavEntry(
           label: '剧集',
-          page: _homePage,
+          page: HomePage(
+            onNavigateToProfile: _navigateToProfile,
+            showLive: _modules['live'] == true,
+            active: _selectedTab == '剧集',
+          ),
           icon: AppIcons.series,
           activeIcon: AppIcons.seriesSelected,
         ),
@@ -168,7 +163,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       return [
         _NavEntry(
           label: '剧集',
-          page: _homePage,
+          page: HomePage(
+            onNavigateToProfile: _navigateToProfile,
+            showLive: _modules['live'] == true,
+            active: _selectedTab == '剧集',
+          ),
           icon: AppIcons.series,
           activeIcon: AppIcons.seriesSelected,
         ),
@@ -185,7 +184,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       entries.add(
         _NavEntry(
           label: '剧集',
-          page: _homePage,
+          page: HomePage(
+            onNavigateToProfile: _navigateToProfile,
+            showLive: _modules['live'] == true,
+            active: _selectedTab == '剧集',
+          ),
           icon: AppIcons.series,
           activeIcon: AppIcons.seriesSelected,
         ),
