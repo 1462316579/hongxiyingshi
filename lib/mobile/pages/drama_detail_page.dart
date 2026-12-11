@@ -531,126 +531,134 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   }
 
   Future<void> _openComments() async {
-    final comments = await widget.api.fetchComments(
-      widget.detail.item.id,
-      mid: AppConfig.dramaMid,
-    );
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            18,
-            18,
-            MediaQuery.viewInsetsOf(sheetContext).bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white,
-                    ),
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      '评论和剧评 ${comments.total}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
+    try {
+      final comments = await widget.api.fetchComments(
+        widget.detail.item.id,
+        mid: AppConfig.dramaMid,
+      );
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              18,
+              18,
+              18,
+              MediaQuery.viewInsetsOf(sheetContext).bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
                         color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
                       ),
+                      onPressed: () => Navigator.of(sheetContext).pop(),
                     ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-              SizedBox(
-                height: 260,
-                child: comments.items.isEmpty
-                    ? const Center(
-                        child: Text(
-                          '暂无评论',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                      )
-                    : ListView(
-                        children: [
-                          for (final comment in comments.items)
-                            ListTile(
-                              title: Text(
-                                comment.name,
-                                style: const TextStyle(color: Colors.white70),
-                              ),
-                              subtitle: Text(
-                                comment.content,
-                                style: const TextStyle(color: Colors.white),
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _commentController,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        hintText: '说点什么...',
-                        hintStyle: const TextStyle(color: Colors.white54),
-                        filled: true,
-                        fillColor: Colors.white12,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
+                    Expanded(
+                      child: Text(
+                        '评论和剧评 ${comments.total}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.send_rounded, color: Colors.white),
-                    onPressed: () async {
-                      final text = _commentController.text.trim();
-                      if (text.isEmpty) return;
-                      try {
-                        await widget.api.addComment(
-                          widget.detail.item.id,
-                          text,
-                          mid: AppConfig.dramaMid,
-                        );
-                        _commentController.clear();
-                        if (sheetContext.mounted)
-                          Navigator.of(sheetContext).pop();
-                      } catch (e) {
-                        if (mounted)
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text('评论失败：$e')));
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 48),
+                  ],
+                ),
+                SizedBox(
+                  height: 260,
+                  child: comments.items.isEmpty
+                      ? const Center(
+                          child: Text(
+                            '暂无评论',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                        )
+                      : ListView(
+                          children: [
+                            for (final comment in comments.items)
+                              ListTile(
+                                title: Text(
+                                  comment.name,
+                                  style: const TextStyle(color: Colors.white70),
+                                ),
+                                subtitle: Text(
+                                  comment.content,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _commentController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: InputDecoration(
+                          hintText: '说点什么...',
+                          hintStyle: const TextStyle(color: Colors.white54),
+                          filled: true,
+                          fillColor: Colors.white12,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.send_rounded, color: Colors.white),
+                      onPressed: () async {
+                        final text = _commentController.text.trim();
+                        if (text.isEmpty) return;
+                        try {
+                          await widget.api.addComment(
+                            widget.detail.item.id,
+                            text,
+                            mid: AppConfig.dramaMid,
+                          );
+                          _commentController.clear();
+                          if (sheetContext.mounted)
+                            Navigator.of(sheetContext).pop();
+                        } catch (e) {
+                          if (mounted)
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(SnackBar(content: Text('评论失败：$e')));
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('加载评论失败：$e')));
+      }
+    }
   }
 
   Future<void> _downloadCurrent() async {
