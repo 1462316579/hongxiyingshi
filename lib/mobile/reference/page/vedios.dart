@@ -106,8 +106,7 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
       _loadActionStatus();
       // 自动播放（延后，避免进页卡顿）
       Future<void>.delayed(const Duration(milliseconds: 700), () {
-        if (!mounted || _autoStarted) return;
-        _autoStarted = true;
+        if (!mounted || _autoStarted || _controller != null || _playerLoading) return;
         _startPlayback();
       });
     } catch (e) {
@@ -246,18 +245,30 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
       final needsParse =
           playerInfo['type']?.toString() == 'json' && parseApi.isNotEmpty;
       String playUrl = rawUrl;
-      try {
-        final sniffed = await resolveWithSniff(
-          context,
-          api: _mobileApi,
-          rawUrl: rawUrl,
-          customParseUrl: parseApi.isNotEmpty ? parseApi : null,
-          needsParse: needsParse,
-          from: from,
-        );
-        if (sniffed != null && sniffed.trim().isNotEmpty) {
-          playUrl = sniffed.trim();
-        } else if (needsParse) {
+      if (needsParse) {
+        try {
+          final sniffed = await resolveWithSniff(
+            context,
+            api: _mobileApi,
+            rawUrl: rawUrl,
+            customParseUrl: parseApi.isNotEmpty ? parseApi : null,
+            needsParse: needsParse,
+            from: from,
+          );
+          if (sniffed != null && sniffed.trim().isNotEmpty) {
+            playUrl = sniffed.trim();
+          } else {
+            final parsed = await _mobileApi.resolvePlayDetailed(
+              rawUrl,
+              from: from,
+              mid: widget.mid,
+              customParseUrl: parseApi,
+              needsParse: true,
+            );
+            final u = parsed.url.trim();
+            if (u.isNotEmpty) playUrl = u;
+          }
+        } catch (_) {
           final parsed = await _mobileApi.resolvePlayDetailed(
             rawUrl,
             from: from,
@@ -268,8 +279,6 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
           final u = parsed.url.trim();
           if (u.isNotEmpty) playUrl = u;
         }
-      } catch (_) {
-        if (needsParse) rethrow;
       }
 
       final uri = Uri.tryParse(playUrl);
@@ -306,6 +315,7 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
         await c.seekTo(Duration(seconds: widget.initialPositionSeconds!));
       }
       await c.play();
+      _autoStarted = true;
       _startHistoryTimer();
     } catch (e) {
       if (!mounted) return;
