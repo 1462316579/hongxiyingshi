@@ -24,6 +24,62 @@ import '../widgets/state_views.dart';
 import 'detail_page.dart';
 import '../utils/sniff_webview.dart';
 
+bool _looksLikeDirectMediaUrl(String url) {
+  final lower = url.toLowerCase().split('?').first.split('#').first;
+  return lower.endsWith('.m3u8') ||
+      lower.endsWith('.mp4') ||
+      lower.endsWith('.flv') ||
+      lower.endsWith('.mp3') ||
+      lower.endsWith('.m4a') ||
+      lower.endsWith('.ts') ||
+      lower.endsWith('.mkv') ||
+      lower.endsWith('.webm');
+}
+
+Future<String> _extractPlayableFromPage(String candidate) async {
+  final v = candidate.trim();
+  if (!isValidPlayUrl(v)) return '';
+  if (_looksLikeDirectMediaUrl(v)) return v;
+  try {
+    final resp = await http
+        .get(
+          Uri.parse(v),
+          headers: const {
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
+            'Range': 'bytes=0-0',
+          },
+        )
+        .timeout(const Duration(seconds: 8));
+    final ct = (resp.headers['content-type'] ?? '').toLowerCase();
+    final isMedia =
+        ct.contains('video') ||
+        ct.contains('audio') ||
+        ct.contains('mpegurl') ||
+        ct.contains('application/vnd.apple') ||
+        ct.contains('application/octet-stream');
+    if (isMedia) return v;
+    if (!ct.contains('html') && !ct.contains('json') && !ct.contains('text')) {
+      return v;
+    }
+    final full = await http
+        .get(
+          Uri.parse(v),
+          headers: const {
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
+          },
+        )
+        .timeout(const Duration(seconds: 8));
+    final body = full.body;
+    final m =
+        RegExp(r'''(https?:\/\/[^\s"'<>]+?\.m3u8[^\s"'<>]*)''')
+            .firstMatch(body) ??
+        RegExp(r'''(https?:\/\/[^\s"'<>]+?\.mp4[^\s"'<>]*)''').firstMatch(body);
+    final found = (m?.group(1) ?? '').replaceAll(r'\/', '/').trim();
+    if (isValidPlayUrl(found)) return found;
+  } catch (_) {}
+  return v;
+}
+
 Future<String> _resolveDramaPlayUrl(
   BuildContext context, {
   required MobileApi api,
@@ -47,11 +103,15 @@ Future<String> _resolveDramaPlayUrl(
       module: 'vod',
     );
     final v = (resolved ?? '').trim();
-    if (isValidPlayUrl(v)) return v;
+    if (isValidPlayUrl(v)) {
+      final playable = await _extractPlayableFromPage(v);
+      if (isValidPlayUrl(playable)) return playable;
+      return v;
+    }
   } catch (_) {}
 
   // 2) 解析源兜底：直接调用播放器解析接口（与剧集 legacy fallback 一致）
-  if (needsParse && parseUrl.isNotEmpty) {
+  if ((needsParse || parseUrl.isNotEmpty) && parseUrl.isNotEmpty) {
     try {
       final apiUrl = parseUrl + Uri.encodeComponent(raw);
       final resp = await http
@@ -65,13 +125,23 @@ Future<String> _resolveDramaPlayUrl(
       if (resp.statusCode == 200) {
         final data = json.decode(resp.body);
         final u = (data is Map ? data['url'] : null)?.toString().trim() ?? '';
-        if (isValidPlayUrl(u)) return u;
+        if (isValidPlayUrl(u)) {
+          final playable = await _extractPlayableFromPage(u);
+          if (isValidPlayUrl(playable)) return playable;
+          return u;
+        }
       }
     } catch (_) {}
   }
 
-  // 3) 直连源兜底：原始地址
-  if (!needsParse && isValidPlayUrl(raw)) return raw;
+  // 3) 直连源兜底：原始地址（必要时从分享页提取真实媒体地址）
+  if (isValidPlayUrl(raw)) {
+    if (!needsParse) {
+      final playable = await _extractPlayableFromPage(raw);
+      if (isValidPlayUrl(playable)) return playable;
+    }
+    return raw;
+  }
   return '';
 }
 
