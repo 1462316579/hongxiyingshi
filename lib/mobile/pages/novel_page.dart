@@ -2378,98 +2378,20 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       pagePos = _pageController!.page ?? pagePos;
                     }
                     final delta = pagePos - i;
-                    final goingForward = pagePos >= _flatPageIndex - 0.001;
 
-                    // 前翻：高index页作为上层，底层显示下一页内容，当前页在上层卷曲揭开
-                    if (goingForward && delta < 0 && delta >= -1) {
-                      final p = (-delta).clamp(0.0, 1.0); // 0->1
-                      final prevPage = buildPage(i - 1);
+                    // 下一页静止显示在下面，当前页滑走露出下一页
+                    if (delta < 0 && delta >= -1) {
                       return Transform.translate(
                         offset: Offset(
                           -delta * MediaQuery.of(context).size.width,
                           0,
                         ),
-                        child: ClipRect(
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              RepaintBoundary(child: c!),
-                              ClipPath(
-                                clipper: _PageCurlClipper(
-                                  progress: p,
-                                  fromRight: true,
-                                ),
-                                child: RepaintBoundary(child: prevPage),
-                              ),
-                              Positioned.fill(
-                                child: IgnorePointer(
-                                  child: CustomPaint(
-                                    painter: _PageCurlShadowPainter(
-                                      progress: p,
-                                      fromRight: true,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        child: ClipRect(child: c!),
                       );
                     }
-                    if (goingForward && delta > 0 && delta < 1) {
-                      return Transform.translate(
-                        offset: Offset(
-                          delta * MediaQuery.of(context).size.width,
-                          0,
-                        ),
-                        child: const SizedBox.shrink(),
-                      );
-                    }
-
-                    // 后翻：低index页显示目标页内容，上层由高index页卷回
-                    if (!goingForward && delta > 0 && delta <= 1) {
-                      final p = delta.clamp(0.0, 1.0); // 1->0 as settle
-                      final nextPage = buildPage(i + 1);
-                      return Transform.translate(
-                        offset: Offset(
-                          delta * MediaQuery.of(context).size.width,
-                          0,
-                        ),
-                        child: ClipRect(
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              RepaintBoundary(child: c!),
-                              ClipPath(
-                                clipper: _PageCurlClipper(
-                                  progress: 1 - p,
-                                  fromRight: true,
-                                ),
-                                child: RepaintBoundary(child: nextPage),
-                              ),
-                              Positioned.fill(
-                                child: IgnorePointer(
-                                  child: CustomPaint(
-                                    painter: _PageCurlShadowPainter(
-                                      progress: 1 - p,
-                                      fromRight: true,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    if (!goingForward && delta < 0 && delta > -1) {
-                      return Transform.translate(
-                        offset: Offset(
-                          -delta * MediaQuery.of(context).size.width,
-                          0,
-                        ),
-                        child: const SizedBox.shrink(),
-                      );
+                    // 当前页翻走（保持自然滑动）
+                    if (delta > 0 && delta <= 1) {
+                      return ClipRect(child: c!);
                     }
 
                     return ClipRect(child: c!);
