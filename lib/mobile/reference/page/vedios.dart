@@ -967,18 +967,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 _currentEpisodeIndex = episodeIndex;
               });
             }
-            // 进入详情页自动播放（延后执行，避免进页首帧卡顿）
-            if (!_autoStartedPlayback &&
-                _playFromList.isNotEmpty &&
-                _playUrlsList.isNotEmpty) {
-              _autoStartedPlayback = true;
-              Future<void>.delayed(const Duration(milliseconds: 900), () {
-                if (!mounted) return;
-                if (_isPlayerInitializing || _videoPlayerController != null)
-                  return;
-                _startPlayback();
-              });
-            }
+            // 不自动播放：等待用户点击播放，避免进页卡死
           });
         });
 
