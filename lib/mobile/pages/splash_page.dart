@@ -3,7 +3,6 @@ import 'package:idsfun/mobile/core/app_log.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:yf_plugin/callback/ad_callback.dart';
 
 import '../core/api/mobile_api.dart';
@@ -39,20 +38,8 @@ class _SplashPageState extends State<SplashPage> {
     super.dispose();
   }
 
-  Future<void> _requestBasePermissions() async {
-    try {
-      final permissions = <Permission>[
-        Permission.camera,
-        Permission.notification,
-      ];
-      final statuses = await permissions.request();
-      appLog('Base permissions: $statuses');
-    } catch (_) {}
-  }
-
   Future<void> _boot() async {
     final startedAt = DateTime.now();
-    final permFuture = _requestBasePermissions();
     _modulesFuture = MobileApi.instance
         .fetchModuleConfig()
         .timeout(const Duration(seconds: 6))
@@ -76,9 +63,6 @@ class _SplashPageState extends State<SplashPage> {
       // 配置了开屏广告：直接显示广告覆盖层。
       setState(() => _showAd = true);
       _adTimeout = Timer(const Duration(seconds: 6), _goNext);
-      unawaited(
-        permFuture.timeout(const Duration(seconds: 8), onTimeout: () {}),
-      );
       return;
     }
 
@@ -88,7 +72,6 @@ class _SplashPageState extends State<SplashPage> {
     } catch (_) {
       _modules = null;
     }
-    await permFuture.timeout(const Duration(seconds: 8), onTimeout: () {});
     final elapsed = DateTime.now().difference(startedAt);
     final remain = _minSplashDuration - elapsed;
     if (remain > Duration.zero) {

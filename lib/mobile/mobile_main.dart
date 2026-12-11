@@ -2,11 +2,9 @@ import 'package:idsfun/mobile/core/app_log.dart';
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import 'app.dart';
 import 'core/session.dart';
@@ -34,7 +32,6 @@ Future<void> runMobileApp() async {
     appLog('UserStore init failed: $e\n$st');
   }
   unawaited(AdsManager.instance.init());
-  await _requestStartupPermissions();
 
   final platformDark =
       WidgetsBinding.instance.platformDispatcher.platformBrightness ==
@@ -73,27 +70,3 @@ Future<void> runMobileApp() async {
   runApp(const VpnGuard(child: MobileApp()));
 }
 
-Future<void> _requestStartupPermissions() async {
-  if (kIsWeb) return;
-  if (defaultTargetPlatform != TargetPlatform.android &&
-      defaultTargetPlatform != TargetPlatform.iOS) {
-    return;
-  }
-  final permissions = <Permission>[
-    Permission.camera,
-    Permission.photos,
-    Permission.videos,
-    Permission.audio,
-    Permission.storage,
-    Permission.notification,
-    Permission.phone,
-    Permission.locationWhenInUse,
-  ];
-  try {
-    // 首次启动时统一申请常用权限；已授权/系统不支持的权限会被系统自动忽略。
-    final statuses = await permissions.request();
-    appLog('Startup permissions: $statuses');
-  } catch (e) {
-    appLog('Startup permission request failed: $e');
-  }
-}
