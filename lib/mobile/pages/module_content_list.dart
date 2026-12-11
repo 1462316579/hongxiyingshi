@@ -1,4 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/api/mobile_api.dart';
@@ -168,10 +171,15 @@ class _ModuleContentListState extends State<ModuleContentList> {
         );
         final pic = _api.imageUrl(
           asString(
-            map['art_pic'] ?? map['manga_pic'] ?? map['pic'] ?? map['cover'],
+            map['art_pic_slide'] ??
+                map['manga_pic_slide'] ??
+                map['art_pic'] ??
+                map['manga_pic'] ??
+                map['pic'] ??
+                map['cover'],
           ),
         );
-        if (id <= 0 || pic.isEmpty) continue;
+        if (id <= 0) continue;
         banners.add(BannerModel(vodId: id, vodName: name, imageUrl: pic));
       }
       setState(() {
@@ -196,18 +204,19 @@ class _ModuleContentListState extends State<ModuleContentList> {
   }
 
   Future<void> _loadCategories() async {
+    // 内容优先加载，分类/筛选并行预加载
+    _load();
     try {
       final categories = await _api.fetchTypes(mid: widget.mid);
       if (!mounted) return;
       setState(() {
         _categories = categories;
       });
+      // 预加载当前分类筛选项（不阻塞内容）
+      if (_category > 0) unawaited(_fetchExtends());
     } catch (_) {
       // Keep the curated category available when category loading fails.
     }
-    if (_category > 0) await _fetchExtends();
-    if (!mounted) return;
-    _load();
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -303,7 +312,8 @@ class _ModuleContentListState extends State<ModuleContentList> {
       _items = const [];
       _resetExtends();
     });
-    await _fetchExtends();
+    // 内容优先加载，筛选项并行预加载
+    unawaited(_fetchExtends());
     _load(refresh: true);
   }
 

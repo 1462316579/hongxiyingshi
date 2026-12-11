@@ -760,7 +760,8 @@ class _DramaPageState extends State<DramaPage> {
           _resetExtends();
         });
         _notifyFeedMode();
-        await _fetchExtends();
+        // 内容优先加载，筛选项并行预加载
+        unawaited(_fetchExtends());
         _load(refresh: true);
       },
       child: Center(

@@ -4795,25 +4795,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                     color: textSub,
                                   ),
                                 ),
-                              if (!_isLoadingScore && _averageScore != null)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFF7ED),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    '豆瓣 ${_averageScore!.toStringAsFixed(1)}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFFF59E0B),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
                             ],
                           ),
                           const SizedBox(height: 8),
