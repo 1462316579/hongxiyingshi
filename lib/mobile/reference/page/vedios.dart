@@ -1037,7 +1037,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         });
         // 优先请求收藏/点赞状态，保证按钮尽早显示
         _fetchFavoriteStatus();
-        _fetchLikeStatus();
+        // 延后一点，避免与详情解析/播放器初始化抢占主线程
+        Future<void>.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) _fetchLikeStatus();
+        });
         // 新增：详情获取后主动请求一次正在观看人数
         _fetchWatchingCount();
 
