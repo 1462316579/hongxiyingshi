@@ -69,4 +69,3 @@ Future<void> runMobileApp() async {
 
   runApp(const VpnGuard(child: MobileApp()));
 }
-

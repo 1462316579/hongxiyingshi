@@ -599,7 +599,9 @@ class _UserPageState extends State<UserPage> {
                               child: OutlinedButton(
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.red,
-                                  side: const BorderSide(color: Colors.redAccent),
+                                  side: const BorderSide(
+                                    color: Colors.redAccent,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -607,9 +609,13 @@ class _UserPageState extends State<UserPage> {
                                 onPressed: () async {
                                   await Session.instance.logout();
                                   if (!context.mounted) return;
-                                  Navigator.of(context).popUntil((route) => route.isFirst);
+                                  Navigator.of(context)
+                                      .popUntil((route) => route.isFirst);
                                 },
-                                child: const Text('退出登录', style: TextStyle(fontSize: 16)),
+                                child: const Text(
+                                  '退出登录',
+                                  style: TextStyle(fontSize: 16),
+                                ),
                               ),
                             ),
                           ),
