@@ -25,8 +25,10 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   List<Map<String, dynamic>> _items = const [];
+  List<Map<String, dynamic>> _hotItems = const [];
   bool _loading = false;
   bool _loadingMore = false;
+  bool _loadingHot = false;
   String _keyword = '';
   int _page = 1;
   int _total = 0;
@@ -35,6 +37,20 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _loadHot();
+  }
+
+  Future<void> _loadHot() async {
+    setState(() => _loadingHot = true);
+    try {
+      final items = await _api.fetchSearchHotItems(mid: widget.mid);
+      if (!mounted) return;
+      setState(() => _hotItems = items);
+    } catch (_) {
+      // ignore
+    } finally {
+      if (mounted) setState(() => _loadingHot = false);
+    }
   }
 
   @override
@@ -102,6 +118,86 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
         });
       }
     }
+  }
+
+  Widget _buildHot(Color fg) {
+    if (_loadingHot) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_hotItems.isEmpty) {
+      return Center(
+        child: Text(
+          '输入关键词搜索${widget.title}',
+          style: TextStyle(color: fg.withValues(alpha: 0.55)),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(
+            '热门搜索',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ),
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: _hotItems.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.62,
+            ),
+            itemBuilder: (context, index) {
+              final item = _hotItems[index];
+              final name = asString(
+                item['vod_name'] ??
+                    item['art_name'] ??
+                    item['manga_name'] ??
+                    item['name'] ??
+                    item['title'],
+              );
+              final pic = _api.imageUrl(
+                asString(
+                  item['vod_pic'] ??
+                      item['art_pic'] ??
+                      item['manga_pic'] ??
+                      item['pic'] ??
+                      item['cover'],
+                ),
+              );
+              return PosterCard(
+                imageUrl: pic,
+                title: name,
+                badge: '',
+                onTap: () {
+                  final id = asInt(
+                    item['vod_id'] ??
+                        item['art_id'] ??
+                        item['manga_id'] ??
+                        item['id'],
+                  );
+                  if (id > 0) {
+                    _openItem(item);
+                  } else if (name.isNotEmpty) {
+                    _controller.text = name;
+                    _search(name);
+                  }
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 
   void _openItem(Map<String, dynamic> item) {
@@ -210,12 +306,12 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
             ),
             if (_loading) const LinearProgressIndicator(minHeight: 2),
             Expanded(
-              child: _items.isEmpty && !_loading
+              child: _keyword.isEmpty && _items.isEmpty && !_loading
+                  ? _buildHot(fg)
+                  : _items.isEmpty && !_loading
                   ? Center(
                       child: Text(
-                        _keyword.isEmpty
-                            ? '输入关键词搜索${widget.title}'
-                            : '没有找到相关内容',
+                        '没有找到相关内容',
                         style: TextStyle(color: fg.withValues(alpha: 0.55)),
                       ),
                     )

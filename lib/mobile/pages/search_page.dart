@@ -27,18 +27,33 @@ class _SearchPageState extends State<SearchPage> {
   final ScrollController _scrollController = ScrollController();
 
   List<VideoItem> _results = const [];
+  List<Map<String, dynamic>> _hotItems = const [];
   String _query = '';
   int _page = 0;
   int _pages = 0;
   int _total = 0;
   bool _loading = false;
   bool _loadingMore = false;
+  bool _loadingHot = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _loadHot();
+  }
+
+  Future<void> _loadHot() async {
+    setState(() => _loadingHot = true);
+    try {
+      final items = await _api.fetchSearchHotItems(mid: 1);
+      if (!mounted) return;
+      setState(() => _hotItems = items);
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loadingHot = false);
+    }
   }
 
   @override
@@ -57,7 +72,6 @@ class _SearchPageState extends State<SearchPage> {
       _loadMore();
     }
   }
-
 
   Future<void> _submit([String? value]) async {
     final keyword = (value ?? _controller.text).trim();
@@ -204,11 +218,82 @@ class _SearchPageState extends State<SearchPage> {
     if (_loading && _results.isEmpty) return const SizedBox.shrink();
 
     if (_query.isEmpty) {
-      return Center(
-        child: Text(
-          '输入关键词搜索视频',
-          style: TextStyle(color: fg.withValues(alpha: 0.55)),
-        ),
+      if (_loadingHot) return const Center(child: CircularProgressIndicator());
+      if (_hotItems.isEmpty) {
+        return Center(
+          child: Text(
+            '输入关键词搜索视频',
+            style: TextStyle(color: fg.withValues(alpha: 0.55)),
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(
+              '热门搜索',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ),
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: _hotItems.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.62,
+              ),
+              itemBuilder: (context, index) {
+                final item = _hotItems[index];
+                final name =
+                    (item['vod_name'] ?? item['name'] ?? item['title'] ?? '')
+                        .toString();
+                final pic = _api.imageUrl(
+                  (item['vod_pic'] ?? item['pic'] ?? item['cover'] ?? '')
+                      .toString(),
+                );
+                final id =
+                    int.tryParse(
+                      (item['vod_id'] ?? item['id'] ?? '0').toString(),
+                    ) ??
+                    0;
+                return PosterCard(
+                  imageUrl: pic,
+                  title: name,
+                  badge: '',
+                  onTap: () {
+                    if (id > 0) {
+                      if (widget.pickMode) {
+                        Navigator.of(context).pop(
+                          VideoItem.fromJson({
+                            ...item,
+                            'vod_id': id,
+                            'vod_name': name,
+                            'vod_pic': (item['vod_pic'] ?? item['pic'] ?? '')
+                                .toString(),
+                          }),
+                        );
+                      } else {
+                        openGlassPage(context, DetailPage(vodId: id));
+                      }
+                    } else if (name.isNotEmpty) {
+                      _controller.text = name;
+                      _submit(name);
+                    }
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       );
     }
 

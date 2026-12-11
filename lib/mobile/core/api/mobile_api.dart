@@ -61,12 +61,26 @@ class MobileApi {
     return VideoItem.listFrom(data);
   }
 
-  Future<List<String>> fetchSearchHotWords() async {
-    final data = await _client.get('/v1/search_hot');
+  Future<List<String>> fetchSearchHotWords({int mid = 1}) async {
+    final data = await _client.get('/v1/search_hot', query: {'mid': mid});
     final list = asList(data);
     return list
         .map((e) => asString(e))
         .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchSearchHotItems({
+    int mid = 1,
+    int limit = 20,
+  }) async {
+    final data = await _client.get(
+      '/v1/search_hot',
+      query: {'mid': mid, 'limit': limit},
+    );
+    return asList(data)
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
         .toList(growable: false);
   }
 
