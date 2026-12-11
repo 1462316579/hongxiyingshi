@@ -53,7 +53,26 @@ class MobileApi {
 
   Future<List<BannerItem>> fetchBanners({int limit = 8}) async {
     final data = await _client.get('/v1/banners', query: {'limit': limit});
-    return BannerItem.listFrom(data);
+    final items = BannerItem.listFrom(data);
+    if (items.isNotEmpty) return items;
+    // 兜底：部分部署/数据情况下 /v1/banners 为空时，从分类列表里取推荐9
+    try {
+      final raw = await _client.get(
+        '/v1/classify',
+        query: {'type_id': 0, 'page': 1, 'limit': 50},
+      );
+      final list = asList(raw);
+      final fallback = <BannerItem>[];
+      for (final e in list) {
+        final m = asMap(e);
+        if (asInt(m['vod_level']) == 9) {
+          fallback.add(BannerItem.fromJson(m));
+          if (fallback.length >= limit) break;
+        }
+      }
+      if (fallback.isNotEmpty) return fallback;
+    } catch (_) {}
+    return items;
   }
 
   Future<List<VideoItem>> fetchHot({int limit = 20}) async {
