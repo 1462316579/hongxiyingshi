@@ -1198,6 +1198,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         .replaceAll('&quot;', '"')
         .replaceAll('&#39;', "'");
 
+    // 无换行但有段落缩进时，按段落拆分（修复首段/整段未分段）
+    if (!t.contains('\n')) {
+      t = t.replaceAllMapped(
+        RegExp(r'([。！？!?”"」…）\)\]])\s*[\u3000]{2,}|([。！？!?”"」…）\)\]])\s{4,}'),
+        (m) => '${m.group(1) ?? m.group(2)}\n',
+      );
+      // 兜底：仍无换行时按全角空格缩进拆分
+      if (!t.contains('\n') && t.contains('\u3000\u3000')) {
+        t = t.replaceAll(RegExp(r'[\u3000]{2,}'), '\n');
+      }
+    }
+
     final lines = t
         .split('\n')
         .map((e) => e.replaceAll(RegExp(r'\s+$'), ''))
