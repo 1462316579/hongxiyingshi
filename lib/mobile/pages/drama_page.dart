@@ -636,17 +636,15 @@ class _DramaPageState extends State<DramaPage> {
               Icon(
                 Icons.search_rounded,
                 size: 20,
-                color: Theme.of(context).colorScheme.onSurface.withValues(
-                  alpha: 0.55,
-                ),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.55),
               ),
               const SizedBox(width: 8),
               Text(
                 '搜索短剧',
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(
-                    alpha: 0.45,
-                  ),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.45),
                   fontSize: 14,
                 ),
               ),
@@ -825,6 +823,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   bool _favorite = false;
   bool _liked = false;
   bool _busy = false;
+  bool _showHeartAnim = false;
+  Timer? _heartAnimTimer;
   int? _sourceIndexOverride;
   int? _episodeIndexOverride;
   int _lastHistorySaveSecond = -1;
@@ -863,6 +863,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
 
   @override
   void dispose() {
+    _heartAnimTimer?.cancel();
     _saveWatchProgress();
     _playGeneration++;
     _controller?.dispose();
@@ -1073,6 +1074,31 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       );
     } catch (_) {
       if (mounted) setState(() => _liked = !_liked);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _onDoubleTapLike() async {
+    // 双击只点赞，不取消点赞
+    _heartAnimTimer?.cancel();
+    setState(() => _showHeartAnim = true);
+    _heartAnimTimer = Timer(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _showHeartAnim = false);
+    });
+    if (_liked || _busy) return;
+    setState(() {
+      _busy = true;
+      _liked = true;
+    });
+    try {
+      await widget.api.toggleLike(
+        vodId: widget.item.id,
+        like: true,
+        mid: AppConfig.dramaMid,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _liked = false);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1338,7 +1364,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onDoubleTap: _toggleLike,
+      onDoubleTap: _onDoubleTapLike,
       onLongPressStart: (_) {
         final c = _controller;
         if (c == null || !c.value.isInitialized) return;
@@ -1555,9 +1581,9 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
               ),
             ),
           ),
-          if (_liked)
+          if (_showHeartAnim)
             const Center(
-              child: Icon(Icons.favorite, color: Colors.white, size: 94),
+              child: Icon(Icons.favorite, color: Colors.redAccent, size: 94),
             ),
           if (_userPaused && !_videoLoading && _videoError == null)
             const Center(
@@ -2056,6 +2082,8 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   bool _favorite = false;
   bool _liked = false;
   bool _busy = false;
+  bool _showHeartAnim = false;
+  Timer? _heartAnimTimer;
   final _commentController = TextEditingController();
 
   @override
@@ -2077,6 +2105,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
 
   @override
   void dispose() {
+    _heartAnimTimer?.cancel();
     _saveWatchProgress();
     _playGeneration++;
     _controller?.dispose();
@@ -2131,6 +2160,31 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       );
     } catch (_) {
       if (mounted) setState(() => _liked = !_liked);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _onDoubleTapLike() async {
+    // 双击只点赞，不取消点赞
+    _heartAnimTimer?.cancel();
+    setState(() => _showHeartAnim = true);
+    _heartAnimTimer = Timer(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _showHeartAnim = false);
+    });
+    if (_liked || _busy) return;
+    setState(() {
+      _busy = true;
+      _liked = true;
+    });
+    try {
+      await widget.api.toggleLike(
+        vodId: widget.detail.item.id,
+        like: true,
+        mid: AppConfig.dramaMid,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _liked = false);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

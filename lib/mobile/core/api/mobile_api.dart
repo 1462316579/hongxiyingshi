@@ -554,6 +554,18 @@ class MobileApi {
     return Paged<FavoriteItem>.fromJson(data, FavoriteItem.fromJson);
   }
 
+  Future<Paged<FavoriteItem>> fetchLikes({
+    int page = 1,
+    int limit = 20,
+    int mid = AppConfig.videoMid,
+  }) async {
+    final data = await _client.get(
+      '/v1/user/likes',
+      query: {'page': page, 'limit': limit, 'mid': mid},
+    );
+    return Paged<FavoriteItem>.fromJson(data, FavoriteItem.fromJson);
+  }
+
   Future<bool> isFavorite(int vodId, {int mid = AppConfig.videoMid}) async {
     final data = await _client.get(
       '/v1/user/isfavorite',

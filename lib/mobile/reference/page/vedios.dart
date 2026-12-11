@@ -485,6 +485,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   double _dragProgress = 0.0;
 
   bool _isFavorited = false;
+  bool _isLiked = false;
 
   OverlayEntry? _downloadOverlayEntry;
   Timer? _downloadOverlayTimer;
@@ -632,6 +633,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
   }
 
+  Future<void> _fetchLikeStatus() async {
+    final vodId = int.tryParse(_videoDetail?['vod_id']?.toString() ?? '') ?? 0;
+    if (vodId <= 0) return;
+    try {
+      final liked = await MobileApi.instance.isLiked(vodId, mid: widget.mid);
+      if (!mounted) return;
+      setState(() => _isLiked = liked);
+    } catch (_) {}
+  }
+
   Future<void> _toggleFavorite() async {
     final vodId = int.tryParse(_videoDetail?['vod_id']?.toString() ?? '') ?? 0;
     if (vodId == 0) return;
@@ -645,6 +656,22 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       setState(() {
         _isFavorited = !_isFavorited;
       });
+    }
+  }
+
+  Future<void> _toggleLike() async {
+    final vodId = int.tryParse(_videoDetail?['vod_id']?.toString() ?? '') ?? 0;
+    if (vodId <= 0) return;
+    final next = !_isLiked;
+    setState(() => _isLiked = next);
+    try {
+      await MobileApi.instance.toggleLike(
+        vodId: vodId,
+        like: next,
+        mid: widget.mid,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _isLiked = !next);
     }
   }
 
@@ -1006,8 +1033,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _videoDetail = result;
           _isLoading = false;
         });
-        // 优先请求收藏状态，保证按钮尽早显示
+        // 优先请求收藏/点赞状态，保证按钮尽早显示
         _fetchFavoriteStatus();
+        _fetchLikeStatus();
         // 新增：详情获取后主动请求一次正在观看人数
         _fetchWatchingCount();
 
@@ -4789,6 +4817,19 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       icon: Icons.swap_horiz_rounded,
                       label: '换源',
                       onTap: _showSourceSwitchSheet,
+                    ),
+                    actionItem(
+                      icon: _isLiked
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      label: _isLiked ? '已赞' : '点赞',
+                      iconColor: _isLiked
+                          ? const Color(0xFFEF4444)
+                          : const Color(0xFF374151),
+                      bgColor: _isLiked
+                          ? const Color(0xFFFEECEC)
+                          : const Color(0xFFF3F5F8),
+                      onTap: _toggleLike,
                     ),
                     actionItem(
                       icon: _isFavorited

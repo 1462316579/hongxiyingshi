@@ -428,9 +428,15 @@ class _PlayerPageState extends State<DramaPlayerPage> {
             }) {
               return ListTile(
                 onTap: onTap,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 leading: Icon(icon, color: Colors.black87, size: 24),
-                title: Text(title, style: const TextStyle(fontSize: 16, color: Colors.black87)),
+                title: Text(
+                  title,
+                  style: const TextStyle(fontSize: 16, color: Colors.black87),
+                ),
                 trailing: trailing,
               );
             }
@@ -467,7 +473,13 @@ class _PlayerPageState extends State<DramaPlayerPage> {
                           children: [
                             Icon(Icons.speed, color: Colors.black87, size: 22),
                             SizedBox(width: 8),
-                            Text('倍速', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                            Text(
+                              '倍速',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -484,20 +496,31 @@ class _PlayerPageState extends State<DramaPlayerPage> {
                                 await controller?.setPlaybackSpeed(speed);
                               },
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? Colors.white : const Color(0xFFF2F3F5),
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xFFF2F3F5),
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: isSelected ? Colors.black87 : Colors.transparent,
+                                    color: isSelected
+                                        ? Colors.black87
+                                        : Colors.transparent,
                                     width: 1,
                                   ),
                                 ),
                                 child: Text(
                                   '$speed',
                                   style: TextStyle(
-                                    color: isSelected ? Colors.black : Colors.black54,
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                    color: isSelected
+                                        ? Colors.black
+                                        : Colors.black54,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
                                     fontSize: 14,
                                   ),
                                 ),
@@ -546,7 +569,11 @@ class _PlayerPageState extends State<DramaPlayerPage> {
                         buildSettingItem(
                           icon: Icons.download_outlined,
                           title: '离线缓存',
-                          trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black26),
+                          trailing: const Icon(
+                            Icons.arrow_forward_ios,
+                            size: 16,
+                            color: Colors.black26,
+                          ),
                           onTap: () {
                             Navigator.pop(ctx);
                             _showDownloadSheet();
@@ -556,7 +583,11 @@ class _PlayerPageState extends State<DramaPlayerPage> {
                         buildSettingItem(
                           icon: Icons.cast,
                           title: '投屏',
-                          trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black26),
+                          trailing: const Icon(
+                            Icons.arrow_forward_ios,
+                            size: 16,
+                            color: Colors.black26,
+                          ),
                           onTap: () {
                             Navigator.pop(ctx);
                             _openCastDevices();

@@ -66,12 +66,25 @@ class FavoriteItem {
 
   factory FavoriteItem.fromJson(Map<String, dynamic> json) {
     return FavoriteItem(
-      favoriteId: asInt(json['favorite_id'] ?? json['ulog_id']),
+      favoriteId: asInt(
+        json['favorite_id'] ?? json['like_id'] ?? json['ulog_id'],
+      ),
       vodId: asInt(json['vod_id'] ?? json['ulog_rid']),
-      name: asString(json['vod_name'], '未命名影片'),
-      pic: cleanUrl(json['vod_pic'] ?? json['pic'] ?? json['vod_pic_thumb']),
-      remarks: asString(json['vod_remarks']),
-      time: asInt(json['create_time'] ?? json['ulog_time']),
+      name: asString(
+        json['vod_name'] ?? json['art_name'] ?? json['manga_name'],
+        '未命名',
+      ),
+      pic: cleanUrl(
+        json['vod_pic'] ??
+            json['art_pic'] ??
+            json['manga_pic'] ??
+            json['pic'] ??
+            json['vod_pic_thumb'],
+      ),
+      remarks: asString(
+        json['vod_remarks'] ?? json['art_remarks'] ?? json['manga_remarks'],
+      ),
+      time: asInt(json['create_time'] ?? json['ulog_time'] ?? json['add_time']),
       mid: asInt(json['mid'], 1),
     );
   }

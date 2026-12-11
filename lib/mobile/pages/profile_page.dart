@@ -12,6 +12,7 @@ import 'history_page.dart';
 import 'profile_settings_page.dart';
 import 'user_page.dart';
 import 'favorites_page.dart';
+import 'likes_page.dart';
 import '../reference/page/download_page.dart';
 import 'messages_page.dart';
 import 'task_center_page.dart';
@@ -611,6 +612,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildQuickActions() {
     final List<Map<String, dynamic>> actions = [
+      {'icon': Icons.favorite_rounded, 'label': '喜欢', 'key': 'ui_like_1'},
       {'icon': AppIcons.favorite, 'label': '收藏', 'key': 'ui_play_1'},
       {'icon': AppIcons.task, 'label': '任务中心', 'key': ''},
       {'icon': AppIcons.download, 'label': '我的下载', 'key': 'ui_play_3'},
@@ -625,6 +627,12 @@ class _ProfilePageState extends State<ProfilePage> {
             child: GestureDetector(
               onTap: () {
                 switch (action['label']) {
+                  case '喜欢':
+                    if (!_requireLoginForAction()) return;
+                    context.pushSafe(
+                      MaterialPageRoute(builder: (_) => const LikesPage()),
+                    );
+                    break;
                   case '收藏':
                     _goFavorites();
                     break;

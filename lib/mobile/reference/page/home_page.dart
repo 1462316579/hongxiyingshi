@@ -88,7 +88,9 @@ class HomePagePreload {
     try {
       final results = await Future.wait<dynamic>([
         api.getBanners().catchError((_) => <dynamic>[]),
-        api.getNotices(page: 1, limit: 1).catchError((_) => <String, dynamic>{}),
+        api
+            .getNotices(page: 1, limit: 1)
+            .catchError((_) => <String, dynamic>{}),
         api.getAllTypes().catchError((_) => <dynamic>[]),
       ]);
 
@@ -105,8 +107,12 @@ class HomePagePreload {
 
       final noticeRes = results[1] is Map<String, dynamic>
           ? results[1] as Map<String, dynamic>
-          : (results[1] is Map ? Map<String, dynamic>.from(results[1] as Map) : <String, dynamic>{});
-      final list = noticeRes['list'] is List ? noticeRes['list'] as List : const [];
+          : (results[1] is Map
+                ? Map<String, dynamic>.from(results[1] as Map)
+                : <String, dynamic>{});
+      final list = noticeRes['list'] is List
+          ? noticeRes['list'] as List
+          : const [];
       if (list.isNotEmpty && list.first is Map) {
         final m = Map<String, dynamic>.from(list.first as Map);
         final title = (m['title'] ?? '').toString().trim();
@@ -114,7 +120,9 @@ class HomePagePreload {
         notice = title.isNotEmpty ? title : intro;
       }
 
-      var apiCategories = (results[2] is List) ? List<dynamic>.from(results[2] as List) : <dynamic>[];
+      var apiCategories = (results[2] is List)
+          ? List<dynamic>.from(results[2] as List)
+          : <dynamic>[];
       if (apiCategories.isEmpty) {
         try {
           apiCategories = await api.getAllTypes(typeMid: 0);
@@ -123,9 +131,14 @@ class HomePagePreload {
       categories.addAll(apiCategories);
     } catch (_) {}
 
-    final hasUsefulData = banners.isNotEmpty || notice.isNotEmpty || categories.length > 1;
+    final hasUsefulData =
+        banners.isNotEmpty || notice.isNotEmpty || categories.length > 1;
     data = hasUsefulData
-        ? HomePreloadData(banners: banners, notice: notice, categories: categories)
+        ? HomePreloadData(
+            banners: banners,
+            notice: notice,
+            categories: categories,
+          )
         : null;
     return data;
   }
