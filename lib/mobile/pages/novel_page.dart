@@ -2473,6 +2473,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     ),
                     pageViewMode: PageViewMode.single,
                     drawShadow: true,
+                    showPageEdges: false,
+                    pageBackgroundColor: _bgColor(context),
                     flippingTime: 450,
                     cornerTriggerAreaSize: 0,
                     swipeDistance: 60,
