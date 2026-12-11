@@ -4,8 +4,6 @@ import '../core/api/mobile_api.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
 import '../theme/glass_theme.dart';
-import '../reference/ads/ads_config.dart';
-import '../reference/models/ads_model.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
@@ -29,7 +27,6 @@ class _SearchPageState extends State<SearchPage> {
   final ScrollController _scrollController = ScrollController();
 
   List<VideoItem> _results = const [];
-  List<String> _suggestions = const [];
   String _query = '';
   int _page = 0;
   int _pages = 0;
@@ -42,7 +39,6 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _loadSuggestions();
   }
 
   @override
@@ -62,15 +58,6 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-  Future<void> _loadSuggestions() async {
-    try {
-      final hot = await _api.fetchSearchHotWords();
-      if (!mounted) return;
-      setState(() => _suggestions = hot.take(12).toList(growable: false));
-    } catch (_) {
-      // 推荐词不是关键路径，静默失败。
-    }
-  }
 
   Future<void> _submit([String? value]) async {
     final keyword = (value ?? _controller.text).trim();
@@ -135,99 +122,93 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final fg = Theme.of(context).colorScheme.onSurface;
     final body = Column(
       children: [
-        _buildHeader(),
-        AdsManager.instance.bannerAdWidget(
-          enabled: AdsConfig.adSearchBannerEnabled,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: Icon(Icons.arrow_back_ios_new_rounded, color: fg),
+              ),
+              Expanded(
+                child: SizedBox(
+                  height: 40,
+                  child: TextField(
+                    controller: _controller,
+                    autofocus: true,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: _submit,
+                    style: TextStyle(color: fg, fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: '搜索你想看的影片',
+                      hintStyle: TextStyle(
+                        color: fg.withValues(alpha: 0.45),
+                        fontSize: 14,
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        size: 20,
+                        color: fg.withValues(alpha: 0.55),
+                      ),
+                      suffixIcon: ListenableBuilder(
+                        listenable: _controller,
+                        builder: (context, _) => _controller.text.isEmpty
+                            ? const SizedBox.shrink()
+                            : IconButton(
+                                onPressed: () {
+                                  _controller.clear();
+                                  setState(() {
+                                    _query = '';
+                                    _results = const [];
+                                    _total = 0;
+                                    _error = null;
+                                    _page = 0;
+                                    _pages = 0;
+                                  });
+                                },
+                                icon: Icon(
+                                  Icons.close_rounded,
+                                  color: fg.withValues(alpha: 0.7),
+                                ),
+                              ),
+                      ),
+                      filled: true,
+                      fillColor: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : const Color(0xFFF2F3F5),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
         Expanded(child: _buildBody()),
       ],
     );
     if (!widget.standalone) return body;
-    return GlassScaffold(child: SafeArea(bottom: false, child: body));
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(8, widget.standalone ? 14 : 16, 12, 12),
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-          Expanded(
-            child: GlassTextField(
-              controller: _controller,
-              hintText: '搜索你想看的影片',
-              icon: Icons.search_rounded,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (v) => _submit(v),
-              suffix: IconButton(
-                icon: const Icon(
-                  Icons.arrow_forward_rounded,
-                  color: GlassPalette.accent,
-                ),
-                onPressed: () => _submit(),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return GlassScaffold(child: SafeArea(child: body));
   }
 
   Widget _buildBody() {
-    if (_loading) return const GlassLoading(label: '正在搜索');
+    final fg = Theme.of(context).colorScheme.onSurface;
+    if (_loading && _results.isEmpty) return const SizedBox.shrink();
 
     if (_query.isEmpty) {
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(18, 10, 18, 120),
-        children: [
-          if (_suggestions.isNotEmpty) ...[
-            const SectionHeader(title: '大家都在看', subtitle: '点击快速搜索'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _suggestions
-                  .map(
-                    (word) => GlassPill(
-                      label: word,
-                      icon: Icons.local_fire_department_rounded,
-                      onTap: () => _submit(word),
-                    ),
-                  )
-                  .toList(growable: false),
-            ),
-          ],
-          const SizedBox(height: 40),
-          Center(
-            child: Column(
-              children: [
-                Icon(
-                  Icons.travel_explore_rounded,
-                  size: 56,
-                  color: Colors.white.withValues(alpha: 0.18),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  '搜索整个片库',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: GlassPalette.inkSoft,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  '支持影片名称模糊匹配',
-                  style: TextStyle(fontSize: 12, color: GlassPalette.inkFaint),
-                ),
-              ],
-            ),
-          ),
-        ],
+      return Center(
+        child: Text(
+          '输入关键词搜索视频',
+          style: TextStyle(color: fg.withValues(alpha: 0.55)),
+        ),
       );
     }
 
