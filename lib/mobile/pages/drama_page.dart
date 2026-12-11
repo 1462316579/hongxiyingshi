@@ -10,6 +10,8 @@ import 'package:video_player/video_player.dart';
 import '../core/api/mobile_api.dart';
 import '../reference/services/download_manager.dart';
 import '../reference/models/user_model.dart' as legacy_user;
+import '../reference/models/banner_model.dart';
+import '../reference/page/models/banner.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
 import '../core/models/video.dart';
@@ -196,6 +198,8 @@ class _DramaPageState extends State<DramaPage> {
   String _selectedSort = 'new';
 
   bool _initialLoaded = false;
+  List<BannerModel> _banners = [];
+  bool _loadingBanners = false;
 
   @override
   void initState() {
@@ -204,6 +208,7 @@ class _DramaPageState extends State<DramaPage> {
     if (widget.tabActive || !widget.asTab) {
       _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
       _initialLoaded = true;
+      _loadBanners();
       _load(refresh: true);
     } else {
       // 短剧分类懒加载：进入 tab 时再加载
@@ -222,6 +227,7 @@ class _DramaPageState extends State<DramaPage> {
         _page = 1;
         _items = const [];
       });
+      _loadBanners();
       _load(refresh: true);
       WidgetsBinding.instance.addPostFrameCallback((_) => _notifyFeedMode());
     }
@@ -236,6 +242,30 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   bool get _hasExtendFilter => _selectedClass != '全部' || _selectedSort != 'new';
+
+  Future<void> _loadBanners() async {
+    setState(() => _loadingBanners = true);
+    try {
+      final items = await _api.fetchBanners(limit: 8);
+      if (!mounted) return;
+      setState(() {
+        _banners = items
+            .map(
+              (b) => BannerModel(
+                vodId: b.vodId,
+                vodName: b.name,
+                imageUrl: b.imageUrl,
+              ),
+            )
+            .where((b) => b.imageUrl.trim().isNotEmpty)
+            .toList();
+        _loadingBanners = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingBanners = false);
+    }
+  }
 
   Future<void> _fetchExtends() async {
     if (_selectedCategory <= 0) {
@@ -357,7 +387,7 @@ class _DramaPageState extends State<DramaPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: feedMode
-          ? Colors.black
+          ? const Color(0xFF0D0D14)
           : (isDark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB)),
       body: feedMode
           ? _buildFeed(context)
@@ -495,6 +525,23 @@ class _DramaPageState extends State<DramaPage> {
           _buildTopBar(dark: dark),
           _buildCategoryTabs(dark: dark),
           if (_selectedCategory > 0) _buildExtendSelector(),
+          if (_loadingBanners || _banners.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: _loadingBanners
+                  ? const SizedBox(
+                      height: 160,
+                      child: Center(
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : BannerWidget(
+                      banners: _banners,
+                      height: 160,
+                      onBannerTap: (vodId) =>
+                          openGlassPage(context, DramaDetailPage(vodId: vodId)),
+                    ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: AdsManager.instance.bannerAdWidget(),
@@ -1426,7 +1473,19 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: Colors.black),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF1A1630),
+                  Color(0xFF0D0D14),
+                  Color(0xFF141A2A),
+                ],
+              ),
+            ),
+          ),
           if (widget.item.pic.trim().isNotEmpty)
             Positioned.fill(
               child: CachedNetworkImage(
@@ -1434,9 +1493,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 fit: BoxFit.cover,
                 fadeInDuration: Duration.zero,
                 fadeOutDuration: Duration.zero,
-                placeholder: (_, __) => const ColoredBox(color: Colors.black),
-                errorWidget: (_, __, ___) =>
-                    const ColoredBox(color: Colors.black),
+                placeholder: (_, __) => const SizedBox.shrink(),
+                errorWidget: (_, __, ___) => const SizedBox.shrink(),
               ),
             ),
           if (_controller != null && _controller!.value.isInitialized)
