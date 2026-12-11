@@ -117,9 +117,13 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
       _error = null;
     });
     try {
-      final d = await _api.fetchNovelDetail(widget.artId);
-      final c = await _api.fetchNovelChapters(widget.artId);
+      final results = await Future.wait([
+        _api.fetchNovelDetail(widget.artId),
+        _api.fetchNovelChapters(widget.artId),
+      ]);
       if (!mounted || generation != _detailLoadGeneration) return;
+      final d = results[0] as dynamic;
+      final c = results[1] as dynamic;
       final sources = parseChapterSources(
         c,
         fallbackUnit: '章',
@@ -855,9 +859,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _error = null;
     });
     try {
-      final detail = await _api.fetchNovelDetail(widget.artId);
-      final chaptersRaw = await _api.fetchNovelChapters(widget.artId);
+      final results = await Future.wait([
+        _api.fetchNovelDetail(widget.artId),
+        _api.fetchNovelChapters(widget.artId),
+      ]);
       if (!mounted || generation != _detailGeneration) return;
+      final detail = results[0] as dynamic;
+      final chaptersRaw = results[1] as dynamic;
       final sources = parseChapterSources(
         chaptersRaw,
         fallbackUnit: '章',
