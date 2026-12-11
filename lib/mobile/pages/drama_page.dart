@@ -161,6 +161,8 @@ class DramaPage extends StatefulWidget {
 class _DramaPageState extends State<DramaPage> {
   final _api = MobileApi.instance;
   final PageController _feedController = PageController();
+  final ScrollController _extendScrollController = ScrollController();
+  final ScrollController _categoryScrollController = ScrollController();
   late Future<List<dynamic>> _categoriesFuture;
   List<Map<String, dynamic>> _items = const [];
   int _selectedCategory = 0;
