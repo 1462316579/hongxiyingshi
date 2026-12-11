@@ -4,12 +4,9 @@ import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
-import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
-import '../widgets/state_views.dart';
 import 'comic_page.dart';
-import 'detail_page.dart';
 import 'drama_page.dart';
 import 'novel_page.dart';
 
@@ -262,27 +259,19 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
       case 2:
         return VideoItem(
           id: asInt(item['art_id'] ?? item['id']),
-          name: asString(item['art_name'] ?? item['name']),
+          name: asString(item['art_name'] ?? item['name'], '未命名小说'),
           pic: asString(item['art_pic'] ?? item['pic'] ?? item['cover']),
           remarks: asString(item['art_remarks'] ?? item['remarks']),
-          score: asString(item['art_score'] ?? item['score']),
-          sub: asString(item['art_blurb'] ?? item['sub'] ?? item['blurb']),
-          actor: asString(
-            item['art_author'] ?? item['actor'] ?? item['author'],
-          ),
+          score: asDouble(item['art_score'] ?? item['score']),
           area: asString(item['type_name'] ?? item['area']),
         );
       case 12:
         return VideoItem(
           id: asInt(item['manga_id'] ?? item['id']),
-          name: asString(item['manga_name'] ?? item['name']),
+          name: asString(item['manga_name'] ?? item['name'], '未命名漫画'),
           pic: asString(item['manga_pic'] ?? item['pic'] ?? item['cover']),
           remarks: asString(item['manga_remarks'] ?? item['remarks']),
-          score: asString(item['manga_score'] ?? item['score']),
-          sub: asString(item['manga_blurb'] ?? item['sub'] ?? item['blurb']),
-          actor: asString(
-            item['manga_author'] ?? item['actor'] ?? item['author'],
-          ),
+          score: asDouble(item['manga_score'] ?? item['score']),
           area: asString(item['type_name'] ?? item['area']),
         );
       default:
