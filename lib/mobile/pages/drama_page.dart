@@ -103,6 +103,9 @@ class _DramaPageState extends State<DramaPage> {
         _banners = banners;
         _loadingBanners = false;
       });
+      if (banners.isEmpty) {
+        await _loadBanners();
+      }
     } catch (_) {
       if (mounted) setState(() => _loadingBanners = false);
       await Future.wait([_loadCategories(), _loadBanners()]);

@@ -61,7 +61,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   late final Widget _novelPage;
   late final Widget _comicPage;
   late final Widget _profilePage;
-  bool _isDramaFeedMode = true;
+  bool _isDramaFeedMode = false;
 
   @override
   void initState() {
