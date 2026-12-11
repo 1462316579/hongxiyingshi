@@ -166,9 +166,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     });
   }
 
-  // 获取所有数据
+  // 获取所有数据（分步懒加载，避免一次性并发请求）
   Future<void> _fetchData() async {
-    await Future.wait([_fetchCategories(), _fetchBanners(), _fetchNotice()]);
+    await _fetchCategories();
+    if (!mounted) return;
+    // 非关键数据延后加载
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _fetchNotice();
+      _fetchBanners();
+    });
   }
 
   // 获取顶部公告
