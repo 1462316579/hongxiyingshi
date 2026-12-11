@@ -159,6 +159,12 @@ class DramaPage extends StatefulWidget {
   State<DramaPage> createState() => _DramaPageState();
 }
 
+class _DramaListCache {
+  const _DramaListCache({required this.items, required this.page});
+  final List<Map<String, dynamic>> items;
+  final int page;
+}
+
 class _DramaPageState extends State<DramaPage> {
   final _api = MobileApi.instance;
   final PageController _feedController = PageController();
@@ -181,6 +187,7 @@ class _DramaPageState extends State<DramaPage> {
   final Map<int, int> _recommendedSources = {};
   final Map<int, int> _recommendedPositions = {};
   bool _detailOpen = false;
+  final Map<String, _DramaListCache> _listCache = {};
 
   Map<String, List<String>> _extendOptions = {};
   String _selectedClass = '全部';
@@ -268,6 +275,11 @@ class _DramaPageState extends State<DramaPage> {
     }
   }
 
+  String get _listCacheKey {
+    final cls = _selectedClass == '全部' ? '' : _selectedClass;
+    return '${_selectedCategory}|${_keyword.trim()}|$cls|$_selectedSort|$_isFeedMode|$_hasExtendFilter';
+  }
+
   Future<void> _load({bool refresh = false}) async {
     if (refresh) {
       _page = 1;
@@ -308,6 +320,7 @@ class _DramaPageState extends State<DramaPage> {
         _items = page == 1 ? pageItems : [..._items, ...pageItems];
         _loading = false;
         _loadingMore = false;
+        _listCache[_listCacheKey] = _DramaListCache(items: _items, page: page);
       });
       if (page == 1 && result.items.isNotEmpty && _isFeedMode) {
         _activeIndex = 0;
@@ -760,10 +773,25 @@ class _DramaPageState extends State<DramaPage> {
           _selectedCategory = id;
           _page = 1;
           _activeIndex = 0;
-          _items = const [];
           _resetExtends();
         });
         _notifyFeedMode();
+        final key = _listCacheKey;
+        final cached = _listCache[key];
+        if (cached != null && cached.items.isNotEmpty) {
+          setState(() {
+            _items = cached.items;
+            _page = cached.page;
+            _loading = false;
+            _loadingMore = false;
+            _error = null;
+          });
+          unawaited(_fetchExtends());
+          return;
+        }
+        setState(() {
+          _items = const [];
+        });
         // 内容优先加载，筛选项并行预加载
         unawaited(_fetchExtends());
         _load(refresh: true);

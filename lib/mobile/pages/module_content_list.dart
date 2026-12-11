@@ -40,7 +40,23 @@ class ModuleContentList extends StatefulWidget {
   State<ModuleContentList> createState() => _ModuleContentListState();
 }
 
-class _ModuleContentListState extends State<ModuleContentList> {
+class _ModuleListCache {
+  const _ModuleListCache({
+    required this.items,
+    required this.page,
+    required this.total,
+    required this.hasMore,
+  });
+  final List<Map<String, dynamic>> items;
+  final int page;
+  final int total;
+  final bool hasMore;
+}
+
+class _ModuleContentListState extends State<ModuleContentList>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   final _api = MobileApi.instance;
   final _scrollController = ScrollController();
   final ScrollController _categoryScrollController = ScrollController();
@@ -61,6 +77,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
   bool _hasMore = true;
   String _keyword = '';
   String? _error;
+  final Map<String, _ModuleListCache> _listCache = {};
 
   Map<String, List<String>> _extendOptions = {};
   String _selectedArea = '全部';
@@ -219,6 +236,14 @@ class _ModuleContentListState extends State<ModuleContentList> {
     }
   }
 
+  String get _listCacheKey {
+    final cls = _selectedClass == '全部' ? '' : _selectedClass;
+    final area = _selectedArea == '全部' ? '' : _selectedArea;
+    final lang = _selectedLang == '全部' ? '' : _selectedLang;
+    final year = _selectedYear == '全部' ? '' : _selectedYear;
+    return '${widget.mid}|$_category|${_keyword.trim()}|$area|$lang|$year|$cls|$_selectedSort';
+  }
+
   Future<void> _load({bool refresh = false}) async {
     if (!mounted) return;
     if (refresh) {
@@ -293,6 +318,12 @@ class _ModuleContentListState extends State<ModuleContentList> {
         _hasMore = _items.length < _total;
         _loading = false;
         _loadingMore = false;
+        _listCache[_listCacheKey] = _ModuleListCache(
+          items: _items,
+          page: _page,
+          total: _total,
+          hasMore: _hasMore,
+        );
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _onScroll();
@@ -312,8 +343,31 @@ class _ModuleContentListState extends State<ModuleContentList> {
     setState(() {
       _category = id;
       _keyword = '';
-      _items = const [];
       _resetExtends();
+    });
+    final key = _listCacheKey;
+    final cached = _listCache[key];
+    if (cached != null && cached.items.isNotEmpty) {
+      setState(() {
+        _items = cached.items;
+        _page = cached.page;
+        _total = cached.total;
+        _hasMore = cached.hasMore;
+        _loading = false;
+        _loadingMore = false;
+        _error = null;
+      });
+      unawaited(_fetchExtends());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onScroll();
+      });
+      return;
+    }
+    setState(() {
+      _items = const [];
+      _page = 1;
+      _hasMore = true;
+      _total = 0;
     });
     // 内容优先加载，筛选项并行预加载
     unawaited(_fetchExtends());
@@ -322,6 +376,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
