@@ -639,20 +639,22 @@ class _DramaPageState extends State<DramaPage> {
               borderRadius: BorderRadius.circular(20),
               borderSide: BorderSide.none,
             ),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    onPressed: () {
-                      _searchController.clear();
-                      _search('');
-                    },
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: fg.withValues(alpha: 0.7),
+            suffixIcon: ListenableBuilder(
+              listenable: _searchController,
+              builder: (context, _) => _searchController.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      onPressed: () {
+                        _searchController.clear();
+                        _search('');
+                      },
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: fg.withValues(alpha: 0.7),
+                      ),
                     ),
-                  ),
+            ),
           ),
-          onChanged: (_) => setState(() {}),
         ),
       ),
     );
