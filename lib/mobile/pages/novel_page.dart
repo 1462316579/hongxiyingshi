@@ -2444,42 +2444,45 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         }
 
         if (_turnMode == _ReaderTurnMode.simulation) {
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              TurnablePage(
-                key: ValueKey(
-                  'novel_turn_${_lastPaginationVersion}_${_flatPages.length}_${_lastPaginateSize?.width.toStringAsFixed(0)}_${_lastPaginateSize?.height.toStringAsFixed(0)}',
-                ),
-                controller: _turnableController,
-                pageCount: _flatPages.length,
-                pageViewMode: PageViewMode.single,
-                aspectRatio: constraints.maxWidth / constraints.maxHeight,
-                autoResponseSize: true,
-                settings: FlipSettings(
-                  startPageIndex: _flatPageIndex.clamp(
-                    0,
-                    (_flatPages.length - 1).clamp(0, 999999),
+          return ColoredBox(
+            color: _bgColor(context),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                TurnablePage(
+                  key: ValueKey(
+                    'novel_turn_${_lastPaginationVersion}_${_flatPages.length}_${_lastPaginateSize?.width.toStringAsFixed(0)}_${_lastPaginateSize?.height.toStringAsFixed(0)}',
                   ),
+                  controller: _turnableController,
+                  pageCount: _flatPages.length,
                   pageViewMode: PageViewMode.single,
-                  drawShadow: true,
-                  flippingTime: 450,
-                  cornerTriggerAreaSize: 0,
-                  swipeDistance: 60,
-                  showPageCorners: false,
-                  usePortrait: true,
+                  aspectRatio: constraints.maxWidth / constraints.maxHeight,
+                  autoResponseSize: true,
+                  settings: FlipSettings(
+                    startPageIndex: _flatPageIndex.clamp(
+                      0,
+                      (_flatPages.length - 1).clamp(0, 999999),
+                    ),
+                    pageViewMode: PageViewMode.single,
+                    drawShadow: true,
+                    flippingTime: 450,
+                    cornerTriggerAreaSize: 0,
+                    swipeDistance: 60,
+                    showPageCorners: false,
+                    usePortrait: true,
+                  ),
+                  onPageChanged: (leftIndex, _) => onFlatPageChanged(leftIndex),
+                  builder: (context, index, box) => buildFlatPage(index),
                 ),
-                onPageChanged: (leftIndex, _) => onFlatPageChanged(leftIndex),
-                builder: (context, index, box) => buildFlatPage(index),
-              ),
-              // 点击区域覆盖：中间唤起菜单，左右翻页；不阻挡拖拽
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTapUp: _handleReaderTap,
+                // 点击区域覆盖：中间唤起菜单，左右翻页；不阻挡拖拽
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTapUp: _handleReaderTap,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
         }
 
