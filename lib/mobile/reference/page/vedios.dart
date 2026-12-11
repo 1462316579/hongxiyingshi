@@ -1045,13 +1045,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         // 新增：详情获取后主动请求一次正在观看人数
         _fetchWatchingCount();
 
-        // 延后渲染相关推荐，先让详情首屏稳定
-        Future<void>.delayed(const Duration(milliseconds: 1500), () {
-          if (mounted && !_showRecommendations) {
-            setState(() => _showRecommendations = true);
-          }
-        });
-
+        // 相关推荐改为滚动到详情底部时再加载
         // 解析播放源和播放地址
         _parsePlaySources();
 
@@ -1101,10 +1095,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           });
         }
 
-        // 获取评论（延后，避免与首屏渲染/播放初始化争抢主线程）
-        Future<void>.delayed(const Duration(milliseconds: 1200), () {
-          if (mounted) _fetchComments();
-        });
+        // 评论改为进入评论页时再加载，避免进详情页就请求
       } else {
         if (mounted) {
           setState(() {
@@ -4508,6 +4499,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                           ? '详情'
                           : (index == 1 ? '评论' : '影评');
                       _builtTabs.add(index);
+                      if (_currentTab == '评论' &&
+                          _commentList.isEmpty &&
+                          !_isLoadingComments) {
+                        _fetchComments();
+                      }
                       if (_currentTab == '影评') {
                         _fetchScoreDetails();
                         _fetchScoreReviews();
@@ -4515,20 +4511,31 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     });
                   },
                   children: [
-                    SingleChildScrollView(
-                      controller: _mainScrollController,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AdsManager.instance.bannerAdWidget(
-                            enabled: AdsConfig.adDetailBannerEnabled,
-                          ), // 播放器下面SDK广告位
-                          _buildVideoInfo(),
-                          if (_showRecommendations)
-                            _buildRelatedVideos()
-                          else
-                            const SizedBox(height: 24),
-                        ],
+                    NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        if (!_showRecommendations &&
+                            n.metrics.maxScrollExtent > 0 &&
+                            n.metrics.pixels >=
+                                n.metrics.maxScrollExtent - 300) {
+                          setState(() => _showRecommendations = true);
+                        }
+                        return false;
+                      },
+                      child: SingleChildScrollView(
+                        controller: _mainScrollController,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AdsManager.instance.bannerAdWidget(
+                              enabled: AdsConfig.adDetailBannerEnabled,
+                            ), // 播放器下面SDK广告位
+                            _buildVideoInfo(),
+                            if (_showRecommendations)
+                              _buildRelatedVideos()
+                            else
+                              const SizedBox(height: 24),
+                          ],
+                        ),
                       ),
                     ),
                     _builtTabs.contains(1)
