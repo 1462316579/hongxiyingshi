@@ -3122,18 +3122,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   }
 
   void _shareVideo() {
-    final name = _videoDetail?['vod_name']?.toString() ?? '视频';
-    final poster = MobileApi.instance.imageUrl(
-      _videoDetail?['vod_pic']?.toString() ?? '',
-    );
-    final id = _videoDetail?['vod_id']?.toString() ?? widget.vodId.toString();
-    showMediaShareSheet(
-      context: context,
-      title: name,
-      posterUrl: poster,
-      shareUrl: '${_apiManager.baseUrl}/v1/videos/$id',
-      onShared: () => _reportTaskProgress('share_vod'),
-    );
+    final raw = _apiManager.baseUrl.trim();
+    final domain = Uri.tryParse(raw)?.origin ?? raw;
+    Clipboard.setData(ClipboardData(text: domain));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('链接已复制')));
+    _reportTaskProgress('share_vod');
   }
 
   /// 弹出创建房间输入框。房间名可修改，密码允许为空。
@@ -7631,7 +7625,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             ? Icons.star
             : (diff >= 0.25 ? Icons.star_half : Icons.star_border);
         return Padding(
-          padding: EdgeInsets.only(right: index == 4 ? 0 : 2),
+          padding: EdgeInsets.only(right: index == 4 ? 0 : 1),
           child: Icon(icon, size: size, color: color),
         );
       }),
@@ -7675,18 +7669,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
   }
 
-  /// 左上小分数 + 分数下星星 + 星星下人数；右侧五星到一星分布条。
+  /// 左上小分数 + 分数下星星 + 星星下人数；右侧五星到一星星级展示。
   Widget _buildReviewSummaryCard() {
     final double avg = _averageScore ?? 0.0;
-    final int maxCount = _scoreDistribution.values.fold<int>(
-      0,
-      (previous, value) => value > previous ? value : previous,
-    );
     return GlassContainer(
       padding: const EdgeInsets.all(16),
       borderRadius: 14,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             flex: 2,
@@ -7696,14 +7686,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 Text(
                   avg > 0 ? avg.toStringAsFixed(1) : '0.0',
                   style: const TextStyle(
-                    fontSize: 24,
+                    fontSize: 34,
                     fontWeight: FontWeight.bold,
                     color: Colors.amber,
                     height: 1,
                   ),
                 ),
                 const SizedBox(height: 8),
-                _buildRatingStars(avg / 2.0, size: 18),
+                _buildRatingStars(avg / 2.0, size: 14),
                 const SizedBox(height: 6),
                 Text(
                   _scoreNum > 0 ? '$_scoreNum 人评分' : '暂无评分',
@@ -7712,14 +7702,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               ],
             ),
           ),
-          Container(width: 1, height: 76, color: Colors.grey.shade300),
+          Container(width: 1, height: 72, color: Colors.grey.shade300),
           const SizedBox(width: 14),
           Expanded(
             flex: 3,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (var star = 5; star >= 1; star--)
-                  _buildReviewDistributionRow(star, maxCount),
+                  _buildReviewDistributionRow(star),
               ],
             ),
           ),
@@ -7728,47 +7719,22 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
   }
 
-  Widget _buildReviewDistributionRow(int star, int maxCount) {
-    const labels = <int, String>{
-      5: '五星 佳作',
-      4: '四星 不错',
-      3: '三星 还行',
-      2: '两星 一般',
-      1: '一星 较差',
-    };
-    final count = _scoreDistribution[star] ?? 0;
+  Widget _buildReviewDistributionRow(int star) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
-        children: [
-          SizedBox(
-            width: 62,
-            child: Text(
-              labels[star] ?? '',
-              style: const TextStyle(fontSize: 12),
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: List.generate(5, (index) {
+          final filled = index < star;
+          return Padding(
+            padding: EdgeInsets.only(right: index == 4 ? 0 : 1),
+            child: Icon(
+              filled ? Icons.star_rounded : Icons.star_border_rounded,
+              size: 14,
+              color: filled ? Colors.amber : Colors.grey.shade400,
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: SizedBox(
-              height: 6,
-              child: LinearProgressIndicator(
-                value: maxCount > 0 ? count / maxCount : 0.0,
-                backgroundColor: Colors.grey.shade300,
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.black),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          SizedBox(
-            width: 22,
-            child: Text(
-              '$count',
-              textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 11, color: _secondaryTextColor),
-            ),
-          ),
-        ],
+          );
+        }),
       ),
     );
   }
