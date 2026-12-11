@@ -265,22 +265,20 @@ class _SearchPageState extends State<SearchPage> {
                       (item['vod_id'] ?? item['id'] ?? '0').toString(),
                     ) ??
                     0;
+                final video = VideoItem.fromJson({
+                  ...item,
+                  'vod_id': id,
+                  'vod_name': name,
+                  'vod_pic':
+                      (item['vod_pic'] ?? item['pic'] ?? item['cover'] ?? '')
+                          .toString(),
+                });
                 return PosterCard(
-                  imageUrl: pic,
-                  title: name,
-                  badge: '',
+                  video: video,
                   onTap: () {
                     if (id > 0) {
                       if (widget.pickMode) {
-                        Navigator.of(context).pop(
-                          VideoItem.fromJson({
-                            ...item,
-                            'vod_id': id,
-                            'vod_name': name,
-                            'vod_pic': (item['vod_pic'] ?? item['pic'] ?? '')
-                                .toString(),
-                          }),
-                        );
+                        Navigator.of(context).pop(video);
                       } else {
                         openGlassPage(context, DetailPage(vodId: id));
                       }

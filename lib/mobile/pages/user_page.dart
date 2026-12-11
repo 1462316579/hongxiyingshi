@@ -589,9 +589,7 @@ class _UserPageState extends State<UserPage> {
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                    if (Session.instance.isLoggedIn) ...[
+                        if (Session.instance.isLoggedIn) ...[
                       const SizedBox(height: 24),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),

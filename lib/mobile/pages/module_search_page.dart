@@ -174,17 +174,27 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
                       item['cover'],
                 ),
               );
+              final id = asInt(
+                item['vod_id'] ??
+                    item['art_id'] ??
+                    item['manga_id'] ??
+                    item['id'],
+              );
+              final video = VideoItem.fromJson({
+                ...item,
+                'vod_id': id,
+                'vod_name': name,
+                'vod_pic': asString(
+                  item['vod_pic'] ??
+                      item['art_pic'] ??
+                      item['manga_pic'] ??
+                      item['pic'] ??
+                      item['cover'],
+                ),
+              });
               return PosterCard(
-                imageUrl: pic,
-                title: name,
-                badge: '',
+                video: video,
                 onTap: () {
-                  final id = asInt(
-                    item['vod_id'] ??
-                        item['art_id'] ??
-                        item['manga_id'] ??
-                        item['id'],
-                  );
                   if (id > 0) {
                     _openItem(item);
                   } else if (name.isNotEmpty) {

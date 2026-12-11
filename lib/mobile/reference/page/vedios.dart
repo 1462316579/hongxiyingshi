@@ -8330,7 +8330,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                 return;
                               }
                               // 直连源不走解析，减少等待
-                              if (isDirectPlaySource(rawUrl)) {
+                              if (_isDirectMediaUrl(rawUrl)) {
                                 url = rawUrl;
                               } else {
                                 final result = await _resolvePlayUrl(
@@ -8399,7 +8399,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 ),
                 const SizedBox(height: 16),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
@@ -8465,7 +8468,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
   }
 
-  Future<void> _downloadAllEpisodes(List<Map<String, String>> episodeList) async {
+  Future<void> _downloadAllEpisodes(
+    List<Map<String, String>> episodeList,
+  ) async {
     if (episodeList.isEmpty) return;
     final allowDownload = await AdsManager.instance.maybeShowDownloadRewardAd();
     if (!allowDownload) {
@@ -8477,7 +8482,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final vodName = _videoDetail?['vod_name']?.toString() ?? '';
     final vodId = _videoDetail?['vod_id']?.toString() ?? '';
     final vodPic = _videoDetail?['vod_pic']?.toString() ?? '';
-    final playFrom = (_currentPlayFromIndex >= 0 && _currentPlayFromIndex < _playFromList.length)
+    final playFrom =
+        (_currentPlayFromIndex >= 0 &&
+            _currentPlayFromIndex < _playFromList.length)
         ? _playFromList[_currentPlayFromIndex]
         : '';
     final contentType = widget.mid == 13
@@ -8497,7 +8504,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       try {
         String url = rawUrl;
         Map<String, String> headers = <String, String>{};
-        if (!isDirectPlaySource(rawUrl)) {
+        if (!_isDirectMediaUrl(rawUrl)) {
           final result = await _resolvePlayUrl(rawUrl, playFrom);
           url = (result['url'] ?? rawUrl).toString();
           headers = Map<String, String>.from(
@@ -8530,7 +8537,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     if (failed == 0) {
       _hideDownloadOverlay(text: '已添加 $added 个下载任务', success: true);
     } else {
-      _hideDownloadOverlay(text: '已添加 $added 个，失败 $failed 个', error: added == 0);
+      _hideDownloadOverlay(
+        text: '已添加 $added 个，失败 $failed 个',
+        error: added == 0,
+      );
     }
   }
 
@@ -8538,6 +8548,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     String text, {
     bool loading = false,
     bool success = false,
+    bool error = false,
   }) {
     _downloadOverlayEntry?.remove();
     _downloadOverlayTimer?.cancel();
@@ -8588,6 +8599,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     ),
                   if (success)
                     Icon(Icons.check_circle, color: _primaryColor, size: 22),
+                  if (error)
+                    const Icon(Icons.error, color: Colors.red, size: 22),
                 ],
               ),
             ),

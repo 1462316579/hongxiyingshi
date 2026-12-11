@@ -12,6 +12,7 @@ class DownloadDetailPage extends StatelessWidget {
   final String vodName;
   final String vodPic;
   final int mid;
+
   /// true: 只显示下载中的章节；false: 只显示已缓存完成章节
   final bool downloadingOnly;
   const DownloadDetailPage({

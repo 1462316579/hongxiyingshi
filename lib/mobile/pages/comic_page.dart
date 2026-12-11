@@ -1277,166 +1277,167 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                 ),
               ),
             ),
-            if (_controlsVisible)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(20),
+          if (_controlsVisible)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .2),
+                      blurRadius: 18,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: .2),
-                        blurRadius: 18,
-                      ),
-                    ],
-                  ),
-                  padding: EdgeInsets.fromLTRB(14, 10, 14, 8 + MediaQuery.viewPaddingOf(context).bottom),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          TextButton(
-                            onPressed: hasPrev ? () => _goChapter(-1) : null,
-                            child: const Text('上一话'),
-                          ),
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Slider(
-                                  value: _images.isEmpty
-                                      ? 0
-                                      : (_dragPage ??
-                                                (_currentPage + 1)
-                                                    .clamp(1, _images.length)
-                                                    .toDouble())
-                                            .clamp(
-                                              _images.isEmpty ? 0.0 : 1.0,
-                                              _images.isEmpty
-                                                  ? 1.0
-                                                  : _images.length.toDouble(),
-                                            ),
-                                  min: _images.isEmpty ? 0 : 1,
-                                  max: _images.isEmpty
-                                      ? 1
-                                      : _images.length.toDouble(),
-                                  divisions: _images.isEmpty
-                                      ? null
-                                      : (_images.length > 1
-                                            ? _images.length - 1
-                                            : 1),
-                                  label: _images.isEmpty
-                                      ? null
-                                      : '${(_dragPage ?? (_currentPage + 1).toDouble()).round().clamp(1, _images.length)}',
-                                  onChanged: _images.isEmpty
-                                      ? null
-                                      : (value) {
-                                          // 拖动时只更新 UI，松手再跳转（避免卡顿）
-                                          setState(() => _dragPage = value);
-                                        },
-                                  onChangeEnd: _images.isEmpty
-                                      ? null
-                                      : (value) {
-                                          final target =
-                                              value.round().clamp(
-                                                1,
-                                                _images.length,
-                                              ) -
-                                              1;
-                                          setState(() => _dragPage = null);
-                                          if (_readerSettings.pageTurn ==
-                                              ReaderPageTurn.vertical) {
-                                            if (_scrollController.hasClients) {
-                                              final pos =
-                                                  _scrollController.position;
-                                              final maxExt =
-                                                  pos.maxScrollExtent;
-                                              final ratio = _images.length <= 1
-                                                  ? 0.0
-                                                  : target /
-                                                        (_images.length - 1);
-                                              _scrollController.jumpTo(
-                                                ratio * maxExt,
-                                              );
-                                            }
-                                            setState(
-                                              () => _verticalIndex = target,
+                  ],
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  14,
+                  10,
+                  14,
+                  8 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        TextButton(
+                          onPressed: hasPrev ? () => _goChapter(-1) : null,
+                          child: const Text('上一话'),
+                        ),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Slider(
+                                value: _images.isEmpty
+                                    ? 0
+                                    : (_dragPage ??
+                                              (_currentPage + 1)
+                                                  .clamp(1, _images.length)
+                                                  .toDouble())
+                                          .clamp(
+                                            _images.isEmpty ? 0.0 : 1.0,
+                                            _images.isEmpty
+                                                ? 1.0
+                                                : _images.length.toDouble(),
+                                          ),
+                                min: _images.isEmpty ? 0 : 1,
+                                max: _images.isEmpty
+                                    ? 1
+                                    : _images.length.toDouble(),
+                                divisions: _images.isEmpty
+                                    ? null
+                                    : (_images.length > 1
+                                          ? _images.length - 1
+                                          : 1),
+                                label: _images.isEmpty
+                                    ? null
+                                    : '${(_dragPage ?? (_currentPage + 1).toDouble()).round().clamp(1, _images.length)}',
+                                onChanged: _images.isEmpty
+                                    ? null
+                                    : (value) {
+                                        // 拖动时只更新 UI，松手再跳转（避免卡顿）
+                                        setState(() => _dragPage = value);
+                                      },
+                                onChangeEnd: _images.isEmpty
+                                    ? null
+                                    : (value) {
+                                        final target =
+                                            value.round().clamp(
+                                              1,
+                                              _images.length,
+                                            ) -
+                                            1;
+                                        setState(() => _dragPage = null);
+                                        if (_readerSettings.pageTurn ==
+                                            ReaderPageTurn.vertical) {
+                                          if (_scrollController.hasClients) {
+                                            final pos =
+                                                _scrollController.position;
+                                            final maxExt = pos.maxScrollExtent;
+                                            final ratio = _images.length <= 1
+                                                ? 0.0
+                                                : target / (_images.length - 1);
+                                            _scrollController.jumpTo(
+                                              ratio * maxExt,
                                             );
-                                          } else if (_pageController
-                                              .hasClients) {
-                                            _pageController.jumpToPage(target);
                                           }
-                                          _saveHistory(page: target);
-                                        },
+                                          setState(
+                                            () => _verticalIndex = target,
+                                          );
+                                        } else if (_pageController.hasClients) {
+                                          _pageController.jumpToPage(target);
+                                        }
+                                        _saveHistory(page: target);
+                                      },
+                              ),
+                              Text(
+                                _images.isEmpty
+                                    ? '0 / 0 (0%)'
+                                    : () {
+                                        final p =
+                                            (_dragPage ??
+                                                    (_currentPage + 1)
+                                                        .clamp(
+                                                          1,
+                                                          _images.length,
+                                                        )
+                                                        .toDouble())
+                                                .round()
+                                                .clamp(1, _images.length);
+                                        final pct = (p / _images.length * 100)
+                                            .clamp(0, 100)
+                                            .round();
+                                        return '$p / ${_images.length} ($pct%)';
+                                      }(),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black54,
                                 ),
-                                Text(
-                                  _images.isEmpty
-                                      ? '0 / 0 (0%)'
-                                      : () {
-                                          final p =
-                                              (_dragPage ??
-                                                      (_currentPage + 1)
-                                                          .clamp(
-                                                            1,
-                                                            _images.length,
-                                                          )
-                                                          .toDouble())
-                                                  .round()
-                                                  .clamp(1, _images.length);
-                                          final pct = (p / _images.length * 100)
-                                              .clamp(0, 100)
-                                              .round();
-                                          return '$p / ${_images.length} ($pct%)';
-                                        }(),
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.black54,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          TextButton(
-                            onPressed: hasNext ? () => _goChapter(1) : null,
-                            child: const Text('下一话'),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _readerAction(Icons.list, '目录', _openCatalog),
-                          _readerAction(
-                            Icons.alt_route_rounded,
-                            '换源',
-                            _openSourcePicker,
-                          ),
-                          _readerAction(
-                            Icons.settings_outlined,
-                            '设置',
-                            _openReaderSettings,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ),
+                        TextButton(
+                          onPressed: hasNext ? () => _goChapter(1) : null,
+                          child: const Text('下一话'),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _readerAction(Icons.list, '目录', _openCatalog),
+                        _readerAction(
+                          Icons.alt_route_rounded,
+                          '换源',
+                          _openSourcePicker,
+                        ),
+                        _readerAction(
+                          Icons.settings_outlined,
+                          '设置',
+                          _openReaderSettings,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            if (!_controlsVisible)
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => _setControlsVisible(true),
-                ),
+            ),
+          if (!_controlsVisible)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () => _setControlsVisible(true),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
