@@ -626,7 +626,9 @@ class _DramaPageState extends State<DramaPage> {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: fill,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white.withValues(alpha: 0.08)
+                : const Color(0xFFF2F3F5),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
@@ -634,13 +636,17 @@ class _DramaPageState extends State<DramaPage> {
               Icon(
                 Icons.search_rounded,
                 size: 20,
-                color: fg.withValues(alpha: 0.55),
+                color: Theme.of(context).colorScheme.onSurface.withValues(
+                  alpha: 0.55,
+                ),
               ),
               const SizedBox(width: 8),
               Text(
                 '搜索短剧',
                 style: TextStyle(
-                  color: fg.withValues(alpha: 0.45),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(
+                    alpha: 0.45,
+                  ),
                   fontSize: 14,
                 ),
               ),
