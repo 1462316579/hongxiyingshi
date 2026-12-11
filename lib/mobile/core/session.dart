@@ -45,10 +45,15 @@ class Session extends ChangeNotifier {
     notifyListeners();
 
     if (isLoggedIn) {
-      // 静默刷新，失败不影响本地登录态。
+      // 启动时校验用户：存在则保持登录；不存在/失效则清理登录态，直接显示登录。
       try {
         await refreshProfile();
-      } catch (_) {}
+      } catch (e) {
+        if (e is ApiException && e.needLogin) {
+          await logout();
+        }
+        // 网络异常等不影响本地已保存登录态
+      }
     }
   }
 

@@ -250,6 +250,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   BoxFit _videoFit = BoxFit.contain;
   double _videoAspectRatio = 16 / 9;
   bool _isPlayerInitializing = false;
+  bool _autoStartedPlayback = false;
   bool _isPlaying = false;
   // TV 默认以全屏横屏方式进入播放器。
   bool _isFullScreen = false;
@@ -1041,6 +1042,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           setState(() {
             _currentPlayFromIndex = playFromIndex;
             _currentEpisodeIndex = episodeIndex;
+          });
+        }
+        // 进入详情页自动播放（不需要点击封面）
+        if (!_autoStartedPlayback &&
+            _playFromList.isNotEmpty &&
+            _playUrlsList.isNotEmpty) {
+          _autoStartedPlayback = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _startPlayback();
           });
         }
 
@@ -3418,57 +3428,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 新增：重构后的视频播放器区域（Stack+Positioned）
   Widget _buildStackedVideoPlayer() {
-    final cover = MobileApi.instance.imageUrl(
-      (_videoDetail?['vod_pic'] ?? '').toString(),
-    );
     final hasPlayer =
         _videoPlayerController != null &&
         _videoPlayerController!.value.isInitialized;
-    final showPoster = !hasPlayer;
     return Stack(
       children: [
         // 黑色背景，始终在最底层
         Container(color: Colors.black),
-        // 播放前显示封面图（拉伸填充播放器）
-        if (showPoster)
-          Positioned.fill(
-            child: cover.isNotEmpty
-                ? Image.network(
-                    cover,
-                    fit: BoxFit.fill,
-                    errorBuilder: (_, _, _) => Container(color: Colors.black),
-                  )
-                : Container(color: Colors.black),
-          ),
         // 1. 视频画面（media_kit 渲染，保持原有自定义控件样式）
         if (_videoPlayerController != null)
           _videoPlayerController!.buildView(
             fit: _videoFit,
             aspectRatio: _videoAspectRatio,
-          ),
-        // 播放前居中播放按钮（现代化）
-        if (showPoster && !_isLoading && _errorMessage == null)
-          Center(
-            child: GestureDetector(
-              onTap: _startPlayback,
-              child: Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.32),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    width: 1.2,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: const Padding(
-                  padding: EdgeInsets.only(left: 2),
-                  child: Icon(AppIcons.play, color: Colors.white, size: 28),
-                ),
-              ),
-            ),
           ),
         // 2. 弹幕控件（PiP 窗口内不渲染 Flutter 叠加层，避免黑边和闪烁）
         // 详情打开时先显示页面内容，播放器/弹幕等在点击播放后再加载，避免首屏被播放器初始化拖慢。

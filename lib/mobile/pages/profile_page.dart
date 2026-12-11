@@ -74,12 +74,18 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadUserData() async {
     final generation = ++_historyRequestGeneration;
+    // 未登录时直接展示登录入口，不阻塞页面
+    if (!Session.instance.isLoggedIn) {
+      if (mounted) setState(() => _isLoading = false);
+      try {
+        await UserStore().loadWatchHistory();
+      } catch (_) {}
+      return;
+    }
     try {
       await UserStore().loadWatchHistory();
-      if (Session.instance.isLoggedIn) {
-        await Session.instance.refreshProfile();
-        await _mergeCloudHistory(generation);
-      }
+      await Session.instance.refreshProfile();
+      await _mergeCloudHistory(generation);
     } catch (e) {
       appLog('加载用户数据失败: $e');
     } finally {
