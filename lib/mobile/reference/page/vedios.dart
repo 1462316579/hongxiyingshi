@@ -8305,34 +8305,30 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             Map<String, String> headers = <String, String>{};
 
                             _showDownloadOverlay('正在添加到下载中', loading: true);
-                            Timer? timeoutTimer;
-                            timeoutTimer = Timer(Duration(seconds: 10), () {
-                              _hideDownloadOverlay();
-                            });
-                            await Future.delayed(
-                              const Duration(milliseconds: 200),
-                            );
                             try {
                               final allowDownload = await AdsManager.instance
                                   .maybeShowDownloadRewardAd();
                               if (!allowDownload) {
-                                timeoutTimer.cancel();
                                 _hideDownloadOverlay(
                                   text: '请先观看激励视频后再下载',
                                   error: true,
                                 );
                                 return;
                               }
-                              // 下载与播放共用同一套解析逻辑，避免网页地址被当成视频下载。
-                              final result = await _resolvePlayUrl(
-                                rawUrl,
-                                playFrom,
-                              );
-                              url = (result['url'] ?? rawUrl).toString();
-                              headers = Map<String, String>.from(
-                                result['headers'] as Map? ??
-                                    const <String, String>{},
-                              );
+                              // 直连源不走解析，减少等待
+                              if (isDirectPlaySource(rawUrl)) {
+                                url = rawUrl;
+                              } else {
+                                final result = await _resolvePlayUrl(
+                                  rawUrl,
+                                  playFrom,
+                                );
+                                url = (result['url'] ?? rawUrl).toString();
+                                headers = Map<String, String>.from(
+                                  result['headers'] as Map? ??
+                                      const <String, String>{},
+                                );
+                              }
                               final isM3u8 = url
                                   .toLowerCase()
                                   .split('?')
@@ -8359,10 +8355,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                                   : 'video')),
                                 ),
                               );
-                              timeoutTimer.cancel();
                               _hideDownloadOverlay(text: '添加成功', success: true);
                             } catch (e) {
-                              timeoutTimer.cancel();
                               _hideDownloadOverlay(
                                 text: '添加失败：$e',
                                 error: true,
@@ -8389,47 +8383,141 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     ),
                   ),
                 ),
-                SizedBox(height: 16),
-                // 前往下载页按钮1
+                const SizedBox(height: 16),
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: GestureDetector(
-                    onTap: () {
-                      final navigator = Navigator.of(context);
-                      navigator.pop();
-                      navigator.pushSafe(
-                        GlassPageRoute(page: const DownloadPage()),
-                      );
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '前往下载页',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            await _downloadAllEpisodes(episodeList);
+                          },
+                          child: Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[100],
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '全部下载',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            final navigator = Navigator.of(context);
+                            navigator.pop();
+                            navigator.pushSafe(
+                              GlassPageRoute(page: const DownloadPage()),
+                            );
+                          },
+                          child: Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[100],
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '查看下载页',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  Future<void> _downloadAllEpisodes(List<Map<String, String>> episodeList) async {
+    if (episodeList.isEmpty) return;
+    final allowDownload = await AdsManager.instance.maybeShowDownloadRewardAd();
+    if (!allowDownload) {
+      _showDownloadOverlay('请先观看激励视频后再下载', error: true);
+      return;
+    }
+
+    _showDownloadOverlay('正在添加全部下载...', loading: true);
+    final vodName = _videoDetail?['vod_name']?.toString() ?? '';
+    final vodId = _videoDetail?['vod_id']?.toString() ?? '';
+    final vodPic = _videoDetail?['vod_pic']?.toString() ?? '';
+    final playFrom = (_currentPlayFromIndex >= 0 && _currentPlayFromIndex < _playFromList.length)
+        ? _playFromList[_currentPlayFromIndex]
+        : '';
+    final contentType = widget.mid == 13
+        ? 'drama'
+        : (widget.mid == 12 ? 'comic' : (widget.mid == 2 ? 'novel' : 'video'));
+
+    var added = 0;
+    var failed = 0;
+    for (var i = 0; i < episodeList.length; i++) {
+      final episode = episodeList[i];
+      final episodeName = episode['name'] ?? '第${i + 1}集';
+      final rawUrl = (episode['url'] ?? '').toString();
+      if (rawUrl.isEmpty) {
+        failed++;
+        continue;
+      }
+      try {
+        String url = rawUrl;
+        Map<String, String> headers = <String, String>{};
+        if (!isDirectPlaySource(rawUrl)) {
+          final result = await _resolvePlayUrl(rawUrl, playFrom);
+          url = (result['url'] ?? rawUrl).toString();
+          headers = Map<String, String>.from(
+            result['headers'] as Map? ?? const <String, String>{},
+          );
+        }
+        final isM3u8 = url.toLowerCase().split('?').first.endsWith('.m3u8');
+        DownloadManager().addTask(
+          DownloadTask(
+            vodId: vodId,
+            vodName: vodName,
+            vodPic: vodPic,
+            url: url,
+            referer: headers['Referer'] ?? '',
+            episode: episodeName,
+            forceFormat: _downloadFormatForUrl(url),
+            isM3U8: isM3u8,
+            headers: Map<String, String>.from(headers),
+            mid: widget.mid,
+            contentType: contentType,
+          ),
+        );
+        added++;
+      } catch (_) {
+        failed++;
+      }
+    }
+
+    if (!mounted) return;
+    if (failed == 0) {
+      _hideDownloadOverlay(text: '已添加 $added 个下载任务', success: true);
+    } else {
+      _hideDownloadOverlay(text: '已添加 $added 个，失败 $failed 个', error: added == 0);
+    }
   }
 
   void _showDownloadOverlay(
