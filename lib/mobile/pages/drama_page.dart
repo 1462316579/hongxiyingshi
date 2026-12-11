@@ -214,6 +214,8 @@ class _DramaPageState extends State<DramaPage> {
   @override
   void dispose() {
     _feedController.dispose();
+    _extendScrollController.dispose();
+    _categoryScrollController.dispose();
     super.dispose();
   }
 
@@ -569,6 +571,7 @@ class _DramaPageState extends State<DramaPage> {
     ) {
       final all = ['全部', ...options.where((e) => e != '全部')];
       return SingleChildScrollView(
+        controller: key == 'class' ? _extendScrollController : null,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
@@ -650,6 +653,7 @@ class _DramaPageState extends State<DramaPage> {
         builder: (context, snapshot) {
           final categories = snapshot.data ?? const [];
           return ListView(
+            controller: _categoryScrollController,
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [

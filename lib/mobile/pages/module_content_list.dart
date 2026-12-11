@@ -40,6 +40,11 @@ class ModuleContentList extends StatefulWidget {
 class _ModuleContentListState extends State<ModuleContentList> {
   final _api = MobileApi.instance;
   final _scrollController = ScrollController();
+  final ScrollController _categoryScrollController = ScrollController();
+  final ScrollController _areaScrollController = ScrollController();
+  final ScrollController _classScrollController = ScrollController();
+  final ScrollController _langScrollController = ScrollController();
+  final ScrollController _yearScrollController = ScrollController();
   List<dynamic> _categories = const [];
   List<Map<String, dynamic>> _items = const [];
   List<BannerModel> _banners = const [];
@@ -182,6 +187,11 @@ class _ModuleContentListState extends State<ModuleContentList> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _categoryScrollController.dispose();
+    _areaScrollController.dispose();
+    _classScrollController.dispose();
+    _langScrollController.dispose();
+    _yearScrollController.dispose();
     super.dispose();
   }
 
@@ -369,6 +379,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
               SizedBox(
                 height: 44,
                 child: ListView(
+                  controller: _categoryScrollController,
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
@@ -419,10 +430,12 @@ class _ModuleContentListState extends State<ModuleContentList> {
     Widget row(
       String selected,
       List<String> options,
-      ValueChanged<String> onChanged,
-    ) {
+      ValueChanged<String> onChanged, {
+      ScrollController? controller,
+    }) {
       final all = ['全部', ...options.where((e) => e != '全部')];
       return SingleChildScrollView(
+        controller: controller,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
@@ -448,7 +461,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
             row(_selectedClass, _extendOptions['class']!, (v) {
               setState(() => _selectedClass = v);
               _load(refresh: true);
-            }),
+            }, controller: _classScrollController),
             const SizedBox(height: 6),
           ],
           if (_showExtendAreaLangYear &&
@@ -456,7 +469,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
             row(_selectedArea, _extendOptions['area']!, (v) {
               setState(() => _selectedArea = v);
               _load(refresh: true);
-            }),
+            }, controller: _areaScrollController),
             const SizedBox(height: 6),
           ],
           if (_showExtendAreaLangYear &&
@@ -464,7 +477,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
             row(_selectedLang, _extendOptions['lang']!, (v) {
               setState(() => _selectedLang = v);
               _load(refresh: true);
-            }),
+            }, controller: _langScrollController),
             const SizedBox(height: 6),
           ],
           if (_showExtendAreaLangYear &&
@@ -472,7 +485,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
             row(_selectedYear, _extendOptions['year']!, (v) {
               setState(() => _selectedYear = v);
               _load(refresh: true);
-            }),
+            }, controller: _yearScrollController),
         ],
       ),
     );
