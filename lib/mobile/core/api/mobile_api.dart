@@ -208,6 +208,9 @@ class MobileApi {
             ? 13
             : 1);
     query['mid'] = resolvedMid;
+    if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
+      query['parse_api'] = customParseUrl.trim();
+    }
     ResolvedPlay? parseOne(dynamic data) {
       if (data is String) {
         final v = data.trim();
@@ -294,29 +297,6 @@ class MobileApi {
           (r.url.isNotEmpty || r.sniffUrl.isNotEmpty || r.content.isNotEmpty))
         return r;
     } catch (_) {}
-    if (customParseUrl != null && customParseUrl.trim().isNotEmpty) {
-      try {
-        final endpoint = customParseUrl.trim();
-        final encoded = Uri.encodeComponent(url);
-        final requestUrl =
-            (endpoint.contains('{url}') || endpoint.contains('__URL__'))
-            ? endpoint
-                  .replaceAll('{url}', encoded)
-                  .replaceAll('__URL__', encoded)
-            : (endpoint.endsWith('=') ||
-                  endpoint.endsWith('&') ||
-                  endpoint.endsWith('?'))
-            ? (endpoint + url)
-            : (endpoint.contains('?')
-                  ? '$endpoint&url=$encoded'
-                  : '$endpoint?url=$encoded');
-        final data = await _client.get(requestUrl);
-        final r = parseOne(data);
-        if (r != null &&
-            (r.url.isNotEmpty || r.sniffUrl.isNotEmpty || r.content.isNotEmpty))
-          return r;
-      } catch (_) {}
-    }
     return isHttp ? ResolvedPlay(url: url) : const ResolvedPlay();
   }
 
