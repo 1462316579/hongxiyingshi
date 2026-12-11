@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -91,7 +90,7 @@ Future<String> _resolveDramaPlayUrl(
   final from = source.code.isNotEmpty ? source.code : source.show;
   final parseUrl = source.parseUrl.trim();
 
-  // 1) 统一走后端解析/嗅探（与剧集一致）
+  // 解析由后端接口完成（不在客户端直连第三方解析接口）
   try {
     final resolved = await resolveWithSniff(
       context,
@@ -110,50 +109,32 @@ Future<String> _resolveDramaPlayUrl(
     }
   } catch (_) {}
 
-  // 2) 解析源兜底：直接调用播放器解析接口（与剧集 legacy fallback 一致）
-  if ((needsParse || parseUrl.isNotEmpty) && parseUrl.isNotEmpty) {
-    try {
-      final apiUrl = parseUrl + Uri.encodeComponent(raw);
-      final resp = await http
-          .get(
-            Uri.parse(apiUrl),
-            headers: const {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:138.0) Gecko/20100101 Firefox/138.0',
-            },
-          )
-          .timeout(const Duration(seconds: 15));
-      if (resp.statusCode == 200) {
-        final data = json.decode(resp.body);
-        final u = (data is Map ? data['url'] : null)?.toString().trim() ?? '';
-        if (isValidPlayUrl(u)) {
-          final playable = await _extractPlayableFromPage(u);
-          if (isValidPlayUrl(playable)) return playable;
-          return u;
-        }
-      }
-    } catch (_) {}
-  }
+  // 兜底：再请求后端 /v1/parse
+  try {
+    final parsed = await api.get(
+      '/v1/parse',
+      queryParameters: {
+        'url': raw,
+        'from': from,
+        'module': 'vod',
+        'mid': '13',
+        if (parseUrl.isNotEmpty) 'parse_api': parseUrl,
+      },
+    );
+    final u = (parsed is Map ? parsed['url'] : null)?.toString().trim() ?? '';
+    if (isValidPlayUrl(u)) {
+      final playable = await _extractPlayableFromPage(u);
+      if (isValidPlayUrl(playable)) return playable;
+      return u;
+    }
+  } catch (_) {}
 
-  // 3) 与剧集一致：解析源再走后端 /v1/parse
-  if (needsParse) {
-    try {
-      final parsed = await api.get('/v1/parse', queryParameters: {'url': raw});
-      final u = (parsed is Map ? parsed['url'] : null)?.toString().trim() ?? '';
-      if (isValidPlayUrl(u)) {
-        final playable = await _extractPlayableFromPage(u);
-        if (isValidPlayUrl(playable)) return playable;
-        return u;
-      }
-    } catch (_) {}
-  }
-
-  // 4) 直连源兜底：原始地址（必要时从分享页提取真实媒体地址）
+  // 直连源兜底：原始地址（必要时从分享页提取真实媒体地址）
   if (isValidPlayUrl(raw)) {
     if (!needsParse) {
       final playable = await _extractPlayableFromPage(raw);
       if (isValidPlayUrl(playable)) return playable;
     }
-    // 即使标记为需解析，原始地址若本身是媒体也可尝试
     if (_looksLikeDirectMediaUrl(raw)) return raw;
     return raw;
   }
