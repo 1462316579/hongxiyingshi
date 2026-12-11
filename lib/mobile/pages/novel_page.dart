@@ -1378,10 +1378,17 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final t = target.clamp(0, (_flatPages.length - 1).clamp(0, 999999));
     if (_turnMode == _ReaderTurnMode.simulation) {
       if (!_turnableController.hasClients) return;
-      if (animate) {
-        _turnableController.animateToPage(t);
-      } else {
+      if (!animate) {
         _turnableController.jumpToPage(t);
+        return;
+      }
+      final current = _turnableController.currentPageIndex;
+      if (t == current + 1) {
+        _turnableController.nextPage();
+      } else if (t == current - 1) {
+        _turnableController.previousPage();
+      } else {
+        _turnableController.animateToPage(t);
       }
       return;
     }
