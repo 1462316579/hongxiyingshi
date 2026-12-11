@@ -154,6 +154,8 @@ class DownloadManager extends ChangeNotifier {
     _cancelTokens[key]?.cancel();
     _cancelTokens.remove(key);
     task.status = 'paused';
+    task.speed = 0;
+    task.speedSamples.clear();
     notifyListeners();
   }
 
@@ -297,18 +299,27 @@ class DownloadManager extends ChangeNotifier {
         int completed = 0;
         bool hasError = false;
         List<Future<void>> futures = [];
-        int lastFileSize = 0;
-        DateTime lastTime = DateTime.now();
-        void updateSpeed() {
+        int completedBytesBase = 0;
+        int speedBaseBytes = task.fileSize;
+        DateTime speedBaseTime = DateTime.now();
+        DateTime lastNotify = DateTime.now();
+        final inFlightBytes = <int, int>{};
+
+        void tickSpeed({bool forceNotify = false}) {
           final now = DateTime.now();
-          final diff = now.difference(lastTime).inMilliseconds;
-          if (diff > 0) {
-            task.speed = ((task.fileSize - lastFileSize) * 1000 / diff).clamp(
-              0,
-              double.infinity,
-            );
-            lastFileSize = task.fileSize;
-            lastTime = now;
+          final speedDiffMs = now.difference(speedBaseTime).inMilliseconds;
+          if (speedDiffMs >= 1000) {
+            final delta = task.fileSize - speedBaseBytes;
+            task.speed = (delta * 1000 / speedDiffMs).clamp(0, double.infinity);
+            task.speedSamples.add(task.speed);
+            if (task.speedSamples.length > 10) {
+              task.speedSamples.removeAt(0);
+            }
+            speedBaseBytes = task.fileSize;
+            speedBaseTime = now;
+          }
+          if (forceNotify || now.difference(lastNotify).inMilliseconds >= 500) {
+            lastNotify = now;
             notifyListeners();
           }
         }
@@ -324,34 +335,56 @@ class DownloadManager extends ChangeNotifier {
           int retry = 0;
           while (retry < 3) {
             try {
-              final before = File(savePath).existsSync()
-                  ? File(savePath).lengthSync()
-                  : 0;
+              int lastReceived = 0;
               await dio.download(
                 url,
                 savePath,
                 options: Options(headers: _headers(task)),
                 cancelToken: cancelToken,
                 onReceiveProgress: (received, total) {
-                  final current = File(savePath).existsSync()
-                      ? File(savePath).lengthSync()
-                      : 0;
-                  task.fileSize += (current - before);
-                  updateSpeed();
-                  task.speedSamples.add(task.speed);
-                  if (task.speedSamples.length > 10) {
-                    task.speedSamples.removeAt(0);
+                  if (received > lastReceived) {
+                    lastReceived = received;
+                    inFlightBytes[i] = received;
+                    final inFlightSum = inFlightBytes.values.fold<int>(
+                      0,
+                      (a, b) => a + b,
+                    );
+                    task.fileSize = completedBytesBase + inFlightSum;
                   }
+                  final segProgress = (total > 0 && received >= 0)
+                      ? (received / total).clamp(0.0, 1.0)
+                      : 0.0;
+                  task.progress = tsUrls.isEmpty
+                      ? 0
+                      : ((completed + segProgress) / tsUrls.length).clamp(
+                          0.0,
+                          0.999,
+                        );
+                  tickSpeed();
                 },
               );
+              // 分片完成后用实际文件大小校准
+              final actual = File(savePath).existsSync()
+                  ? File(savePath).lengthSync()
+                  : lastReceived;
+              completedBytesBase += actual;
+              inFlightBytes.remove(i);
+              task.fileSize =
+                  completedBytesBase +
+                  inFlightBytes.values.fold<int>(0, (a, b) => a + b);
               break;
             } catch (e) {
+              inFlightBytes.remove(i);
+              task.fileSize =
+                  completedBytesBase +
+                  inFlightBytes.values.fold<int>(0, (a, b) => a + b);
               retry++;
               appLog('[M3U8] 分片下载失败: $url, 第$retry次, $e');
               if (retry >= 3) {
                 hasError = true;
                 task.status = 'failed';
                 task.error = '分片下载失败: ${tsUrls[i]}';
+                task.speed = 0;
                 notifyListeners();
                 return;
               }
@@ -361,7 +394,7 @@ class DownloadManager extends ChangeNotifier {
           completed++;
           task.completedSegments = completed;
           task.progress = completed / tsUrls.length;
-          notifyListeners();
+          tickSpeed(forceNotify: true);
           await startNext();
         }
 
@@ -402,8 +435,10 @@ class DownloadManager extends ChangeNotifier {
           } catch (_) {}
           task.status = 'completed';
           task.progress = 1.0;
+          task.speed = 0;
           task.savePath = mergedPath;
           task.totalFileSize = await mergedFile.length();
+          task.fileSize = task.totalFileSize;
           notifyListeners();
         } else if (hasError) {
           task.status = 'failed';
@@ -434,32 +469,45 @@ class DownloadManager extends ChangeNotifier {
           if (contentLength != null) {
             task.totalFileSize = int.tryParse(contentLength) ?? 0;
           }
-        } catch (e) {
+        } catch (_) {
           task.totalFileSize = 0;
         }
         notifyListeners();
       }
-      int lastReceived = 0;
-      DateTime lastTime = DateTime.now();
+      int speedBaseBytes = downloaded;
+      DateTime speedBaseTime = DateTime.now();
+      DateTime lastNotify = DateTime.now();
       final response = await dio.download(
         task.url,
         savePath,
         onReceiveProgress: (received, total) {
-          if (total != -1) {
-            task.progress = (received + downloaded) / (total + downloaded);
-            task.fileSize = received + downloaded;
-            final now = DateTime.now();
-            final diff = now.difference(lastTime).inMilliseconds;
-            if (diff > 0) {
-              task.speed = ((received - lastReceived) * 1000 / diff).clamp(
-                0,
-                double.infinity,
-              );
-              lastReceived = received;
-              lastTime = now;
-              task.speedSamples.add(task.speed);
-              if (task.speedSamples.length > 10) task.speedSamples.removeAt(0);
+          final currentTotal = total > 0
+              ? (total + downloaded)
+              : task.totalFileSize;
+          task.fileSize = received + downloaded;
+          if (currentTotal > 0) {
+            task.totalFileSize = currentTotal;
+            task.progress = (task.fileSize / currentTotal).clamp(0.0, 1.0);
+          } else {
+            // 未知总大小：保留已下载量，进度显示为不确定前的小幅占位
+            task.progress = 0;
+          }
+
+          final now = DateTime.now();
+          final speedDiffMs = now.difference(speedBaseTime).inMilliseconds;
+          if (speedDiffMs >= 1000) {
+            final delta = task.fileSize - speedBaseBytes;
+            task.speed = (delta * 1000 / speedDiffMs).clamp(0, double.infinity);
+            task.speedSamples.add(task.speed);
+            if (task.speedSamples.length > 10) {
+              task.speedSamples.removeAt(0);
             }
+            speedBaseBytes = task.fileSize;
+            speedBaseTime = now;
+          }
+
+          if (now.difference(lastNotify).inMilliseconds >= 500) {
+            lastNotify = now;
             notifyListeners();
           }
         },
@@ -479,12 +527,17 @@ class DownloadManager extends ChangeNotifier {
       if (response.statusCode == 200 || response.statusCode == 206) {
         task.progress = 1.0;
         task.fileSize = await file.length();
+        task.totalFileSize = task.fileSize > 0
+            ? task.fileSize
+            : task.totalFileSize;
+        task.speed = 0;
         task.status = 'completed';
         notifyListeners();
       } else {
         throw StateError('下载失败，HTTP ${response.statusCode}');
       }
     } on DioException catch (e) {
+      task.speed = 0;
       if (CancelToken.isCancel(e)) {
         task.status = 'paused';
       } else {
@@ -493,6 +546,7 @@ class DownloadManager extends ChangeNotifier {
       }
       notifyListeners();
     } catch (e) {
+      task.speed = 0;
       task.status = 'failed';
       task.error = e.toString();
       notifyListeners();
