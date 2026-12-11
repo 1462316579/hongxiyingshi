@@ -798,9 +798,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   Future<void> _bootstrap() async {
     if (_sources.isNotEmpty) {
       setState(() => _loadingDetail = false);
-      await _ensureChapterLoaded(_currentIndex);
-      if (_currentIndex + 1 < _chapters.length)
-        _ensureChapterLoaded(_currentIndex + 1);
+      await _ensureChapterLoaded(_currentIndex, preloadAhead: true);
       _loadFavorite();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final hasProgress = widget.initialProgress > 0 || _chapterProgress > 0;
@@ -835,9 +833,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         if (_currentIndex >= _chapters.length) _currentIndex = 0;
         _markPaginationDirty();
       });
-      await _ensureChapterLoaded(_currentIndex);
-      if (_currentIndex + 1 < _chapters.length)
-        _ensureChapterLoaded(_currentIndex + 1);
+      await _ensureChapterLoaded(_currentIndex, preloadAhead: true);
       _loadFavorite();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final hasProgress = widget.initialProgress > 0 || _chapterProgress > 0;
@@ -1101,10 +1097,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     _paginationVersion++;
   }
 
-  Future<void> _ensureChapterLoaded(int index) async {
+  Future<void> _ensureChapterLoaded(int index, {bool preloadAhead = false}) async {
     if (index < 0 || index >= _chapters.length) return;
-    if (_contentCache.containsKey(index) || _loadingChapters.contains(index))
+    if (_contentCache.containsKey(index) || _loadingChapters.contains(index)) {
+      if (preloadAhead) _preloadNextChapters(index);
       return;
+    }
     _loadingChapters.add(index);
     final chapter = _chapters[index];
     try {
@@ -1117,19 +1115,22 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       ).trim();
       _contentCache[index] = cleaned.isEmpty ? _kLoadError : cleaned;
       _markPaginationDirty();
-      // 预加载相邻章节，跨章节翻页时避免空白/跳变
-      if (index + 1 < _chapters.length) {
-        unawaited(_ensureChapterLoaded(index + 1));
-      }
-      if (index - 1 >= 0) {
-        unawaited(_ensureChapterLoaded(index - 1));
-      }
+      if (preloadAhead) _preloadNextChapters(index);
     } catch (_) {
       _contentCache[index] = _kLoadError;
       _markPaginationDirty();
     } finally {
       _loadingChapters.remove(index);
       if (mounted) setState(() {});
+    }
+  }
+
+  void _preloadNextChapters(int index) {
+    // 只预加载后两章，避免卡顿
+    for (final next in [index + 1, index + 2]) {
+      if (next >= 0 && next < _chapters.length && !_contentCache.containsKey(next) && !_loadingChapters.contains(next)) {
+        unawaited(_ensureChapterLoaded(next));
+      }
     }
   }
 
@@ -2186,9 +2187,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                 _currentIndex != ci ||
                 (_chapterProgress - newProgress).abs() > 0.001;
             if (!changed) {
-              _ensureChapterLoaded(ci);
-              if (ci + 1 < _chapters.length) _ensureChapterLoaded(ci + 1);
-              if (ci - 1 >= 0) _ensureChapterLoaded(ci - 1);
+              _ensureChapterLoaded(ci, preloadAhead: true);
               return;
             }
             setState(() {
@@ -2200,16 +2199,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               }
             });
             _saveHistory(ci, progress: _chapterProgress);
-            _ensureChapterLoaded(ci);
-            if (ci + 1 < _chapters.length) _ensureChapterLoaded(ci + 1);
-            if (ci - 1 >= 0) _ensureChapterLoaded(ci - 1);
-            // 靠近章节边界时提前预加载相邻章节，避免翻页时出现空白/卡顿
-            if (inCh >= (total - 2) && ci + 1 < _chapters.length) {
-              _ensureChapterLoaded(ci + 1);
-            }
-            if (inCh <= 1 && ci - 1 >= 0) {
-              _ensureChapterLoaded(ci - 1);
-            }
+            _ensureChapterLoaded(ci, preloadAhead: true);
           },
           itemBuilder: (context, i) {
             Widget buildPage(int idx) {
