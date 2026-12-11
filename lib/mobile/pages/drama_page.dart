@@ -1340,10 +1340,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       },
       onTap: () {
         final c = _controller;
-        if (c == null || !c.value.isInitialized) {
-          _openDetail();
-          return;
-        }
+        if (c == null || !c.value.isInitialized) return;
         if (c.value.isPlaying) {
           c.pause();
           setState(() => _userPaused = true);
