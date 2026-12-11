@@ -191,6 +191,24 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         ),
       );
     }
+    if (_modules['drama'] == true) {
+      entries.add(
+        _NavEntry(
+          label: '短剧',
+          page: DramaPage(
+            asTab: true,
+            tabActive: _selectedTab == '短剧',
+            onFeedModeChanged: (isFeed) {
+              if (_isDramaFeedMode != isFeed && mounted) {
+                setState(() => _isDramaFeedMode = isFeed);
+              }
+            },
+          ),
+          icon: AppIcons.drama,
+          activeIcon: AppIcons.dramaSelected,
+        ),
+      );
+    }
     if (_modules['novel'] == true) {
       entries.add(
         _NavEntry(
@@ -212,24 +230,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       );
     }
 
-    if (_modules['drama'] == true) {
-      entries.add(
-        _NavEntry(
-          label: '短剧',
-          page: DramaPage(
-            asTab: true,
-            tabActive: _selectedTab == '短剧',
-            onFeedModeChanged: (isFeed) {
-              if (_isDramaFeedMode != isFeed && mounted) {
-                setState(() => _isDramaFeedMode = isFeed);
-              }
-            },
-          ),
-          icon: AppIcons.drama,
-          activeIcon: AppIcons.dramaSelected,
-        ),
-      );
-    }
     entries.add(
       _NavEntry(
         label: '我的',
@@ -299,15 +299,15 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         if (showWatchTogetherFab)
           Positioned(
             right: 16,
-            bottom: isDesktopPlatform ? 24 : 88,
+            bottom: isDesktopPlatform ? 24 : 24,
             child: SafeArea(
               child: GestureDetector(
                 onTap: () => context.pushSafe(
                   MaterialPageRoute(builder: (_) => const WatchTogetherPage()),
                 ),
                 child: Container(
-                  width: 54,
-                  height: 54,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: const LinearGradient(
@@ -318,19 +318,12 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFFFF6FAE).withValues(alpha: 0.35),
-                        blurRadius: 12,
+                        blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.people_alt_rounded, color: Colors.white, size: 22),
-                      SizedBox(height: 2),
-                      Text('一起看', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+                  child: const Icon(Icons.people_alt_rounded, color: Colors.white, size: 24),
                 ),
               ),
             ),
