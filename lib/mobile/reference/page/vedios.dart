@@ -5961,21 +5961,35 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         String label,
                         bool selected,
                         VoidCallback onTap,
-                      ) => ChoiceChip(
-                        label: Text(label),
-                        selected: selected,
-                        onSelected: (_) => onTap(),
-                        selectedColor: _primaryColor,
-                        labelStyle: TextStyle(
-                          color: selected ? Colors.white : Colors.white70,
-                          fontSize: 12,
+                      ) => GestureDetector(
+                        onTap: onTap,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? _primaryColor
+                                : Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: selected
+                                  ? _primaryColor
+                                  : Colors.white.withValues(alpha: 0.18),
+                            ),
+                          ),
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              color: selected ? Colors.white : Colors.white70,
+                              fontSize: 13,
+                              fontWeight: selected
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                          ),
                         ),
-                        backgroundColor: Colors.white12,
-                        side: BorderSide(
-                          color: selected ? _primaryColor : Colors.white24,
-                        ),
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
                       );
                       return SafeArea(
                         left: false,
