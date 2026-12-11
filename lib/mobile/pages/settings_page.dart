@@ -64,8 +64,6 @@ class _SettingsPageState extends State<SettingsPage> {
     await CachedNetworkImage.evictFromCache('');
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
-    if (!mounted) return;
-    showGlassMessage(context, '图片缓存已清理');
   }
 
   Future<void> _clearLocalData() async {
