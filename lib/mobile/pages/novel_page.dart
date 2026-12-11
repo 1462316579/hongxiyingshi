@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:volume_controller/volume_controller.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/app_config.dart';
 import '../core/api/mobile_api.dart';
@@ -536,6 +537,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       }
     }
     _enterImmersive();
+    try {
+      WakelockPlus.enable();
+    } catch (_) {}
     _scrollController.addListener(_onScroll);
     _mediaChannel.setMethodCallHandler(_handleNativeVolumeKey);
     HardwareKeyboard.instance.addHandler(_handleVolumeKey);
@@ -701,6 +705,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
     _saveHistory(_currentIndex);
+    try {
+      WakelockPlus.disable();
+    } catch (_) {}
     _exitImmersive();
     _pageController?.dispose();
     _scrollController.dispose();
