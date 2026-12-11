@@ -2357,9 +2357,20 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     if (_pageController!.position.haveDimensions) {
                       pagePos = _pageController!.page ?? pagePos;
                     }
-                    final delta = pagePos - i; // >0 当前页向左翻走
+                    final delta = pagePos - i;
 
-                    // 向后翻：当前页卷起，露出后方下一页（由 PageView 自身布局显示）。
+                    // 下一页保持静止在下面，当前页卷起露出下一页（不从右往左滑入）
+                    if (delta < 0 && delta >= -1) {
+                      return Transform.translate(
+                        offset: Offset(
+                          -delta * MediaQuery.of(context).size.width,
+                          0,
+                        ),
+                        child: ClipRect(child: c!),
+                      );
+                    }
+
+                    // 当前页向前翻走：卷起效果
                     if (delta > 0 && delta < 1) {
                       final p = delta.clamp(0.0, 1.0);
                       return ClipRect(
