@@ -609,7 +609,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
 
     _initBatteryAndTime();
-    _fetchWatchingCount();
+    // 首次观看人数延后获取，避免进页瞬间并发请求过多
+    Future<void>.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted) _fetchWatchingCount();
+    });
     _watchingTimer = Timer.periodic(
       Duration(minutes: 4),
       (_) => _fetchWatchingCount(),
@@ -1073,20 +1076,24 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             _currentEpisodeIndex = episodeIndex;
           });
         }
-        // 进入详情页自动播放（不需要点击封面）——延后到首帧后，避免阻塞页面进入
+        // 进入详情页自动播放（不需要点击封面）——延后到页面稳定后再启动，避免进页卡顿
         if (!_autoStartedPlayback &&
             _playFromList.isNotEmpty &&
             _playUrlsList.isNotEmpty) {
           _autoStartedPlayback = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            Future<void>.delayed(const Duration(milliseconds: 250), () {
-              if (mounted) _startPlayback();
+            Future<void>.delayed(const Duration(milliseconds: 800), () {
+              if (mounted &&
+                  !_isPlayerInitializing &&
+                  _videoPlayerController == null) {
+                _startPlayback();
+              }
             });
           });
         }
 
         // 获取评论（延后，避免与首屏渲染/播放初始化争抢主线程）
-        Future<void>.delayed(const Duration(milliseconds: 400), () {
+        Future<void>.delayed(const Duration(milliseconds: 1200), () {
           if (mounted) _fetchComments();
         });
       } else {
