@@ -444,17 +444,17 @@ class _ModuleContentListState extends State<ModuleContentList> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_showExtendAreaLangYear &&
-              (_extendOptions['area'] ?? []).isNotEmpty) ...[
-            row(_selectedArea, _extendOptions['area']!, (v) {
-              setState(() => _selectedArea = v);
+          if ((_extendOptions['class'] ?? []).isNotEmpty) ...[
+            row(_selectedClass, _extendOptions['class']!, (v) {
+              setState(() => _selectedClass = v);
               _load(refresh: true);
             }),
             const SizedBox(height: 6),
           ],
-          if ((_extendOptions['class'] ?? []).isNotEmpty) ...[
-            row(_selectedClass, _extendOptions['class']!, (v) {
-              setState(() => _selectedClass = v);
+          if (_showExtendAreaLangYear &&
+              (_extendOptions['area'] ?? []).isNotEmpty) ...[
+            row(_selectedArea, _extendOptions['area']!, (v) {
+              setState(() => _selectedArea = v);
               _load(refresh: true);
             }),
             const SizedBox(height: 6),
