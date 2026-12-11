@@ -248,13 +248,16 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
       if (!mounted) return;
       setState(() => _handling = false);
 
-      final found = await _controller.analyzeImage(image.path);
+      final capture = await _controller.analyzeImage(image.path);
       if (!mounted) return;
-      if (found != true) {
+      final hasCode = capture != null && capture.barcodes.any((b) => (b.rawValue ?? '').isNotEmpty);
+      if (!hasCode) {
         showGlassMessage(context, '未识别到二维码');
         await _resetScanner();
+      } else {
+        // 兼容不同版本：有的版本会触发 onDetect，有的仅返回结果
+        await _onDetect(capture);
       }
-      // found==true 时由 onDetect 处理
     } catch (error) {
       if (mounted) {
         showGlassMessage(
@@ -314,7 +317,7 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
           MobileScanner(
             controller: _controller,
             onDetect: _onDetect,
-            errorBuilder: (context, error, child) {
+            errorBuilder: (context, error) {
               return _CameraError(error: error, onRetry: _retryCamera);
             },
           )
@@ -449,7 +452,7 @@ class _CameraError extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                '相机启动失败：${error.errorCode}\n${error.errorDetails?.message ?? '请检查系统相机权限后重试'}',
+                '相机启动失败：${error.errorCode.name}\n${error.errorDetails?.message ?? '请检查系统相机权限后重试'}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 13,
