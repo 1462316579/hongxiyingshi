@@ -3,7 +3,7 @@ import 'package:idsfun/mobile/core/app_log.dart';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -12,13 +12,42 @@ import '../page/download_page.dart';
 
 /// 下载任务支持四类内容：
 /// 1=剧集/视频，13=短剧，12=漫画，2=小说。
-class DownloadManager extends ChangeNotifier {
+class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
   static final DownloadManager _instance = DownloadManager._internal();
   factory DownloadManager() => _instance;
-  DownloadManager._internal();
+  DownloadManager._internal() {
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   final List<DownloadTask> _tasks = [];
   final Map<String, CancelToken> _cancelTokens = {};
+  final Set<String> _autoRetrying = <String>{};
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _resumeInterruptedDownloads();
+    }
+  }
+
+  void _resumeInterruptedDownloads() {
+    for (final task in List<DownloadTask>.from(_tasks)) {
+      if (task.status == 'failed') {
+        final err = task.error.toLowerCase();
+        final transient =
+            err.contains('timeout') ||
+            err.contains('connection') ||
+            err.contains('closed') ||
+            err.contains('network') ||
+            err.contains('socket') ||
+            err.contains('reset') ||
+            err.contains('http');
+        if (transient) {
+          resumeTask(task);
+        }
+      }
+    }
+  }
 
   List<DownloadTask> get tasks => List.unmodifiable(_tasks);
 
@@ -540,11 +569,27 @@ class DownloadManager extends ChangeNotifier {
       task.speed = 0;
       if (CancelToken.isCancel(e)) {
         task.status = 'paused';
+        notifyListeners();
       } else {
+        final msg = e.message ?? e.toString();
+        final transient = e.type != DioExceptionType.badResponse;
+        if (transient && !_autoRetrying.contains(key)) {
+          _autoRetrying.add(key);
+          task.status = 'downloading';
+          task.error = '网络中断，正在重试...';
+          notifyListeners();
+          await Future.delayed(const Duration(seconds: 2));
+          _autoRetrying.remove(key);
+          if (task.status == 'downloading') {
+            _startDownload(task);
+          }
+          return;
+        }
+        _autoRetrying.remove(key);
         task.status = 'failed';
-        task.error = e.message ?? e.toString();
+        task.error = msg;
+        notifyListeners();
       }
-      notifyListeners();
     } catch (e) {
       task.speed = 0;
       task.status = 'failed';

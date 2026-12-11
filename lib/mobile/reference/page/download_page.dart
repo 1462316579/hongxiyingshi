@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 
 import 'package:flutter/material.dart';
@@ -243,202 +241,83 @@ class _DownloadPageState extends State<DownloadPage> {
     );
   }
 
-  // 正在下载的块
+  // 正在下载的块（不显示进度，点击进入详情页）
   Widget _buildDownloadingBlock(
     BuildContext context,
     DownloadTask task, {
     bool edit = false,
   }) {
-    // 速度、文件大小用真实数据
-    String speed = task.getSmoothSpeed() > 0
-        ? _formatSpeed(task.getSmoothSpeed())
-        : '--';
-    String fileSize;
-    if (task.isDirectoryBundle || task.totalFileSize == 0) {
-      fileSize = _formatFileSize(task.fileSize);
-    } else {
-      fileSize =
-          '${_formatFileSize(task.fileSize)}/${_formatFileSize(task.totalFileSize)}';
-    }
-    int downloadingCount = DownloadManager().tasks
+    final downloadingCount = DownloadManager().tasks
         .where(
           (t) =>
               t.status == 'downloading' ||
               t.status == 'paused' ||
-              t.status == 'waiting',
+              t.status == 'waiting' ||
+              t.status == 'failed',
         )
         .length;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 70,
-            height: 110,
-            child: RepaintBoundary(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          context.pushSafe(
+            MaterialPageRoute(builder: (_) => const DownloadingTasksPage()),
+          );
+        },
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 70,
+              height: 110,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // 图片
-                    CachedNetworkImage(
-                      imageUrl: task.vodPic,
-                      fit: BoxFit.cover,
-                    ),
-                    // 高斯模糊
-                    BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                      child: Container(color: Colors.transparent),
-                    ),
-                    // 居中白字
-                    Center(
-                      child: Text(
-                        '$downloadingCount个内容',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          shadows: [
-                            Shadow(color: Colors.black54, blurRadius: 4),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                child: CachedNetworkImage(
+                  imageUrl: task.vodPic,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) =>
+                      Container(color: Colors.grey[200]),
                 ),
               ),
             ),
-          ),
-          SizedBox(width: 12),
-          // 右侧信息和操作按钮
-          Expanded(
-            child: Row(
-              children: [
-                // 信息区始终不动
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // vod_name
-                        Text(
-                          task.vodName,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        SizedBox(height: 2),
-                        // 剧集/章节
-                        Text(
-                          '${task.moduleLabel} · ${task.episode}',
-                          style: TextStyle(fontSize: 13, color: Colors.grey),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (task.status == 'failed' && task.error.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              task.error,
-                              style: TextStyle(fontSize: 12, color: Colors.red),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        SizedBox(height: 8),
-                        // 速度+文件大小
-                        Row(
-                          children: [
-                            Text(
-                              speed,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[700],
-                              ),
-                            ),
-                            Spacer(),
-                            Text(
-                              fileSize,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[700],
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 8),
-                        // 进度条
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: task.progress,
-                            minHeight: 8,
-                            backgroundColor: Colors.grey[200],
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              kPrimaryColor,
-                            ),
-                          ),
-                        ),
-                      ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    task.vodName,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                // 编辑模式下右侧操作，动画滑入
-                AnimatedSlide(
-                  offset: edit ? Offset(0, 0) : Offset(1.2, 0),
-                  duration: Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 1,
-                        height: 48,
-                        color: Colors.grey[300],
-                        margin: EdgeInsets.symmetric(horizontal: 4),
-                      ),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          IconButton(
-                            icon: Icon(
-                              task.status == 'paused'
-                                  ? Icons.play_arrow
-                                  : Icons.pause,
-                            ),
-                            tooltip: task.status == 'paused' ? '继续' : '暂停',
-                            onPressed: () {
-                              if (task.status == 'paused') {
-                                DownloadManager().resumeTask(task);
-                              } else {
-                                DownloadManager().pauseTask(task);
-                              }
-                            },
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.cancel),
-                            tooltip: '取消任务',
-                            onPressed: () {
-                              DownloadManager().removeTask(task);
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
+                  const SizedBox(height: 6),
+                  Text(
+                    '$downloadingCount 个内容正在缓存',
+                    style: TextStyle(fontSize: 13, color: Colors.grey[700]),
                   ),
-                ),
-              ],
+                  if (task.status == 'failed' && task.error.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        task.error,
+                        style: const TextStyle(fontSize: 12, color: Colors.red),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+            Icon(Icons.chevron_right, color: Colors.grey[500]),
+          ],
+        ),
       ),
     );
   }
@@ -565,13 +444,6 @@ class _DownloadPageState extends State<DownloadPage> {
         ],
       ),
     );
-  }
-
-  // 格式化速度
-  String _formatSpeed(double speed) {
-    if (speed < 1024) return '${speed.toStringAsFixed(0)} B/s';
-    if (speed < 1024 * 1024) return '${(speed / 1024).toStringAsFixed(1)} KB/s';
-    return '${(speed / 1024 / 1024).toStringAsFixed(2)} MB/s';
   }
 
   // 格式化文件大小

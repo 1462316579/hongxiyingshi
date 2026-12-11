@@ -450,6 +450,209 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
   }
 }
 
+class DownloadingTasksPage extends StatelessWidget {
+  const DownloadingTasksPage({super.key});
+
+  String _formatSpeed(double speed) {
+    if (speed < 1024) return '${speed.toStringAsFixed(0)} B/s';
+    if (speed < 1024 * 1024) return '${(speed / 1024).toStringAsFixed(1)} KB/s';
+    return '${(speed / 1024 / 1024).toStringAsFixed(2)} MB/s';
+  }
+
+  String _formatFileSize(int size) {
+    if (size < 1024) return '$size B';
+    if (size < 1024 * 1024) return '${(size / 1024).toStringAsFixed(1)} KB';
+    if (size < 1024 * 1024 * 1024) {
+      return '${(size / 1024 / 1024).toStringAsFixed(2)} MB';
+    }
+    return '${(size / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: DownloadManager(),
+      builder: (context, _) {
+        final tasks = DownloadManager().tasks
+            .where(
+              (t) =>
+                  t.status == 'downloading' ||
+                  t.status == 'paused' ||
+                  t.status == 'waiting' ||
+                  t.status == 'failed',
+            )
+            .toList();
+        return Scaffold(
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF14122B)
+              : const Color(0xFFF6F7FB),
+          appBar: AppBar(title: const Text('正在下载'), centerTitle: true),
+          body: tasks.isEmpty
+              ? const Center(child: Text('暂无正在下载的任务'))
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                  itemCount: tasks.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final task = tasks[index];
+                    final pct = (task.progress * 100)
+                        .clamp(0, 100)
+                        .toStringAsFixed(0);
+                    final speed = task.getSmoothSpeed() > 0
+                        ? _formatSpeed(task.getSmoothSpeed())
+                        : '--';
+                    final size =
+                        (task.isDirectoryBundle || task.totalFileSize == 0)
+                        ? _formatFileSize(task.fileSize)
+                        : '${_formatFileSize(task.fileSize)}/${_formatFileSize(task.totalFileSize)}';
+                    final statusText = switch (task.status) {
+                      'failed' => '失败',
+                      'paused' => '已暂停',
+                      'waiting' => '等待中',
+                      _ => '下载中',
+                    };
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: CachedNetworkImage(
+                              imageUrl: task.vodPic,
+                              width: 64,
+                              height: 90,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) => Container(
+                                width: 64,
+                                height: 90,
+                                color: Colors.grey[200],
+                                child: const Icon(Icons.broken_image),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  task.vodName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  task.episode,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey[700],
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                LinearProgressIndicator(
+                                  value: task.progress,
+                                  minHeight: 6,
+                                  backgroundColor: Colors.grey[200],
+                                  color: task.status == 'failed'
+                                      ? Colors.red
+                                      : Colors.blue,
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Text(
+                                      '$statusText $pct%',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: task.status == 'failed'
+                                            ? Colors.red
+                                            : Colors.grey[700],
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      speed,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey[700],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  size,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                                if (task.status == 'failed' &&
+                                    task.error.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      task.error,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.red,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: Icon(
+                                  task.status == 'paused'
+                                      ? Icons.play_arrow
+                                      : Icons.pause,
+                                ),
+                                onPressed: () {
+                                  if (task.status == 'paused' ||
+                                      task.status == 'failed') {
+                                    DownloadManager().resumeTask(task);
+                                  } else {
+                                    DownloadManager().pauseTask(task);
+                                  }
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close),
+                                onPressed: () =>
+                                    DownloadManager().removeTask(task),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        );
+      },
+    );
+  }
+}
+
 class _LocalNovelPage extends StatelessWidget {
   final String title;
   final String text;
