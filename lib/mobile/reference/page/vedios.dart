@@ -1491,6 +1491,103 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
   }
 
+  void _showSourceSwitchSheet() {
+    if (_playFromList.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('暂无可用线路')),
+      );
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E212B) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '切换线路',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : const Color(0xFF111827),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: List.generate(_playFromList.length, (i) {
+                    final selected = i == _currentPlayFromIndex;
+                    final name = _playFromList[i].toString();
+                    return ChoiceChip(
+                      label: Text(name),
+                      selected: selected,
+                      onSelected: (_) {
+                        Navigator.of(ctx).pop();
+                        _switchPlaySource(i);
+                      },
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _switchPlaySource(int index) async {
+    if (index < 0 || index >= _playFromList.length) return;
+    if (index == _currentPlayFromIndex) return;
+    final episodes = (index < _playUrlsList.length)
+        ? _playUrlsList[index]
+        : const <Map<String, String>>[];
+    if (episodes.isEmpty) return;
+    final nextEpisode = _currentEpisodeIndex.clamp(0, episodes.length - 1);
+    final rawUrl = episodes[nextEpisode]['url'] ?? '';
+    if (rawUrl.isEmpty) return;
+
+    setState(() {
+      _currentPlayFromIndex = index;
+      _currentEpisodeIndex = nextEpisode;
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final result = await _resolvePlayUrl(rawUrl, _playFromList[index]);
+      final realUrl = result['url'] as String;
+      final headers = (result['headers'] as Map<String, String>?) ?? {};
+      await _initializePlayer(
+        realUrl,
+        rawUrl: result['rawUrl'] ?? rawUrl,
+        episodeIndex: nextEpisode,
+        playFromIndex: index,
+        headers: headers,
+      );
+    } catch (e) {
+      appLog('切换线路失败: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = '切换线路失败';
+        });
+      }
+    }
+  }
+
   /// 用户主动点击播放时调用：解析当前选中集数并初始化播放器。
   Future<void> _startPlayback() async {
     if (_isPlayerInitializing) return;
@@ -4739,8 +4836,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                   ],
                 ),
                 const SizedBox(height: 18),
-                Row(
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 8,
                   children: [
+                    actionItem(
+                      icon: Icons.swap_horiz_rounded,
+                      label: '换源',
+                      onTap: _showSourceSwitchSheet,
+                    ),
                     actionItem(
                       icon: _isFavorited
                           ? AppIcons.favoriteOn
