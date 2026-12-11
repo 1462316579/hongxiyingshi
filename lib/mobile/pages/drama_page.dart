@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../core/api/mobile_api.dart';
 import '../core/app_config.dart';
 import '../core/models/paged.dart';
+import '../core/models/json_utils.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
 import '../reference/models/banner_model.dart';
@@ -77,11 +78,34 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   Future<void> _bootstrap({bool refresh = false}) async {
-    await Future.wait([
-      _loadCategories(),
-      _loadBanners(),
-      _loadItems(refresh: refresh || _items.isEmpty),
-    ]);
+    // 聚合接口优先：一次请求拿到分类+轮播，减少卡顿
+    try {
+      setState(() => _loadingBanners = true);
+      final boot = await _api.fetchBootstrap(mid: AppConfig.dramaMid);
+      if (!mounted) return;
+      final cats = asList(boot['categories'])
+          .whereType<Map>()
+          .map((m) => asMap(m))
+          .toList();
+      final banners = asList(boot['banners'])
+          .whereType<Map>()
+          .map((m) => BannerModel(
+                vodId: asInt(m['vod_id']),
+                vodName: asString(m['vod_name']),
+                imageUrl: asString(m['image_url']),
+              ))
+          .where((b) => b.imageUrl.trim().isNotEmpty)
+          .toList();
+      setState(() {
+        _categories = cats;
+        _banners = banners;
+        _loadingBanners = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingBanners = false);
+      await Future.wait([_loadCategories(), _loadBanners()]);
+    }
+    await _loadItems(refresh: refresh || _items.isEmpty);
   }
 
   Future<void> _loadCategories() async {

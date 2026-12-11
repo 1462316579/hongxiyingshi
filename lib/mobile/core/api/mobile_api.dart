@@ -51,6 +51,13 @@ class MobileApi {
 
   // ---------------------------------------------------------------- 首页
 
+  Future<Map<String, dynamic>> fetchBootstrap({int? mid}) async {
+    final data = await _client.get('/v1/bootstrap', query: {
+      if (mid != null) 'mid': mid,
+    });
+    return asMap(data);
+  }
+
   Future<List<BannerItem>> fetchBanners({int limit = 8}) async {
     final data = await _client.get('/v1/banners', query: {'limit': limit});
     final items = BannerItem.listFrom(data);
