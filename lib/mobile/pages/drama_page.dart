@@ -99,7 +99,8 @@ Future<String> _resolveDramaPlayUrl(
       customParseUrl: parseUrl.isNotEmpty ? parseUrl : null,
       needsParse: needsParse,
       from: from,
-      module: 'vod',
+      module: 'drama',
+      mid: 13,
     );
     final v = (resolved ?? '').trim();
     if (isValidPlayUrl(v)) {
@@ -116,7 +117,7 @@ Future<String> _resolveDramaPlayUrl(
       customParseUrl: parseUrl.isNotEmpty ? parseUrl : null,
       needsParse: true,
       from: from,
-      module: 'vod',
+      module: 'drama',
       mid: 13,
     );
     final u = parsed.url.trim();

@@ -50,6 +50,7 @@ Future<String?> resolveWithSniff(
   bool needsParse = false,
   String? from,
   String module = 'vod',
+  int? mid,
 }) async {
   final resolved = await api.resolvePlayDetailed(
     rawUrl,
@@ -57,6 +58,7 @@ Future<String?> resolveWithSniff(
     needsParse: needsParse,
     from: from,
     module: module,
+    mid: mid,
   );
   if (resolved.sniff && isValidPlayUrl(resolved.sniffUrl)) {
     if (!context.mounted) return null;

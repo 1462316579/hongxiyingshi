@@ -204,6 +204,8 @@ class MobileApi {
             ? 2
             : module == 'comic' || module == 'manga'
             ? 12
+            : module == 'drama'
+            ? 13
             : 1);
     query['mid'] = resolvedMid;
     ResolvedPlay? parseOne(dynamic data) {
