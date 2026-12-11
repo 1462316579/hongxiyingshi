@@ -20,6 +20,7 @@ import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
+import '../widgets/app_loading_gif.dart';
 import 'detail_page.dart';
 import '../utils/sniff_webview.dart';
 import 'module_search_page.dart';
@@ -1587,8 +1588,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 ),
               ),
             ),
-          if (_videoLoading)
-            const Center(child: CircularProgressIndicator(color: Colors.white)),
+          if (_videoLoading) const Center(child: AppLoadingGif(size: 56)),
           if (_videoError != null)
             const Positioned.fill(
               child: Center(
@@ -1893,9 +1893,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
       child: Scaffold(
         backgroundColor: Colors.black,
         body: _loading
-            ? const Center(
-                child: CircularProgressIndicator(color: Colors.white),
-              )
+            ? const Center(child: AppLoadingGif(size: 56))
             : _error != null || _detail == null
             ? Center(
                 child: Padding(

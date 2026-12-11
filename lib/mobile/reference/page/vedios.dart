@@ -6,6 +6,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_loading_gif.dart';
+
 import '../ads/ads_config.dart';
 import '../models/ads_model.dart';
 import '../widgets/custom_ad_widget.dart';
@@ -3304,11 +3306,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             ),
                           ),
                           const Expanded(
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                              ),
-                            ),
+                            child: Center(child: AppLoadingGif(size: 56)),
                           ),
                         ],
                       )
