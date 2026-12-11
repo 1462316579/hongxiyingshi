@@ -554,7 +554,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
                   crossAxisCount: 3,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 0.62,
+                  childAspectRatio: 0.56,
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _card(_items[index], grid: true),
@@ -659,7 +659,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: _cover(image)),
+                  AspectRatio(aspectRatio: 3 / 4, child: _cover(image)),
                   const SizedBox(height: 5),
                   Text(
                     name,
