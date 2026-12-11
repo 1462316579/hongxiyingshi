@@ -143,8 +143,7 @@ class _ModuleContentListState extends State<ModuleContentList> {
     if (!_scrollController.hasClients || _loading || _loadingMore || !_hasMore)
       return;
     final pos = _scrollController.position;
-    if (pos.maxScrollExtent <= 0) return;
-    if (pos.pixels >= pos.maxScrollExtent - 600) {
+    if (pos.maxScrollExtent <= 0 || pos.pixels >= pos.maxScrollExtent - 600) {
       _loadMore();
     }
   }
@@ -294,6 +293,9 @@ class _ModuleContentListState extends State<ModuleContentList> {
         _hasMore = _items.length < _total;
         _loading = false;
         _loadingMore = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onScroll();
       });
     } catch (error) {
       if (!mounted || generation != _generation) return;

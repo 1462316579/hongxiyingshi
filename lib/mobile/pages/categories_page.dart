@@ -61,8 +61,8 @@ class _CategoriesPageState extends State<CategoriesPage>
     if (!_gridController.hasClients || _loading || _loadingMore) return;
     if (_pages > 0 && _page >= _pages) return;
     final position = _gridController.position;
-    if (position.maxScrollExtent <= 0) return;
-    if (position.pixels >= position.maxScrollExtent - 600) {
+    if (position.maxScrollExtent <= 0 ||
+        position.pixels >= position.maxScrollExtent - 600) {
       _loadMore();
     }
   }
@@ -156,6 +156,9 @@ class _CategoriesPageState extends State<CategoriesPage>
         _pages = result.pages;
         _loading = false;
         _loadingMore = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _selected?.id == typeId) _onScroll();
       });
     } catch (error) {
       if (!mounted) return;

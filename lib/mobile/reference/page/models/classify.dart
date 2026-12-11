@@ -496,8 +496,8 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
         !_hasMore)
       return;
     final position = _scrollController.position;
-    if (position.maxScrollExtent <= 0) return;
-    if (position.pixels >= position.maxScrollExtent * 0.8) {
+    if (position.maxScrollExtent <= 0 ||
+        position.pixels >= position.maxScrollExtent * 0.8) {
       _loadMoreVideos();
     }
   }
@@ -553,6 +553,9 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
               ? result['total'] > _videos.length
               : false;
           _isLoading = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _onScroll();
         });
       }
     } catch (e) {
@@ -617,6 +620,9 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
               : _videos.length;
           _hasMore = newItems.isNotEmpty && _videos.length < total;
           _isLoadingMore = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _onScroll();
         });
       }
     } catch (e) {
@@ -1197,8 +1203,8 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
         !_hasMore)
       return;
     final position = _scrollController.position;
-    if (position.maxScrollExtent <= 0) return;
-    if (position.pixels >= position.maxScrollExtent * 0.8) {
+    if (position.maxScrollExtent <= 0 ||
+        position.pixels >= position.maxScrollExtent * 0.8) {
       _loadMoreVideos();
     }
   }
@@ -1254,6 +1260,9 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
               ? result['total'] > _videos.length
               : false;
           _isLoading = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _onScroll();
         });
       }
     } catch (e) {
@@ -1318,6 +1327,9 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
               : _videos.length;
           _hasMore = newItems.isNotEmpty && _videos.length < total;
           _isLoadingMore = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _onScroll();
         });
       }
     } catch (e) {
