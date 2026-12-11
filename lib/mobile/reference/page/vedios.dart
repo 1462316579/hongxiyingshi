@@ -1035,12 +1035,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _videoDetail = result;
           _isLoading = false;
         });
-        // 优先请求收藏/点赞状态，保证按钮尽早显示
+        // 优先请求收藏状态，保证按钮尽早显示
         _fetchFavoriteStatus();
-        // 延后一点，避免与详情解析/播放器初始化抢占主线程
-        Future<void>.delayed(const Duration(milliseconds: 300), () {
-          if (mounted) _fetchLikeStatus();
-        });
         // 新增：详情获取后主动请求一次正在观看人数
         _fetchWatchingCount();
 
@@ -5725,7 +5721,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           final replies = repliesRaw is List ? repliesRaw : const [];
 
           Widget avatar() {
-            final has = portraitUrl.isNotEmpty && portraitUrl != 'null';
+            final has =
+                portraitUrl.isNotEmpty &&
+                portraitUrl != 'null' &&
+                (portraitUrl.startsWith('http://') ||
+                    portraitUrl.startsWith('https://'));
             return CircleAvatar(
               radius: 18,
               backgroundColor: Colors.grey.withValues(alpha: 0.2),
@@ -5950,10 +5950,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               ListTile(
                 leading: CircleAvatar(
                   backgroundImage:
-                      (portraitUrl.isNotEmpty && portraitUrl != 'null')
+                      (portraitUrl.startsWith('http://') ||
+                          portraitUrl.startsWith('https://'))
                       ? CachedNetworkImageProvider(portraitUrl)
                       : null,
-                  child: (portraitUrl.isNotEmpty && portraitUrl != 'null')
+                  child:
+                      (portraitUrl.startsWith('http://') ||
+                          portraitUrl.startsWith('https://'))
                       ? null
                       : const Icon(Icons.person),
                 ),
@@ -5984,10 +5987,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                       leading: CircleAvatar(
                         radius: 16,
                         backgroundImage:
-                            (rportrait.isNotEmpty && rportrait != 'null')
+                            (rportrait.startsWith('http://') ||
+                                rportrait.startsWith('https://'))
                             ? CachedNetworkImageProvider(rportrait)
                             : null,
-                        child: (rportrait.isNotEmpty && rportrait != 'null')
+                        child:
+                            (rportrait.startsWith('http://') ||
+                                rportrait.startsWith('https://'))
                             ? null
                             : const Icon(Icons.person, size: 16),
                       ),
@@ -8116,7 +8122,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                               item['user_avatar'] ??
                               '')
                           .toString();
-                  final has = portrait.isNotEmpty && portrait != 'null';
+                  final has =
+                      portrait.isNotEmpty &&
+                      portrait != 'null' &&
+                      (portrait.startsWith('http://') ||
+                          portrait.startsWith('https://'));
                   return CircleAvatar(
                     radius: 16,
                     backgroundColor: Colors.grey.withValues(alpha: 0.18),
