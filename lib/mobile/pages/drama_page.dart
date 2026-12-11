@@ -134,12 +134,27 @@ Future<String> _resolveDramaPlayUrl(
     } catch (_) {}
   }
 
-  // 3) 直连源兜底：原始地址（必要时从分享页提取真实媒体地址）
+  // 3) 与剧集一致：解析源再走后端 /v1/parse
+  if (needsParse) {
+    try {
+      final parsed = await api.get('/v1/parse', queryParameters: {'url': raw});
+      final u = (parsed is Map ? parsed['url'] : null)?.toString().trim() ?? '';
+      if (isValidPlayUrl(u)) {
+        final playable = await _extractPlayableFromPage(u);
+        if (isValidPlayUrl(playable)) return playable;
+        return u;
+      }
+    } catch (_) {}
+  }
+
+  // 4) 直连源兜底：原始地址（必要时从分享页提取真实媒体地址）
   if (isValidPlayUrl(raw)) {
     if (!needsParse) {
       final playable = await _extractPlayableFromPage(raw);
       if (isValidPlayUrl(playable)) return playable;
     }
+    // 即使标记为需解析，原始地址若本身是媒体也可尝试
+    if (_looksLikeDirectMediaUrl(raw)) return raw;
     return raw;
   }
   return '';
