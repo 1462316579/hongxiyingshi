@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:volume_controller/volume_controller.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:turnable_page/turnable_page.dart';
 
 import '../core/app_config.dart';
 import '../core/api/mobile_api.dart';
@@ -473,6 +474,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   static const MethodChannel _mediaChannel = MethodChannel('idsfun/volume_key');
   final ScrollController _scrollController = ScrollController();
   PageController? _pageController;
+  final PageFlipController _turnableController = PageFlipController();
 
   List<ContentChapterSource> _sources = const [];
   int _sourceIndex = 0;
@@ -643,34 +645,25 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         );
       }
     } else {
-      final pc = _pageController;
-      if (pc != null && pc.hasClients) {
-        final page = pc.page?.round() ?? _flatPageIndex;
-        if (next) {
-          if (page < _flatPages.length - 1) {
-            pc.nextPage(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-            );
-          } else if (_currentIndex < _chapters.length - 1) {
-            _goChapter(1);
-          }
-        } else {
-          if (page > 0) {
-            pc.previousPage(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-            );
-          } else if (_currentIndex > 0) {
-            final prev = _currentIndex - 1;
-            _pendingGoToChapterEnd = prev;
-            _ensureChapterLoaded(prev);
-            setState(() {
-              _currentIndex = prev;
-              _chapterProgress = 1.0;
-            });
-            _saveHistory(prev);
-          }
+      final page = _flatPageIndex;
+      if (next) {
+        if (page < _flatPages.length - 1) {
+          _goToFlatPage(page + 1, animate: true);
+        } else if (_currentIndex < _chapters.length - 1) {
+          _goChapter(1);
+        }
+      } else {
+        if (page > 0) {
+          _goToFlatPage(page - 1, animate: true);
+        } else if (_currentIndex > 0) {
+          final prev = _currentIndex - 1;
+          _pendingGoToChapterEnd = prev;
+          _ensureChapterLoaded(prev);
+          setState(() {
+            _currentIndex = prev;
+            _chapterProgress = 1.0;
+          });
+          _saveHistory(prev);
         }
       }
     }
@@ -710,6 +703,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     } catch (_) {}
     _exitImmersive();
     _pageController?.dispose();
+    _turnableController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -1365,24 +1359,42 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     final x = d.globalPosition.dx;
     if (x < w * 0.28) {
       if (_flatPageIndex > 0) {
-        _pageController?.previousPage(
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeInOutCubic,
-        );
+        _goToFlatPage(_flatPageIndex - 1, animate: true);
       } else {
         _toggleOverlay();
       }
     } else if (x > w * 0.72) {
       if (_flatPageIndex < _flatPages.length - 1) {
-        _pageController?.nextPage(
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeInOutCubic,
-        );
+        _goToFlatPage(_flatPageIndex + 1, animate: true);
       } else {
         _toggleOverlay();
       }
     } else {
       _toggleOverlay();
+    }
+  }
+
+  void _goToFlatPage(int target, {required bool animate}) {
+    final t = target.clamp(0, (_flatPages.length - 1).clamp(0, 999999));
+    if (_turnMode == _ReaderTurnMode.simulation) {
+      if (!_turnableController.hasClients) return;
+      if (animate) {
+        _turnableController.animateToPage(t);
+      } else {
+        _turnableController.jumpToPage(t);
+      }
+      return;
+    }
+    final pc = _pageController;
+    if (pc == null || !pc.hasClients) return;
+    if (animate) {
+      pc.animateToPage(
+        t,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeInOutCubic,
+      );
+    } else {
+      pc.jumpToPage(t);
     }
   }
 
@@ -2245,29 +2257,231 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           );
           if (firstOfChapter >= 0) targetFlat = firstOfChapter;
         }
-        if (_pageController != null && _pageController!.hasClients) {
-          final currentPage = _pageController!.page?.round() ?? _flatPageIndex;
-          if (currentPage != targetFlat) {
-            _flatPageIndex = targetFlat;
+        if (_turnMode == _ReaderTurnMode.simulation) {
+          final needsJump =
+              _turnableController.hasClients &&
+              _turnableController.currentPageIndex != targetFlat;
+          _flatPageIndex = targetFlat;
+          if (needsJump) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted &&
-                  _pageController != null &&
-                  _pageController!.hasClients) {
-                final p = _flatPageIndex.clamp(0, _flatPages.length - 1);
-                if ((_pageController!.page?.round() ?? -1) != p)
-                  _pageController!.jumpToPage(p);
+              if (!mounted || !_turnableController.hasClients) return;
+              final p = _flatPageIndex.clamp(0, _flatPages.length - 1);
+              if (_turnableController.currentPageIndex != p) {
+                _turnableController.jumpToPage(p);
               }
             });
+          }
+        } else {
+          if (_pageController != null && _pageController!.hasClients) {
+            final currentPage =
+                _pageController!.page?.round() ?? _flatPageIndex;
+            if (currentPage != targetFlat) {
+              _flatPageIndex = targetFlat;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted &&
+                    _pageController != null &&
+                    _pageController!.hasClients) {
+                  final p = _flatPageIndex.clamp(0, _flatPages.length - 1);
+                  if ((_pageController!.page?.round() ?? -1) != p)
+                    _pageController!.jumpToPage(p);
+                }
+              });
+            } else {
+              _flatPageIndex = targetFlat;
+            }
           } else {
             _flatPageIndex = targetFlat;
           }
-        } else {
-          _flatPageIndex = targetFlat;
+
+          _pageController ??= PageController(
+            initialPage: targetFlat.clamp(0, _flatPages.length - 1),
+          );
         }
 
-        _pageController ??= PageController(
-          initialPage: targetFlat.clamp(0, _flatPages.length - 1),
-        );
+        void onFlatPageChanged(int i) {
+          if (i < 0 || i >= _flatPages.length) return;
+          final page = _flatPages[i];
+          final ci = page['chapter'] as int;
+          final total = (page['totalInChapter'] as int).clamp(1, 9999);
+          final inCh = (page['pageInChapter'] as int).clamp(0, total - 1);
+          final goingBack = ci < _currentIndex;
+          final contentLoaded =
+              _contentCache[ci] != null && _contentCache[ci] != _kLoadError;
+          if (goingBack && !contentLoaded) {
+            _pendingGoToChapterEnd = ci;
+            _ensureChapterLoaded(ci);
+          } else {
+            _pendingGoToChapterEnd = null;
+          }
+          final newProgress = total <= 1 ? 0.0 : inCh / (total - 1);
+          final changed =
+              _flatPageIndex != i ||
+              _currentPageInChapter != inCh ||
+              _currentIndex != ci ||
+              (_chapterProgress - newProgress).abs() > 0.001;
+          if (!changed) {
+            _ensureChapterLoaded(ci, preloadAhead: true);
+            return;
+          }
+          setState(() {
+            _flatPageIndex = i;
+            _currentPageInChapter = inCh;
+            _currentIndex = ci;
+            if (_dragChapterProgress == null) {
+              _chapterProgress = newProgress;
+            }
+          });
+          _saveHistory(ci, progress: _chapterProgress);
+          _ensureChapterLoaded(ci, preloadAhead: true);
+        }
+
+        Widget buildFlatPage(int idx) {
+          if (idx < 0 || idx >= _flatPages.length) {
+            return RepaintBoundary(child: Container(color: _bgColor(context)));
+          }
+          final page = _flatPages[idx];
+          final ci = page['chapter'] as int;
+          final text = page['text'] as String?;
+          final title = page['title'] as String? ?? '';
+          final showTitle = page['showTitle'] == true;
+          final isError = page['error'] == true;
+          if (text == null && !isError && !_loadingChapters.contains(ci)) {
+            _ensureChapterLoaded(ci);
+          }
+
+          final cacheKey =
+              'v$_paginationVersion|s${_lastPaginateSize?.width.toStringAsFixed(0)}x${_lastPaginateSize?.height.toStringAsFixed(0)}|f$_fontSize|ts${(_lastPaginateTextScale ?? 1.0).toStringAsFixed(2)}|bg${_bgMode.name}|c${_customBg.toARGB32()}|fg${fg.toARGB32()}|$idx|$ci|${page['pageInChapter']}|$showTitle|${text?.hashCode ?? (isError ? -1 : 0)}|${title.hashCode}';
+          final cached = _pageWidgetCache[cacheKey];
+          if (cached != null) return cached;
+
+          final built = RepaintBoundary(
+            child: ClipRect(
+              child: Container(
+                color: _bgColor(context),
+                padding: pagePadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (showTitle)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          title.isNotEmpty ? title : _chapterTitle(ci),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: _fontSize + 2,
+                            height: 1.35,
+                            fontWeight: FontWeight.w700,
+                            color: fg,
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: text == null
+                          ? Center(
+                              child: isError
+                                  ? GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        _contentCache.remove(ci);
+                                        _clearPageWidgetCache();
+                                        _ensureChapterLoaded(ci);
+                                        if (mounted) setState(() {});
+                                      },
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            '正文加载失败，请检查网络或切换线路',
+                                            style: TextStyle(
+                                              color: fg.withValues(alpha: 0.7),
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            '点击重试',
+                                            style: TextStyle(
+                                              color: fg,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : CircularProgressIndicator(color: fg),
+                            )
+                          : SingleChildScrollView(
+                              physics: const NeverScrollableScrollPhysics(),
+                              child: Text(
+                                text,
+                                style: TextStyle(
+                                  fontSize: _fontSize,
+                                  height: 1.8,
+                                  color: fg,
+                                ),
+                                softWrap: true,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          _pageWidgetCache[cacheKey] = built;
+          if (_pageWidgetCache.length > 120) {
+            final keys = _pageWidgetCache.keys
+                .take(_pageWidgetCache.length - 80)
+                .toList();
+            for (final k in keys) {
+              _pageWidgetCache.remove(k);
+            }
+          }
+          return built;
+        }
+
+        if (_turnMode == _ReaderTurnMode.simulation) {
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              TurnablePage(
+                key: ValueKey(
+                  'novel_turn_${_lastPaginationVersion}_${_flatPages.length}_${_lastPaginateSize?.width.toStringAsFixed(0)}_${_lastPaginateSize?.height.toStringAsFixed(0)}',
+                ),
+                controller: _turnableController,
+                pageCount: _flatPages.length,
+                pageViewMode: PageViewMode.single,
+                aspectRatio: constraints.maxWidth / constraints.maxHeight,
+                autoResponseSize: true,
+                settings: FlipSettings(
+                  startPageIndex: _flatPageIndex.clamp(
+                    0,
+                    (_flatPages.length - 1).clamp(0, 999999),
+                  ),
+                  pageViewMode: PageViewMode.single,
+                  drawShadow: true,
+                  flippingTime: 450,
+                  cornerTriggerAreaSize: 0,
+                  swipeDistance: 60,
+                  showPageCorners: false,
+                  usePortrait: true,
+                ),
+                onPageChanged: (leftIndex, _) => onFlatPageChanged(leftIndex),
+                builder: (context, index, box) => buildFlatPage(index),
+              ),
+              // 点击区域覆盖：中间唤起菜单，左右翻页；不阻挡拖拽
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTapUp: _handleReaderTap,
+                ),
+              ),
+            ],
+          );
+        }
 
         return PageView.builder(
           controller: _pageController,
@@ -2275,157 +2489,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           itemCount: _flatPages.length,
           allowImplicitScrolling: false,
           clipBehavior: Clip.hardEdge,
-          onPageChanged: (i) {
-            if (i < 0 || i >= _flatPages.length) return;
-            final page = _flatPages[i];
-            final ci = page['chapter'] as int;
-            final total = (page['totalInChapter'] as int).clamp(1, 9999);
-            final inCh = (page['pageInChapter'] as int).clamp(0, total - 1);
-            final goingBack = ci < _currentIndex;
-            final contentLoaded =
-                _contentCache[ci] != null && _contentCache[ci] != _kLoadError;
-            if (goingBack && !contentLoaded) {
-              _pendingGoToChapterEnd = ci;
-              _ensureChapterLoaded(ci);
-            } else {
-              _pendingGoToChapterEnd = null;
-            }
-            final newProgress = total <= 1 ? 0.0 : inCh / (total - 1);
-            final changed =
-                _flatPageIndex != i ||
-                _currentPageInChapter != inCh ||
-                _currentIndex != ci ||
-                (_chapterProgress - newProgress).abs() > 0.001;
-            if (!changed) {
-              _ensureChapterLoaded(ci, preloadAhead: true);
-              return;
-            }
-            setState(() {
-              _flatPageIndex = i;
-              _currentPageInChapter = inCh;
-              _currentIndex = ci;
-              if (_dragChapterProgress == null) {
-                _chapterProgress = newProgress;
-              }
-            });
-            _saveHistory(ci, progress: _chapterProgress);
-            _ensureChapterLoaded(ci, preloadAhead: true);
-          },
+          onPageChanged: onFlatPageChanged,
           itemBuilder: (context, i) {
-            Widget buildPage(int idx) {
-              if (idx < 0 || idx >= _flatPages.length) {
-                return RepaintBoundary(
-                  child: Container(color: _bgColor(context)),
-                );
-              }
-              final page = _flatPages[idx];
-              final ci = page['chapter'] as int;
-              final text = page['text'] as String?;
-              final title = page['title'] as String? ?? '';
-              final showTitle = page['showTitle'] == true;
-              final isError = page['error'] == true;
-              if (text == null && !isError && !_loadingChapters.contains(ci))
-                _ensureChapterLoaded(ci);
-
-              final cacheKey =
-                  'v$_paginationVersion|s${_lastPaginateSize?.width.toStringAsFixed(0)}x${_lastPaginateSize?.height.toStringAsFixed(0)}|f$_fontSize|ts${(_lastPaginateTextScale ?? 1.0).toStringAsFixed(2)}|bg${_bgMode.name}|c${_customBg.toARGB32()}|fg${fg.toARGB32()}|$idx|$ci|${page['pageInChapter']}|$showTitle|${text?.hashCode ?? (isError ? -1 : 0)}|${title.hashCode}';
-              final cached = _pageWidgetCache[cacheKey];
-              if (cached != null) return cached;
-
-              final built = RepaintBoundary(
-                child: ClipRect(
-                  child: Container(
-                    color: _bgColor(context),
-                    padding: pagePadding,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (showTitle)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Text(
-                              title.isNotEmpty ? title : _chapterTitle(ci),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: _fontSize + 2,
-                                height: 1.35,
-                                fontWeight: FontWeight.w700,
-                                color: fg,
-                              ),
-                            ),
-                          ),
-                        Expanded(
-                          child: text == null
-                              ? Center(
-                                  child: isError
-                                      ? GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: () {
-                                            _contentCache.remove(ci);
-                                            _clearPageWidgetCache();
-                                            _ensureChapterLoaded(ci);
-                                            if (mounted) setState(() {});
-                                          },
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                '正文加载失败，请检查网络或切换线路',
-                                                style: TextStyle(
-                                                  color: fg.withValues(
-                                                    alpha: 0.7,
-                                                  ),
-                                                  fontSize: 14,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 12),
-                                              Text(
-                                                '点击重试',
-                                                style: TextStyle(
-                                                  color: fg,
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        )
-                                      : CircularProgressIndicator(color: fg),
-                                )
-                              : SingleChildScrollView(
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  child: Text(
-                                    text,
-                                    style: TextStyle(
-                                      fontSize: _fontSize,
-                                      height: 1.8,
-                                      color: fg,
-                                    ),
-                                    softWrap: true,
-                                  ),
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-              _pageWidgetCache[cacheKey] = built;
-              // 简单限流，避免缓存无限增长
-              if (_pageWidgetCache.length > 120) {
-                final keys = _pageWidgetCache.keys
-                    .take(_pageWidgetCache.length - 80)
-                    .toList();
-                for (final k in keys) {
-                  _pageWidgetCache.remove(k);
-                }
-              }
-              return built;
-            }
-
-            final pageWidget = buildPage(i);
-
+            final pageWidget = buildFlatPage(i);
             Widget wrap(Widget child) {
               if (_turnMode == _ReaderTurnMode.cover) {
                 return AnimatedBuilder(
@@ -2445,105 +2511,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       );
                     }
                     return c!;
-                  },
-                  child: child,
-                );
-              }
-              if (_turnMode == _ReaderTurnMode.simulation) {
-                return AnimatedBuilder(
-                  animation: _pageController!,
-                  builder: (context, c) {
-                    double pagePos = _flatPageIndex.toDouble();
-                    if (_pageController!.position.haveDimensions) {
-                      pagePos = _pageController!.page ?? pagePos;
-                    }
-                    final delta = pagePos - i;
-                    final w = MediaQuery.of(context).size.width;
-                    final goingForward = pagePos >= _flatPageIndex - 0.001;
-
-                    // 前翻：i+1 页（delta -1..0）在上层。底层静止显示下一页(i+1)，上层是当前页(i)卷曲离开。
-                    if (goingForward && delta < 0 && delta >= -1) {
-                      final p = (-delta).clamp(0.0, 1.0); // 0=刚开始,1=即将完成
-                      final currentPage = buildPage(i - 1);
-                      return Transform.translate(
-                        offset: Offset(delta * w, 0), // 让该页保持静止
-                        child: ClipRect(
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              RepaintBoundary(child: c!),
-                              ClipPath(
-                                clipper: _PageCurlClipper(
-                                  progress: p,
-                                  fromRight: true,
-                                ),
-                                child: RepaintBoundary(child: currentPage),
-                              ),
-                              Positioned.fill(
-                                child: IgnorePointer(
-                                  child: CustomPaint(
-                                    painter: _PageCurlShadowPainter(
-                                      progress: p,
-                                      fromRight: true,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    // 前翻时当前页(i, delta 0..1)由上层 i+1 合成，避免遮挡
-                    if (goingForward && delta > 0 && delta < 1) {
-                      return Transform.translate(
-                        offset: Offset(delta * w, 0),
-                        child: const SizedBox.shrink(),
-                      );
-                    }
-
-                    // 后翻：i 页（delta 0..1）显示目标页(i)作为底层，上层是 i+1 卷回
-                    if (!goingForward && delta > 0 && delta <= 1) {
-                      final p = delta.clamp(0.0, 1.0); // 1=刚开始回翻,0=完成
-                      final topPage = buildPage(i + 1);
-                      return Transform.translate(
-                        offset: Offset(delta * w, 0), // 保持静止
-                        child: ClipRect(
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              RepaintBoundary(child: c!),
-                              ClipPath(
-                                clipper: _PageCurlClipper(
-                                  progress: 1 - p,
-                                  fromRight: false,
-                                ),
-                                child: RepaintBoundary(child: topPage),
-                              ),
-                              Positioned.fill(
-                                child: IgnorePointer(
-                                  child: CustomPaint(
-                                    painter: _PageCurlShadowPainter(
-                                      progress: 1 - p,
-                                      fromRight: false,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    // 后翻时 i+1 页由 i 合成
-                    if (!goingForward && delta < 0 && delta > -1) {
-                      return Transform.translate(
-                        offset: Offset(delta * w, 0),
-                        child: const SizedBox.shrink(),
-                      );
-                    }
-
-                    return ClipRect(child: c!);
                   },
                   child: child,
                 );
@@ -2844,179 +2811,4 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       ),
     );
   }
-}
-
-class _PageCurlClipper extends CustomClipper<Path> {
-  final double progress;
-  final bool fromRight;
-  const _PageCurlClipper({required this.progress, required this.fromRight});
-
-  @override
-  Path getClip(Size size) {
-    final w = size.width;
-    final h = size.height;
-    final p = progress.clamp(0.0, 1.0);
-    if (p <= 0) return Path()..addRect(Offset.zero & size);
-    if (p >= 1) return Path();
-
-    final foldX = w * (1.0 - p);
-    final curlW = (w * 0.08 * (1 - (p - 0.5).abs() * 0.45)).clamp(
-      10.0,
-      w * 0.14,
-    );
-    final backX = (foldX - curlW).clamp(0.0, w);
-
-    final path = Path();
-    if (fromRight) {
-      // Keep the left/static part of a page while right edge curls away.
-      path.moveTo(0, 0);
-      path.lineTo(backX, 0);
-      path.quadraticBezierTo(
-        foldX.clamp(0.0, w),
-        h * 0.35,
-        (foldX - curlW * 0.25).clamp(0.0, w),
-        h * 0.5,
-      );
-      path.quadraticBezierTo(
-        (foldX - curlW * 0.10).clamp(0.0, w),
-        h * 0.72,
-        backX,
-        h,
-      );
-      path.lineTo(0, h);
-      path.close();
-    } else {
-      // Mirror: keep right/static part while left edge curls away.
-      final mFoldX = w - foldX;
-      final mBackX = w - backX;
-      path.moveTo(w, 0);
-      path.lineTo(mBackX, 0);
-      path.quadraticBezierTo(
-        mFoldX.clamp(0.0, w),
-        h * 0.35,
-        (mFoldX + curlW * 0.25).clamp(0.0, w),
-        h * 0.5,
-      );
-      path.quadraticBezierTo(
-        (mFoldX + curlW * 0.10).clamp(0.0, w),
-        h * 0.72,
-        mBackX,
-        h,
-      );
-      path.lineTo(w, h);
-      path.close();
-    }
-    return path;
-  }
-
-  @override
-  bool shouldReclip(covariant _PageCurlClipper old) =>
-      old.progress != progress || old.fromRight != fromRight;
-}
-
-class _PageCurlShadowPainter extends CustomPainter {
-  final double progress;
-  final bool fromRight;
-  const _PageCurlShadowPainter({
-    required this.progress,
-    required this.fromRight,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final p = progress.clamp(0.0, 1.0);
-    if (p <= 0 || p >= 1) return;
-    if (!fromRight) {
-      canvas.save();
-      canvas.translate(w, 0);
-      canvas.scale(-1, 1);
-      _paintCurl(canvas, Size(w, h), p);
-      canvas.restore();
-      return;
-    }
-    _paintCurl(canvas, size, p);
-  }
-
-  void _paintCurl(Canvas canvas, Size size, double p) {
-    final w = size.width;
-    final h = size.height;
-    final foldX = w * (1.0 - p);
-    final curlW = (w * 0.08 * (1 - (p - 0.5).abs() * 0.45)).clamp(
-      10.0,
-      w * 0.14,
-    );
-    final backX = (foldX - curlW).clamp(0.0, w);
-
-    // 1) 投在“下一页(底层)”上的阴影：折痕右侧
-    final castRect = Rect.fromLTRB(
-      backX.clamp(0.0, w),
-      0,
-      (backX + curlW * 1.8).clamp(0.0, w),
-      h,
-    );
-    final castPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [
-          Colors.black.withValues(
-            alpha: (0.18 * (1 - (p - 0.5).abs() * 1.2)).clamp(0.0, 0.22),
-          ),
-          Colors.black.withValues(alpha: 0.04),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 0.35, 1.0],
-      ).createShader(castRect);
-    canvas.drawRect(castRect, castPaint);
-
-    // 2) 卷起纸张背面的阴影/厚度感：折痕左侧
-    final curlRect = Rect.fromLTRB(
-      (backX - curlW * 0.9).clamp(0.0, w),
-      0,
-      (foldX + curlW * 0.2).clamp(0.0, w),
-      h,
-    );
-    final curlPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [
-          Colors.transparent,
-          Colors.black.withValues(alpha: 0.10),
-          Colors.white.withValues(alpha: 0.10),
-          Colors.black.withValues(alpha: 0.03),
-        ],
-        stops: const [0.0, 0.45, 0.82, 1.0],
-      ).createShader(curlRect);
-    canvas.drawRect(curlRect, curlPaint);
-
-    // 3) 折痕高光线（纸张边缘）
-    final linePaint = Paint()
-      ..color = Colors.white.withValues(
-        alpha: (0.22 * (1 - (p - 0.5).abs() * 0.8)).clamp(0.0, 0.26),
-      )
-      ..strokeWidth = 1.0
-      ..style = PaintingStyle.stroke;
-    final edge = Path()
-      ..moveTo(backX.clamp(0.0, w), 0)
-      ..quadraticBezierTo(
-        foldX.clamp(0.0, w),
-        h * 0.35,
-        (foldX - curlW * 0.25).clamp(0.0, w),
-        h * 0.5,
-      )
-      ..quadraticBezierTo(
-        (foldX - curlW * 0.10).clamp(0.0, w),
-        h * 0.72,
-        backX.clamp(0.0, w),
-        h,
-      );
-    canvas.drawPath(edge, linePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _PageCurlShadowPainter old) =>
-      old.progress != progress || old.fromRight != fromRight;
 }
