@@ -251,6 +251,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   double _videoAspectRatio = 16 / 9;
   bool _isPlayerInitializing = false;
   bool _autoStartedPlayback = false;
+  // 推荐内容延后渲染，减少详情页首屏压力
+  bool _showRecommendations = false;
   bool _isPlaying = false;
   // TV 默认以全屏横屏方式进入播放器。
   bool _isFullScreen = false;
@@ -1042,6 +1044,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _fetchFavoriteStatus();
         // 新增：详情获取后主动请求一次正在观看人数
         _fetchWatchingCount();
+
+        // 延后渲染相关推荐，先让详情首屏稳定
+        Future<void>.delayed(const Duration(milliseconds: 1500), () {
+          if (mounted && !_showRecommendations) {
+            setState(() => _showRecommendations = true);
+          }
+        });
 
         // 解析播放源和播放地址
         _parsePlaySources();
@@ -4515,7 +4524,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             enabled: AdsConfig.adDetailBannerEnabled,
                           ), // 播放器下面SDK广告位
                           _buildVideoInfo(),
-                          _buildRelatedVideos(),
+                          if (_showRecommendations)
+                            _buildRelatedVideos()
+                          else
+                            const SizedBox(height: 24),
                         ],
                       ),
                     ),
