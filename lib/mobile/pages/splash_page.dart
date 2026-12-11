@@ -9,6 +9,7 @@ import '../core/api/mobile_api.dart';
 import '../reference/ads/ads_config.dart';
 import '../reference/models/ads_model.dart';
 import 'mobile_shell.dart';
+import '../reference/page/home_page.dart' show HomePagePreload;
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -40,6 +41,8 @@ class _SplashPageState extends State<SplashPage> {
 
   Future<void> _boot() async {
     final startedAt = DateTime.now();
+    // 启动图显示期间预加载首页数据，进入页面后直接渲染
+    unawaited(HomePagePreload.start());
     _modulesFuture = MobileApi.instance
         .fetchModuleConfig()
         .timeout(const Duration(seconds: 6))

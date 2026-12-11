@@ -60,6 +60,77 @@ class _RoundedRectPainter extends BoxPainter {
   }
 }
 
+class HomePreloadData {
+  const HomePreloadData({
+    required this.banners,
+    required this.notice,
+    required this.categories,
+  });
+  final List<BannerModel> banners;
+  final String notice;
+  final List<dynamic> categories;
+}
+
+/// 启动图阶段预加载首页数据，进入页面时可直接渲染。
+class HomePagePreload {
+  static HomePreloadData? data;
+  static Future<HomePreloadData?>? _future;
+
+  static Future<HomePreloadData?> start() => _future ??= _load();
+
+  static Future<HomePreloadData?> _load() async {
+    final api = OvoApiManager();
+    final banners = <BannerModel>[];
+    String notice = '';
+    final categories = <dynamic>[
+      {'type_id': 0, 'type_name': '推荐', 'type_en': 'featured'},
+    ];
+    try {
+      final results = await Future.wait<dynamic>([
+        api.getBanners().catchError((_) => <dynamic>[]),
+        api.getNotices(page: 1, limit: 1).catchError((_) => <String, dynamic>{}),
+        api.getAllTypes().catchError((_) => <dynamic>[]),
+      ]);
+
+      final bannerData = (results[0] is List) ? results[0] as List : const [];
+      for (var item in bannerData) {
+        try {
+          final raw = Map<String, dynamic>.from(item as Map);
+          raw['image_url'] = api.resolveServerUrl(
+            (raw['image_url'] ?? raw['vod_pic'] ?? raw['pic'] ?? '').toString(),
+          );
+          banners.add(BannerModel.fromJson(raw));
+        } catch (_) {}
+      }
+
+      final noticeRes = results[1] is Map<String, dynamic>
+          ? results[1] as Map<String, dynamic>
+          : (results[1] is Map ? Map<String, dynamic>.from(results[1] as Map) : <String, dynamic>{});
+      final list = noticeRes['list'] is List ? noticeRes['list'] as List : const [];
+      if (list.isNotEmpty && list.first is Map) {
+        final m = Map<String, dynamic>.from(list.first as Map);
+        final title = (m['title'] ?? '').toString().trim();
+        final intro = (m['intro'] ?? '').toString().trim();
+        notice = title.isNotEmpty ? title : intro;
+      }
+
+      var apiCategories = (results[2] is List) ? List<dynamic>.from(results[2] as List) : <dynamic>[];
+      if (apiCategories.isEmpty) {
+        try {
+          apiCategories = await api.getAllTypes(typeMid: 0);
+        } catch (_) {}
+      }
+      categories.addAll(apiCategories);
+    } catch (_) {}
+
+    final hasUsefulData = banners.isNotEmpty || notice.isNotEmpty || categories.length > 1;
+    data = hasUsefulData
+        ? HomePreloadData(banners: banners, notice: notice, categories: categories)
+        : null;
+    return data;
+  }
+}
+
 class HomePage extends StatefulWidget {
   /// 头像点击后切换到“我的”页；具体索引由底部导航动态计算。
   final VoidCallback? onNavigateToProfile;
@@ -118,7 +189,25 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     });
     if (widget.active) {
       _didLoad = true;
-      _fetchData();
+      final pre = HomePagePreload.data;
+      if (pre != null) {
+        _banners = pre.banners;
+        _loadingBanners = false;
+        _noticeText = pre.notice;
+        _categories = pre.categories;
+        _loadingCategories = false;
+        _disposeTabController();
+        _tabController = TabController(
+          length: _categories.length,
+          vsync: this,
+          initialIndex: _selectedCategoryIndex < _categories.length
+              ? _selectedCategoryIndex
+              : 0,
+        );
+        _tabController!.addListener(_handleTabSelection);
+      } else {
+        _applyPreloadOrFetch();
+      }
     }
   }
 
@@ -127,7 +216,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     super.didUpdateWidget(oldWidget);
     if (widget.active && !oldWidget.active && !_didLoad) {
       _didLoad = true;
-      _fetchData();
+      final pre = HomePagePreload.data;
+      if (pre != null) {
+        _applyPreloadedData(pre);
+      } else {
+        _applyPreloadOrFetch();
+      }
     }
   }
 
@@ -167,6 +261,35 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   // 获取所有数据
+  void _applyPreloadedData(HomePreloadData pre) {
+    _disposeTabController();
+    setState(() {
+      _banners = pre.banners;
+      _loadingBanners = false;
+      _noticeText = pre.notice;
+      _categories = pre.categories;
+      _loadingCategories = false;
+      _tabController = TabController(
+        length: _categories.length,
+        vsync: this,
+        initialIndex: _selectedCategoryIndex < _categories.length
+            ? _selectedCategoryIndex
+            : 0,
+      );
+      _tabController!.addListener(_handleTabSelection);
+    });
+  }
+
+  Future<void> _applyPreloadOrFetch() async {
+    final pre = HomePagePreload.data ?? await HomePagePreload.start();
+    if (!mounted) return;
+    if (pre != null && pre.categories.isNotEmpty) {
+      _applyPreloadedData(pre);
+      return;
+    }
+    await _fetchData();
+  }
+
   Future<void> _fetchData() async {
     await Future.wait([_fetchCategories(), _fetchBanners(), _fetchNotice()]);
   }
