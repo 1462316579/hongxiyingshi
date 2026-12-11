@@ -1113,9 +1113,6 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule>
   bool get wantKeepAlive => true;
 
   @override
-  bool get wantKeepAlive => true;
-
-  @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
