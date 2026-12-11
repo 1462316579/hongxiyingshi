@@ -2380,20 +2380,89 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       pagePos = _pageController!.page ?? pagePos;
                     }
                     final delta = pagePos - i;
+                    final w = MediaQuery.of(context).size.width;
+                    final goingForward = pagePos >= _flatPageIndex - 0.001;
 
-                    // 下一页静止显示在下面，当前页滑走露出下一页
-                    if (delta < 0 && delta >= -1) {
+                    // 前翻：i+1 页（delta -1..0）在上层。底层静止显示下一页(i+1)，上层是当前页(i)卷曲离开。
+                    if (goingForward && delta < 0 && delta >= -1) {
+                      final p = (-delta).clamp(0.0, 1.0); // 0=刚开始,1=即将完成
+                      final currentPage = buildPage(i - 1);
                       return Transform.translate(
-                        offset: Offset(
-                          -delta * MediaQuery.of(context).size.width,
-                          0,
+                        offset: Offset(delta * w, 0), // 让该页保持静止
+                        child: ClipRect(
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              RepaintBoundary(child: c!),
+                              ClipPath(
+                                clipper: _PageCurlClipper(
+                                  progress: p,
+                                  fromRight: true,
+                                ),
+                                child: RepaintBoundary(child: currentPage),
+                              ),
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: CustomPaint(
+                                    painter: _PageCurlShadowPainter(
+                                      progress: p,
+                                      fromRight: true,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        child: ClipRect(child: c!),
                       );
                     }
-                    // 当前页翻走（保持自然滑动）
-                    if (delta > 0 && delta <= 1) {
-                      return ClipRect(child: c!);
+                    // 前翻时当前页(i, delta 0..1)由上层 i+1 合成，避免遮挡
+                    if (goingForward && delta > 0 && delta < 1) {
+                      return Transform.translate(
+                        offset: Offset(delta * w, 0),
+                        child: const SizedBox.shrink(),
+                      );
+                    }
+
+                    // 后翻：i 页（delta 0..1）显示目标页(i)作为底层，上层是 i+1 卷回
+                    if (!goingForward && delta > 0 && delta <= 1) {
+                      final p = delta.clamp(0.0, 1.0); // 1=刚开始回翻,0=完成
+                      final topPage = buildPage(i + 1);
+                      return Transform.translate(
+                        offset: Offset(delta * w, 0), // 保持静止
+                        child: ClipRect(
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              RepaintBoundary(child: c!),
+                              ClipPath(
+                                clipper: _PageCurlClipper(
+                                  progress: 1 - p,
+                                  fromRight: true,
+                                ),
+                                child: RepaintBoundary(child: topPage),
+                              ),
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: CustomPaint(
+                                    painter: _PageCurlShadowPainter(
+                                      progress: 1 - p,
+                                      fromRight: true,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    // 后翻时 i+1 页由 i 合成
+                    if (!goingForward && delta < 0 && delta > -1) {
+                      return Transform.translate(
+                        offset: Offset(delta * w, 0),
+                        child: const SizedBox.shrink(),
+                      );
                     }
 
                     return ClipRect(child: c!);
