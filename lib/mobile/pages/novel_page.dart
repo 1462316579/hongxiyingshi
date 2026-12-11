@@ -547,6 +547,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     unawaited(_captureSystemVolume());
     _loadTurnMode();
     _bootstrap();
+    unawaited(_syncNativeVolumeKeyPaging());
   }
 
   bool get _canUseVolumeKeyPaging => _volumeKeyPaging && !_overlayVisible;
@@ -1802,7 +1803,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                           if (next == _ReaderTurnMode.vertical) {
                             WidgetsBinding.instance.addPostFrameCallback((_) {
                               if (!mounted) return;
-                              _scrollToChapter(_currentIndex, jump: true, resetProgress: false);
+                              _scrollToChapter(
+                                _currentIndex,
+                                jump: true,
+                                resetProgress: false,
+                              );
                             });
                           }
                         },
@@ -1855,22 +1860,51 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                 top: MediaQuery.viewPaddingOf(context).top,
                 bottom: MediaQuery.viewPaddingOf(context).bottom,
               ),
-              child: _loadingDetail
-                  ? Center(child: CircularProgressIndicator(color: fg))
-                  : _error != null
-                  ? GlassErrorView(message: _error!, onRetry: _bootstrap)
-                  : _buildReaderBody(fg),
+              child: RepaintBoundary(
+                child: _loadingDetail
+                    ? Center(child: CircularProgressIndicator(color: fg))
+                    : _error != null
+                    ? GlassErrorView(message: _error!, onRetry: _bootstrap)
+                    : _buildReaderBody(fg),
+              ),
             ),
           ),
-          if (_overlayVisible) ...[
-            Positioned(top: 0, left: 0, right: 0, child: _topOverlay(fg, bg)),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: _bottomOverlay(fg, bg),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AnimatedSlide(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              offset: _overlayVisible ? Offset.zero : const Offset(0, -1),
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 180),
+                opacity: _overlayVisible ? 1 : 0,
+                child: IgnorePointer(
+                  ignoring: !_overlayVisible,
+                  child: _topOverlay(fg, bg),
+                ),
+              ),
             ),
-          ],
+          ),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: AnimatedSlide(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              offset: _overlayVisible ? Offset.zero : const Offset(0, 1),
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 180),
+                opacity: _overlayVisible ? 1 : 0,
+                child: IgnorePointer(
+                  ignoring: !_overlayVisible,
+                  child: _bottomOverlay(fg, bg),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -2473,9 +2507,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   Widget _topOverlay(Color fg, Color bg) {
     final isDark = bg.computeLuminance() < 0.5;
+    final barBg = isDark ? bg.withValues(alpha: 0.96) : Colors.white;
     final barFg = isDark ? Colors.white : Colors.black87;
     return Container(
-      color: Colors.transparent,
+      color: barBg,
       padding: EdgeInsets.fromLTRB(
         8,
         MediaQuery.paddingOf(context).top + 4,

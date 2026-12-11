@@ -446,6 +446,9 @@ class ComicReaderPage extends StatefulWidget {
 
 class _ComicReaderPageState extends State<ComicReaderPage> {
   static const MethodChannel _mediaChannel = MethodChannel('idsfun/media');
+  static const MethodChannel _volumeChannel = MethodChannel(
+    'idsfun/volume_key',
+  );
   final _api = MobileApi.instance;
   final _scrollController = ScrollController();
   late final PageController _pageController;
@@ -457,7 +460,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   bool _loading = true;
   String? _error;
   int _loadGeneration = 0;
-  bool _controlsVisible = true;
+  bool _controlsVisible = false;
   String _cover = '';
   int _verticalIndex = 0;
   double? _dragPage; // null=未拖动；拖动时暂存页码，松手再跳转
@@ -481,7 +484,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   Future<void> _syncNativeVolumeKeyPaging() async {
     try {
-      await _mediaChannel.invokeMethod(
+      await _volumeChannel.invokeMethod(
         'setVolumeKeyPagingEnabled',
         _volumeKeyPagingActive,
       );
@@ -504,6 +507,21 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     if (_controlsVisible == visible) return;
     setState(() => _controlsVisible = visible);
     _syncNativeVolumeKeyPaging();
+    if (visible) {
+      // 菜单显示时恢复系统音量控制
+      final restore = _savedVolume;
+      if (restore != null) {
+        VolumeController.instance.setVolume(restore);
+      }
+    } else {
+      // 进入阅读时刷新基准音量
+      VolumeController.instance
+          .getVolume()
+          .then((v) {
+            if (mounted) _savedVolume = v;
+          })
+          .catchError((_) {});
+    }
   }
 
   @override
@@ -515,7 +533,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     _cover = widget.cover;
     _pageController = PageController();
     _scrollController.addListener(_onVerticalScroll);
-    _mediaChannel.setMethodCallHandler(_handleNativeVolumeKey);
+    _volumeChannel.setMethodCallHandler(_handleNativeVolumeKey);
     HardwareKeyboard.instance.addHandler(_handleVolumeKey);
     VolumeController.instance.showSystemUI = false;
     VolumeController.instance.addListener(
@@ -689,8 +707,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   @override
   void dispose() {
     try {
-      _mediaChannel.setMethodCallHandler(null);
-      _mediaChannel.invokeMethod('setVolumeKeyPagingEnabled', false);
+      _volumeChannel.setMethodCallHandler(null);
+      _volumeChannel.invokeMethod('setVolumeKeyPagingEnabled', false);
     } catch (_) {}
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
@@ -879,7 +897,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                       if (!mounted) return;
                       if (settings.pageTurn == ReaderPageTurn.vertical) {
                         if (_scrollController.hasClients) {
-                          final max = _scrollController.position.maxScrollExtent;
+                          final max =
+                              _scrollController.position.maxScrollExtent;
                           final denom = (_images.length - 1).clamp(1, 999999);
                           final target = (currentPage / denom) * max;
                           _scrollController.jumpTo(target.clamp(0.0, max));
@@ -1486,7 +1505,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         child: NotificationListener<OverscrollNotification>(
           onNotification: (n) {
             if (_chapterSwitching) return false;
-            if (n.overscroll < 0 && _index > 0 &&
+            if (n.overscroll < 0 &&
+                _index > 0 &&
                 _scrollController.hasClients &&
                 _scrollController.position.pixels <= 0) {
               _chapterSwitching = true;
