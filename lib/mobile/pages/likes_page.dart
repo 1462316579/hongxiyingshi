@@ -164,7 +164,7 @@ class _LikesPageState extends State<LikesPage> {
       videoTitle: item.name,
       videoCover: item.pic,
     );
-    await openWatchHistoryEntry(context, history);
+    openWatchHistoryDetail(context, history);
   }
 
   @override

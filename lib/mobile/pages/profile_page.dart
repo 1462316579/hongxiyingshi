@@ -628,10 +628,11 @@ class _ProfilePageState extends State<ProfilePage> {
               onTap: () {
                 switch (action['label']) {
                   case '喜欢':
-                    if (!_requireLoginForAction()) return;
-                    context.pushSafe(
-                      MaterialPageRoute(builder: (_) => const LikesPage()),
-                    );
+                    _requireLogin(() {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const LikesPage()),
+                      );
+                    });
                     break;
                   case '收藏':
                     _goFavorites();
