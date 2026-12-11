@@ -1046,54 +1046,55 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _fetchWatchingCount();
 
         // 相关推荐改为滚动到详情底部时再加载
-        // 解析播放源和播放地址
-        _parsePlaySources();
+        // 延后解析播放源/选集并自动播放，让详情首帧先渲染，降低进页ANR风险
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          Future<void>.delayed(const Duration(milliseconds: 120), () {
+            if (!mounted) return;
+            _parsePlaySources();
+            _parsePlayerList();
 
-        // 解析player_list
-        _parsePlayerList();
-
-        // 支持初始集数/播放源/进度跳转
-        int playFromIndex = 0;
-        int episodeIndex = 0;
-        if (_initPlayFrom != null && _playFromList.isNotEmpty) {
-          final idx = _playFromList.indexOf(_initPlayFrom!);
-          if (idx != -1) playFromIndex = idx;
-        }
-        if (_initEpisodeIndex != null) {
-          episodeIndex = _initEpisodeIndex!;
-        }
-        // 历史记录里的集数可能超出当前视频实际集数，越界会抛出 RangeError
-        // 并让整个详情页在 release 模式下灰屏，这里做一次钳制。
-        if (playFromIndex < 0 || playFromIndex >= _playUrlsList.length) {
-          playFromIndex = 0;
-        }
-        final episodesForSource = _playUrlsList.isNotEmpty
-            ? _playUrlsList[playFromIndex]
-            : <Map<String, String>>[];
-        if (episodeIndex < 0 || episodeIndex >= episodesForSource.length) {
-          episodeIndex = 0;
-        }
-        if (_playFromList.isNotEmpty && episodesForSource.isNotEmpty) {
-          setState(() {
-            _currentPlayFromIndex = playFromIndex;
-            _currentEpisodeIndex = episodeIndex;
+            // 支持初始集数/播放源/进度跳转
+            int playFromIndex = 0;
+            int episodeIndex = 0;
+            if (_initPlayFrom != null && _playFromList.isNotEmpty) {
+              final idx = _playFromList.indexOf(_initPlayFrom!);
+              if (idx != -1) playFromIndex = idx;
+            }
+            if (_initEpisodeIndex != null) {
+              episodeIndex = _initEpisodeIndex!;
+            }
+            // 历史记录里的集数可能超出当前视频实际集数，越界会抛出 RangeError
+            // 并让整个详情页在 release 模式下灰屏，这里做一次钳制。
+            if (playFromIndex < 0 || playFromIndex >= _playUrlsList.length) {
+              playFromIndex = 0;
+            }
+            final episodesForSource = _playUrlsList.isNotEmpty
+                ? _playUrlsList[playFromIndex]
+                : <Map<String, String>>[];
+            if (episodeIndex < 0 || episodeIndex >= episodesForSource.length) {
+              episodeIndex = 0;
+            }
+            if (_playFromList.isNotEmpty && episodesForSource.isNotEmpty) {
+              setState(() {
+                _currentPlayFromIndex = playFromIndex;
+                _currentEpisodeIndex = episodeIndex;
+              });
+            }
+            // 进入详情页自动播放（不需要点击封面）——再延后一小段，避免与首帧争抢
+            if (!_autoStartedPlayback &&
+                _playFromList.isNotEmpty &&
+                _playUrlsList.isNotEmpty) {
+              _autoStartedPlayback = true;
+              Future<void>.delayed(const Duration(milliseconds: 700), () {
+                if (mounted &&
+                    !_isPlayerInitializing &&
+                    _videoPlayerController == null) {
+                  _startPlayback();
+                }
+              });
+            }
           });
-        }
-        // 进入详情页自动播放（不需要点击封面）——延后到页面稳定后再启动，避免进页卡顿
-        if (!_autoStartedPlayback &&
-            _playFromList.isNotEmpty &&
-            _playUrlsList.isNotEmpty) {
-          _autoStartedPlayback = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            Future<void>.delayed(const Duration(milliseconds: 800), () {
-              if (mounted &&
-                  !_isPlayerInitializing &&
-                  _videoPlayerController == null) {
-                _startPlayback();
-              }
-            });
-          });
-        }
+        });
 
         // 评论改为进入评论页时再加载，避免进详情页就请求
       } else {
