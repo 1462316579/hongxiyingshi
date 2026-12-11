@@ -569,9 +569,13 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       _error = null;
     });
     try {
-      final detail = await _api.fetchComicDetail(widget.mangaId);
-      final chaptersRaw = await _api.fetchComicChapters(widget.mangaId);
+      final results = await Future.wait([
+        _api.fetchComicDetail(widget.mangaId),
+        _api.fetchComicChapters(widget.mangaId),
+      ]);
       if (!mounted) return;
+      final detail = results[0] as dynamic;
+      final chaptersRaw = results[1] as dynamic;
       final sources = parseChapterSources(
         chaptersRaw,
         fallbackUnit: '话',
