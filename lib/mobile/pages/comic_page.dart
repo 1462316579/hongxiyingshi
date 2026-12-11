@@ -1227,43 +1227,56 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     final hasNext = _index < _chapters.length - 1;
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(child: _buildReader()),
-            if (_controlsVisible)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: Container(
-                  color: Colors.black.withValues(alpha: .58),
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                  child: Row(
-                    children: [
-                      GlassIconButton(
-                        icon: Icons.arrow_back_ios_new_rounded,
-                        size: 40,
-                        iconSize: 18,
-                        onTap: () => Navigator.of(context).maybePop(),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _chapter?.name ?? widget.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+      body: Stack(
+        children: [
+          Positioned.fill(child: _buildReader()),
+          if (_controlsVisible)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: .72),
+                      Colors.black.withValues(alpha: .0),
                     ],
                   ),
                 ),
+                padding: EdgeInsets.fromLTRB(
+                  8,
+                  MediaQuery.viewPaddingOf(context).top + 8,
+                  8,
+                  10,
+                ),
+                child: Row(
+                  children: [
+                    GlassIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      size: 40,
+                      iconSize: 18,
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _chapter?.name ?? widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+            ),
             if (_controlsVisible)
               Positioned(
                 left: 0,
@@ -1282,7 +1295,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                       ),
                     ],
                   ),
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                  padding: EdgeInsets.fromLTRB(14, 10, 14, 8 + MediaQuery.viewPaddingOf(context).bottom),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
