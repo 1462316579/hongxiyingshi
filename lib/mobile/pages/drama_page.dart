@@ -1425,6 +1425,18 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         fit: StackFit.expand,
         children: [
           const ColoredBox(color: Colors.black),
+          if (widget.item.pic.trim().isNotEmpty)
+            Positioned.fill(
+              child: CachedNetworkImage(
+                imageUrl: widget.api.imageUrl(widget.item.pic),
+                fit: BoxFit.cover,
+                fadeInDuration: Duration.zero,
+                fadeOutDuration: Duration.zero,
+                placeholder: (_, __) => const ColoredBox(color: Colors.black),
+                errorWidget: (_, __, ___) =>
+                    const ColoredBox(color: Colors.black),
+              ),
+            ),
           if (_controller != null && _controller!.value.isInitialized)
             Center(
               child: SizedBox.expand(
