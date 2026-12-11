@@ -109,19 +109,17 @@ Future<String> _resolveDramaPlayUrl(
     }
   } catch (_) {}
 
-  // 兜底：再请求后端 /v1/parse
+  // 兜底：再请求后端解析
   try {
-    final parsed = await api.get(
-      '/v1/parse',
-      queryParameters: {
-        'url': raw,
-        'from': from,
-        'module': 'vod',
-        'mid': '13',
-        if (parseUrl.isNotEmpty) 'parse_api': parseUrl,
-      },
+    final parsed = await api.resolvePlayDetailed(
+      raw,
+      customParseUrl: parseUrl.isNotEmpty ? parseUrl : null,
+      needsParse: true,
+      from: from,
+      module: 'vod',
+      mid: 13,
     );
-    final u = (parsed is Map ? parsed['url'] : null)?.toString().trim() ?? '';
+    final u = parsed.url.trim();
     if (isValidPlayUrl(u)) {
       final playable = await _extractPlayableFromPage(u);
       if (isValidPlayUrl(playable)) return playable;
