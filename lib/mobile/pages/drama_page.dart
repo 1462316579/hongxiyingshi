@@ -501,6 +501,19 @@ class _DramaPageState extends State<DramaPage> {
             children: [
               _buildTopBar(dark: true),
               _buildCategoryTabs(dark: true),
+              if (_banners.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: SizedBox(
+                    height: 140,
+                    child: BannerWidget(
+                      banners: _banners,
+                      height: 140,
+                      onBannerTap: (vodId) =>
+                          openGlassPage(context, DramaDetailPage(vodId: vodId)),
+                    ),
+                  ),
+                ),
               const Spacer(),
               if (_loading && _items.isEmpty)
                 const Padding(
