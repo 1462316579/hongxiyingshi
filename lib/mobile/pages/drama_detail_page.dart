@@ -96,7 +96,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
   Widget build(BuildContext context) {
     final detail = _detail;
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1020),
+      backgroundColor: Colors.transparent,
       body: AuroraBackground(
         child: SafeArea(
           child: _loading

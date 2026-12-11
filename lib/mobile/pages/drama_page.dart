@@ -204,9 +204,7 @@ class _DramaPageState extends State<DramaPage> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF14122B)
-          : const Color(0xFFF6F7FB),
+      backgroundColor: Colors.transparent,
       body: AuroraBackground(
         child: SafeArea(
           bottom: false,
