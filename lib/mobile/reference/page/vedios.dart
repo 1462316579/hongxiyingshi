@@ -132,7 +132,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   BoxFit _videoFit = BoxFit.contain;
   double _videoAspectRatio = 16 / 9;
   bool _isPlayerInitializing = false;
-  bool _autoStartedPlayback = false;
   // 推荐内容延后渲染，减少详情页首屏压力
   bool _showRecommendations = false;
   bool _isPlaying = false;
@@ -453,7 +452,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       });
     });
     _fetchVideoDetail();
-    _fetchAverageScore();
+    // 评分/监听延后，减少进页并发
+    Future<void>.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted) _fetchAverageScore();
+    });
     _listenPipState();
 
     // 初始化动画控制器
@@ -480,27 +482,29 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     // 启动进度条更新定时器
     _startProgressUpdateTimer();
-    _initBrightness();
-    _initVolumeController();
 
     _speedTipAnimController = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 200),
     );
     _speedTipAnim = CurvedAnimation(
       parent: _speedTipAnimController!,
       curve: Curves.easeInOut,
     );
 
-    _initBatteryAndTime();
-    // 首次观看人数延后获取，避免进页瞬间并发请求过多
-    Future<void>.delayed(const Duration(milliseconds: 1500), () {
+    // 非关键初始化延后，避免进页卡顿
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(const Duration(milliseconds: 800), () {
+        if (!mounted) return;
+        _initBrightness();
+        _initVolumeController();
+        _initBatteryAndTime();
+      });
+    });
+    // 观看人数延后获取（详情加载后也会触发一次）；避免进页并发
+    _watchingTimer = Timer.periodic(const Duration(minutes: 4), (_) {
       if (mounted) _fetchWatchingCount();
     });
-    _watchingTimer = Timer.periodic(
-      Duration(minutes: 4),
-      (_) => _fetchWatchingCount(),
-    );
     _checkDownloadedEpisodes();
   }
 
@@ -928,7 +932,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _fetchWatchingCount();
 
         // 相关推荐改为滚动到详情底部时再加载
-        // 延后解析播放源/选集并自动播放，让详情首帧先渲染，降低进页ANR风险
+        // 延后解析播放源/选集，让详情首帧先渲染，避免进页卡死/ANR
         WidgetsBinding.instance.addPostFrameCallback((_) {
           Future<void>.delayed(const Duration(milliseconds: 120), () {
             if (!mounted) return;
@@ -962,19 +966,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 _currentEpisodeIndex = episodeIndex;
               });
             }
-            // 进入详情页自动播放（不需要点击封面）——再延后一小段，避免与首帧争抢
-            if (!_autoStartedPlayback &&
-                _playFromList.isNotEmpty &&
-                _playUrlsList.isNotEmpty) {
-              _autoStartedPlayback = true;
-              Future<void>.delayed(const Duration(milliseconds: 700), () {
-                if (mounted &&
-                    !_isPlayerInitializing &&
-                    _videoPlayerController == null) {
-                  _startPlayback();
-                }
-              });
-            }
+            // 不自动播放：等待用户点击播放，避免 media_kit/解析在进页时阻塞导致卡死
           });
         });
 
@@ -1525,6 +1517,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _videoPlayerController!.value.isInitialized) {
       _togglePlay();
       return;
+    }
+    if (_playFromList.isEmpty || _playUrlsList.isEmpty) {
+      _parsePlaySources();
+      _parsePlayerList();
     }
     if (_playFromList.isEmpty || _playUrlsList.isEmpty) return;
     final playFromIndex = _currentPlayFromIndex.clamp(
