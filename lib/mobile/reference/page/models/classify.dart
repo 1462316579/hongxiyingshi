@@ -1109,6 +1109,9 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
   bool _didLoad = false;
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
@@ -1749,6 +1752,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return _buildContent();
   }
 }
