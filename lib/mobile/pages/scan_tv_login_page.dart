@@ -86,6 +86,10 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
       // 给相机硬件/权限状态一个短暂缓冲，避免 genericError
       await Future<void>.delayed(const Duration(milliseconds: 180));
       if (!mounted || !_cameraGranted || _handling) return;
+      try {
+        await _controller.stop();
+      } catch (_) {}
+      if (!mounted || !_cameraGranted || _handling) return;
       await _controller.start();
       if (mounted) {
         setState(() => _startRequested = true);
@@ -104,6 +108,10 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
         await Future<void>.delayed(const Duration(milliseconds: 120));
         if (!mounted) return;
         setState(() => _showScanner = true);
+        // 重建后再次尝试启动
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_handling) _startScanner();
+        });
       }
     } finally {
       _starting = false;
