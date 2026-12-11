@@ -34,17 +34,14 @@ jobs:
       - name: Collect APKs
         run: |
           set -euo pipefail
-          mkdir -p dist/universal dist/abis
+          mkdir -p dist/universal
           APK_DIR="lib/tv/app/build/outputs/apk/release"
           ls -lh "$APK_DIR"
           cp "$APK_DIR"/*universal*.apk dist/universal/ 2>/dev/null || true
-          cp "$APK_DIR"/*arm64-v8a*.apk dist/abis/ 2>/dev/null || true
-          cp "$APK_DIR"/*armeabi-v7a*.apk dist/abis/ 2>/dev/null || true
-          cp "$APK_DIR"/*x86_64*.apk dist/abis/ 2>/dev/null || true
           if [ -z "$(ls -A dist/universal 2>/dev/null)" ]; then
             find "$APK_DIR" -maxdepth 1 -name '*.apk' -exec cp {} dist/universal/ \;
           fi
-          ls -lh dist/universal dist/abis || true
+          ls -lh dist/universal
 
       - name: Upload universal TV APK
         uses: actions/upload-artifact@v4
@@ -52,12 +49,4 @@ jobs:
           name: android-tv-universal-${{ github.run_number }}
           path: dist/universal/*.apk
           if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload per-ABI TV APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-tv-abis-${{ github.run_number }}
-          path: dist/abis/*.apk
-          if-no-files-found: warn
           retention-days: 30
