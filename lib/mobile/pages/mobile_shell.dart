@@ -277,7 +277,8 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         )
         .toList();
     final showWatchTogetherFab =
-        _selectedTab == '剧集' && (!_modulesLoaded || _modules['watch_together'] != false);
+        _selectedTab == '剧集' &&
+        (!_modulesLoaded || _modules['watch_together'] != false);
     final content = Stack(
       children: [
         IndexedStack(index: selectedIndex, children: pages),
@@ -326,9 +327,21 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                   child: const Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.people_alt_rounded, color: Colors.white, size: 20),
+                      Icon(
+                        Icons.people_alt_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                       SizedBox(height: 2),
-                      Text('一起看', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w600, height: 1)),
+                      Text(
+                        '一起看',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          height: 1,
+                        ),
+                      ),
                     ],
                   ),
                 ),

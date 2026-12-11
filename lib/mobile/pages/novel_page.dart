@@ -1095,7 +1095,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     _paginationVersion++;
   }
 
-  Future<void> _ensureChapterLoaded(int index, {bool preloadAhead = false}) async {
+  Future<void> _ensureChapterLoaded(
+    int index, {
+    bool preloadAhead = false,
+  }) async {
     if (index < 0 || index >= _chapters.length) return;
     if (_contentCache.containsKey(index) || _loadingChapters.contains(index)) {
       if (preloadAhead) _preloadNextChapters(index);
@@ -1126,7 +1129,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   void _preloadNextChapters(int index) {
     // 只预加载后两章，避免卡顿
     for (final next in [index + 1, index + 2]) {
-      if (next >= 0 && next < _chapters.length && !_contentCache.containsKey(next) && !_loadingChapters.contains(next)) {
+      if (next >= 0 &&
+          next < _chapters.length &&
+          !_contentCache.containsKey(next) &&
+          !_loadingChapters.contains(next)) {
         unawaited(_ensureChapterLoaded(next));
       }
     }
@@ -1135,7 +1141,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   void _trimChapterCache(int currentIndex) {
     final keep = <int>{currentIndex, currentIndex + 1, currentIndex + 2};
-    final removeKeys = _contentCache.keys.where((k) => !keep.contains(k)).toList();
+    final removeKeys = _contentCache.keys
+        .where((k) => !keep.contains(k))
+        .toList();
     for (final k in removeKeys) {
       _contentCache.remove(k);
     }

@@ -250,7 +250,9 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
 
       final capture = await _controller.analyzeImage(image.path);
       if (!mounted) return;
-      final hasCode = capture != null && capture.barcodes.any((b) => (b.rawValue ?? '').isNotEmpty);
+      final hasCode =
+          capture != null &&
+          capture.barcodes.any((b) => (b.rawValue ?? '').isNotEmpty);
       if (!hasCode) {
         showGlassMessage(context, '未识别到二维码');
         await _resetScanner();
