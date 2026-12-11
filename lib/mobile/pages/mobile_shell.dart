@@ -306,9 +306,10 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                   MaterialPageRoute(builder: (_) => const WatchTogetherPage()),
                 ),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  width: 58,
+                  height: 58,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
+                    shape: BoxShape.circle,
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFF6FAE), Color(0xFFFF9A7A)],
                       begin: Alignment.topLeft,
@@ -322,12 +323,12 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.people_alt_rounded, color: Colors.white, size: 18),
-                      SizedBox(width: 6),
-                      Text('一起看', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                      Icon(Icons.people_alt_rounded, color: Colors.white, size: 20),
+                      SizedBox(height: 2),
+                      Text('一起看', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w600, height: 1)),
                     ],
                   ),
                 ),
