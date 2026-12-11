@@ -2323,6 +2323,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           });
           _saveHistory(ci, progress: _chapterProgress);
           _ensureChapterLoaded(ci);
+          // 触发式懒加载：仅接近章节末尾时加载下一章（N+1），不提前全量加载
+          if (contentLoaded && total - inCh <= 3) {
+            final next = ci + 1;
+            if (next < _chapters.length &&
+                !_contentCache.containsKey(next) &&
+                !_loadingChapters.contains(next)) {
+              unawaited(_ensureChapterLoaded(next));
+            }
+          }
         }
 
         Widget buildFlatPage(int idx) {

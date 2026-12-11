@@ -471,6 +471,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   bool _volumeKeyPaging = true;
   DateTime _lastVolumeTurnAt = DateTime.fromMillisecondsSinceEpoch(0);
   final Map<int, List<String>> _chapterImagesCache = {};
+  int? _preloadingChapterIndex;
 
   List<ContentChapter> get _chapters => _sources.isEmpty
       ? const []
@@ -779,6 +780,38 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     return images;
   }
 
+  void _maybePreloadNextChapter(int currentImageIndex) {
+    if (_images.isEmpty) return;
+    if (_images.length - currentImageIndex > 3) return;
+    final next = _index + 1;
+    if (next < 0 || next >= _chapters.length) return;
+    if (_chapterImagesCache.containsKey(next)) return;
+    if (_preloadingChapterIndex == next) return;
+    _preloadingChapterIndex = next;
+    () async {
+      try {
+        final chapter = _chapters[next];
+        if (chapter.url.trim().isEmpty) return;
+        final images = await _resolveChapterImages(chapter);
+        if (images.isEmpty) return;
+        _chapterImagesCache[next] = images;
+        _pruneChapterCache();
+        if (mounted) {
+          for (final u in images.take(3)) {
+            // ignore: discarded_futures
+            precacheImage(
+              CachedNetworkImageProvider(u),
+              context,
+            ).catchError((_) {});
+          }
+        }
+      } catch (_) {
+      } finally {
+        if (_preloadingChapterIndex == next) _preloadingChapterIndex = null;
+      }
+    }();
+  }
+
   void _pruneChapterCache() {
     final keep = <int>{_index - 1, _index, _index + 1, _index + 2};
     final removeKeys = _chapterImagesCache.keys
@@ -942,6 +975,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _error = null;
       });
       _pruneChapterCache();
+      _maybePreloadNextChapter(_verticalIndex);
       return;
     }
 
@@ -962,6 +996,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _images = images;
         _loading = false;
       });
+      _maybePreloadNextChapter(_verticalIndex);
     } catch (e) {
       if (!mounted) return;
       if (generation != _loadGeneration) return;
@@ -1558,6 +1593,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         onPageChanged: (i) {
           _verticalIndex = i;
           _saveHistory(page: i);
+          _maybePreloadNextChapter(i);
         },
         itemBuilder: (context, index) {
           final pageWidget = RepaintBoundary(
