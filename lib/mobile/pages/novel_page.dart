@@ -1781,12 +1781,30 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                         label: Text(e.$2),
                         selected: _turnMode == e.$1,
                         onSelected: (_) {
-                          setSheetState(() => _turnMode = e.$1);
-                          setState(() {});
+                          final prev = _turnMode;
+                          final next = e.$1;
+                          if (prev == next) return;
+                          setSheetState(() => _turnMode = next);
+                          // Keep reading progress consistent across modes.
+                          if (prev == _ReaderTurnMode.vertical) {
+                            // vertical updates _chapterProgress; recompute pageInChapter for paged modes.
+                            _initialProgressApplied = false;
+                          } else {
+                            // paged updates _currentPageInChapter/_chapterProgress.
+                            _initialProgressApplied = true;
+                          }
                           _pageController?.dispose();
                           _pageController = null;
-                          _flatPageIndex = 0;
+                          // keep _flatPageIndex/_currentPageInChapter/_chapterProgress/_currentIndex
+                          _markPaginationDirty();
+                          setState(() => _turnMode = next);
                           _saveTurnMode();
+                          if (next == _ReaderTurnMode.vertical) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted) return;
+                              _scrollToChapter(_currentIndex, jump: true, resetProgress: false);
+                            });
+                          }
                         },
                       ),
                   ],

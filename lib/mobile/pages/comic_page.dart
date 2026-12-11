@@ -862,10 +862,42 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () async {
+                    final prevMode = _readerSettings.pageTurn;
+                    final currentPage = _currentPage.clamp(
+                      0,
+                      _images.isEmpty ? 0 : _images.length - 1,
+                    );
                     await settings.save();
                     if (!mounted) return;
-                    setState(() => _readerSettings = settings);
+                    setState(() {
+                      _readerSettings = settings;
+                      _verticalIndex = currentPage;
+                      _dragPage = null;
+                    });
                     if (context.mounted) Navigator.of(context).pop();
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      if (settings.pageTurn == ReaderPageTurn.vertical) {
+                        if (_scrollController.hasClients) {
+                          final max = _scrollController.position.maxScrollExtent;
+                          final denom = (_images.length - 1).clamp(1, 999999);
+                          final target = (currentPage / denom) * max;
+                          _scrollController.jumpTo(target.clamp(0.0, max));
+                        }
+                      } else if (prevMode == ReaderPageTurn.vertical ||
+                          _pageController.hasClients) {
+                        if (_pageController.hasClients) {
+                          _pageController.jumpToPage(currentPage);
+                        } else {
+                          // PageView may not be built yet; try after next frame.
+                          WidgetsBinding.instance.addPostFrameCallback((__) {
+                            if (mounted && _pageController.hasClients) {
+                              _pageController.jumpToPage(currentPage);
+                            }
+                          });
+                        }
+                      }
+                    });
                   },
                   child: const Text('完成'),
                 ),
@@ -1489,7 +1521,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         pageSnapping: true,
         physics: const BouncingScrollPhysics(),
         itemCount: _images.length,
-        onPageChanged: (i) => _saveHistory(page: i),
+        onPageChanged: (i) {
+          _verticalIndex = i;
+          _saveHistory(page: i);
+        },
         itemBuilder: (context, index) {
           final pageWidget = RepaintBoundary(
             child: GestureDetector(
