@@ -1090,7 +1090,8 @@ class ClassifyWithFilterModule extends StatefulWidget {
       _ClassifyWithFilterModuleState();
 }
 
-class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
+class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule>
+    with AutomaticKeepAliveClientMixin {
   final OvoApiManager _apiManager = OvoApiManager();
   List<dynamic> _videos = [];
   bool _isLoading = true;
@@ -1107,6 +1108,9 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule> {
   String _selectedClass = '全部';
   String _selectedSort = 'new';
   bool _didLoad = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   bool get wantKeepAlive => true;
