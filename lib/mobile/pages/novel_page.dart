@@ -1985,18 +1985,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTapUp: (d) => _handleReaderTap(d),
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: MediaQuery.viewPaddingOf(context).top,
-                bottom: MediaQuery.viewPaddingOf(context).bottom,
-              ),
-              child: RepaintBoundary(
-                child: _loadingDetail
-                    ? Center(child: CircularProgressIndicator(color: fg))
-                    : _error != null
-                    ? GlassErrorView(message: _error!, onRetry: _bootstrap)
-                    : _buildReaderBody(fg),
-              ),
+            child: RepaintBoundary(
+              child: _loadingDetail
+                  ? Center(child: CircularProgressIndicator(color: fg))
+                  : _error != null
+                  ? GlassErrorView(message: _error!, onRetry: _bootstrap)
+                  : _buildReaderBody(fg),
             ),
           ),
           Positioned(
@@ -2176,7 +2170,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         // 给仿真翻页/阅读留出安全边距：右侧更大，避免卷边遮挡正文；分页宽度同步扣除。
-        final pagePadding = const EdgeInsets.fromLTRB(24, 20, 34, 28);
+        final safeTop = MediaQuery.viewPaddingOf(context).top;
+        final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
+        final pagePadding = EdgeInsets.fromLTRB(
+          24,
+          20 + safeTop,
+          34,
+          28 + safeBottom,
+        );
         final contentArea = Size(
           constraints.maxWidth - pagePadding.horizontal,
           (constraints.maxHeight - pagePadding.vertical).clamp(120.0, 5000.0),
@@ -2540,9 +2541,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       return Center(
         child: Text('暂无章节', style: TextStyle(color: fg)),
       );
+    final safeTop = MediaQuery.viewPaddingOf(context).top;
+    final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+      padding: EdgeInsets.fromLTRB(20, 24 + safeTop, 20, 40 + safeBottom),
       itemCount: _chapters.length,
       itemBuilder: (context, i) {
         _chapterKeys.putIfAbsent(i, () => GlobalKey());
