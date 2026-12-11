@@ -99,10 +99,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _mergeCloudHistory(int generation) async {
     final moduleIds = <int>{1, 2, 12, 13};
     final groups = await Future.wait(
-      moduleIds.map(
-        (mid) =>
-            MobileApi.instance.fetchHistoryForModule(mid: mid == 13 ? 1 : mid),
-      ),
+      moduleIds.map((mid) => MobileApi.instance.fetchHistoryForModule(mid: mid)),
     );
     if (!mounted || generation != _historyRequestGeneration) return;
     final merged = List<WatchHistoryItem>.from(UserStore().watchHistory);
@@ -110,9 +107,10 @@ class _ProfilePageState extends State<ProfilePage> {
     for (final group in groups) {
       final requestedMid = moduleIds.elementAt(groupIndex++);
       for (final item in group.items) {
+        final itemMid = item.mid > 0 ? item.mid : requestedMid;
         final cloud = WatchHistoryItem(
           historyId: item.id.toString(),
-          mid: requestedMid == 1 && item.mid == 13 ? 13 : requestedMid,
+          mid: itemMid,
           videoId: item.vodId.toString(),
           episodeIndex: item.episodeIndex,
           positionSeconds: item.progress,
