@@ -159,6 +159,7 @@ class DramaSideSpeedGesture extends StatefulWidget {
 
 class _DramaSideSpeedGestureState extends State<DramaSideSpeedGesture> {
   bool _lockTriggered = false;
+  bool _wasSpeedLocked = false;
 
   void _haptic() {
     if (!widget.hapticFeedback) return;
@@ -166,32 +167,35 @@ class _DramaSideSpeedGestureState extends State<DramaSideSpeedGesture> {
   }
 
   void _onLongPressStart(LongPressStartDetails details) {
-    _lockTriggered = widget.speed.isSpeedLocked;
-    if (widget.speed.isSpeedLocked) return;
+    _wasSpeedLocked = widget.speed.isSpeedLocked;
+    _lockTriggered = false;
     _haptic();
+    if (_wasSpeedLocked) return; // Keep locked 2x; don't reset it.
     widget.speed.startHold();
   }
 
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
-    if (_lockTriggered || widget.speed.isSpeedLocked) return;
+    if (_lockTriggered) return;
     if (details.offsetFromOrigin.dy >= -widget.upSwipeDistance.abs()) return;
     _lockTriggered = true;
-    widget.speed.lockSpeed();
     _haptic();
-    _showSpeedLockToast();
   }
 
   void _onLongPressEnd(LongPressEndDetails details) {
-    if (widget.speed.isSpeedLocked) {
-      _lockTriggered = false;
-      return;
+    if (_lockTriggered) {
+      widget.speed
+          .toggleSpeedLock(); // Lock normal → 2x; unlock locked 2x → normal.
+      _showSpeedLockToast();
+    } else if (!_wasSpeedLocked) {
+      widget.speed.endHold(); // Ordinary temporary acceleration.
     }
     _lockTriggered = false;
-    widget.speed.endHold();
+    _wasSpeedLocked = false;
   }
 
   void _onLongPressCancel() {
     _lockTriggered = false;
+    _wasSpeedLocked = false;
     widget.speed.cancelHold(); // No-op when speed is locked.
   }
 

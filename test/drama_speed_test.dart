@@ -65,41 +65,47 @@ void main() {
     expect(speed.currentSpeed, 1.25);
   });
 
-  testWidgets('right-side long press + upward swipe locks hold speed', (
-    tester,
-  ) async {
-    final speed = DramaSpeedController(userDefaultSpeed: 1.25);
+  testWidgets(
+    'right-side long-press + upward-swipe + release toggles locked 2x',
+    (tester) async {
+      final speed = DramaSpeedController(userDefaultSpeed: 1.25);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: 200,
-            height: 300,
-            child: DramaSideSpeedGesture(speed: speed, hapticFeedback: false),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 300,
+              child: DramaSideSpeedGesture(speed: speed, hapticFeedback: false),
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    final center = tester.getCenter(find.byType(DramaSideSpeedGesture));
-    final gesture = await tester.startGesture(center);
-    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 1));
+      final center = tester.getCenter(find.byType(DramaSideSpeedGesture));
 
-    expect(speed.isHolding, isTrue);
-    expect(speed.currentSpeed, 2.0);
+      Future<void> longPressUp() async {
+        final gesture = await tester.startGesture(center);
+        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 1));
+        expect(speed.currentSpeed, 2.0);
+        await gesture.moveBy(const Offset(0, -50));
+        await tester.pump();
+        await gesture.up();
+        await tester.pump();
+      }
 
-    await gesture.moveBy(const Offset(0, -50));
-    await tester.pump();
+      // Normal speed + long-press + upward swipe + release = locked 2x.
+      await longPressUp();
+      expect(speed.isSpeedLocked, isTrue);
+      expect(speed.currentSpeed, 2.0);
 
-    expect(speed.isSpeedLocked, isTrue);
-    expect(speed.currentSpeed, 2.0);
-
-    await gesture.up();
-    await tester.pump();
-
-    expect(speed.currentSpeed, 2.0); // Long-press end does not restore 1x.
-  });
+      // Locked 2x + same gesture + release = restore user normal speed.
+      await longPressUp();
+      expect(speed.isSpeedLocked, isFalse);
+      expect(speed.isHolding, isFalse);
+      expect(speed.currentSpeed, 1.25);
+    },
+  );
 
   testWidgets('cancelled long press restores user default when not locked', (
     tester,
