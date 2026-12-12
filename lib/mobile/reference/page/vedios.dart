@@ -377,7 +377,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 1. state加字段
   Map<String, String> _downloadedEpisodes = {};
-  bool _autoStartedPlayback = false;
 
   // 更新弹幕参数
   void _updateDanmakuOption({
@@ -465,23 +464,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       duration: const Duration(milliseconds: 300),
     );
 
-    // 启用屏幕常亮（桌面端无此能力）
-    if (!isDesktopPlatform) WakelockPlus.enable();
-
     // 设置状态栏为透明
     SystemChrome.setSystemUIOverlayStyle(
-      SystemUiOverlayStyle(
+      const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
       ),
     );
 
-    // 记录当前屏幕方向
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {}
-    });
-
-    // 启动进度条更新定时器
+    // 启动进度条更新定时器（轻量）
     _startProgressUpdateTimer();
 
     _speedTipAnimController = AnimationController(
@@ -493,13 +484,21 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       curve: Curves.easeInOut,
     );
 
-    // 非关键初始化延后，避免进页卡顿
+    // 非关键初始化延后，避免进页卡顿/平台通道阻塞
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future<void>.delayed(const Duration(milliseconds: 800), () {
+      Future<void>.delayed(const Duration(milliseconds: 1500), () async {
         if (!mounted) return;
-        _initBrightness();
-        _initVolumeController();
-        _initBatteryAndTime();
+        try {
+          await _initBrightness();
+        } catch (_) {}
+        if (!mounted) return;
+        try {
+          _initVolumeController();
+        } catch (_) {}
+        if (!mounted) return;
+        try {
+          _initBatteryAndTime();
+        } catch (_) {}
       });
     });
     // 观看人数延后获取（详情加载后也会触发一次）；避免进页并发
@@ -1757,6 +1756,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _videoStarted = false;
         _danmakuRunning = false;
       });
+      if (!isDesktopPlatform) {
+        try { WakelockPlus.enable(); } catch (_) {}
+      }
 
       // 重置弹幕状态
       if (_danmakuController != null) {

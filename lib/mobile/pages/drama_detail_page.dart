@@ -433,15 +433,15 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   bool _showHeartAnim = false;
   Timer? _heartAnimTimer;
   final _commentController = TextEditingController();
-  bool _userStarted = false;
-
   @override
   void initState() {
     super.initState();
-    // 不自动播放：避免进详情页即解析/初始化播放器导致卡死闪退
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _restoreStatus();
-    });
+    _restoreStatus();
+    if (widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sync();
+      });
+    }
   }
 
   @override
@@ -450,21 +450,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     if (oldWidget.isActive != widget.isActive ||
         oldWidget.episodeIndex != widget.episodeIndex ||
         oldWidget.sourceIndex != widget.sourceIndex) {
-      if (widget.isActive && _userStarted) {
-        _sync();
-      } else {
-        // 切走/未启动时仅释放，不自动解析播放
-        _playGeneration++;
-        final old = _controller;
-        _controller = null;
-        _isPlaying = false;
-        _loading = false;
-        _error = null;
-        if (old != null) {
-          _saveWatchProgress(old);
-          old.dispose();
-        }
-      }
+      _sync();
     }
   }
 
@@ -948,7 +934,6 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         final c = _controller;
         if (c == null || !c.value.isInitialized) {
           if (_loading) return;
-          _userStarted = true;
           _sync();
           return;
         }

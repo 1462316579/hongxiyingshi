@@ -549,8 +549,10 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
         _videoPlayerController!.value.isInitialized) {
       if (_isPlaying) {
         _videoPlayerController!.pause();
+        if (!isDesktopPlatform) WakelockPlus.disable();
       } else {
         _videoPlayerController!.play();
+        if (!isDesktopPlatform) WakelockPlus.enable();
       }
       setState(() {
         _isPlaying = !_isPlaying;
