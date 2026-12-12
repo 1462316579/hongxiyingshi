@@ -112,10 +112,15 @@ class _SplashPageState extends State<SplashPage> {
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => MobileShell(initialModules: _modules),
         transitionDuration: const Duration(milliseconds: 220),
-        transitionsBuilder: (_, animation, _, child) => ColoredBox(
-          color: Colors.black,
-          child: FadeTransition(opacity: animation, child: child),
-        ),
+        transitionsBuilder: (_, animation, _, child) {
+          // 过渡期间短暂黑底避免透明闪白；结束后恢复透明，
+          // 否则黑底会一直留在路由子树，把 MobileShell 的背景/导航栏盖住。
+          final bool fading = animation.value < 1.0;
+          return ColoredBox(
+            color: fading ? Colors.black : Colors.transparent,
+            child: FadeTransition(opacity: animation, child: child),
+          );
+        },
       ),
     );
   }
