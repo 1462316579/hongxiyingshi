@@ -685,13 +685,6 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
                 )
               else
                 const Center(child: AppLoadingGif(size: 72)),
-              if (_opening)
-                const Positioned.fill(
-                  child: ColoredBox(
-                    color: Color(0x33000000),
-                    child: Center(child: AppLoadingGif(size: 64)),
-                  ),
-                ),
               Positioned(
                 left: 0,
                 right: 0,
