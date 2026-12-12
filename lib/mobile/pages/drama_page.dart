@@ -354,7 +354,6 @@ class _DramaPageState extends State<DramaPage> {
   @override
   Widget build(BuildContext context) {
     final feedMode = _isFeedMode;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     const dramaGradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -362,10 +361,14 @@ class _DramaPageState extends State<DramaPage> {
     );
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: dramaGradient),
-        child: feedMode ? _buildFeed(context) : _buildCategoryGrid(context),
-      ),
+      // 推荐页整个区域就是播放器，不再铺页面背景；
+      // 分类页保留短剧渐变背景。
+      body: feedMode
+          ? _buildFeed(context)
+          : DecoratedBox(
+              decoration: const BoxDecoration(gradient: dramaGradient),
+              child: _buildCategoryGrid(context),
+            ),
     );
   }
 
@@ -473,10 +476,6 @@ class _DramaPageState extends State<DramaPage> {
           _buildTopBar(dark: dark),
           _buildCategoryTabs(dark: dark),
           if (_selectedCategory > 0) _buildExtendSelector(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: AdsManager.instance.bannerAdWidget(),
-          ),
           Expanded(
             child: _loading && _items.isEmpty
                 ? const GlassLoading()

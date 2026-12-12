@@ -11,12 +11,10 @@ void main() {
 
       expect(source, contains('bool get _isFeedMode'));
       expect(source, contains('_selectedCategory == 0 && _keyword.isEmpty'));
-      expect(
-        source,
-        contains(
-          'feedMode ? _buildFeed(context) : _buildCategoryGrid(context)',
-        ),
-      );
+      expect(source, contains('_buildFeed(context)'));
+      expect(source, contains('_buildCategoryGrid(context)'));
+      expect(source, contains('dramaGradient'));
+      expect(source, contains('DecoratedBox('));
 
       final feedStart = source.indexOf(
         'Widget _buildFeed(BuildContext context)',
@@ -39,6 +37,7 @@ void main() {
 
       expect(source, isNot(contains('BannerWidget')));
       expect(source, isNot(contains('BannerModel')));
+      expect(source, isNot(contains('AdsManager.instance.bannerAdWidget')));
       expect(source, isNot(contains('_loadBanners')));
       expect(source, isNot(contains('_banners')));
       expect(source, isNot(contains('_loadingBanners')));

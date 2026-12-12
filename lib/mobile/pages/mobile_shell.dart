@@ -381,36 +381,35 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
       );
     }
 
-    final isDramaTab = _selectedTab == '短剧';
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isDramaDarkNav = isDramaTab && _isDramaFeedMode;
-    final navBg = isDramaDarkNav ? Colors.black : Colors.transparent;
-    final navSelected = isDramaDarkNav ? Colors.white : kPrimaryColor;
-    final navUnselected = isDramaDarkNav
-        ? Colors.white.withValues(alpha: 0.6)
-        : (isDark ? const Color(0xFFB8C2D1) : const Color(0xFF8A9099));
+    const navBg = Colors.transparent;
+    const navSelected = kPrimaryColor;
+    final navUnselected = isDark
+        ? const Color(0xFFB8C2D1)
+        : const Color(0xFF8A9099);
 
     final body = content;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        systemNavigationBarColor: navBg,
-        systemNavigationBarIconBrightness: (isDramaDarkNav || isDark)
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: isDark
             ? Brightness.light
             : Brightness.dark,
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: (isDramaDarkNav || isDark)
+        statusBarIconBrightness: isDark
             ? Brightness.light
             : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: isDramaDarkNav ? Colors.black : Colors.transparent,
+        backgroundColor: Colors.transparent,
         body: body,
         bottomNavigationBar: GlassContainer(
           color: navBg,
-          borderRadius: isDramaDarkNav ? 0 : 20,
+          borderRadius: 20,
           blur: false,
           includeFocusBorder: false,
+          boxShadow: const [],
           padding: const EdgeInsets.only(bottom: 4),
           child: BottomNavigationBar(
             elevation: 0,

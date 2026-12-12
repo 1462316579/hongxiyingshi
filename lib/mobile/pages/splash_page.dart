@@ -2,7 +2,9 @@ import 'package:idsfun/mobile/core/app_log.dart';
 
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:yf_plugin/callback/ad_callback.dart';
 
 import '../core/api/mobile_api.dart';
@@ -18,8 +20,6 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage> {
-  static const Duration _minSplashDuration = Duration(seconds: 3);
-
   Map<String, bool>? _modules;
   Future<Map<String, bool>?>? _modulesFuture;
   bool _navigated = false;
@@ -39,14 +39,13 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _boot() async {
-    final startedAt = DateTime.now();
     _modulesFuture = MobileApi.instance
         .fetchModuleConfig()
         .timeout(const Duration(seconds: 6))
         .then<Map<String, bool>?>((v) => v)
         .catchError((_) => null);
 
-    // 广告初始化与模块配置并行，不强制等待启动图最小展示时长。
+    // 广告初始化与模块配置并行；启动图只来自后端自定义广告 position=6。
     try {
       await AdsManager.instance.init().timeout(const Duration(seconds: 6));
     } catch (_) {}
@@ -58,27 +57,38 @@ class _SplashPageState extends State<SplashPage> {
         AdsConfig.yfEnabled &&
         AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty &&
         AdsManager.instance.yfInitialized;
+    final canShowCustomSplash = _hasCustomSplashAds();
 
-    if (canShowYfSplash) {
-      // 配置了开屏广告：直接显示广告覆盖层。
+    if (canShowYfSplash || canShowCustomSplash) {
+      // 配置了开屏广告：直接显示全屏广告覆盖层；无包内启动图。
       setState(() => _showAd = true);
       _adTimeout = Timer(const Duration(seconds: 6), _goNext);
       return;
     }
 
-    // 无广告：展示启动图至少 3 秒后进入首页。
     try {
       _modules = await _modulesFuture;
     } catch (_) {
       _modules = null;
     }
-    final elapsed = DateTime.now().difference(startedAt);
-    final remain = _minSplashDuration - elapsed;
-    if (remain > Duration.zero) {
-      await Future<void>.delayed(remain);
-    }
     if (!mounted || _navigated) return;
     _goNext();
+  }
+
+  bool _hasCustomSplashAds() {
+    final ads = AdsManager.instance;
+    return ads.customAdvertsForPosition(6, dark: false).isNotEmpty ||
+        ads.customAdvertsForPosition(6, dark: true).isNotEmpty;
+  }
+
+  Future<void> _openSplashAdvert(CustomAdvert ad) async {
+    final link = ad.reqContent.trim();
+    if (link.isEmpty) return;
+    final uri = Uri.tryParse(link);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
   }
 
   Future<void> _goNext() async {
@@ -106,6 +116,31 @@ class _SplashPageState extends State<SplashPage> {
   @override
   Widget build(BuildContext context) {
     if (_showAd) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      final customAds = AdsManager.instance.customAdvertsForPosition(
+        6,
+        dark: dark,
+      );
+
+      // 后端 APP 管理 → 自定义广告 → 启动页广告（position=6）。
+      if (customAds.isNotEmpty) {
+        final ad = customAds.first;
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          body: GestureDetector(
+            onTap: () => _openSplashAdvert(ad),
+            child: SizedBox.expand(
+              child: CachedNetworkImage(
+                imageUrl: MobileApi.instance.imageUrl(ad.content),
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                errorWidget: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        );
+      }
+
       final ad = AdsManager.instance.splashAdWidget(
         callBack: YFSplashCallBack(
           onClose: _goNext,
@@ -116,35 +151,14 @@ class _SplashPageState extends State<SplashPage> {
         ),
       );
       return Scaffold(
-        backgroundColor: Colors.black,
-        body: SizedBox.expand(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
-                'assets/image/launch_image.jpg',
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                errorBuilder: (_, _, _) =>
-                    const ColoredBox(color: Colors.black),
-              ),
-              Positioned.fill(child: ad),
-            ],
-          ),
-        ),
+        backgroundColor: Colors.transparent,
+        body: SizedBox.expand(child: ad),
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SizedBox.expand(
-        child: Image.asset(
-          'assets/image/launch_image.jpg',
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black),
-        ),
-      ),
+    return const Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SizedBox.expand(),
     );
   }
 }

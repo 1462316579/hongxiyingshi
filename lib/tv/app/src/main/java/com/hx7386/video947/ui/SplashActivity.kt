@@ -80,15 +80,20 @@ class SplashActivity : FragmentActivity() {
                     runOnUiThread { if (!isFinishing && !navigated) showBlocked() }
                 }
                 val adverts = data.optJSONArray("adverts") ?: return@Thread
-                var imgUrl = ""
+                var imgUrlRaw = ""
                 for (i in 0 until adverts.length()) {
                     val a = adverts.optJSONObject(i) ?: continue
                     val pos = a.optInt("position", -1)
                     val content = a.optString("content", "").trim()
                     val uiMode = a.optInt("ui_mode", 0)
-                    if (pos == 6 && content.isNotEmpty() && (uiMode == 0 || uiMode == 1)) { imgUrl = content; break }
+                    if (pos == 6 && content.isNotEmpty() && (uiMode == 0 || uiMode == 1)) { imgUrlRaw = content; break }
                 }
-                if (imgUrl.isBlank()) return@Thread
+                if (imgUrlRaw.isBlank()) return@Thread
+                val imgUrl = when {
+                    imgUrlRaw.startsWith("http://") || imgUrlRaw.startsWith("https://") -> imgUrlRaw
+                    imgUrlRaw.startsWith("/") -> base + imgUrlRaw
+                    else -> "$base/$imgUrlRaw"
+                }
                 val bmp = java.net.URL(imgUrl).openStream().use { android.graphics.BitmapFactory.decodeStream(it) } ?: return@Thread
                 runOnUiThread {
                     if (isFinishing || navigated) return@runOnUiThread
