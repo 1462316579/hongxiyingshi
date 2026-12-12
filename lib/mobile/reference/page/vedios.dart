@@ -170,6 +170,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   int? _replyToCommentId;
   String? _replyToName;
   bool _isSubmittingComment = false;
+  int _commentTotal = 0;
+  int _commentPage = 1;
+  bool _commentHasMore = false;
+  bool _loadingMoreComments = false;
 
   // 当前选中的标签（详情/评论/影评）
   String _currentTab = '详情';
@@ -344,6 +348,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   bool _isLoadingReviews = false;
   final Set<int> _likedReviewIds = <int>{};
   final Set<int> _reportedReviewIds = <int>{};
+  int _reviewTotal = 0;
+  int _reviewPage = 1;
+  bool _reviewHasMore = false;
+  bool _loadingMoreReviews = false;
 
   int? _initEpisodeIndex;
   String? _initPlayFrom;
@@ -970,7 +978,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           });
         });
 
-        // 评论改为进入评论页时再加载，避免进详情页就请求
+        // 仅加载评论/剧评数量，不加载列表内容（进入对应tab再加载）
+        Future<void>.delayed(const Duration(milliseconds: 1200), () {
+          if (mounted) _fetchCommentAndReviewCounts();
+        });
       } else {
         if (mounted) {
           setState(() {
@@ -2121,58 +2132,54 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
   }
 
-  /// 获取评论
-  Future<void> _fetchComments() async {
+  /// 获取评论（分页，默认不在进详情页自动加载）
+  Future<void> _fetchComments({bool loadMore = false}) async {
     if (!mounted) return;
-
-    try {
+    if (loadMore) {
+      if (_loadingMoreComments || !_commentHasMore) return;
+      setState(() => _loadingMoreComments = true);
+    } else {
       setState(() {
         _isLoadingComments = true;
         _commentErrorMessage = null;
+        _commentPage = 1;
+        _commentHasMore = false;
       });
-
-      // 调用API获取评论
-      final page = await MobileApi.instance.fetchComments(widget.vodId);
-      final dynamic result = {
-        'list': page.items
-            .map(
-              (item) => <String, dynamic>{
-                'comment_id': item.id,
-                'comment_name': item.name,
-                'comment_content': item.content,
-                'comment_time': item.time,
-                'comment_up': item.likes,
-                'comment_score': item.score,
-                'user_portrait': item.avatar,
-                'user_id': item.userId,
-              },
-            )
-            .toList(),
-      };
-
+    }
+    try {
+      final pageNum = loadMore ? _commentPage + 1 : 1;
+      final page = await MobileApi.instance.fetchComments(widget.vodId, page: pageNum, limit: 20);
       if (!mounted) return;
-
-      if (result is Map<String, dynamic> &&
-          result.containsKey('list') &&
-          result['list'] is List) {
-        setState(() {
-          _commentList = result['list'] as List<dynamic>;
-          _isLoadingComments = false;
-        });
-      } else {
-        setState(() {
-          _commentErrorMessage = '获取评论失败: 数据格式错误';
-          _isLoadingComments = false;
-        });
-      }
+      final items = page.items
+          .map(
+            (item) => <String, dynamic>{
+              'comment_id': item.id,
+              'comment_name': item.name,
+              'comment_content': item.content,
+              'comment_time': item.time,
+              'comment_up': item.likes,
+              'comment_score': item.score,
+              'user_portrait': item.avatar,
+              'user_id': item.userId,
+            },
+          )
+          .toList();
+      setState(() {
+        _commentList = loadMore ? [..._commentList, ...items] : items;
+        _commentTotal = page.total;
+        _commentPage = page.page;
+        _commentHasMore = page.hasMore;
+        _isLoadingComments = false;
+        _loadingMoreComments = false;
+      });
     } catch (e) {
       appLog('获取评论列表异常: $e');
-      if (mounted) {
-        setState(() {
-          _commentErrorMessage = '获取评论失败: ${e.toString()}';
-          _isLoadingComments = false;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        if (!loadMore) _commentErrorMessage = '获取评论失败: ${e.toString()}';
+        _isLoadingComments = false;
+        _loadingMoreComments = false;
+      });
     }
   }
 

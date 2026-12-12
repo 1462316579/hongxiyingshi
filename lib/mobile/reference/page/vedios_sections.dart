@@ -34,8 +34,25 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
       list = ListView.builder(
         shrinkWrap: true,
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: _commentList.length,
+        itemCount: _commentList.length + (_commentHasMore ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index >= _commentList.length) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: _loadingMoreComments
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : TextButton(
+                        onPressed: () => _fetchComments(loadMore: true),
+                        child: const Text('加载更多评论'),
+                      ),
+              ),
+            );
+          }
           final comment = _commentList[index] is Map
               ? Map<String, dynamic>.from(_commentList[index] as Map)
               : <String, dynamic>{};
@@ -515,6 +532,19 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
         ],
       ),
     );
+  }
+
+  Future<void> _fetchCommentAndReviewCounts() async {
+    try {
+      final c = await MobileApi.instance.fetchComments(widget.vodId, page: 1, limit: 1);
+      if (!mounted) return;
+      setState(() => _commentTotal = c.total);
+    } catch (_) {}
+    try {
+      final r = await MobileApi.instance.fetchReviews(widget.vodId, page: 1, limit: 1);
+      if (!mounted) return;
+      setState(() => _reviewTotal = r.total);
+    } catch (_) {}
   }
 
   // 格式化评论时间
@@ -1983,17 +2013,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
         children: [
           _buildTabButton('详情', 0),
           SizedBox(width: 12),
-          _buildTabButton('评论', 1),
+          _buildTabButton(_commentTotal > 0 ? '评论 $_commentTotal' : '评论', 1),
           SizedBox(width: 12),
-          _buildTabButton('影评', 2),
-          if (_reviewList.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 4.0),
-              child: Text(
-                '(${_reviewList.length})',
-                style: TextStyle(color: Colors.grey, fontSize: 13),
-              ),
-            ),
+          _buildTabButton(_reviewTotal > 0 ? '影评 $_reviewTotal' : '影评', 2),
           Spacer(),
           // 右侧弹幕输入框+开关始终显示
           Align(
@@ -2074,7 +2096,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     });
     if (tab == '影评') {
       _fetchScoreDetails();
-      _fetchScoreReviews();
+      if (_reviewList.isEmpty && !_isLoadingReviews) {
+        _fetchScoreReviews();
+      }
     }
   }
 
@@ -2157,21 +2181,43 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     }
   }
 
-  /// 拉取影评列表。只有带评分的评论才会返回。
-  Future<void> _fetchScoreReviews() async {
-    if (!mounted || _isLoadingReviews) return;
-    setState(() => _isLoadingReviews = true);
+  /// 拉取影评列表（分页，进入影评tab时才加载）
+  Future<void> _fetchScoreReviews({bool loadMore = false}) async {
+    if (!mounted) return;
+    if (loadMore) {
+      if (_loadingMoreReviews || !_reviewHasMore) return;
+      setState(() => _loadingMoreReviews = true);
+    } else {
+      if (_isLoadingReviews) return;
+      setState(() {
+        _isLoadingReviews = true;
+        _reviewPage = 1;
+        _reviewHasMore = false;
+      });
+    }
     try {
+      final pageNum = loadMore ? _reviewPage + 1 : 1;
       final page = await MobileApi.instance.fetchReviews(
         widget.vodId,
-        limit: 50,
+        page: pageNum,
+        limit: 20,
       );
       if (!mounted) return;
-      setState(() => _reviewList = page.items);
+      setState(() {
+        _reviewList = loadMore ? [..._reviewList, ...page.items] : page.items;
+        _reviewTotal = page.total;
+        _reviewPage = page.page;
+        _reviewHasMore = page.hasMore;
+      });
     } catch (e) {
       appLog('获取影评列表失败: $e');
     } finally {
-      if (mounted) setState(() => _isLoadingReviews = false);
+      if (mounted) {
+        setState(() {
+          _isLoadingReviews = false;
+          _loadingMoreReviews = false;
+        });
+      }
     }
   }
 
@@ -2338,10 +2384,27 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                     style: TextStyle(fontSize: 13, color: _secondaryTextColor),
                   ),
                 )
-              else
+              else ...[
                 ..._reviewList.asMap().entries.map(
                   (entry) => _buildReviewItem(entry.value, entry.key),
                 ),
+                if (_reviewHasMore)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Center(
+                      child: _loadingMoreReviews
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : TextButton(
+                              onPressed: () => _fetchScoreReviews(loadMore: true),
+                              child: const Text('加载更多影评'),
+                            ),
+                    ),
+                  ),
+              ],
             ],
           ),
         ),
