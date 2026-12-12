@@ -211,23 +211,15 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
     value = value.copyWith(volume: clamped.toDouble());
   }
 
-  /// 渲染视频画面。加载中/缓冲时显示 loading.gif。
+  /// 渲染视频画面（不显示加载动画）。
   Widget buildView({BoxFit fit = BoxFit.contain, double? aspectRatio}) {
     var ratio = aspectRatio ?? value.aspectRatio;
     if (!ratio.isFinite || ratio <= 0) ratio = 16 / 9;
     final controller = _vlc;
-    final loading = Center(
-      child: Image.asset(
-        'assets/image/loading.gif',
-        width: 72,
-        height: 72,
-        fit: BoxFit.contain,
-      ),
-    );
     if (controller == null) {
       return AspectRatio(
         aspectRatio: ratio,
-        child: Container(color: Colors.black, child: loading),
+        child: const ColoredBox(color: Colors.black),
       );
     }
 
@@ -238,27 +230,13 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
       _ => VlcVideoFit.contain,
     };
 
-    final showLoading = !value.isInitialized || value.isBuffering;
-    return Stack(
-      alignment: Alignment.center,
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(
-          color: Colors.black,
-          child: VlcPlayer(
-            controller: controller,
-            backgroundColor: Colors.black,
-            fit: vlcFit,
-          ),
-        ),
-        if (showLoading)
-          Positioned.fill(
-            child: ColoredBox(
-              color: Colors.black,
-              child: IgnorePointer(child: loading),
-            ),
-          ),
-      ],
+    return ColoredBox(
+      color: Colors.black,
+      child: VlcPlayer(
+        controller: controller,
+        backgroundColor: Colors.black,
+        fit: vlcFit,
+      ),
     );
   }
 
