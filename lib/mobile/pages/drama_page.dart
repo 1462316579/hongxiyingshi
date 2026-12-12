@@ -10,8 +10,6 @@ import 'package:video_player/video_player.dart';
 import '../core/api/mobile_api.dart';
 import '../reference/services/download_manager.dart';
 import '../reference/models/user_model.dart' as legacy_user;
-import '../reference/models/banner_model.dart';
-import '../reference/page/models/banner.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
 import '../core/models/video.dart';
@@ -198,8 +196,6 @@ class _DramaPageState extends State<DramaPage> {
   String _selectedSort = 'new';
 
   bool _initialLoaded = false;
-  List<BannerModel> _banners = [];
-  bool _loadingBanners = false;
 
   @override
   void initState() {
@@ -208,7 +204,6 @@ class _DramaPageState extends State<DramaPage> {
     if (widget.tabActive || !widget.asTab) {
       _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
       _initialLoaded = true;
-      _loadBanners();
       _load(refresh: true);
     } else {
       // 短剧分类懒加载：进入 tab 时再加载
@@ -227,7 +222,6 @@ class _DramaPageState extends State<DramaPage> {
         _page = 1;
         _items = const [];
       });
-      _loadBanners();
       _load(refresh: true);
       WidgetsBinding.instance.addPostFrameCallback((_) => _notifyFeedMode());
     }
@@ -242,30 +236,6 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   bool get _hasExtendFilter => _selectedClass != '全部' || _selectedSort != 'new';
-
-  Future<void> _loadBanners() async {
-    setState(() => _loadingBanners = true);
-    try {
-      final items = await _api.fetchBanners(limit: 8);
-      if (!mounted) return;
-      setState(() {
-        _banners = items
-            .map(
-              (b) => BannerModel(
-                vodId: b.vodId,
-                vodName: b.name,
-                imageUrl: b.imageUrl,
-              ),
-            )
-            .where((b) => b.imageUrl.trim().isNotEmpty)
-            .toList();
-        _loadingBanners = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loadingBanners = false);
-    }
-  }
 
   Future<void> _fetchExtends() async {
     if (_selectedCategory <= 0) {
@@ -400,137 +370,98 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   Widget _buildFeed(BuildContext context) {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: _items.isEmpty && !_loading
-              ? const GlassEmpty(message: '暂无短剧')
-              : PageView.builder(
-                  controller: _feedController,
-                  scrollDirection: Axis.vertical,
-                  itemCount: _items.length,
-                  onPageChanged: (index) {
-                    final forward = index > _activeIndex;
-                    setState(() {
-                      if (forward) _recommendedPositions[index] = 0;
-                      _activeIndex = index;
-                      _recommendationGeneration++;
-                    });
-                    _startRandomFeedAt(index);
-                    if (index >= _items.length - 2 && !_loadingMore) {
-                      _page++;
-                      _load();
-                    }
-                  },
-                  itemBuilder: (context, index) {
-                    if (index >= _items.length) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final item = _items[index];
-                    final id = asInt(
-                      item['vod_id'] ?? item['drama_id'] ?? item['id'],
+    // 短剧推荐不是普通列表页：这里是全屏短剧播放器；
+    // 不挂轮播、不挂页面头部/分类外层，保留完整 PageView 播放体验。
+    return _items.isEmpty && !_loading
+        ? const GlassEmpty(message: '暂无短剧')
+        : PageView.builder(
+            controller: _feedController,
+            scrollDirection: Axis.vertical,
+            itemCount: _items.length,
+            onPageChanged: (index) {
+              final forward = index > _activeIndex;
+              setState(() {
+                if (forward) _recommendedPositions[index] = 0;
+                _activeIndex = index;
+                _recommendationGeneration++;
+              });
+              _startRandomFeedAt(index);
+              if (index >= _items.length - 2 && !_loadingMore) {
+                _page++;
+                _load();
+              }
+            },
+            itemBuilder: (context, index) {
+              if (index >= _items.length) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final item = _items[index];
+              final id = asInt(
+                item['vod_id'] ?? item['drama_id'] ?? item['id'],
+              );
+              return _DramaFeedCard(
+                key: ValueKey('${item['vod_id'] ?? item['id']}:$index'),
+                item: VideoItem.fromJson(item),
+                api: _api,
+                isActive:
+                    index == _activeIndex && widget.tabActive && !_detailOpen,
+                detail: _recommendedDetails[index],
+                initialEpisodeIndex: _recommendedEpisodes[index] ?? 0,
+                initialSourceIndex: _recommendedSources[index] ?? 0,
+                initialPositionSeconds: _recommendedPositions[index] ?? 0,
+                onPositionChanged: (pos) => _recommendedPositions[index] = pos,
+                onNext: () {
+                  if (index + 1 < _items.length && _feedController.hasClients) {
+                    _recommendedPositions[index + 1] = 0;
+                    _feedController.nextPage(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
                     );
-                    return _DramaFeedCard(
-                      key: ValueKey('${item['vod_id'] ?? item['id']}:$index'),
-                      item: VideoItem.fromJson(item),
-                      api: _api,
-                      isActive:
-                          index == _activeIndex &&
-                          widget.tabActive &&
-                          !_detailOpen,
-                      detail: _recommendedDetails[index],
-                      initialEpisodeIndex: _recommendedEpisodes[index] ?? 0,
-                      initialSourceIndex: _recommendedSources[index] ?? 0,
-                      initialPositionSeconds: _recommendedPositions[index] ?? 0,
-                      onPositionChanged: (pos) =>
-                          _recommendedPositions[index] = pos,
-                      onNext: () {
-                        if (index + 1 < _items.length &&
-                            _feedController.hasClients) {
-                          _recommendedPositions[index + 1] = 0;
-                          _feedController.nextPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut,
-                          );
-                        }
-                      },
-                      onOpen:
-                          (sourceIndex, episodeIndex, positionSeconds) async {
-                            if (id <= 0) return;
-                            final detail = _recommendedDetails[index];
-                            _recommendedSources[index] = sourceIndex;
-                            _recommendedEpisodes[index] = episodeIndex;
-                            _recommendedPositions[index] = positionSeconds;
-                            setState(() => _detailOpen = true);
-                            final result = await Navigator.of(context)
-                                .push<Map<String, dynamic>>(
-                                  MaterialPageRoute(
-                                    builder: (_) => DramaDetailPage(
-                                      vodId: id,
-                                      initialDetail: detail,
-                                      initialSourceIndex: sourceIndex,
-                                      initialEpisodeIndex: episodeIndex,
-                                      initialPositionSeconds: positionSeconds,
-                                    ),
-                                  ),
-                                );
-                            if (!mounted) return;
-                            setState(() {
-                              _detailOpen = false;
-                              if (result != null) {
-                                _recommendedSources[index] = asInt(
-                                  result['sourceIndex'],
-                                  sourceIndex,
-                                );
-                                _recommendedEpisodes[index] = asInt(
-                                  result['episodeIndex'],
-                                  episodeIndex,
-                                );
-                                _recommendedPositions[index] = asInt(
-                                  result['positionSeconds'],
-                                  positionSeconds,
-                                );
-                              }
-                              _recommendationGeneration++;
-                            });
-                            if (_activeIndex == index)
-                              _startRandomFeedAt(index);
-                          },
-                    );
-                  },
-                ),
-        ),
-        SafeArea(
-          child: Column(
-            children: [
-              _buildTopBar(dark: true),
-              _buildCategoryTabs(dark: true),
-              if (_banners.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: SizedBox(
-                    height: 140,
-                    child: BannerWidget(
-                      banners: _banners,
-                      height: 140,
-                      onBannerTap: (vodId) =>
-                          openGlassPage(context, DramaDetailPage(vodId: vodId)),
-                    ),
-                  ),
-                ),
-              if (_loading && _items.isEmpty)
-                const Expanded(
-                  child: Center(
-                    child: CircularProgressIndicator(color: Colors.white),
-                  ),
-                )
-              else
-                const Spacer(),
-            ],
-          ),
-        ),
-      ],
-    );
+                  }
+                },
+                onOpen: (sourceIndex, episodeIndex, positionSeconds) async {
+                  if (id <= 0) return;
+                  final detail = _recommendedDetails[index];
+                  _recommendedSources[index] = sourceIndex;
+                  _recommendedEpisodes[index] = episodeIndex;
+                  _recommendedPositions[index] = positionSeconds;
+                  setState(() => _detailOpen = true);
+                  final result = await Navigator.of(context)
+                      .push<Map<String, dynamic>>(
+                        MaterialPageRoute(
+                          builder: (_) => DramaDetailPage(
+                            vodId: id,
+                            initialDetail: detail,
+                            initialSourceIndex: sourceIndex,
+                            initialEpisodeIndex: episodeIndex,
+                            initialPositionSeconds: positionSeconds,
+                          ),
+                        ),
+                      );
+                  if (!mounted) return;
+                  setState(() {
+                    _detailOpen = false;
+                    if (result != null) {
+                      _recommendedSources[index] = asInt(
+                        result['sourceIndex'],
+                        sourceIndex,
+                      );
+                      _recommendedEpisodes[index] = asInt(
+                        result['episodeIndex'],
+                        episodeIndex,
+                      );
+                      _recommendedPositions[index] = asInt(
+                        result['positionSeconds'],
+                        positionSeconds,
+                      );
+                    }
+                    _recommendationGeneration++;
+                  });
+                  if (_activeIndex == index) _startRandomFeedAt(index);
+                },
+              );
+            },
+          );
   }
 
   Widget _buildCategoryGrid(BuildContext context) {
@@ -542,23 +473,6 @@ class _DramaPageState extends State<DramaPage> {
           _buildTopBar(dark: dark),
           _buildCategoryTabs(dark: dark),
           if (_selectedCategory > 0) _buildExtendSelector(),
-          if (_loadingBanners || _banners.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: _loadingBanners
-                  ? const SizedBox(
-                      height: 160,
-                      child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : BannerWidget(
-                      banners: _banners,
-                      height: 160,
-                      onBannerTap: (vodId) =>
-                          openGlassPage(context, DramaDetailPage(vodId: vodId)),
-                    ),
-            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: AdsManager.instance.bannerAdWidget(),
