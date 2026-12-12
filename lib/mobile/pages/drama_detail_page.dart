@@ -268,11 +268,19 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
         _pop();
       },
       child: Scaffold(
-        backgroundColor: Colors.black,
-        body: _loading
-            ? const Center(child: AppLoadingGif(size: 56))
-            : _error != null || _detail == null
-            ? Center(
+        backgroundColor: Colors.transparent,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF2B1F5C), Color(0xFF1B2F5E), Color(0xFF183B5A)],
+            ),
+          ),
+          child: _loading
+              ? const Center(child: AppLoadingGif(size: 56))
+              : _error != null || _detail == null
+              ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(

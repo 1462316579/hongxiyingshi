@@ -385,9 +385,15 @@ class _DramaPageState extends State<DramaPage> {
   Widget build(BuildContext context) {
     final feedMode = _isFeedMode;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    const dramaGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF2B1F5C), Color(0xFF1B2F5E), Color(0xFF183B5A)],
+    );
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: AuroraBackground(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: dramaGradient),
         child: feedMode ? _buildFeed(context) : _buildCategoryGrid(context),
       ),
     );
@@ -1502,9 +1508,9 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF1A1630),
-                  Color(0xFF0D0D14),
-                  Color(0xFF141A2A),
+                  Color(0xFF2B1F5C),
+                  Color(0xFF1B2F5E),
+                  Color(0xFF183B5A),
                 ],
               ),
             ),
