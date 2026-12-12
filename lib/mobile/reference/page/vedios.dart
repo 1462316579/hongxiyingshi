@@ -289,6 +289,59 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
     }
   }
 
+  Future<void> _showSourceSheet() async {
+    final detail = _detail;
+    if (detail == null || detail.playSources.isEmpty) {
+      _toast('暂无可用播放源');
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '选择播放源',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                for (var i = 0; i < detail.playSources.length; i++)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(detail.playSources[i].show),
+                    trailing: i == _sourceIndex
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: GlassPalette.accent,
+                          )
+                        : null,
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      if (_sourceIndex == i) return;
+                      setState(() {
+                        _sourceIndex = i;
+                        _episodeIndex = 0;
+                        _playError = null;
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _share() async {
     final detail = _detail;
     if (detail == null) return;
@@ -412,35 +465,6 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
         if (detail.playSources.isEmpty)
           const GlassEmpty(message: '暂无可用播放线路')
         else ...[
-          const Text(
-            '播放线路',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: GlassPalette.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var i = 0; i < detail.playSources.length; i++)
-                ChoiceChip(
-                  label: Text(detail.playSources[i].show),
-                  selected: i == _sourceIndex,
-                  onSelected: (_) {
-                    if (_sourceIndex == i) return;
-                    setState(() {
-                      _sourceIndex = i;
-                      _episodeIndex = 0;
-                      _playError = null;
-                    });
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
           Row(
             children: [
               const Expanded(
@@ -542,10 +566,7 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
         ),
         btn(Icons.download_rounded, '下载', _downloadCurrent),
         btn(Icons.share_rounded, '分享', _share),
-        btn(Icons.swap_horiz_rounded, '换源', () {
-          // 换源：滚动到线路区域已在页面中；这里聚焦提示
-          _toast('请在下方“播放线路”中切换线路');
-        }),
+        btn(Icons.swap_horiz_rounded, '换源', _showSourceSheet),
       ],
     );
   }
