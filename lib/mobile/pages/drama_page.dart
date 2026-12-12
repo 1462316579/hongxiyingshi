@@ -1522,7 +1522,9 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 errorWidget: (_, __, ___) => const SizedBox.shrink(),
               ),
             ),
-          if (_controller != null && _controller!.value.isInitialized)
+          if (_controller != null &&
+              _controller!.value.isInitialized &&
+              (_controller!.value.isPlaying || _controller!.value.position.inMilliseconds > 0))
             Center(
               child: SizedBox.expand(
                 child: FittedBox(
