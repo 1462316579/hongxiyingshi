@@ -800,7 +800,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (_videoPlayerController != null &&
           _videoPlayerController!.value.isInitialized) {
         try {
-          await _videoPlayerController!.pause();
+          // pause() 可能永远 ack；给它加超时，避免 _disposeAllPlayers
+          // 挂住整个播放器初始化流程。
+          await _videoPlayerController!.pause().timeout(
+            const Duration(seconds: 2),
+          );
         } catch (e) {
           appLog('暂停播放失败: $e');
         }
@@ -1512,6 +1516,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         playFromIndex: index,
         headers: headers,
       );
+      _syncPlayerLoadingFlag();
     } catch (e) {
       appLog('切换线路失败: $e');
       if (mounted) {
@@ -1519,6 +1524,17 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _isLoading = false;
           _errorMessage = '切换线路失败';
         });
+      }
+    }
+  }
+
+  /// `_initializePlayer` 可能提前 return（URL 未变化、或初始化已在进行），
+  /// 调用方已设置 `_isLoading = true` 后不会再被重置；这里兜底清空，
+  /// 避免页面永远停留在“正在加载”。
+  void _syncPlayerLoadingFlag() {
+    if (!mounted || !_isPlayerInitializing && _isLoading) {
+      if (mounted) {
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -1563,6 +1579,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         playFromIndex: playFromIndex,
         headers: headers,
       );
+      _syncPlayerLoadingFlag();
     } catch (e) {
       appLog('启动播放失败: $e');
       if (mounted) {
@@ -1590,11 +1607,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       return;
     }
 
-    // 如果当前有正在进行的初始化，等待它完成
+    // 如果当前有正在进行的初始化，等待它完成（带超时，避免永久阻塞）
     if (_playerInitializationCompleter != null &&
         !_playerInitializationCompleter!.isCompleted) {
       appLog('等待上一个播放器初始化完成...');
-      await _playerInitializationCompleter!.future;
+      await _playerInitializationCompleter!.future.timeout(
+        const Duration(seconds: 180),
+        onTimeout: () => false,
+      );
     }
 
     // 切换视频/播放源时重置运行时重试计数；同一地址的降级重试不重置。
@@ -1856,6 +1876,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       }
       // 标记初始化失败
       _playerInitializationCompleter!.complete(false);
+    } finally {
+      // 兜底：任何提前 return/异常路径都必须完成 completer，
+      // 否则后续 _initializePlayer 会永久阻塞在等待上一个初始化。
+      if (!_playerInitializationCompleter!.isCompleted) {
+        _playerInitializationCompleter!.complete(false);
+      }
     }
   }
 
@@ -2007,6 +2033,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _isSwitchingPlayFrom = false;
         });
       }
+      _syncPlayerLoadingFlag();
     }
   }
 
