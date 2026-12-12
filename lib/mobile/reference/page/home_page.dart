@@ -16,6 +16,7 @@ import 'package:idsfun/mobile/reference/widgets/fade_in.dart';
 import 'package:idsfun/mobile/reference/widgets/glass_style.dart';
 import 'package:idsfun/mobile/reference/widgets/scroll_away_header.dart';
 import 'package:idsfun/mobile/core/navigation.dart';
+import 'package:idsfun/mobile/widgets/default_avatar_image.dart';
 import 'package:idsfun/mobile/pages/search_page.dart' as mobile_search;
 import 'package:idsfun/mobile/pages/live_page.dart' as mobile_live;
 import 'package:idsfun/mobile/pages/schedule_page.dart' as mobile_schedule;
@@ -543,7 +544,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 _user!.avatar!,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) =>
-                    Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+                    const DefaultAvatarImage(),
               )
             : (_user != null &&
                   (_user!.avatar == null || _user!.avatar!.isEmpty) &&
@@ -553,9 +554,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 'https://q1.qlogo.cn/g?b=qq&nk=${_user!.qq}&s=100',
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) =>
-                    Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+                    const DefaultAvatarImage(),
               )
-            : Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+            : const DefaultAvatarImage(),
       ),
     );
     if (onTap == null) return avatar;

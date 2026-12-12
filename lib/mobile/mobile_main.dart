@@ -11,6 +11,7 @@ import 'core/session.dart';
 import 'core/vpn_guard.dart';
 import 'reference/models/ads_model.dart';
 import 'reference/models/user_model.dart';
+import 'widgets/default_avatar_image.dart';
 
 /// 移动端启动入口，由根目录 `lib/main.dart` 在 Android / iOS 上调用。
 Future<void> runMobileApp() async {
@@ -32,6 +33,7 @@ Future<void> runMobileApp() async {
     appLog('UserStore init failed: $e\n$st');
   }
   unawaited(AdsManager.instance.init());
+  unawaited(AppDefaultAvatar.instance.refresh());
 
   final platformDark =
       WidgetsBinding.instance.platformDispatcher.platformBrightness ==

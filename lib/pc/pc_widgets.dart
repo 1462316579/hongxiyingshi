@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:idsfun/mobile/widgets/default_avatar_image.dart';
+
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/video.dart';
 import '../mobile/core/session.dart';
@@ -111,17 +113,17 @@ class PcUserAvatar extends StatelessWidget {
         avatar,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) =>
-            Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+            const DefaultAvatarImage(),
       );
     } else if (qq.isNotEmpty) {
       image = Image.network(
         'https://q1.qlogo.cn/g?b=qq&nk=$qq&s=100',
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) =>
-            Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover),
+            const DefaultAvatarImage(),
       );
     } else {
-      image = Image.asset('assets/image/touxiang.jpg', fit: BoxFit.cover);
+      image = const DefaultAvatarImage();
     }
 
     final avatarWidget = Container(

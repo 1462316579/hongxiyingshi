@@ -1,11 +1,10 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/session.dart';
 import '../reference/models/user_model.dart';
+import '../widgets/default_avatar_image.dart';
 import '../widgets/liquid_glass.dart';
 
 class UserPage extends StatefulWidget {
@@ -21,7 +20,6 @@ class _UserPageState extends State<UserPage> {
   bool _phoneEnabled = false;
   bool _emailEnabled = false;
   bool _portraitEnabled = false;
-  String _portraitSize = '';
   bool _avatarUploading = false;
 
   @override
@@ -53,13 +51,12 @@ class _UserPageState extends State<UserPage> {
       bool phone = _asBool(reg['phone'] ?? reg['phone_register']);
       bool email = _asBool(reg['email'] ?? reg['email_register']);
       final portraitEnabled = reg['portrait_status']?.toString() == '1';
-      final portraitSize = (reg['portrait_size'] ?? '').toString().trim();
+      AppDefaultAvatar.instance.setPath(reg['portrait']?.toString());
       if (!mounted) return;
       setState(() {
         _phoneEnabled = phone;
         _emailEnabled = email;
         _portraitEnabled = portraitEnabled;
-        _portraitSize = portraitSize;
         _loadingConfig = false;
       });
     } catch (_) {
@@ -130,33 +127,8 @@ class _UserPageState extends State<UserPage> {
       );
       if (xfile == null || !mounted) return;
       final bytes = await xfile.readAsBytes();
-
-      // check portrait size limit
-      final sizeText = _portraitSize.trim();
-      if (sizeText.isNotEmpty) {
-        final parts = sizeText.split(RegExp(r'[xX*×]'));
-        if (parts.length == 2) {
-          final mw = int.tryParse(parts[0].trim()) ?? 0;
-          final mh = int.tryParse(parts[1].trim()) ?? 0;
-          if (mw > 0 && mh > 0) {
-            final codec = await ui.instantiateImageCodec(bytes);
-            final frame = await codec.getNextFrame();
-            final img = frame.image;
-            final w = img.width;
-            final h = img.height;
-            img.dispose();
-            if (w > mw || h > mh) {
-              if (mounted) {
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text('头像尺寸不能超过${mw}x$mh')));
-              }
-              return;
-            }
-          }
-        }
-      }
-
       if (!mounted) return;
+
       setState(() => _avatarUploading = true);
       await Session.instance.updateAvatar(
         bytes,
@@ -513,17 +485,21 @@ class _UserPageState extends State<UserPage> {
                             child: Stack(
                               alignment: Alignment.center,
                               children: [
-                                CircleAvatar(
-                                  radius: 36,
-                                  backgroundImage: const AssetImage(
-                                    'assets/image/touxiang.jpg',
+                                SizedBox(
+                                  width: 72,
+                                  height: 72,
+                                  child: ClipOval(
+                                    child: avatar.isEmpty
+                                        ? const DefaultAvatarImage()
+                                        : Image.network(
+                                            avatar,
+                                            fit: BoxFit.cover,
+                                            errorBuilder:
+                                                (context, error, stackTrace) {
+                                                  return const DefaultAvatarImage();
+                                                },
+                                          ),
                                   ),
-                                  foregroundImage: avatar.isEmpty
-                                      ? null
-                                      : NetworkImage(avatar),
-                                  onForegroundImageError: avatar.isEmpty
-                                      ? null
-                                      : (_, __) {},
                                 ),
                                 if (_avatarUploading)
                                   const SizedBox(

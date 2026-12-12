@@ -21,6 +21,7 @@ import 'scan_tv_login_page.dart';
 import '../reference/utils/history_navigation.dart';
 import '../reference/utils/platform_support.dart';
 import '../theme/glass_theme.dart';
+import '../widgets/default_avatar_image.dart';
 import '../widgets/liquid_glass.dart';
 import '../reference/models/ads_model.dart';
 import '../reference/ads/ads_config.dart';
@@ -335,10 +336,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               _user!.avatar!,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) {
-                                return Image.asset(
-                                  'assets/image/touxiang.jpg',
-                                  fit: BoxFit.cover,
-                                );
+                                return const DefaultAvatarImage();
                               },
                             )
                           : (_user != null &&
@@ -350,16 +348,10 @@ class _ProfilePageState extends State<ProfilePage> {
                               'https://q1.qlogo.cn/g?b=qq&nk=${_user!.qq}&s=100',
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) {
-                                return Image.asset(
-                                  'assets/image/touxiang.jpg',
-                                  fit: BoxFit.cover,
-                                );
+                                return const DefaultAvatarImage();
                               },
                             )
-                          : Image.asset(
-                              'assets/image/touxiang.jpg',
-                              fit: BoxFit.cover,
-                            ),
+                          : const DefaultAvatarImage(),
                     ),
                   ),
                 ),
@@ -780,18 +772,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Positioned.fill(
                     child: cover.isEmpty
-                        ? Image.asset(
-                            'assets/image/touxiang.jpg',
-                            fit: BoxFit.cover,
-                          )
+                        ? const DefaultAvatarImage()
                         : Image.network(
                             cover,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
-                              return Image.asset(
-                                'assets/image/touxiang.jpg',
-                                fit: BoxFit.cover,
-                              );
+                              return const DefaultAvatarImage();
                             },
                           ),
                   ),
