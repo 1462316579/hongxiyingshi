@@ -4,99 +4,66 @@ import 'package:flutter/material.dart';
 
 import '../theme/glass_theme.dart';
 
-/// 动态极光背景。所有页面共用，营造液态玻璃赖以折射的底色。
-class AuroraBackground extends StatefulWidget {
+/// 极光背景。所有页面共用，营造液态玻璃赖以折射的底色。
+///
+/// 这里刻意使用静态渐变：此前的 26 秒循环动画会让整个页面每帧重建，
+/// 低端机进入视频详情页时主线程被持续占满，进而触发 ANR/卡死。
+class AuroraBackground extends StatelessWidget {
   const AuroraBackground({super.key, this.child});
 
   final Widget? child;
 
   @override
-  State<AuroraBackground> createState() => _AuroraBackgroundState();
-}
-
-class _AuroraBackgroundState extends State<AuroraBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 26),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final t = _controller.value;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? const [
-                          Color(0xFF14122B),
-                          Color(0xFF1B1F3F),
-                          Color(0xFF0D2238),
-                        ]
-                      : const [
-                          Color(0xFFEAF2FF),
-                          Color(0xFFF6E9F3),
-                          Color(0xFFE7F6F2),
-                        ],
-                ),
-              ),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? const [
+                      Color(0xFF14122B),
+                      Color(0xFF1B1F3F),
+                      Color(0xFF0D2238),
+                    ]
+                  : const [
+                      Color(0xFFEAF2FF),
+                      Color(0xFFF6E9F3),
+                      Color(0xFFE7F6F2),
+                    ],
             ),
-            Positioned(
-              top: -80 + 20 * t,
-              right: -40,
-              child: _GlowBlob(
-                size: 280,
-                color: isDark
-                    ? const Color(0x334F8BFF)
-                    : const Color(0x2A6AA8FF),
-              ),
-            ),
-            Positioned(
-              top: 180 - 30 * t,
-              left: -60,
-              child: _GlowBlob(
-                size: 240,
-                color: isDark
-                    ? const Color(0x2AFF8FB7)
-                    : const Color(0x22FF9FC0),
-              ),
-            ),
-            Positioned(
-              bottom: 120 + 20 * t,
-              right: 20,
-              child: _GlowBlob(
-                size: 220,
-                color: isDark
-                    ? const Color(0x267C6CFF)
-                    : const Color(0x1E7ED9C8),
-              ),
-            ),
-            ?child,
-          ],
-        );
-      },
-      child: widget.child,
+          ),
+        ),
+        Positioned(
+          top: -80,
+          right: -40,
+          child: _GlowBlob(
+            size: 280,
+            color: isDark ? const Color(0x334F8BFF) : const Color(0x2A6AA8FF),
+          ),
+        ),
+        Positioned(
+          top: 180,
+          left: -60,
+          child: _GlowBlob(
+            size: 240,
+            color: isDark ? const Color(0x2AFF8FB7) : const Color(0x22FF9FC0),
+          ),
+        ),
+        Positioned(
+          bottom: 120,
+          right: 20,
+          child: _GlowBlob(
+            size: 220,
+            color: isDark ? const Color(0x267C6CFF) : const Color(0x1E7ED9C8),
+          ),
+        ),
+        ?child,
+      ],
     );
   }
 }

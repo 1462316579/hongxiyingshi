@@ -448,9 +448,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     _pageController.addListener(() {
       if (!mounted) return;
       final pos = _pageController.page;
-      if (pos == null || pos == _tabIndicatorPosition) return;
+      if (pos == null) return;
+      final rounded = pos.roundToDouble();
+      if ((pos - rounded).abs() > 0.02) return;
+      if (rounded == _tabIndicatorPosition) return;
       setState(() {
-        _tabIndicatorPosition = pos;
+        _tabIndicatorPosition = rounded;
       });
     });
     _listenPipState();

@@ -223,6 +223,11 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                             ? Image.network(
                                 pic,
                                 fit: BoxFit.cover,
+                                // 详情封面可能达到 4K，限制解码尺寸避免进页卡顿。
+                                cacheWidth: (96 *
+                                        MediaQuery.devicePixelRatioOf(context))
+                                    .round()
+                                    .clamp(96, 384),
                                 errorBuilder: (_, __, ___) => Container(
                                   color: const Color(0xFFF0F2F5),
                                   alignment: Alignment.center,

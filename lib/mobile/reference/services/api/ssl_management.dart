@@ -357,7 +357,9 @@ class OvoApiManager {
     'screenshot',
   };
 
-  dynamic _resolveMediaUrls(dynamic value) {
+  dynamic _resolveMediaUrls(dynamic value, [int depth = 0]) {
+    // 防御异常/循环引用的接口数据：无限递归会直接卡死 UI 线程（ANR）。
+    if (depth > 64) return value;
     if (value is Map) {
       final map = <String, dynamic>{};
       for (final entry in value.entries) {
@@ -366,13 +368,13 @@ class OvoApiManager {
         if (_imageKeys.contains(key) && v is String) {
           map[key] = MobileApi.instance.imageUrl(v);
         } else {
-          map[key] = _resolveMediaUrls(v);
+          map[key] = _resolveMediaUrls(v, depth + 1);
         }
       }
       return map;
     }
     if (value is List) {
-      return value.map(_resolveMediaUrls).toList();
+      return value.map((item) => _resolveMediaUrls(item, depth + 1)).toList();
     }
     return value;
   }
