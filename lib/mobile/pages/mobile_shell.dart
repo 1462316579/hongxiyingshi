@@ -310,7 +310,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         if (showWatchTogetherFab)
           Positioned(
             right: 16,
-            bottom: isDesktopPlatform ? 24 : 24,
+            bottom: isDesktopPlatform ? 24 : 88,
             child: SafeArea(
               child: GestureDetector(
                 onTap: () => context.pushSafe(

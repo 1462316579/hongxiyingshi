@@ -77,6 +77,7 @@ class _ModuleContentListState extends State<ModuleContentList>
   String _selectedYear = '全部';
   String _selectedClass = '全部';
   String _selectedSort = 'new';
+  bool _sortExplicitlySelected = false;
 
   bool get _showExtendAreaLangYear => widget.mid != 12 && widget.mid != 2;
 
@@ -95,6 +96,7 @@ class _ModuleContentListState extends State<ModuleContentList>
     _selectedYear = '全部';
     _selectedClass = '全部';
     _selectedSort = 'new';
+    _sortExplicitlySelected = false;
   }
 
   Future<void> _fetchExtends() async {
@@ -188,7 +190,7 @@ class _ModuleContentListState extends State<ModuleContentList>
     final area = _selectedArea == '全部' ? '' : _selectedArea;
     final lang = _selectedLang == '全部' ? '' : _selectedLang;
     final year = _selectedYear == '全部' ? '' : _selectedYear;
-    return '${widget.mid}|$_category|${_keyword.trim()}|$area|$lang|$year|$cls|$_selectedSort';
+    return '${widget.mid}|$_category|${_keyword.trim()}|$area|$lang|$year|$cls|$_selectedSort|$_sortExplicitlySelected';
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -245,7 +247,9 @@ class _ModuleContentListState extends State<ModuleContentList>
             // 漫画不显示轮播；推荐页随机推荐，显式排序优先。
             order: _selectedSort == 'hot'
                 ? 'hits'
-                : (_recommendationOnly && _selectedSort == 'new'
+                : (_recommendationOnly &&
+                          _selectedSort == 'new' &&
+                          !_sortExplicitlySelected
                       ? 'rand'
                       : ''),
             page: requestedPage,
@@ -410,7 +414,7 @@ class _ModuleContentListState extends State<ModuleContentList>
                   ],
                 ),
               ),
-              if (_category > 0) _buildExtendSelector(),
+              _buildExtendSelector(),
               Expanded(child: _body()),
             ],
           ),
@@ -523,6 +527,7 @@ class _ModuleContentListState extends State<ModuleContentList>
                               _selectedYear = '全部';
                               _selectedClass = '全部';
                               _selectedSort = 'new';
+                              _sortExplicitlySelected = false;
                             });
                           },
                           child: const Text('重置'),
@@ -542,7 +547,10 @@ class _ModuleContentListState extends State<ModuleContentList>
                                   MapEntry(e.key, e.value),
                               ],
                               _selectedSort,
-                              (v) => apply(() => _selectedSort = v),
+                              (v) => apply(() {
+                                _selectedSort = v;
+                                _sortExplicitlySelected = true;
+                              }),
                             ),
                           if ((_extendOptions['class'] ?? []).isNotEmpty)
                             sheetGroup(
@@ -602,7 +610,9 @@ class _ModuleContentListState extends State<ModuleContentList>
 
     final activeCount =
         (_selectedClass != '全部' ? 1 : 0) +
-        (_selectedSort != 'new' && isComic ? 1 : 0) +
+        ((_selectedSort != 'new' || _sortExplicitlySelected) && isComic
+            ? 1
+            : 0) +
         (_showExtendAreaLangYear && _selectedArea != '全部' ? 1 : 0) +
         (_showExtendAreaLangYear && _selectedLang != '全部' ? 1 : 0) +
         (_showExtendAreaLangYear && _selectedYear != '全部' ? 1 : 0);

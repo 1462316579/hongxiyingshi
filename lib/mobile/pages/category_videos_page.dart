@@ -229,6 +229,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                           draft.className,
                           (value) =>
                               setSheetState(() => draft.className = value),
+                          includeAll: true,
                         ),
                       if (_options['area']?.isNotEmpty ?? false)
                         _filterGroup(
@@ -236,6 +237,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                           _options['area']!.map((e) => MapEntry(e, e)).toList(),
                           draft.area,
                           (value) => setSheetState(() => draft.area = value),
+                          includeAll: true,
                         ),
                       if (_options['year']?.isNotEmpty ?? false)
                         _filterGroup(
@@ -243,6 +245,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                           _options['year']!.map((e) => MapEntry(e, e)).toList(),
                           draft.year,
                           (value) => setSheetState(() => draft.year = value),
+                          includeAll: true,
                         ),
                       if (_options['lang']?.isNotEmpty ?? false)
                         _filterGroup(
@@ -250,6 +253,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                           _options['lang']!.map((e) => MapEntry(e, e)).toList(),
                           draft.lang,
                           (value) => setSheetState(() => draft.lang = value),
+                          includeAll: true,
                         ),
                       if (!_optionsLoaded)
                         const Padding(
@@ -281,8 +285,16 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
     String title,
     List<MapEntry<String, String>> options,
     String selected,
-    ValueChanged<String> onSelect,
-  ) {
+    ValueChanged<String> onSelect, {
+    bool includeAll = false,
+  }) {
+    final visibleOptions = includeAll
+        ? [
+            const MapEntry('', '全部'),
+            for (final option in options)
+              if (option.key != '全部' && option.key.isNotEmpty) option,
+          ]
+        : options;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -302,10 +314,13 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final option in options)
+            for (final option in visibleOptions)
               GlassPill(
                 label: option.value,
-                selected: selected == option.key,
+                selected:
+                    selected == option.key &&
+                    option.key != '全部' &&
+                    (option.key.isNotEmpty || !includeAll),
                 compact: true,
                 onTap: () => onSelect(option.key),
               ),
@@ -326,6 +341,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
       child: Column(
         children: [
           _buildTitleBar(),
+          _buildFilterBar(),
           Expanded(child: _buildBody()),
         ],
       ),
@@ -413,11 +429,8 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
       return GlassErrorView(message: _error!, onRetry: () => _fetch(1));
     }
     if (_items.isEmpty) {
-      return Column(
-        children: [
-          _buildFilterBar(),
-          const Expanded(child: GlassEmpty(message: '该分类暂时没有片源')),
-        ],
+      return const Column(
+        children: [Expanded(child: GlassEmpty(message: '该分类暂时没有片源'))],
       );
     }
 
@@ -439,9 +452,8 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
-              SliverToBoxAdapter(child: _buildFilterBar()),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
                 sliver: SliverGrid(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,

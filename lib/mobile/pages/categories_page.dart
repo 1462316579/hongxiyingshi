@@ -259,61 +259,7 @@ class _CategoriesPageState extends State<CategoriesPage>
   }
 
   Widget _buildExtendSelector() {
-    Widget selector(
-      String key,
-      String selected,
-      List<String> options,
-      ValueChanged<String> onChanged,
-    ) {
-      final values = key == 'sort'
-          ? options
-          : ['全部', ...options.where((value) => value != '全部')];
-      return SizedBox(
-        height: 34,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final value in values) ...[
-                if (value != values.first) const SizedBox(width: 6),
-                GestureDetector(
-                  onTap: () => onChanged(value),
-                  child: Container(
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 9),
-                    child: Text(
-                      value,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: selected == value
-                            ? GlassPalette.accentDeep
-                            : Theme.of(context).colorScheme.onSurface
-                                  .withValues(alpha: 0.72),
-                        fontWeight: selected == value
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-
-    Widget row(String key, String selected, ValueChanged<String> onChanged) {
-      final options = _extendOptions[key];
-      if (options == null || options.isEmpty) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: selector(key, selected, options, (value) {
-          onChanged(value);
-          if (_selected != null) _fetch(_selected!.id, page: 1);
-        }),
-      );
-    }
+    if (_selected?.mid == AppConfig.dramaMid) return const SizedBox.shrink();
 
     const sorts = <(String, String)>[
       ('new', '最新'),
@@ -321,40 +267,215 @@ class _CategoriesPageState extends State<CategoriesPage>
       ('score', '高分'),
       ('comments', '评论最多'),
     ];
-    return Container(
-      margin: const EdgeInsets.fromLTRB(6, 0, 10, 4),
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
-      child: Column(
+
+    bool chipActive(String selected, String value) =>
+        selected == value && value != '全部';
+
+    Widget filterGroup(
+      StateSetter setSheetState,
+      String title,
+      List<MapEntry<String, String>> options,
+      String selected,
+      ValueChanged<String> onSelect,
+    ) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          row(
-            'area',
-            _selectedArea,
-            (value) => setState(() => _selectedArea = value),
+          Padding(
+            padding: const EdgeInsets.only(top: 14, bottom: 8),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
           ),
-          row(
-            'class',
-            _selectedClass,
-            (value) => setState(() => _selectedClass = value),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                GlassPill(
+                  label: option.value,
+                  selected: chipActive(selected, option.key),
+                  compact: true,
+                  onTap: () => onSelect(option.key),
+                ),
+            ],
           ),
-          row(
-            'lang',
-            _selectedLang,
-            (value) => setState(() => _selectedLang = value),
+        ],
+      );
+    }
+
+    List<MapEntry<String, String>> allOptions(List<String> options) => [
+      const MapEntry('全部', '全部'),
+      for (final option in options.where((e) => e != '全部'))
+        MapEntry(option, option),
+    ];
+
+    void apply(StateSetter setSheetState, VoidCallback mutate) {
+      setSheetState(mutate);
+      setState(() {});
+      if (_selected != null) _fetch(_selected!.id, page: 1);
+    }
+
+    Future<void> openFilterSheet() async {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.66,
+                ),
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          '全部筛选',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () => apply(setSheetState, () {
+                            _selectedArea = '全部';
+                            _selectedClass = '全部';
+                            _selectedLang = '全部';
+                            _selectedYear = '全部';
+                            _selectedSort = 'new';
+                          }),
+                          child: const Text('重置'),
+                        ),
+                      ],
+                    ),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          filterGroup(
+                            setSheetState,
+                            '排序',
+                            [
+                              for (final entry in sorts)
+                                MapEntry(entry.$1, entry.$2),
+                            ],
+                            _selectedSort,
+                            (value) => apply(
+                              setSheetState,
+                              () => _selectedSort = value,
+                            ),
+                          ),
+                          if ((_extendOptions['class'] ?? []).isNotEmpty)
+                            filterGroup(
+                              setSheetState,
+                              '类型',
+                              allOptions(_extendOptions['class']!),
+                              _selectedClass,
+                              (value) => apply(
+                                setSheetState,
+                                () => _selectedClass = value,
+                              ),
+                            ),
+                          if ((_extendOptions['area'] ?? []).isNotEmpty)
+                            filterGroup(
+                              setSheetState,
+                              '地区',
+                              allOptions(_extendOptions['area']!),
+                              _selectedArea,
+                              (value) => apply(
+                                setSheetState,
+                                () => _selectedArea = value,
+                              ),
+                            ),
+                          if ((_extendOptions['year'] ?? []).isNotEmpty)
+                            filterGroup(
+                              setSheetState,
+                              '年份',
+                              allOptions(_extendOptions['year']!),
+                              _selectedYear,
+                              (value) => apply(
+                                setSheetState,
+                                () => _selectedYear = value,
+                              ),
+                            ),
+                          if ((_extendOptions['lang'] ?? []).isNotEmpty)
+                            filterGroup(
+                              setSheetState,
+                              '语言',
+                              allOptions(_extendOptions['lang']!),
+                              _selectedLang,
+                              (value) => apply(
+                                setSheetState,
+                                () => _selectedLang = value,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        icon: const Icon(Icons.check_rounded),
+                        label: const Text('确定'),
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    final activeLabels = <String>[
+      if (_selectedClass != '全部') _selectedClass,
+      if (_selectedArea != '全部') _selectedArea,
+      if (_selectedYear != '全部') _selectedYear,
+      if (_selectedLang != '全部') _selectedLang,
+      if (_selectedSort != 'new')
+        sorts
+            .firstWhere(
+              (entry) => entry.$1 == _selectedSort,
+              orElse: () => (_selectedSort, _selectedSort),
+            )
+            .$2,
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 0, 10, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              activeLabels.isEmpty ? '全部' : activeLabels.join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
-          row(
-            'year',
-            _selectedYear,
-            (value) => setState(() => _selectedYear = value),
-          ),
-          selector(
-            'sort',
-            _selectedSort,
-            sorts.map((entry) => entry.$2).toList(),
-            (label) {
-              final sort = sorts.firstWhere((entry) => entry.$2 == label).$1;
-              setState(() => _selectedSort = sort);
-              if (_selected != null) _fetch(_selected!.id, page: 1);
-            },
+          TextButton.icon(
+            icon: const Icon(Icons.filter_list_rounded, size: 18),
+            label: Text(
+              activeLabels.isEmpty ? '筛选' : '筛选 ${activeLabels.length}',
+            ),
+            onPressed: openFilterSheet,
           ),
         ],
       ),

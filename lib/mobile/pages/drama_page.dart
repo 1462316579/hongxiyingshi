@@ -17,6 +17,7 @@ import '../core/navigation.dart';
 import '../reference/models/ads_model.dart';
 import '../core/app_config.dart';
 import '../theme/glass_theme.dart';
+import '../widgets/filter_edge_fade.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
@@ -540,25 +541,11 @@ class _DramaPageState extends State<DramaPage> {
     final hasOptions = _extendOptions.values.any((v) => v.isNotEmpty);
     if (!hasOptions) return const SizedBox.shrink();
     Widget chip(String text, bool selected, VoidCallback onTap) {
-      final theme = Theme.of(context);
-      return GestureDetector(
+      return GlassPill(
+        label: text,
+        selected: selected,
+        compact: true,
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected ? GlassPalette.accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              color: selected
-                  ? Colors.white
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.8),
-            ),
-          ),
-        ),
       );
     }
 
@@ -569,20 +556,22 @@ class _DramaPageState extends State<DramaPage> {
       ValueChanged<String> onChanged,
     ) {
       final all = ['全部', ...options.where((e) => e != '全部')];
-      return SingleChildScrollView(
-        controller: key == 'class' ? _extendScrollController : null,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            for (final opt in all)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: chip(opt, selected == opt, () {
-                  if (selected != opt) onChanged(opt);
-                }),
-              ),
-          ],
+      return FilterEdgeFade(
+        child: SingleChildScrollView(
+          controller: key == 'class' ? _extendScrollController : null,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              for (final opt in all)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: chip(opt, selected == opt && opt != '全部', () {
+                    if (selected != opt) onChanged(opt);
+                  }),
+                ),
+            ],
+          ),
         ),
       );
     }
