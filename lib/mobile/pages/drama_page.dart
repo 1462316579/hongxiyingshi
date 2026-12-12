@@ -386,12 +386,10 @@ class _DramaPageState extends State<DramaPage> {
     final feedMode = _isFeedMode;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: feedMode
-          ? const Color(0xFF0D0D14)
-          : (isDark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB)),
-      body: feedMode
-          ? AuroraBackground(child: _buildFeed(context))
-          : AuroraBackground(child: _buildCategoryGrid(context)),
+      backgroundColor: Colors.transparent,
+      body: AuroraBackground(
+        child: feedMode ? _buildFeed(context) : _buildCategoryGrid(context),
+      ),
     );
   }
 
