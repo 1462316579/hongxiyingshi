@@ -15,6 +15,7 @@ import 'package:idsfun/mobile/reference/utils/platform_support.dart';
 import 'package:idsfun/mobile/reference/widgets/fade_in.dart';
 import 'package:idsfun/mobile/reference/widgets/glass_style.dart';
 import 'package:idsfun/mobile/reference/widgets/scroll_away_header.dart';
+import 'package:idsfun/mobile/widgets/liquid_glass.dart';
 import 'package:idsfun/mobile/core/navigation.dart';
 import 'package:idsfun/mobile/pages/search_page.dart' as mobile_search;
 import 'package:idsfun/mobile/pages/live_page.dart' as mobile_live;
@@ -355,8 +356,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
         child: RefreshIndicator(
           key: _refreshIndicatorKey,
           onRefresh: _refreshData,
@@ -441,6 +444,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -421,11 +421,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   @override
   void initState() {
     super.initState();
-    // 播放/详情页广告策略：激励视频优先（按间隔，-1不展示），否则按插屏间隔次数。
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      AdsManager.instance.maybeShowDetailAd();
-    });
     // 历史记录检测：如果未传递初始参数，则自动检测历史记录
     if (widget.initialEpisodeIndex == null &&
         widget.initialPlayFrom == null &&
@@ -448,7 +443,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       _initPlayFrom = widget.initialPlayFrom;
       _initPositionSeconds = widget.initialPositionSeconds;
     }
-    _loadSkipSettings();
     _pageController = PageController(initialPage: _currentTab == '详情' ? 0 : 1);
     _tabIndicatorPosition = _currentTab == '详情' ? 0.0 : 1.0;
     _pageController.addListener(() {
@@ -459,12 +453,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _tabIndicatorPosition = pos;
       });
     });
-    _fetchVideoDetail();
-    // 评分/监听延后，减少进页并发
-    Future<void>.delayed(const Duration(milliseconds: 1200), () {
-      if (mounted) _fetchAverageScore();
-    });
     _listenPipState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadSkipSettings();
+      _fetchVideoDetail();
+      _checkDownloadedEpisodes();
+      Future<void>.delayed(const Duration(milliseconds: 1200), () {
+        if (mounted) _fetchAverageScore();
+      });
+      Future<void>.delayed(const Duration(seconds: 2), () {
+        if (!mounted) return;
+        AdsManager.instance.maybeShowDetailAd();
+      });
+    });
 
     // 初始化动画控制器
     _animationController = AnimationController(
@@ -513,7 +515,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     _watchingTimer = Timer.periodic(const Duration(minutes: 4), (_) {
       if (mounted) _fetchWatchingCount();
     });
-    _checkDownloadedEpisodes();
   }
 
   void _checkDownloadedEpisodes() {
