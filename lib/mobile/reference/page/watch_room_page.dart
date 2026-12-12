@@ -68,6 +68,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
 
   MediaKitVideoController? _player;
   bool _playerLoading = true;
+  bool _playerInitInFlight = false;
   String? _playerError;
   bool _showControls = true;
   bool _fullscreen = false;
@@ -421,6 +422,19 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   }
 
   Future<void> _initPlayer({String? directPlayUrl}) async {
+    // 服务端 change、本地切剧、重试等可能在同一时刻触发多次初始化。
+    // 播放器初始化不可重入：重复调用会互相 dispose/rethrow，并把 async
+    // 调用链越堆越深，低端机会表现为闪退/ANR。
+    if (_playerInitInFlight) return;
+    _playerInitInFlight = true;
+    try {
+      await _initPlayerInternal(directPlayUrl: directPlayUrl);
+    } finally {
+      _playerInitInFlight = false;
+    }
+  }
+
+  Future<void> _initPlayerInternal({String? directPlayUrl}) async {
     setState(() {
       _playerLoading = true;
       _playerError = null;
