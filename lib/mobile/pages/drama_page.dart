@@ -924,15 +924,11 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   bool _completionOpened = false;
   final _commentController = TextEditingController();
 
-  bool _userStarted = false;
-
   @override
   void initState() {
     super.initState();
-    // 不自动播放，避免黑屏/卡顿；展示封面背景图
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _restoreStatus();
-    });
+    _restoreStatus();
+    _syncPlayback();
   }
 
   @override
@@ -948,20 +944,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       _completionOpened = false;
     }
     if (oldWidget.isActive != widget.isActive || contentChanged) {
-      if (widget.isActive && _userStarted) {
-        _syncPlayback();
-      } else {
-        _playGeneration++;
-        final old = _controller;
-        _controller = null;
-        _isPlaying = false;
-        _videoLoading = false;
-        _videoError = null;
-        if (old != null) {
-          _saveWatchProgress(old);
-          old.dispose();
-        }
-      }
+      _syncPlayback();
     }
   }
 
@@ -1503,12 +1486,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       },
       onTap: () {
         final c = _controller;
-        if (c == null || !c.value.isInitialized) {
-          if (_videoLoading) return;
-          _userStarted = true;
-          _syncPlayback();
-          return;
-        }
+        if (c == null || !c.value.isInitialized) return;
         if (c.value.isPlaying) {
           c.pause();
           setState(() => _userPaused = true);
