@@ -144,7 +144,8 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
         : 0;
 
     Widget actionItem({
-      required IconData icon,
+      IconData? icon,
+      Widget? iconWidget,
       required String label,
       required VoidCallback onTap,
       VoidCallback? onLongPress,
@@ -168,7 +169,7 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 21, color: ic),
+                child: iconWidget ?? Icon(icon, size: 21, color: ic),
               ),
               const SizedBox(height: 8),
               Text(
@@ -375,7 +376,10 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                   runSpacing: 8,
                   children: [
                     actionItem(
-                      icon: Icons.swap_horiz_rounded,
+                      iconWidget: const _SourceSwitchIcon(
+                        size: 22,
+                        color: Color(0xFF374151),
+                      ),
                       label: '换源',
                       onTap: _showSourceSwitchSheet,
                     ),
@@ -1229,4 +1233,89 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
       },
     );
   }
+}
+
+class _SourceSwitchIcon extends StatelessWidget {
+  const _SourceSwitchIcon({this.size = 22, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _SourceSwitchPainter(color)),
+    );
+  }
+}
+
+class _SourceSwitchPainter extends CustomPainter {
+  const _SourceSwitchPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.075
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+
+    final s = size.width;
+    final r = Radius.circular(s * 0.12);
+    final gap = s * 0.16;
+
+    // Top-left large L-shaped hollow block (big rounded rect missing bottom-right inner corner)
+    final big = s * 0.58;
+    final tl = Path()
+      ..moveTo(gap + big * 0.35, gap)
+      ..lineTo(gap + big - r.x, gap)
+      ..arcToPoint(Offset(gap + big, gap + r.y), radius: r)
+      ..lineTo(gap + big, gap + big * 0.45)
+      ..lineTo(gap + big * 0.62, gap + big * 0.45)
+      ..lineTo(gap + big * 0.62, gap + big)
+      ..lineTo(gap + r.x, gap + big)
+      ..arcToPoint(Offset(gap, gap + big - r.y), radius: r)
+      ..lineTo(gap, gap + r.y)
+      ..arcToPoint(Offset(gap + r.x, gap), radius: r)
+      ..close();
+    canvas.drawPath(tl, p);
+
+    // Bottom-right inverted L-shaped hollow block (symmetric)
+    final br = Path()
+      ..moveTo(s - gap - big * 0.35, s - gap)
+      ..lineTo(s - gap - big + r.x, s - gap)
+      ..arcToPoint(Offset(s - gap - big, s - gap - r.y), radius: r)
+      ..lineTo(s - gap - big, s - gap - big * 0.45)
+      ..lineTo(s - gap - big * 0.62, s - gap - big * 0.45)
+      ..lineTo(s - gap - big * 0.62, s - gap - big)
+      ..lineTo(s - gap - r.x, s - gap - big)
+      ..arcToPoint(Offset(s - gap, s - gap - big + r.y), radius: r)
+      ..lineTo(s - gap, s - gap - r.y)
+      ..arcToPoint(Offset(s - gap - r.x, s - gap), radius: r)
+      ..close();
+    canvas.drawPath(br, p);
+
+    // Top-right small hollow rounded rect
+    final smallW = s * 0.28;
+    final smallH = s * 0.22;
+    final tr = RRect.fromRectAndRadius(
+      Rect.fromLTWH(s - gap - smallW, gap, smallW, smallH),
+      r,
+    );
+    canvas.drawRRect(tr, p);
+
+    // Bottom-left small hollow rounded rect
+    final bl = RRect.fromRectAndRadius(
+      Rect.fromLTWH(gap, s - gap - smallH, smallW, smallH),
+      r,
+    );
+    canvas.drawRRect(bl, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SourceSwitchPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
