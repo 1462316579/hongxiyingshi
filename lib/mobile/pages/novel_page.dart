@@ -1013,9 +1013,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     return decodedChapterUrl != null ? rawChapterUrl : rawChapterUrl;
   }
 
-  Future<String> _fetchNovelText(String raw) async {
+  Future<String> _fetchNovelText(
+    String raw, {
+    Set<String>? visited,
+    int depth = 0,
+  }) async {
     final v = raw.trim();
     if (v.isEmpty) return v;
+    final seen = visited ?? <String>{};
 
     // 兼容后端/解析接口直接返回 JSON 字符串的情况：优先提取 content。
     if (v.startsWith('{') &&
@@ -1065,6 +1070,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     // 2) 再尝试走后端 /v1/parse 解析该 URL
     // 仍不抓取/不展示章节 HTML 页面，避免把站点导航标题拼进正文。
     if (v.startsWith('http://') || v.startsWith('https://')) {
+      // 解析/ sniff URL 也可能 A→B→A 环路或连续重定向；限制深度和已访问集合。
+      if (!seen.add(v) || depth >= 8) return '';
       String? extractContentFromPayload(String payload) {
         final fetched = payload.trim();
         if (fetched.isEmpty) return null;
@@ -1120,13 +1127,21 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         if (content.isNotEmpty) return content;
         final nextUrl = resolved.url.trim();
         if (nextUrl.isNotEmpty && nextUrl != v) {
-          final next = await _fetchNovelText(nextUrl);
+          final next = await _fetchNovelText(
+            nextUrl,
+            visited: seen,
+            depth: depth + 1,
+          );
           if (next.trim().isNotEmpty) return next;
         }
         // 兼容解析接口返回 sniffUrl 且该 URL 可直接返回 JSON content 的情况
         final sniffUrl = resolved.sniffUrl.trim();
         if (sniffUrl.isNotEmpty && sniffUrl != v && sniffUrl != nextUrl) {
-          final next = await _fetchNovelText(sniffUrl);
+          final next = await _fetchNovelText(
+            sniffUrl,
+            visited: seen,
+            depth: depth + 1,
+          );
           if (next.trim().isNotEmpty) return next;
         }
       } catch (_) {}

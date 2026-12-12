@@ -22,6 +22,8 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
   final List<DownloadTask> _tasks = [];
   final Map<String, CancelToken> _cancelTokens = {};
   final Set<String> _autoRetrying = <String>{};
+  final Map<String, int> _retryAttempts = <String, int>{};
+  static const int _maxAutoRetries = 2;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -61,6 +63,7 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
     if (_tasks.any((t) => _sameTask(t, task))) return;
     task.status = 'downloading';
     task.error = '';
+    _retryAttempts[_taskKey(task)] = 0;
     _tasks.add(task);
     notifyListeners();
     try {
@@ -123,6 +126,8 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
     final key = _taskKey(task);
     _cancelTokens[key]?.cancel();
     _cancelTokens.remove(key);
+    _autoRetrying.remove(key);
+    _retryAttempts.remove(key);
     // 删除本地文件或目录
     if (task.savePath.isNotEmpty) {
       try {
@@ -156,6 +161,8 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
       _cancelTokens[key]?.cancel();
     }
     _cancelTokens.clear();
+    _autoRetrying.clear();
+    _retryAttempts.clear();
     _tasks.clear();
     notifyListeners();
   }
@@ -164,6 +171,8 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
     final key = _taskKey(task);
     _cancelTokens[key]?.cancel();
     _cancelTokens.remove(key);
+    _autoRetrying.remove(key);
+    _retryAttempts.remove(key);
     task.status = 'paused';
     task.speed = 0;
     task.speedSamples.clear();
@@ -181,6 +190,7 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
         task.completedSegments = 0;
       }
       notifyListeners();
+      _retryAttempts[_taskKey(task)] = 0;
       _startDownload(task, resume: resume);
     }
   }
@@ -336,77 +346,78 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
         }
 
         Future<void> startNext() async {
-          if (hasError) return;
-          if (nextIndex >= tsUrls.length) return;
-          final i = nextIndex++;
-          final url = tsUrls[i];
-          final tsName = 'seg_${i.toString().padLeft(5, '0')}.ts';
-          final savePath = '${episodeDir.path}/$tsName';
-          appLog('[M3U8] 下载分片: $url -> $savePath');
-          int retry = 0;
-          while (retry < 3) {
-            try {
-              int lastReceived = 0;
-              await dio.download(
-                url,
-                savePath,
-                options: Options(headers: _headers(task)),
-                cancelToken: cancelToken,
-                onReceiveProgress: (received, total) {
-                  if (received > lastReceived) {
-                    lastReceived = received;
-                    inFlightBytes[i] = received;
-                    final inFlightSum = inFlightBytes.values.fold<int>(
-                      0,
-                      (a, b) => a + b,
-                    );
-                    task.fileSize = completedBytesBase + inFlightSum;
-                  }
-                  final segProgress = (total > 0 && received >= 0)
-                      ? (received / total).clamp(0.0, 1.0)
-                      : 0.0;
-                  task.progress = tsUrls.isEmpty
-                      ? 0
-                      : ((completed + segProgress) / tsUrls.length).clamp(
-                          0.0,
-                          0.999,
-                        );
-                  tickSpeed();
-                },
-              );
-              // 分片完成后用实际文件大小校准
-              final actual = File(savePath).existsSync()
-                  ? File(savePath).lengthSync()
-                  : lastReceived;
-              completedBytesBase += actual;
-              inFlightBytes.remove(i);
-              task.fileSize =
-                  completedBytesBase +
-                  inFlightBytes.values.fold<int>(0, (a, b) => a + b);
-              break;
-            } catch (e) {
-              inFlightBytes.remove(i);
-              task.fileSize =
-                  completedBytesBase +
-                  inFlightBytes.values.fold<int>(0, (a, b) => a + b);
-              retry++;
-              appLog('[M3U8] 分片下载失败: $url, 第$retry次, $e');
-              if (retry >= 3) {
-                hasError = true;
-                task.status = 'failed';
-                task.error = '分片下载失败: ${tsUrls[i]}';
-                task.speed = 0;
-                notifyListeners();
-                return;
+          // HLS 长片段列表不能递归调用 startNext：await 链会随分片数
+          // 线性增长，低端机可能 ANR/栈溢出/闪退。每个 worker 用循环取片。
+          while (!hasError && nextIndex < tsUrls.length) {
+            final i = nextIndex++;
+            final url = tsUrls[i];
+            final tsName = 'seg_${i.toString().padLeft(5, '0')}.ts';
+            final savePath = '${episodeDir.path}/$tsName';
+            appLog('[M3U8] 下载分片: $url -> $savePath');
+            int retry = 0;
+            while (retry < 3) {
+              try {
+                int lastReceived = 0;
+                await dio.download(
+                  url,
+                  savePath,
+                  options: Options(headers: _headers(task)),
+                  cancelToken: cancelToken,
+                  onReceiveProgress: (received, total) {
+                    if (received > lastReceived) {
+                      lastReceived = received;
+                      inFlightBytes[i] = received;
+                      final inFlightSum = inFlightBytes.values.fold<int>(
+                        0,
+                        (a, b) => a + b,
+                      );
+                      task.fileSize = completedBytesBase + inFlightSum;
+                    }
+                    final segProgress = (total > 0 && received >= 0)
+                        ? (received / total).clamp(0.0, 1.0)
+                        : 0.0;
+                    task.progress = tsUrls.isEmpty
+                        ? 0
+                        : ((completed + segProgress) / tsUrls.length).clamp(
+                            0.0,
+                            0.999,
+                          );
+                    tickSpeed();
+                  },
+                );
+                // 分片完成后用实际文件大小校准
+                final actual = File(savePath).existsSync()
+                    ? File(savePath).lengthSync()
+                    : lastReceived;
+                completedBytesBase += actual;
+                inFlightBytes.remove(i);
+                task.fileSize =
+                    completedBytesBase +
+                    inFlightBytes.values.fold<int>(0, (a, b) => a + b);
+                break;
+              } catch (e) {
+                inFlightBytes.remove(i);
+                task.fileSize =
+                    completedBytesBase +
+                    inFlightBytes.values.fold<int>(0, (a, b) => a + b);
+                retry++;
+                appLog('[M3U8] 分片下载失败: $url, 第$retry次, $e');
+                if (retry >= 3) {
+                  hasError = true;
+                  task.status = 'failed';
+                  task.error = '分片下载失败: ${tsUrls[i]}';
+                  task.speed = 0;
+                  notifyListeners();
+                  return;
+                }
+                await Future.delayed(const Duration(seconds: 1));
               }
-              await Future.delayed(const Duration(seconds: 1));
             }
+            completed++;
+            task.completedSegments = completed;
+            task.progress = completed / tsUrls.length;
+            tickSpeed(forceNotify: true);
           }
-          completed++;
-          task.completedSegments = completed;
-          task.progress = completed / tsUrls.length;
-          tickSpeed(forceNotify: true);
-          await startNext();
         }
 
         for (int i = 0; i < maxConcurrent && i < tsUrls.length; i++) {
@@ -543,6 +554,7 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
             : task.totalFileSize;
         task.speed = 0;
         task.status = 'completed';
+        _retryAttempts.remove(key);
         notifyListeners();
       } else {
         throw StateError('下载失败，HTTP ${response.statusCode}');
@@ -551,23 +563,29 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
       task.speed = 0;
       if (CancelToken.isCancel(e)) {
         task.status = 'paused';
+        _retryAttempts.remove(key);
         notifyListeners();
       } else {
         final msg = e.message ?? e.toString();
         final transient = e.type != DioExceptionType.badResponse;
-        if (transient && !_autoRetrying.contains(key)) {
+        final retries = _retryAttempts[key] ?? 0;
+        if (transient &&
+            retries < _maxAutoRetries &&
+            !_autoRetrying.contains(key)) {
+          _retryAttempts[key] = retries + 1;
           _autoRetrying.add(key);
           task.status = 'downloading';
           task.error = '网络中断，正在重试...';
           notifyListeners();
           await Future.delayed(const Duration(seconds: 2));
           _autoRetrying.remove(key);
-          if (task.status == 'downloading') {
+          if (task.status == 'downloading' && !cancelToken.isCancelled) {
             _startDownload(task);
           }
           return;
         }
         _autoRetrying.remove(key);
+        _retryAttempts.remove(key);
         task.status = 'failed';
         task.error = msg;
         notifyListeners();
@@ -576,9 +594,13 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
       task.speed = 0;
       task.status = 'failed';
       task.error = e.toString();
+      _retryAttempts.remove(key);
       notifyListeners();
     } finally {
-      _cancelTokens.remove(key);
+      // 旧任务清理不能误删新任务/重试刚安装的 cancel token。
+      if (identical(_cancelTokens[key], cancelToken)) {
+        _cancelTokens.remove(key);
+      }
     }
   }
 
@@ -716,52 +738,70 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
     return text.trim();
   }
 
-  // 递归解析m3u8，返回最终ts分片和原始内容
+  // 迭代解析 m3u8，返回最终ts分片和原始内容；visited + maxDepth
+  // 防止自引用/环路 master playlist 把移动端栈撑爆。
   Future<Map<String, dynamic>> _resolveTsUrlsWithContent(
     String m3u8Url, {
     required Map<String, String> headers,
   }) async {
     final dio = Dio();
-    final response = await dio.get<String>(
-      m3u8Url,
-      options: Options(headers: headers, responseType: ResponseType.plain),
-    );
-    final content = response.data ?? '';
-    final lines = content.split('\n').map((l) => l.trim()).toList();
-    final tsList = lines.where((l) {
-      if (l.isEmpty || l.startsWith('#') || l.contains('/adjump/')) {
-        return false;
-      }
-      final path = l.split('?').first.toLowerCase();
-      // Common segment formats; also allow extensionless segment URLs.
-      if (path.endsWith('.m3u8')) return false;
-      return path.endsWith('.ts') ||
-          path.endsWith('.m4s') ||
-          path.endsWith('.mp4') ||
-          !path.contains('.') ||
-          path.contains('/seg') ||
-          path.contains('segment');
-    }).toList();
-    if (tsList.isNotEmpty) {
-      final tsUrls = tsList.map((ts) {
-        if (ts.startsWith('http')) return ts;
-        final baseUrl = m3u8Url.substring(0, m3u8Url.lastIndexOf('/') + 1);
-        return '$baseUrl$ts';
+    final visited = <String>{};
+    var currentUrl = m3u8Url;
+    const maxDepth = 8;
+    final empty = <String, dynamic>{'tsUrls': <String>[], 'm3u8Content': ''};
+
+    for (var depth = 0; depth < maxDepth; depth++) {
+      final canonicalUrl =
+          Uri.tryParse(currentUrl)?.removeFragment().toString() ?? currentUrl;
+      if (!visited.add(canonicalUrl)) return empty;
+
+      final response = await dio.get<String>(
+        currentUrl,
+        options: Options(headers: headers, responseType: ResponseType.plain),
+      );
+      final content = response.data ?? '';
+      final lines = content.split('\n').map((l) => l.trim()).toList();
+      final tsList = lines.where((l) {
+        if (l.isEmpty || l.startsWith('#') || l.contains('/adjump/')) {
+          return false;
+        }
+        final path = l.split('?').first.toLowerCase();
+        // Common segment formats; also allow extensionless segment URLs.
+        if (path.endsWith('.m3u8')) return false;
+        return path.endsWith('.ts') ||
+            path.endsWith('.m4s') ||
+            path.endsWith('.mp4') ||
+            !path.contains('.') ||
+            path.contains('/seg') ||
+            path.contains('segment');
       }).toList();
-      return {'tsUrls': tsUrls, 'm3u8Content': content};
-    }
-    final subM3u8List = lines
-        .where((l) => l.isNotEmpty && l.split('?').first.endsWith('.m3u8'))
-        .toList();
-    if (subM3u8List.isNotEmpty) {
-      String subUrl = subM3u8List.first;
+      if (tsList.isNotEmpty) {
+        final tsUrls = tsList.map((ts) {
+          if (ts.startsWith('http')) return ts;
+          final baseUrl = currentUrl.substring(
+            0,
+            currentUrl.lastIndexOf('/') + 1,
+          );
+          return '$baseUrl$ts';
+        }).toList();
+        return {'tsUrls': tsUrls, 'm3u8Content': content};
+      }
+      final subM3u8List = lines
+          .where((l) => l.isNotEmpty && l.split('?').first.endsWith('.m3u8'))
+          .toList();
+      if (subM3u8List.isEmpty) return empty;
+
+      var subUrl = subM3u8List.first;
       if (!subUrl.startsWith('http')) {
-        final baseUrl = m3u8Url.substring(0, m3u8Url.lastIndexOf('/') + 1);
+        final baseUrl = currentUrl.substring(
+          0,
+          currentUrl.lastIndexOf('/') + 1,
+        );
         subUrl = '$baseUrl$subUrl';
       }
-      return await _resolveTsUrlsWithContent(subUrl, headers: headers);
+      currentUrl = subUrl;
     }
-    return {'tsUrls': <String>[], 'm3u8Content': ''};
+    return empty;
   }
 
   /// 批量删除某个内容下所有任务及本地文件。

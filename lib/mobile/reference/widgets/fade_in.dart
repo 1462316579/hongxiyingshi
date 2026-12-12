@@ -118,6 +118,7 @@ class _FadeInItemState extends State<FadeInItem>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _animation;
+  bool _frameScheduled = false;
 
   @override
   void initState() {
@@ -152,7 +153,11 @@ class _FadeInItemState extends State<FadeInItem>
     if (!revealed) {
       // GridView.builder 只会构建视口附近的 item；若尚未被滚动计算标记为可见，
       // 在下一帧主动标记，避免加载更多后出现“空白但数据已存在”的问题。
+      // 只保留一个 pending frame，避免每帧重复 schedule + reschedule。
+      if (_frameScheduled) return;
+      _frameScheduled = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        _frameScheduled = false;
         if (!mounted) return;
         final s = FadeInScope.maybeOf(context);
         if (s != null && !s.value.contains(widget.index)) {

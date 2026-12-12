@@ -48,12 +48,15 @@ void main() {
     await finish(tester);
   });
 
-  test('recommendation page requests novel and comic level=9', () {
+  test('recommendation page uses random content and level=9 banners', () {
     final source = File('lib/mobile/pages/module_content_list.dart')
         .readAsStringSync();
     expect(source, contains("_category == 0 && _keyword.isEmpty"));
     expect(source, contains("_categoryChip(0, '推荐')"));
-    expect(source, contains("level: _recommendationOnly ? '9' : ''"));
+    // 内容区推荐随机；level=9 只用于独立请求 banner，不误传给普通列表。
+    expect(source, contains("order: _recommendationOnly ? 'rand' : ''"));
+    expect(source, contains("fetchNovelList(level: '9'"));
+    expect(source, contains("fetchComicList(level: '9'"));
     expect(source, contains('if (_hasVisibleBanners)'));
     expect(source, contains('_category == 0 && _banners.isNotEmpty'));
   });

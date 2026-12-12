@@ -79,7 +79,7 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
     }
   }
 
-  Future<void> _startScanner() async {
+  Future<void> _startScanner({bool retried = false}) async {
     if (!_cameraGranted || _handling || _starting || _startRequested) return;
     _starting = true;
     try {
@@ -108,9 +108,10 @@ class _ScanTvLoginPageState extends State<ScanTvLoginPage>
         await Future<void>.delayed(const Duration(milliseconds: 120));
         if (!mounted) return;
         setState(() => _showScanner = true);
-        // 重建后再次尝试启动
+        // 重建后只再次尝试一次，避免相机/权限异常时无限重建 + 重启。
+        if (retried) return;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && !_handling) _startScanner();
+          if (mounted && !_handling) _startScanner(retried: true);
         });
       }
     } finally {
