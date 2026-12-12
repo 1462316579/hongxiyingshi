@@ -238,6 +238,7 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
       _ => VlcVideoFit.contain,
     };
 
+    final showLoading = !value.isInitialized || value.isBuffering;
     return Stack(
       alignment: Alignment.center,
       fit: StackFit.expand,
@@ -250,8 +251,13 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
             fit: vlcFit,
           ),
         ),
-        if (!value.isInitialized || value.isBuffering)
-          IgnorePointer(child: loading),
+        if (showLoading)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black,
+              child: IgnorePointer(child: loading),
+            ),
+          ),
       ],
     );
   }
