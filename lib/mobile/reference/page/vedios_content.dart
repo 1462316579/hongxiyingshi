@@ -21,6 +21,7 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                       _currentTab = index == 0
                           ? '详情'
                           : (index == 1 ? '评论' : '影评');
+                      _tabIndicatorPosition = index.toDouble();
                       _builtTabs.add(index);
                       if (_currentTab == '评论' &&
                           _commentList.isEmpty &&

@@ -449,8 +449,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (!mounted) return;
       final pos = _pageController.page;
       if (pos == null) return;
+      // 只在跨页时刷新一次，避免滑动过程中每帧 setState 重建整页。
       final rounded = pos.roundToDouble();
-      if ((pos - rounded).abs() > 0.02) return;
       if (rounded == _tabIndicatorPosition) return;
       setState(() {
         _tabIndicatorPosition = rounded;
