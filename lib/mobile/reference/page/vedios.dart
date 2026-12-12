@@ -242,6 +242,28 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
     await c.playOrPause();
   }
 
+  Future<void> _playPrevious() async {
+    final src = _currentSource;
+    if (src == null) return;
+    final idx = _episodeIndex - 1;
+    if (idx < 0) {
+      _toast('已经是第一集');
+      return;
+    }
+    await _playEpisode(sourceIndex: _sourceIndex, episodeIndex: idx);
+  }
+
+  Future<void> _playNext() async {
+    final src = _currentSource;
+    if (src == null) return;
+    final idx = _episodeIndex + 1;
+    if (idx >= src.episodes.length) {
+      _toast('已经是最后一集');
+      return;
+    }
+    await _playEpisode(sourceIndex: _sourceIndex, episodeIndex: idx);
+  }
+
   Future<void> _enterFullscreen() async {
     final c = _controller;
     if (c == null) return;
@@ -693,6 +715,8 @@ class _VideoDetailPageState extends State<VideoDetailPage> {
                   controller: c,
                   onPlayPause: _togglePlay,
                   onFullscreen: _enterFullscreen,
+                  onPrevious: _playPrevious,
+                  onNext: _playNext,
                 ),
               ),
               if (c == null && !_opening)
@@ -797,11 +821,15 @@ class _PlayerControls extends StatelessWidget {
     required this.controller,
     required this.onPlayPause,
     required this.onFullscreen,
+    this.onPrevious,
+    this.onNext,
   });
 
   final MediaKitVideoController? controller;
   final VoidCallback onPlayPause;
   final VoidCallback onFullscreen;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -849,6 +877,14 @@ class _PlayerControls extends StatelessWidget {
               Row(
                 children: [
                   IconButton(
+                    onPressed: onPrevious,
+                    icon: const Icon(
+                      Icons.skip_previous_rounded,
+                      color: Colors.white,
+                    ),
+                    tooltip: '上一集',
+                  ),
+                  IconButton(
                     onPressed: c == null ? null : onPlayPause,
                     icon: Icon(
                       value.isPlaying
@@ -856,6 +892,14 @@ class _PlayerControls extends StatelessWidget {
                           : Icons.play_arrow_rounded,
                       color: Colors.white,
                     ),
+                  ),
+                  IconButton(
+                    onPressed: onNext,
+                    icon: const Icon(
+                      Icons.skip_next_rounded,
+                      color: Colors.white,
+                    ),
+                    tooltip: '下一集',
                   ),
                   Text(
                     '${_fmt(pos)} / ${_fmt(dur)}',
