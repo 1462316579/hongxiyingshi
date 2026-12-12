@@ -150,15 +150,8 @@ class _BannerWidgetState extends State<BannerWidget> {
                         fit: BoxFit.cover,
                         width: double.infinity,
                         height: double.infinity,
-                        placeholder: (context, url) => Container(
-                          color: Colors.grey[200],
-                          child: const Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.0,
-                              color: Color(0xFF00B0F0),
-                            ),
-                          ),
-                        ),
+                        placeholder: (context, url) =>
+                            const AppImageFallback(loading: true),
                         errorWidget: (context, url, error) =>
                             const AppImageFallback(),
                       ),

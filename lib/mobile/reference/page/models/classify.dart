@@ -293,18 +293,12 @@ class _ClassifyModuleState extends State<ClassifyModule> {
                         CachedNetworkImage(
                           imageUrl: imageUrl,
                           memCacheWidth: 600,
+                          memCacheHeight: 900,
                           fit: BoxFit.cover,
                           width: double.infinity,
                           height: double.infinity,
-                          placeholder: (context, url) => Container(
-                            color: Colors.grey[200],
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.0,
-                                color: Color(0xFF00B0F0), // 使用应用主色调
-                              ),
-                            ),
-                          ),
+                          placeholder: (context, url) =>
+                              const AppImageFallback(loading: true),
                           errorWidget: (context, url, error) =>
                               const AppImageFallback(),
                         ),
@@ -1004,18 +998,12 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
                             CachedNetworkImage(
                               imageUrl: imageUrl,
                               memCacheWidth: 600,
+                              memCacheHeight: 900,
                               fit: BoxFit.cover,
                               width: double.infinity,
                               height: double.infinity,
-                              placeholder: (context, url) => Container(
-                                color: Colors.grey[200],
-                                child: const Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.0,
-                                    color: Color(0xFF00B0F0), // 使用应用主色调
-                                  ),
-                                ),
-                              ),
+                              placeholder: (context, url) =>
+                                  const AppImageFallback(loading: true),
                               errorWidget: (context, url, error) =>
                                   const AppImageFallback(),
                             ),
@@ -1678,18 +1666,12 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule>
                                   CachedNetworkImage(
                                     imageUrl: imageUrl,
                                     memCacheWidth: 600,
+                                    memCacheHeight: 900,
                                     fit: BoxFit.cover,
                                     width: double.infinity,
                                     height: double.infinity,
-                                    placeholder: (context, url) => Container(
-                                      color: Colors.grey[200],
-                                      child: const Center(
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.0,
-                                          color: Color(0xFF00B0F0),
-                                        ),
-                                      ),
-                                    ),
+                                    placeholder: (context, url) =>
+                                        const AppImageFallback(loading: true),
                                     errorWidget: (context, url, error) =>
                                         const AppImageFallback(),
                                   ),
