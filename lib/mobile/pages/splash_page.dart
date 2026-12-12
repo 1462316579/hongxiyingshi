@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:yf_plugin/callback/ad_callback.dart';
 
 import '../core/api/mobile_api.dart';
+import '../core/session.dart';
 import '../reference/ads/ads_config.dart';
 import '../reference/models/ads_model.dart';
 import 'mobile_shell.dart';
@@ -39,6 +40,12 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _boot() async {
+    // Session 初始化（token 恢复）完成后再请求模块配置，
+    // 否则 API 调用缺少 token，模块配置会失败导致底部导航缺失。
+    try {
+      await Session.initReady.timeout(const Duration(seconds: 6));
+    } catch (_) {}
+
     _modulesFuture = MobileApi.instance
         .fetchModuleConfig()
         .timeout(const Duration(seconds: 6))

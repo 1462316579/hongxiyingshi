@@ -19,6 +19,9 @@ class Session extends ChangeNotifier {
   String? _token;
   bool _restored = false;
 
+  static final Completer<void> _initCompleter = Completer<void>();
+  static Future<void> get initReady => _initCompleter.future;
+
   AppUser? get user => _user;
   String? get token => _token;
   bool get isLoggedIn => _user != null && _token != null && _token!.isNotEmpty;
@@ -54,6 +57,9 @@ class Session extends ChangeNotifier {
         }
         // 网络异常等不影响本地已保存登录态
       }
+    }
+    if (!_initCompleter.isCompleted) {
+      _initCompleter.complete();
     }
   }
 
