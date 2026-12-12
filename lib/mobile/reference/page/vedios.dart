@@ -482,8 +482,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       ),
     );
 
-    // 启动进度条更新定时器（轻量）
-    _startProgressUpdateTimer();
 
     _speedTipAnimController = AnimationController(
       vsync: this,
@@ -935,13 +933,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _videoDetail = result;
           _isLoading = false;
         });
-        // 优先请求收藏状态，保证按钮尽早显示
-        _fetchFavoriteStatus();
-        // 新增：详情获取后主动请求一次正在观看人数
-        _fetchWatchingCount();
-
-        // 相关推荐改为滚动到详情底部时再加载
-        // 延后解析播放源/选集，让详情首帧先渲染，避免进页卡死/ANR
+        // 延后非关键请求/解析，让详情首帧先渲染
         WidgetsBinding.instance.addPostFrameCallback((_) {
           Future<void>.delayed(const Duration(milliseconds: 120), () {
             if (!mounted) return;
@@ -958,8 +950,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             if (_initEpisodeIndex != null) {
               episodeIndex = _initEpisodeIndex!;
             }
-            // 历史记录里的集数可能超出当前视频实际集数，越界会抛出 RangeError
-            // 并让整个详情页在 release 模式下灰屏，这里做一次钳制。
             if (playFromIndex < 0 || playFromIndex >= _playUrlsList.length) {
               playFromIndex = 0;
             }
@@ -977,11 +967,19 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             }
             // 不自动播放：等待用户点击播放，避免进页卡死
           });
-        });
-
-        // 仅加载评论/剧评数量，不加载列表内容（进入对应tab再加载）
-        Future<void>.delayed(const Duration(milliseconds: 1200), () {
-          if (mounted) _fetchCommentAndReviewCounts();
+          Future<void>.delayed(const Duration(milliseconds: 800), () {
+            if (!mounted) return;
+            _fetchFavoriteStatus();
+            _fetchLikeStatus();
+          });
+          Future<void>.delayed(const Duration(milliseconds: 1000), () {
+            if (!mounted) return;
+            _fetchWatchingCount();
+          });
+          Future<void>.delayed(const Duration(milliseconds: 1200), () {
+            if (!mounted) return;
+            _fetchCommentAndReviewCounts();
+          });
         });
       } else {
         if (mounted) {
