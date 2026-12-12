@@ -40,7 +40,7 @@ class _ProfilePageState extends State<ProfilePage> {
   List<Map<String, String>> _customMenus = const [];
   User? get _user => UserStore().user;
   List<WatchHistoryItem> get _history => UserStore().watchHistory;
-  bool _isLoading = true;
+  bool _isLoading = false;
   late final AdsManager _ads = AdsManager.instance;
   int _historyRequestGeneration = 0;
 
