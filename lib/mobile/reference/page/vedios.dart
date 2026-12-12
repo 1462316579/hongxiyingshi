@@ -17,6 +17,7 @@ import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
 import 'package:idsfun/mobile/reference/services/media_control_service.dart';
 import 'package:idsfun/mobile/core/api/mobile_api.dart';
 import 'package:idsfun/mobile/core/session.dart';
+import 'package:idsfun/mobile/utils/sniff_webview.dart';
 import 'package:idsfun/mobile/reference/services/media_share.dart';
 import 'package:idsfun/mobile/reference/page/models/mediakit_video_controller.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -1256,18 +1257,19 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       throw Exception('解析失败');
     }
 
-    // 需要解析时仅走后端/JSON解析，不走 WebView 嗅探
+    // 解析：由后端决定是否嗅探；仅当后端返回嗅探模式时才走 WebView 嗅探
     try {
-      final parsed = await MobileApi.instance.resolvePlayDetailed(
-        normalized,
+      final sniffed = await resolveWithSniff(
+        context,
+        api: MobileApi.instance,
+        rawUrl: normalized,
         customParseUrl: parseApi.isNotEmpty ? parseApi : null,
         needsParse: true,
         from: playFrom,
         mid: widget.mid,
       );
-      final resolved = parsed.url.trim();
-      if (resolved.isNotEmpty) {
-        final playable = await tryCandidate(resolved) ?? resolved;
+      if (sniffed != null && sniffed.isNotEmpty) {
+        final playable = await tryCandidate(sniffed) ?? sniffed;
         return {'url': playable, 'headers': headers, 'rawUrl': normalized};
       }
     } catch (_) {
