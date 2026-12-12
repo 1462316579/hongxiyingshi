@@ -37,21 +37,26 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
         itemCount: _commentList.length + (_commentHasMore ? 1 : 0),
         itemBuilder: (context, index) {
           if (index >= _commentList.length) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+            if (!_loadingMoreComments) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _fetchComments(loadMore: true);
+              });
+            }
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
               child: Center(
-                child: _loadingMoreComments
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : TextButton(
-                        onPressed: () => _fetchComments(loadMore: true),
-                        child: const Text('加载更多评论'),
-                      ),
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
             );
+          }
+          if (_commentHasMore && !_loadingMoreComments && index == _commentList.length - 1) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _fetchComments(loadMore: true);
+            });
           }
           final comment = _commentList[index] is Map
               ? Map<String, dynamic>.from(_commentList[index] as Map)
@@ -2364,48 +2369,54 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            children: [
-              _buildReviewSummaryCard(),
-              const SizedBox(height: 16),
-              if (_isLoadingReviews)
-                Center(
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(_primaryColor),
-                  ),
-                )
-              else if (_reviewList.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text(
-                    '暂无影评，快来写下第一条吧',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: _secondaryTextColor),
-                  ),
-                )
-              else ...[
-                ..._reviewList.asMap().entries.map(
-                  (entry) => _buildReviewItem(entry.value, entry.key),
-                ),
-                if (_reviewHasMore)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Center(
-                      child: _loadingMoreReviews
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : TextButton(
-                              onPressed: () => _fetchScoreReviews(loadMore: true),
-                              child: const Text('加载更多影评'),
-                            ),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n.metrics.pixels >= n.metrics.maxScrollExtent - 120 &&
+                  _reviewHasMore &&
+                  !_loadingMoreReviews &&
+                  !_isLoadingReviews) {
+                _fetchScoreReviews(loadMore: true);
+              }
+              return false;
+            },
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              children: [
+                _buildReviewSummaryCard(),
+                const SizedBox(height: 16),
+                if (_isLoadingReviews && _reviewList.isEmpty)
+                  Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(_primaryColor),
                     ),
+                  )
+                else if (_reviewList.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Text(
+                      '暂无影评，快来写下第一条吧',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: _secondaryTextColor),
+                    ),
+                  )
+                else ...[
+                  ..._reviewList.asMap().entries.map(
+                    (entry) => _buildReviewItem(entry.value, entry.key),
                   ),
+                  if (_reviewHasMore || _loadingMoreReviews)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         _buildReviewInputBar(),
