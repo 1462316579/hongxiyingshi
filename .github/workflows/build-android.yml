@@ -62,7 +62,20 @@ jobs:
             "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_PASSWORD" "$ANDROID_KEY_ALIAS" > android/key.properties
 
       - name: Build universal APK (release)
-        run: flutter build apk --release
+        run: |
+          set -euo pipefail
+          attempts=3
+          for attempt in $(seq 1 "$attempts"); do
+            echo "Android release build attempt $attempt/$attempts"
+            if flutter build apk --release; then
+              exit 0
+            fi
+            if [ "$attempt" -eq "$attempts" ]; then
+              exit 1
+            fi
+            # Retry transient Maven / Gradle Plugin Portal downloads (e.g. HTTP 429).
+            sleep $((attempt * 30))
+          done
 
       - name: Collect APKs
         run: |
