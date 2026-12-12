@@ -48,16 +48,26 @@ void main() {
     await finish(tester);
   });
 
-  test('recommendation page uses random content and level=9 banners', () {
+  test('novel and comic recommendation pages have no carousel', () {
     final source = File('lib/mobile/pages/module_content_list.dart')
         .readAsStringSync();
     expect(source, contains("_category == 0 && _keyword.isEmpty"));
     expect(source, contains("_categoryChip(0, '推荐')"));
-    // 内容区推荐随机；level=9 只用于独立请求 banner，不误传给普通列表。
+    // 推荐内容随机，但小说 / 漫画不加载或渲染轮播。
     expect(source, contains("order: _recommendationOnly ? 'rand' : ''"));
-    expect(source, contains("fetchNovelList(level: '9'"));
-    expect(source, contains("fetchComicList(level: '9'"));
-    expect(source, contains('if (_hasVisibleBanners)'));
-    expect(source, contains('_category == 0 && _banners.isNotEmpty'));
+    expect(source, isNot(contains('BannerWidget')));
+    expect(source, isNot(contains('BannerModel')));
+    expect(source, isNot(contains('_loadBanners')));
+    expect(source, isNot(contains('_banners')));
+    expect(source, isNot(contains('_loadingBanners')));
+    expect(source, isNot(contains('_hasVisibleBanners')));
+    expect(source, isNot(contains("fetchNovelList(level: '9'")));
+    expect(source, isNot(contains("fetchComicList(level: '9'")));
+    expect(source, isNot(contains('showBanner')));
+
+    final novel = File('lib/mobile/pages/novel_page.dart').readAsStringSync();
+    final comic = File('lib/mobile/pages/comic_page.dart').readAsStringSync();
+    expect(novel, isNot(contains('showBanner')));
+    expect(comic, isNot(contains('showBanner')));
   });
 }

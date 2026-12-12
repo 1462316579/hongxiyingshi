@@ -55,7 +55,6 @@ class _NovelPageState extends State<NovelPage>
       asTab: widget.asTab,
       grid: true,
       showFeatured: false,
-      showBanner: true,
       onItemTap: (item) {
         final id = asInt(item['art_id'] ?? item['id']);
         if (id <= 0) return;

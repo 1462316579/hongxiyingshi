@@ -168,6 +168,21 @@ class AdsManager {
       (AdsConfig.pangleEnabled ||
           AdsConfig.yfEnabled ||
           AdsConfig.adMillEnabled);
+
+  /// Whether a concrete banner slot is ready to render in a carousel page.
+  bool get hasBannerAd {
+    if (isDesktopPlatform) return false;
+    final yfId = AdsConfig.slot(AdsConfig.yfBannerId);
+    if (_yfInitialized && yfId.isNotEmpty) return true;
+    final adMillBannerId = AdsConfig.slot(AdsConfig.adMillBannerId);
+    if (Platform.isIOS && _huijingInitialized && adMillBannerId.isNotEmpty) {
+      return true;
+    }
+    if (_adMillInitialized && adMillBannerId.isNotEmpty) return true;
+    final pangleId = AdsConfig.slot(AdsConfig.pangleBannerId);
+    if (_initialized && pangleId.isNotEmpty) return true;
+    return false;
+  }
   bool get enableReward =>
       !isDesktopPlatform &&
       (AdsConfig.pangleEnabled ||

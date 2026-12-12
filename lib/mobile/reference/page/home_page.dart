@@ -638,7 +638,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       margin: EdgeInsets.fromLTRB(8, 8, 8, 0),
                     ),
                     // Banner区域：后端未配置轮播图/轮播图广告时不显示
-                    if (_loadingBanners || _banners.isNotEmpty)
+                    if (_loadingBanners ||
+                        _banners.isNotEmpty ||
+                        AdsManager.instance.hasBannerAd)
                       Padding(
                         padding: const EdgeInsets.all(8),
                         child: _loadingBanners
@@ -657,11 +659,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                   banners: _banners,
                                   height: 200,
                                   onBannerTap: _navigateToVideoDetail,
+                                  // SDK 轮播广告进入轮播页，不再在轮播图下方另开一块。
+                                  adWidgets: AdsManager.instance.hasBannerAd
+                                      ? <Widget>[
+                                          AdsManager.instance.bannerAdWidget(),
+                                        ]
+                                      : const <Widget>[],
                                 ),
                               ),
                       ),
-                    // 推荐轮播图下面SDK广告位（避免连续堆叠多个广告位）
-                    AdsManager.instance.bannerAdWidget(),
                     // 自定义广告：首页轮播下方广告(position=0)
                     CustomAdWidget(position: 0, height: 90),
                     // 自定义广告：首页轮播下方图标(position=1)

@@ -7,8 +7,6 @@ import 'package:flutter/material.dart';
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
-import '../reference/models/banner_model.dart';
-import '../reference/page/models/banner.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
@@ -25,7 +23,6 @@ class ModuleContentList extends StatefulWidget {
     required this.onItemTap,
     this.grid = true,
     this.showFeatured = true,
-    this.showBanner = false,
   });
 
   final String title;
@@ -33,7 +30,6 @@ class ModuleContentList extends StatefulWidget {
   final bool asTab;
   final bool grid;
   final bool showFeatured;
-  final bool showBanner;
   final ValueChanged<Map<String, dynamic>> onItemTap;
 
   @override
@@ -66,8 +62,6 @@ class _ModuleContentListState extends State<ModuleContentList>
   final ScrollController _yearScrollController = ScrollController();
   List<dynamic> _categories = const [];
   List<Map<String, dynamic>> _items = const [];
-  List<BannerModel> _banners = const [];
-  bool _loadingBanners = false;
   int _category = 0;
   int _page = 1;
   int _total = 0;
@@ -96,9 +90,6 @@ class _ModuleContentListState extends State<ModuleContentList>
       _selectedSort != 'new';
 
   bool get _recommendationOnly => _category == 0 && _keyword.isEmpty;
-
-  bool get _hasVisibleBanners =>
-      widget.showBanner && _category == 0 && _banners.isNotEmpty;
 
   void _resetExtends() {
     _selectedArea = '全部';
@@ -152,7 +143,6 @@ class _ModuleContentListState extends State<ModuleContentList>
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _loadBanners();
     _loadCategories();
   }
 
@@ -169,43 +159,6 @@ class _ModuleContentListState extends State<ModuleContentList>
     if (_loading || _loadingMore || !_hasMore) return;
     _page += 1;
     await _load();
-  }
-
-  Future<void> _loadBanners() async {
-    if (!widget.showBanner || (widget.mid != 2 && widget.mid != 12)) return;
-    setState(() => _loadingBanners = true);
-    try {
-      final result = widget.mid == 2
-          ? await _api.fetchNovelList(level: '9', page: 1, limit: 8)
-          : await _api.fetchComicList(level: '9', page: 1, limit: 8);
-      if (!mounted) return;
-      final banners = <BannerModel>[];
-      for (final item in result.items) {
-        final map = item;
-        final id = asInt(map['art_id'] ?? map['manga_id'] ?? map['id']);
-        final name = asString(
-          map['art_name'] ?? map['manga_name'] ?? map['name'] ?? map['title'],
-        );
-        final pic = _api.imageUrl(
-          asString(
-            map['art_pic_slide'] ??
-                map['manga_pic_slide'] ??
-                map['art_pic'] ??
-                map['manga_pic'] ??
-                map['pic'] ??
-                map['cover'],
-          ),
-        );
-        if (id <= 0) continue;
-        banners.add(BannerModel(vodId: id, vodName: name, imageUrl: pic));
-      }
-      setState(() {
-        _banners = banners;
-        _loadingBanners = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _loadingBanners = false);
-    }
   }
 
   @override
@@ -287,7 +240,7 @@ class _ModuleContentListState extends State<ModuleContentList>
           2 => await _api.fetchNovelList(
             typeId: _category,
             keyword: _keyword,
-            // 推荐页 = 随机推荐；轮播图单独使用 level=9 指定推荐
+            // 小说不显示轮播；推荐页只做随机推荐
             order: _recommendationOnly ? 'rand' : '',
             page: requestedPage,
             limit: 20,
@@ -295,7 +248,7 @@ class _ModuleContentListState extends State<ModuleContentList>
           12 => await _api.fetchComicList(
             typeId: _category,
             keyword: _keyword,
-            // 推荐页 = 随机推荐；轮播图单独使用 level=9 指定推荐
+            // 漫画不显示轮播；推荐页只做随机推荐
             order: _recommendationOnly ? 'rand' : '',
             page: requestedPage,
             limit: 20,
@@ -453,7 +406,7 @@ class _ModuleContentListState extends State<ModuleContentList>
                   children: [
                     if (widget.showFeatured)
                       _categoryChip(0, '精选')
-                    else if (widget.showBanner)
+                    else
                       _categoryChip(0, '推荐'),
                     for (final category in _categories)
                       _categoryChip(category.id, category.name),
@@ -583,43 +536,20 @@ class _ModuleContentListState extends State<ModuleContentList>
   }
 
   Widget _body() {
-    if (_loading && _items.isEmpty) {
-      if (_category == 0 && (_loadingBanners || _hasVisibleBanners)) {
-        return RefreshIndicator(
-          onRefresh: () => _load(refresh: true),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(0, 0, 0, 100),
-            children: [
-              _bannerSection(),
-              const Padding(
-                padding: EdgeInsets.only(top: 40),
-                child: GlassLoading(),
-              ),
-            ],
-          ),
-        );
-      }
-      return const GlassLoading();
-    }
-    if (_error != null && _items.isEmpty && !_hasVisibleBanners) {
+    if (_loading && _items.isEmpty) return const GlassLoading();
+    if (_error != null && _items.isEmpty) {
       return GlassErrorView(
         message: _error!,
         onRetry: () => _load(refresh: true),
       );
     }
-    if (_items.isEmpty && !_hasVisibleBanners) {
-      return GlassEmpty(message: '暂无${widget.title}数据');
-    }
+    if (_items.isEmpty) return GlassEmpty(message: '暂无${widget.title}数据');
     return RefreshIndicator(
-      onRefresh: () async {
-        await _loadBanners();
-        await _load(refresh: true);
-      },
+      onRefresh: () => _load(refresh: true),
       child: CustomScrollView(
         controller: _scrollController,
         cacheExtent: 900,
         slivers: [
-          if (_hasVisibleBanners) SliverToBoxAdapter(child: _bannerSection()),
           if (_items.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
@@ -656,51 +586,6 @@ class _ModuleContentListState extends State<ModuleContentList>
         ],
       ),
     );
-  }
-
-  Widget _bannerSection() {
-    if (!_hasVisibleBanners) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: BannerWidget(
-        banners: _banners,
-        height: 180,
-        onBannerTap: (id) {
-          final match = _items.where((e) {
-            final itemId = asInt(e['art_id'] ?? e['manga_id'] ?? e['id']);
-            return itemId == id;
-          });
-          final item = match.isNotEmpty
-              ? match.first
-              : <String, dynamic>{
-                  if (widget.mid == 2) 'art_id': id else 'manga_id': id,
-                  if (widget.mid == 2)
-                    'art_name': _bannerName(id)
-                  else
-                    'manga_name': _bannerName(id),
-                  if (widget.mid == 2)
-                    'art_pic': _bannerPic(id)
-                  else
-                    'manga_pic': _bannerPic(id),
-                };
-          widget.onItemTap(item);
-        },
-      ),
-    );
-  }
-
-  String _bannerName(int id) {
-    for (final b in _banners) {
-      if (b.vodId == id) return b.vodName;
-    }
-    return widget.title;
-  }
-
-  String _bannerPic(int id) {
-    for (final b in _banners) {
-      if (b.vodId == id) return b.imageUrl;
-    }
-    return '';
   }
 
   Widget _card(Map<String, dynamic> item, {required bool grid}) {
