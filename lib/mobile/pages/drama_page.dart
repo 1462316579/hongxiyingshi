@@ -22,6 +22,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
 import '../widgets/app_loading_gif.dart';
+import '../widgets/drama_speed.dart';
 import 'detail_page.dart';
 import '../utils/sniff_webview.dart';
 import 'module_search_page.dart';
@@ -826,13 +827,14 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   int _lastHistorySaveSecond = -1;
   bool _isPlaying = false;
   bool _userPaused = false;
-  bool _speedBoosting = false;
+  final _speed = DramaSpeedController();
   bool _completionOpened = false;
   final _commentController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    _speed.onSpeedChanged = _setSpeed;
     _restoreStatus();
     _syncPlayback();
   }
@@ -856,12 +858,22 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
 
   @override
   void dispose() {
+    _speed.onSpeedChanged = null;
+    _speed.dispose();
     _heartAnimTimer?.cancel();
     _saveWatchProgress();
     _playGeneration++;
     _controller?.dispose();
     _commentController.dispose();
     super.dispose();
+  }
+
+  Future<void> _setSpeed(double speed) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      await controller.setPlaybackSpeed(speed);
+    } catch (_) {}
   }
 
   Future<void> _syncPlayback() async {
@@ -928,6 +940,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         _userPaused = false;
       });
       await controller.play();
+      await controller.setPlaybackSpeed(_speed.currentSpeed);
       final seekTo = widget.initialPositionSeconds;
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
@@ -1373,23 +1386,6 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onDoubleTap: _onDoubleTapLike,
-      onLongPressStart: (_) {
-        final c = _controller;
-        if (c == null || !c.value.isInitialized) return;
-        c.setPlaybackSpeed(2.0);
-        setState(() => _speedBoosting = true);
-      },
-      onLongPressEnd: (_) {
-        final c = _controller;
-        if (c == null || !c.value.isInitialized) return;
-        c.setPlaybackSpeed(1.0);
-        if (mounted) setState(() => _speedBoosting = false);
-      },
-      onLongPressCancel: () {
-        final c = _controller;
-        c?.setPlaybackSpeed(1.0);
-        if (mounted) setState(() => _speedBoosting = false);
-      },
       onTap: () {
         final c = _controller;
         if (c == null || !c.value.isInitialized) return;
@@ -1478,6 +1474,13 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 stops: [0, .38, 1],
               ),
             ),
+          ),
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: MediaQuery.sizeOf(context).width * .34,
+            child: DramaSideSpeedGesture(speed: _speed),
           ),
           Positioned(
             right: 12,
@@ -1646,38 +1649,12 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 size: 68,
               ),
             ),
-          if (_speedBoosting)
-            Positioned(
-              top: MediaQuery.paddingOf(context).top + 110,
-              left: 0,
-              right: 0,
-              child: const Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color(0x66000000),
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.fast_forward_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          '2x 倍速播放中',
-                          style: TextStyle(color: Colors.white, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 110,
+            left: 0,
+            right: 0,
+            child: Center(child: DramaSpeedIndicator(speed: _speed)),
+          ),
           if (_videoLoading) const Center(child: AppLoadingGif(size: 56)),
           if (_videoError != null)
             const Positioned.fill(

@@ -427,7 +427,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   int _lastHistorySaveSecond = -1;
   bool _isPlaying = false;
   bool _userPaused = false;
-  bool _speedBoosting = false;
+  final _speed = DramaSpeedController();
   bool _favorite = false;
   bool _liked = false;
   bool _busy = false;
@@ -437,6 +437,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   @override
   void initState() {
     super.initState();
+    _speed.onSpeedChanged = _setSpeed;
     _restoreStatus();
     if (widget.isActive) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -457,6 +458,8 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
 
   @override
   void dispose() {
+    _speed.onSpeedChanged = null;
+    _speed.dispose();
     _heartAnimTimer?.cancel();
     _saveWatchProgress();
     _playGeneration++;
@@ -751,6 +754,14 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     ),
   );
 
+  Future<void> _setSpeed(double speed) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      await controller.setPlaybackSpeed(speed);
+    } catch (_) {}
+  }
+
   Future<void> _sync() async {
     final generation = ++_playGeneration;
     final old = _controller;
@@ -812,6 +823,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         _userPaused = false;
       });
       await controller.play();
+      await controller.setPlaybackSpeed(_speed.currentSpeed);
       final seekTo = widget.initialPositionSeconds;
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
@@ -914,23 +926,6 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
               .episodes[widget.episodeIndex.clamp(0, total - 1)]
               .name;
     return GestureDetector(
-      onLongPressStart: (_) {
-        final c = _controller;
-        if (c == null || !c.value.isInitialized) return;
-        c.setPlaybackSpeed(2.0);
-        setState(() => _speedBoosting = true);
-      },
-      onLongPressEnd: (_) {
-        final c = _controller;
-        if (c == null || !c.value.isInitialized) return;
-        c.setPlaybackSpeed(1.0);
-        if (mounted) setState(() => _speedBoosting = false);
-      },
-      onLongPressCancel: () {
-        final c = _controller;
-        c?.setPlaybackSpeed(1.0);
-        if (mounted) setState(() => _speedBoosting = false);
-      },
       onTap: () {
         final c = _controller;
         if (c == null || !c.value.isInitialized) {
@@ -1002,6 +997,13 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                 stops: [0, .4, 1],
               ),
             ),
+          ),
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: MediaQuery.sizeOf(context).width * .34,
+            child: DramaSideSpeedGesture(speed: _speed),
           ),
           Positioned(
             right: 12,
@@ -1178,38 +1180,12 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                 size: 68,
               ),
             ),
-          if (_speedBoosting)
-            Positioned(
-              top: MediaQuery.paddingOf(context).top + 110,
-              left: 0,
-              right: 0,
-              child: const Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color(0x66000000),
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.fast_forward_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          '2x 倍速播放中',
-                          style: TextStyle(color: Colors.white, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 110,
+            left: 0,
+            right: 0,
+            child: Center(child: DramaSpeedIndicator(speed: _speed)),
+          ),
         ],
       ),
     );
