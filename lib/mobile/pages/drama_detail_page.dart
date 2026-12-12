@@ -297,6 +297,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
                 ),
               )
             : _buildPlayer(),
+        ),
       ),
     );
   }
