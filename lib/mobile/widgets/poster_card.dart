@@ -171,6 +171,8 @@ class _PosterImage extends StatelessWidget {
     if (url.isEmpty) return const _PosterFallback();
     return CachedNetworkImage(
       imageUrl: url,
+      memCacheWidth: 600,
+      memCacheHeight: 900,
       fit: BoxFit.cover,
       fadeInDuration: const Duration(milliseconds: 240),
       placeholder: (context, url) => const _PosterFallback(loading: true),

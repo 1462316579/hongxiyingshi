@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:idsfun/mobile/reference/models/banner_model.dart';
+import 'package:idsfun/mobile/widgets/app_image_fallback.dart';
 
 class BannerWidget extends StatefulWidget {
   final List<BannerModel> banners;
@@ -144,6 +145,8 @@ class _BannerWidgetState extends State<BannerWidget> {
                     children: [
                       CachedNetworkImage(
                         imageUrl: imageUrl,
+                        memCacheWidth: 600,
+                        memCacheHeight: 900,
                         fit: BoxFit.cover,
                         width: double.infinity,
                         height: double.infinity,
@@ -156,12 +159,8 @@ class _BannerWidgetState extends State<BannerWidget> {
                             ),
                           ),
                         ),
-                        errorWidget: (context, url, error) => Container(
-                          color: Colors.grey[200],
-                          child: Center(
-                            child: Icon(Icons.error, color: Colors.grey[400]),
-                          ),
-                        ),
+                        errorWidget: (context, url, error) =>
+                            const AppImageFallback(),
                       ),
                       Positioned(
                         bottom: 0,

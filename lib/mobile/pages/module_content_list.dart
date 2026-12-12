@@ -8,6 +8,8 @@ import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
 import '../theme/glass_theme.dart';
+import '../widgets/app_image_fallback.dart';
+import '../widgets/filter_edge_fade.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
 import '../core/navigation.dart';
@@ -56,10 +58,6 @@ class _ModuleContentListState extends State<ModuleContentList>
   final _api = MobileApi.instance;
   final _scrollController = ScrollController();
   final ScrollController _categoryScrollController = ScrollController();
-  final ScrollController _areaScrollController = ScrollController();
-  final ScrollController _classScrollController = ScrollController();
-  final ScrollController _langScrollController = ScrollController();
-  final ScrollController _yearScrollController = ScrollController();
   List<dynamic> _categories = const [];
   List<Map<String, dynamic>> _items = const [];
   int _category = 0;
@@ -166,10 +164,6 @@ class _ModuleContentListState extends State<ModuleContentList>
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _categoryScrollController.dispose();
-    _areaScrollController.dispose();
-    _classScrollController.dispose();
-    _langScrollController.dispose();
-    _yearScrollController.dispose();
     super.dispose();
   }
 
@@ -248,8 +242,12 @@ class _ModuleContentListState extends State<ModuleContentList>
           12 => await _api.fetchComicList(
             typeId: _category,
             keyword: _keyword,
-            // 漫画不显示轮播；推荐页只做随机推荐
-            order: _recommendationOnly ? 'rand' : '',
+            // 漫画不显示轮播；推荐页随机推荐，显式排序优先。
+            order: _selectedSort == 'hot'
+                ? 'hits'
+                : (_recommendationOnly && _selectedSort == 'new'
+                      ? 'rand'
+                      : ''),
             page: requestedPage,
             limit: 20,
           ),
@@ -397,8 +395,7 @@ class _ModuleContentListState extends State<ModuleContentList>
                   ],
                 ),
               ),
-              SizedBox(
-                height: 44,
+              FilterEdgeFade(
                 child: ListView(
                   controller: _categoryScrollController,
                   scrollDirection: Axis.horizontal,
@@ -424,89 +421,209 @@ class _ModuleContentListState extends State<ModuleContentList>
 
   Widget _buildExtendSelector() {
     final hasOptions = _extendOptions.values.any((v) => v.isNotEmpty);
-    if (!hasOptions) return const SizedBox.shrink();
-    final theme = Theme.of(context);
+    final isComic = widget.mid == 12;
+    if (!hasOptions && !isComic) return const SizedBox.shrink();
+
+    const comicSorts = <String, String>{'new': '最新', 'hot': '最热'};
+
+    bool chipActive(String selected, String value) =>
+        selected == value && value != '全部';
+
     Widget chip(String text, bool selected, VoidCallback onTap) {
-      return GestureDetector(
+      return GlassPill(
+        label: text,
+        selected: selected,
+        compact: true,
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected ? GlassPalette.accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              color: selected
-                  ? Colors.white
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.8),
-            ),
-          ),
-        ),
       );
     }
 
-    Widget row(
+    List<MapEntry<String, String>> all(List<String> options) => [
+      const MapEntry('全部', '全部'),
+      for (final opt in options.where((e) => e != '全部')) MapEntry(opt, opt),
+    ];
+
+    Widget sheetGroup(
+      StateSetter setSheetState,
+      String title,
+      List<MapEntry<String, String>> options,
       String selected,
-      List<String> options,
-      ValueChanged<String> onChanged, {
-      ScrollController? controller,
-    }) {
-      final all = ['全部', ...options.where((e) => e != '全部')];
-      return SingleChildScrollView(
-        controller: controller,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            for (final opt in all)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: chip(opt, selected == opt, () {
-                  if (selected != opt) onChanged(opt);
-                }),
-              ),
-          ],
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Column(
+      ValueChanged<String> onChanged,
+    ) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if ((_extendOptions['class'] ?? []).isNotEmpty) ...[
-            row(_selectedClass, _extendOptions['class']!, (v) {
-              setState(() => _selectedClass = v);
+          Padding(
+            padding: const EdgeInsets.only(top: 14, bottom: 8),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                chip(
+                  option.value,
+                  chipActive(selected, option.key),
+                  () => onChanged(option.key),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    Future<void> openFilterSheet() async {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (context, setSheetState) {
+            void apply(VoidCallback mutate) {
+              setSheetState(mutate);
+              setState(() {});
               _load(refresh: true);
-            }, controller: _classScrollController),
-            const SizedBox(height: 6),
-          ],
-          if (_showExtendAreaLangYear &&
-              (_extendOptions['area'] ?? []).isNotEmpty) ...[
-            row(_selectedArea, _extendOptions['area']!, (v) {
-              setState(() => _selectedArea = v);
-              _load(refresh: true);
-            }, controller: _areaScrollController),
-            const SizedBox(height: 6),
-          ],
-          if (_showExtendAreaLangYear &&
-              (_extendOptions['lang'] ?? []).isNotEmpty) ...[
-            row(_selectedLang, _extendOptions['lang']!, (v) {
-              setState(() => _selectedLang = v);
-              _load(refresh: true);
-            }, controller: _langScrollController),
-            const SizedBox(height: 6),
-          ],
-          if (_showExtendAreaLangYear &&
-              (_extendOptions['year'] ?? []).isNotEmpty)
-            row(_selectedYear, _extendOptions['year']!, (v) {
-              setState(() => _selectedYear = v);
-              _load(refresh: true);
-            }, controller: _yearScrollController),
+            }
+
+            return SafeArea(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.66,
+                ),
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          '全部筛选',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () {
+                            apply(() {
+                              _selectedArea = '全部';
+                              _selectedLang = '全部';
+                              _selectedYear = '全部';
+                              _selectedClass = '全部';
+                              _selectedSort = 'new';
+                            });
+                          },
+                          child: const Text('重置'),
+                        ),
+                      ],
+                    ),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          if (isComic)
+                            sheetGroup(
+                              setSheetState,
+                              '排序',
+                              [
+                                for (final e in comicSorts.entries)
+                                  MapEntry(e.key, e.value),
+                              ],
+                              _selectedSort,
+                              (v) => apply(() => _selectedSort = v),
+                            ),
+                          if ((_extendOptions['class'] ?? []).isNotEmpty)
+                            sheetGroup(
+                              setSheetState,
+                              widget.mid == 12 ? '类型' : '分类',
+                              all(_extendOptions['class']!),
+                              _selectedClass,
+                              (v) => apply(() => _selectedClass = v),
+                            ),
+                          if (_showExtendAreaLangYear &&
+                              (_extendOptions['area'] ?? []).isNotEmpty)
+                            sheetGroup(
+                              setSheetState,
+                              '地区',
+                              all(_extendOptions['area']!),
+                              _selectedArea,
+                              (v) => apply(() => _selectedArea = v),
+                            ),
+                          if (_showExtendAreaLangYear &&
+                              (_extendOptions['lang'] ?? []).isNotEmpty)
+                            sheetGroup(
+                              setSheetState,
+                              '语言',
+                              all(_extendOptions['lang']!),
+                              _selectedLang,
+                              (v) => apply(() => _selectedLang = v),
+                            ),
+                          if (_showExtendAreaLangYear &&
+                              (_extendOptions['year'] ?? []).isNotEmpty)
+                            sheetGroup(
+                              setSheetState,
+                              '年份',
+                              all(_extendOptions['year']!),
+                              _selectedYear,
+                              (v) => apply(() => _selectedYear = v),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        icon: const Icon(Icons.check_rounded),
+                        label: const Text('确定'),
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    final activeCount =
+        (_selectedClass != '全部' ? 1 : 0) +
+        (_selectedSort != 'new' && isComic ? 1 : 0) +
+        (_showExtendAreaLangYear && _selectedArea != '全部' ? 1 : 0) +
+        (_showExtendAreaLangYear && _selectedLang != '全部' ? 1 : 0) +
+        (_showExtendAreaLangYear && _selectedYear != '全部' ? 1 : 0);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6, left: 16, right: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              activeCount == 0 ? '全部' : '已选 $activeCount 项',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.filter_list_rounded, size: 18),
+            label: Text(activeCount == 0 ? '筛选' : '筛选 $activeCount'),
+            onPressed: openFilterSheet,
+          ),
         ],
       ),
     );
@@ -559,7 +676,7 @@ class _ModuleContentListState extends State<ModuleContentList>
             )
           else if (widget.grid)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 3,
@@ -575,7 +692,7 @@ class _ModuleContentListState extends State<ModuleContentList>
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _card(_items[index], grid: false),
@@ -696,24 +813,19 @@ class _ModuleContentListState extends State<ModuleContentList>
   }
 
   Widget _cover(String image) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? GlassPalette.glassFillStrong : const Color(0xFFF2F3F5);
-    final iconColor = isDark ? GlassPalette.inkFaint : const Color(0xFFB0B8C4);
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: image.isEmpty
-          ? ColoredBox(
-              color: bg,
-              child: Center(
-                child: Icon(Icons.auto_stories_rounded, color: iconColor),
-              ),
-            )
+          ? const AppImageFallback(icon: Icons.auto_stories_rounded)
           : CachedNetworkImage(
               imageUrl: image,
               width: double.infinity,
               height: double.infinity,
               fit: BoxFit.cover,
-              errorWidget: (_, _, _) => ColoredBox(color: bg),
+              memCacheWidth: 600,
+              memCacheHeight: 900,
+              placeholder: (_, _) => const AppImageFallback(loading: true),
+              errorWidget: (_, _, _) => const AppImageFallback(),
             ),
     );
   }

@@ -11,6 +11,9 @@ import 'package:idsfun/mobile/reference/utils/responsive.dart';
 import 'package:idsfun/mobile/reference/utils/platform_support.dart';
 import 'package:idsfun/mobile/reference/widgets/fade_in.dart';
 import 'package:idsfun/mobile/reference/widgets/scroll_away_header.dart';
+import 'package:idsfun/mobile/widgets/app_image_fallback.dart';
+import 'package:idsfun/mobile/widgets/filter_edge_fade.dart';
+import 'package:idsfun/mobile/widgets/liquid_glass.dart';
 
 // 支持扩展分1
 class ClassifyModule extends StatefulWidget {
@@ -289,6 +292,7 @@ class _ClassifyModuleState extends State<ClassifyModule> {
                         // 使用CachedNetworkImage提升性能
                         CachedNetworkImage(
                           imageUrl: imageUrl,
+                          memCacheWidth: 600,
                           fit: BoxFit.cover,
                           width: double.infinity,
                           height: double.infinity,
@@ -301,12 +305,8 @@ class _ClassifyModuleState extends State<ClassifyModule> {
                               ),
                             ),
                           ),
-                          errorWidget: (context, url, error) => Container(
-                            color: Colors.grey[200],
-                            child: Center(
-                              child: Icon(Icons.error, color: Colors.grey[400]),
-                            ),
-                          ),
+                          errorWidget: (context, url, error) =>
+                              const AppImageFallback(),
                         ),
 
                         // 更新至XX集（右上角）- 与截图一致
@@ -507,6 +507,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
       setState(() {
         _isLoading = true;
         _errorMessage = null;
+        _videos = const [];
       });
     }
 
@@ -696,79 +697,6 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
   }
 
   Widget _buildExtendSelector() {
-    Widget buildChip({
-      required String text,
-      required bool selected,
-      required VoidCallback onTap,
-    }) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      final content = Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: selected ? 10 : 8,
-          vertical: 4,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? kPrimaryColor
-              : (isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.white.withValues(alpha: 0.58)),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected
-                ? kPrimaryColor
-                : (isDark
-                      ? Colors.white.withValues(alpha: 0.16)
-                      : Colors.white.withValues(alpha: 0.78)),
-          ),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 12,
-            color: selected
-                ? Colors.white
-                : Theme.of(context).colorScheme.onSurface,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-      );
-      return GestureDetector(onTap: onTap, child: content);
-    }
-
-    Widget buildSingleSelector(
-      String key,
-      String selected,
-      List<String> options,
-      void Function(String) onChanged,
-    ) {
-      final List<String> allOptions = [
-        '全部',
-        ...options.where((e) => e != '全部'),
-      ];
-      return Container(
-        alignment: Alignment.centerLeft,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: allOptions.map((opt) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 6.0),
-                child: buildChip(
-                  text: opt,
-                  selected: selected == opt,
-                  onTap: () {
-                    if (selected != opt) onChanged(opt);
-                  },
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-      );
-    }
-
     const sorts = <String, String>{
       'new': '最新',
       'hot': '最热',
@@ -776,96 +704,202 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
       'comments': '评论最多',
     };
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Column(
+    bool chipActive(String selected, String value, {bool allowAll = false}) {
+      if (selected != value) return false;
+      return allowAll || value != '全部';
+    }
+
+    Widget filterGroup(
+      StateSetter setSheetState,
+      String title,
+      List<MapEntry<String, String>> options,
+      String selected,
+      ValueChanged<String> onSelect,
+    ) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_extendOptions['area'] != null &&
-              _extendOptions['area']!.isNotEmpty)
-            buildSingleSelector(
-              'area',
-              _selectedArea,
-              _extendOptions['area']!,
-              (v) {
-                setState(() {
-                  _selectedArea = v;
-                });
-                _fetchVideos();
-              },
-            ),
-          if (_extendOptions['class'] != null &&
-              _extendOptions['class']!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6.0),
-              child: buildSingleSelector(
-                'class',
-                _selectedClass,
-                _extendOptions['class']!,
-                (v) {
-                  setState(() {
-                    _selectedClass = v;
-                  });
-                  _fetchVideos();
-                },
-              ),
-            ),
-          if (_extendOptions['lang'] != null &&
-              _extendOptions['lang']!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6.0),
-              child: buildSingleSelector(
-                'lang',
-                _selectedLang,
-                _extendOptions['lang']!,
-                (v) {
-                  setState(() {
-                    _selectedLang = v;
-                  });
-                  _fetchVideos();
-                },
-              ),
-            ),
-          if (_extendOptions['year'] != null &&
-              _extendOptions['year']!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6.0),
-              child: buildSingleSelector(
-                'year',
-                _selectedYear,
-                _extendOptions['year']!,
-                (v) {
-                  setState(() {
-                    _selectedYear = v;
-                  });
-                  _fetchVideos();
-                },
-              ),
-            ),
           Padding(
-            padding: const EdgeInsets.only(top: 6.0),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: sorts.entries.map((entry) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6.0),
-                    child: buildChip(
-                      text: entry.value,
-                      selected: _selectedSort == entry.key,
-                      onTap: () {
-                        if (_selectedSort == entry.key) return;
-                        setState(() {
-                          _selectedSort = entry.key;
-                        });
-                        _fetchVideos();
-                      },
-                    ),
-                  );
-                }).toList(),
+            padding: const EdgeInsets.only(top: 14, bottom: 8),
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.72),
               ),
             ),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                GlassPill(
+                  label: option.value,
+                  selected: chipActive(selected, option.key),
+                  compact: true,
+                  onTap: () => onSelect(option.key),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    List<MapEntry<String, String>> allOptions(List<String> options) => [
+      const MapEntry('全部', '全部'),
+      for (final option in options.where((e) => e != '全部'))
+        MapEntry(option, option),
+    ];
+
+    Future<void> openFilterSheet() async {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) {
+          return StatefulBuilder(
+            builder: (context, setSheetState) {
+              void apply(VoidCallback mutate) {
+                setSheetState(mutate);
+                setState(() {});
+                _fetchVideos();
+              }
+
+              return SafeArea(
+                child: Container(
+                  height: MediaQuery.of(context).size.height * 0.66,
+                  margin: const EdgeInsets.only(top: 48),
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text(
+                            '全部筛选',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () {
+                              apply(() {
+                                _selectedArea = '全部';
+                                _selectedClass = '全部';
+                                _selectedLang = '全部';
+                                _selectedYear = '全部';
+                                _selectedSort = 'new';
+                              });
+                            },
+                            child: const Text('重置'),
+                          ),
+                        ],
+                      ),
+                      Expanded(
+                        child: ListView(
+                          children: [
+                            filterGroup(
+                              setSheetState,
+                              '排序',
+                              [
+                                for (final entry in sorts.entries)
+                                  MapEntry(entry.key, entry.value),
+                              ],
+                              _selectedSort,
+                              (value) {
+                                apply(() => _selectedSort = value);
+                              },
+                            ),
+                            if ((_extendOptions['class'] ?? []).isNotEmpty)
+                              filterGroup(
+                                setSheetState,
+                                '类型',
+                                allOptions(_extendOptions['class']!),
+                                _selectedClass,
+                                (value) => apply(() => _selectedClass = value),
+                              ),
+                            if ((_extendOptions['area'] ?? []).isNotEmpty)
+                              filterGroup(
+                                setSheetState,
+                                '地区',
+                                allOptions(_extendOptions['area']!),
+                                _selectedArea,
+                                (value) => apply(() => _selectedArea = value),
+                              ),
+                            if ((_extendOptions['year'] ?? []).isNotEmpty)
+                              filterGroup(
+                                setSheetState,
+                                '年份',
+                                allOptions(_extendOptions['year']!),
+                                _selectedYear,
+                                (value) => apply(() => _selectedYear = value),
+                              ),
+                            if ((_extendOptions['lang'] ?? []).isNotEmpty)
+                              filterGroup(
+                                setSheetState,
+                                '语言',
+                                allOptions(_extendOptions['lang']!),
+                                _selectedLang,
+                                (value) => apply(() => _selectedLang = value),
+                              ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          icon: const Icon(Icons.check_rounded),
+                          label: const Text('确定'),
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+    }
+
+    final activeLabels = <String>[
+      if (_selectedClass != '全部') _selectedClass,
+      if (_selectedArea != '全部') _selectedArea,
+      if (_selectedYear != '全部') _selectedYear,
+      if (_selectedLang != '全部') _selectedLang,
+      if (_selectedSort != 'new') sorts[_selectedSort] ?? _selectedSort,
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              activeLabels.isEmpty ? '全部' : activeLabels.join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.filter_list_rounded, size: 18),
+            label: Text(
+              activeLabels.isEmpty ? '筛选' : '筛选 ${activeLabels.length}',
+            ),
+            onPressed: openFilterSheet,
           ),
         ],
       ),
@@ -969,6 +1003,7 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
                             // 使用CachedNetworkImage提升性能
                             CachedNetworkImage(
                               imageUrl: imageUrl,
+                              memCacheWidth: 600,
                               fit: BoxFit.cover,
                               width: double.infinity,
                               height: double.infinity,
@@ -981,15 +1016,8 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
                                   ),
                                 ),
                               ),
-                              errorWidget: (context, url, error) => Container(
-                                color: Colors.grey[200],
-                                child: Center(
-                                  child: Icon(
-                                    Icons.error,
-                                    color: Colors.grey[400],
-                                  ),
-                                ),
-                              ),
+                              errorWidget: (context, url, error) =>
+                                  const AppImageFallback(),
                             ),
 
                             // 更新至XX集（左下角）- 与截图一致
@@ -1404,22 +1432,25 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule>
       ];
       return Container(
         alignment: Alignment.centerLeft,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: allOptions.map((opt) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 6.0),
-                child: buildChip(
-                  text: opt,
-                  selected: selected == opt,
-                  onTap: () {
-                    if (selected != opt) onChanged(opt);
-                  },
-                ),
-              );
-            }).toList(),
+        child: FilterEdgeFade(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: allOptions.map((opt) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6.0),
+                  child: buildChip(
+                    text: opt,
+                    selected:
+                        selected == opt && (opt != '全部' || selected != '全部'),
+                    onTap: () {
+                      if (selected != opt) onChanged(opt);
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ),
       );
@@ -1646,6 +1677,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule>
                                 children: [
                                   CachedNetworkImage(
                                     imageUrl: imageUrl,
+                                    memCacheWidth: 600,
                                     fit: BoxFit.cover,
                                     width: double.infinity,
                                     height: double.infinity,
@@ -1659,15 +1691,7 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule>
                                       ),
                                     ),
                                     errorWidget: (context, url, error) =>
-                                        Container(
-                                          color: Colors.grey[200],
-                                          child: Center(
-                                            child: Icon(
-                                              Icons.error,
-                                              color: Colors.grey[400],
-                                            ),
-                                          ),
-                                        ),
+                                        const AppImageFallback(),
                                   ),
                                   if (video['vod_remarks'] != null &&
                                       video['vod_remarks']

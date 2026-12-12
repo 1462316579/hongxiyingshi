@@ -121,6 +121,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
       setState(() {
         _loading = true;
         _error = null;
+        _items = const [];
       });
     } else {
       setState(() => _loadingMore = true);
