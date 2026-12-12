@@ -1459,30 +1459,74 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '切换线路',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF111827),
+                Center(
+                  child: Text(
+                    '切换线路',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF111827),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: List.generate(_playFromList.length, (i) {
-                    final selected = i == _currentPlayFromIndex;
-                    final name = _playFromList[i].toString();
-                    return ChoiceChip(
-                      label: Text(name),
-                      selected: selected,
-                      onSelected: (_) {
-                        Navigator.of(ctx).pop();
-                        _switchPlaySource(i);
-                      },
-                    );
-                  }),
+                const SizedBox(height: 14),
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: List.generate(_playFromList.length, (i) {
+                      final selected = i == _currentPlayFromIndex;
+                      final name = _playFromList[i].toString();
+                      final count = (i < _playUrlsList.length) ? _playUrlsList[i].length : 0;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          _switchPlaySource(i);
+                        },
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 84),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? (isDark ? const Color(0xFF2B4E76) : const Color(0xFFEAF2FF))
+                                : (isDark ? const Color(0xFF2A2F3A) : const Color(0xFFF5F6F8)),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: selected ? const Color(0xFF2F7BFF) : Colors.transparent,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: selected
+                                      ? const Color(0xFF2F7BFF)
+                                      : (isDark ? Colors.white : const Color(0xFF333333)),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '$count集',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: selected
+                                      ? const Color(0xFF5A93FF)
+                                      : (isDark ? Colors.white70 : const Color(0xFF888888)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
                 ),
               ],
             ),
