@@ -17,23 +17,12 @@ import 'widgets/default_avatar_image.dart';
 Future<void> runMobileApp() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  try {
-    await Session.instance.init();
-  } catch (e, st) {
-    appLog('Session init failed: $e\n$st');
-  }
+  // MediaKit 插件注册是同步的，先完成，再渲染首帧。
   try {
     MediaKit.ensureInitialized();
   } catch (e, st) {
     appLog('MediaKit init failed: $e\n$st');
   }
-  try {
-    await UserStore().init();
-  } catch (e, st) {
-    appLog('UserStore init failed: $e\n$st');
-  }
-  unawaited(AdsManager.instance.init());
-  unawaited(AppDefaultAvatar.instance.refresh());
 
   final platformDark =
       WidgetsBinding.instance.platformDispatcher.platformBrightness ==
@@ -70,4 +59,21 @@ Future<void> runMobileApp() async {
   };
 
   runApp(const VpnGuard(child: MobileApp()));
+
+  // Bootstrap 初始化不再阻塞首帧：Session / UserStore / 广告 / 默认头像
+  // 在后台异步完成，避免启动阶段主线程长时间忙碌导致 ANR。
+  unawaited(() async {
+    try {
+      await Session.instance.init();
+    } catch (e, st) {
+      appLog('Session init failed: $e\n$st');
+    }
+    try {
+      await UserStore().init();
+    } catch (e, st) {
+      appLog('UserStore init failed: $e\n$st');
+    }
+    unawaited(AdsManager.instance.init());
+    unawaited(AppDefaultAvatar.instance.refresh());
+  }());
 }

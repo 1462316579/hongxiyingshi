@@ -26,10 +26,12 @@ Future<void> main() async {
     case TargetPlatform.android:
     case TargetPlatform.iOS:
       await runMobileApp();
+      return;
     case TargetPlatform.windows:
     case TargetPlatform.macOS:
     case TargetPlatform.linux:
     case TargetPlatform.fuchsia:
       await runPcApp();
+      return;
   }
 }
