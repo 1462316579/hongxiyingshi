@@ -397,9 +397,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
             ? Brightness.light
             : Brightness.dark,
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: isDark
-            ? Brightness.light
-            : Brightness.dark,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,

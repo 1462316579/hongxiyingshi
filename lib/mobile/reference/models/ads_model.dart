@@ -183,6 +183,7 @@ class AdsManager {
     if (_initialized && pangleId.isNotEmpty) return true;
     return false;
   }
+
   bool get enableReward =>
       !isDesktopPlatform &&
       (AdsConfig.pangleEnabled ||

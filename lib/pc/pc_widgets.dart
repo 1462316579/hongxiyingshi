@@ -112,15 +112,13 @@ class PcUserAvatar extends StatelessWidget {
       image = Image.network(
         avatar,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) =>
-            const DefaultAvatarImage(),
+        errorBuilder: (_, _, _) => const DefaultAvatarImage(),
       );
     } else if (qq.isNotEmpty) {
       image = Image.network(
         'https://q1.qlogo.cn/g?b=qq&nk=$qq&s=100',
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) =>
-            const DefaultAvatarImage(),
+        errorBuilder: (_, _, _) => const DefaultAvatarImage(),
       );
     } else {
       image = const DefaultAvatarImage();

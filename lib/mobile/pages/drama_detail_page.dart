@@ -281,22 +281,22 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
               ? const Center(child: AppLoadingGif(size: 56))
               : _error != null || _detail == null
               ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _error ?? '短剧不存在',
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                      const SizedBox(height: 12),
-                      TextButton(onPressed: _load, child: const Text('重试')),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _error ?? '短剧不存在',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(onPressed: _load, child: const Text('重试')),
+                      ],
+                    ),
                   ),
-                ),
-              )
-            : _buildPlayer(),
+                )
+              : _buildPlayer(),
         ),
       ),
     );

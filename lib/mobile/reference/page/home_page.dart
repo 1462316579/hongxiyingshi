@@ -171,10 +171,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Future<void> _fetchData() async {
     await _fetchCategories();
     if (!mounted) return;
-    await Future.wait([
-      _fetchNotice(),
-      _fetchBanners(),
-    ]);
+    await Future.wait([_fetchNotice(), _fetchBanners()]);
   }
 
   // 获取顶部公告

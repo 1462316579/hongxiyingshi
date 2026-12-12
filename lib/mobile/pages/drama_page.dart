@@ -1430,7 +1430,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
             ),
           if (_controller != null &&
               _controller!.value.isInitialized &&
-              (_controller!.value.isPlaying || _controller!.value.position.inMilliseconds > 0))
+              (_controller!.value.isPlaying ||
+                  _controller!.value.position.inMilliseconds > 0))
             Center(
               child: SizedBox.expand(
                 child: FittedBox(
@@ -1457,7 +1458,11 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                         borderRadius: BorderRadius.circular(32),
                         border: Border.all(color: Colors.white70),
                       ),
-                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 42),
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 42,
+                      ),
                     ),
             ),
           const DecoratedBox(

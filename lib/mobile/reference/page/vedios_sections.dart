@@ -53,7 +53,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
               ),
             );
           }
-          if (_commentHasMore && !_loadingMoreComments && index == _commentList.length - 1) {
+          if (_commentHasMore &&
+              !_loadingMoreComments &&
+              index == _commentList.length - 1) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _fetchComments(loadMore: true);
             });
@@ -541,12 +543,20 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
 
   Future<void> _fetchCommentAndReviewCounts() async {
     try {
-      final c = await MobileApi.instance.fetchComments(widget.vodId, page: 1, limit: 1);
+      final c = await MobileApi.instance.fetchComments(
+        widget.vodId,
+        page: 1,
+        limit: 1,
+      );
       if (!mounted) return;
       setState(() => _commentTotal = c.total);
     } catch (_) {}
     try {
-      final r = await MobileApi.instance.fetchReviews(widget.vodId, page: 1, limit: 1);
+      final r = await MobileApi.instance.fetchReviews(
+        widget.vodId,
+        page: 1,
+        limit: 1,
+      );
       if (!mounted) return;
       setState(() => _reviewTotal = r.total);
     } catch (_) {}
@@ -2396,7 +2406,10 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                     child: Text(
                       '暂无影评，快来写下第一条吧',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: _secondaryTextColor),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: _secondaryTextColor,
+                      ),
                     ),
                   )
                 else ...[

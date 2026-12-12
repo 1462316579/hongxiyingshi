@@ -485,7 +485,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       ),
     );
 
-
     _speedTipAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 200),
@@ -1770,7 +1769,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _danmakuRunning = false;
       });
       if (!isDesktopPlatform) {
-        try { WakelockPlus.enable(); } catch (_) {}
+        try {
+          WakelockPlus.enable();
+        } catch (_) {}
       }
 
       // 重置弹幕状态
@@ -2150,7 +2151,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
     try {
       final pageNum = loadMore ? _commentPage + 1 : 1;
-      final page = await MobileApi.instance.fetchComments(widget.vodId, page: pageNum, limit: 20);
+      final page = await MobileApi.instance.fetchComments(
+        widget.vodId,
+        page: pageNum,
+        limit: 20,
+      );
       if (!mounted) return;
       final items = page.items
           .map(

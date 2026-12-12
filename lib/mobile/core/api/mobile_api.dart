@@ -52,9 +52,10 @@ class MobileApi {
   // ---------------------------------------------------------------- 首页
 
   Future<Map<String, dynamic>> fetchBootstrap({int? mid}) async {
-    final data = await _client.get('/v1/bootstrap', query: {
-      if (mid != null) 'mid': mid,
-    });
+    final data = await _client.get(
+      '/v1/bootstrap',
+      query: {if (mid != null) 'mid': mid},
+    );
     return asMap(data);
   }
 
