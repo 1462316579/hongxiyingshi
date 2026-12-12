@@ -1636,24 +1636,6 @@ class _PlayerPageState extends State<DramaPlayerPage> {
                                 visualDensity: VisualDensity.compact,
                                 tooltip: '发弹幕',
                               ),
-                            const SizedBox(width: 2),
-                            TextButton.icon(
-                              onPressed: _nextEpisode,
-                              icon: const Icon(
-                                Icons.skip_next_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('下一集'),
-                              style: TextButton.styleFrom(
-                                minimumSize: Size.zero,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 4,
-                                ),
-                                foregroundColor: GlassPalette.ink,
-                                textStyle: const TextStyle(fontSize: 11),
-                              ),
-                            ),
                           ],
                         ),
                       ),
