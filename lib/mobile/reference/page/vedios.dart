@@ -16,7 +16,6 @@ import 'package:flutter/services.dart';
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
 import 'package:idsfun/mobile/reference/services/media_control_service.dart';
 import 'package:idsfun/mobile/core/api/mobile_api.dart';
-import 'package:idsfun/mobile/utils/sniff_webview.dart';
 import 'package:idsfun/mobile/core/session.dart';
 import 'package:idsfun/mobile/reference/services/media_share.dart';
 import 'package:idsfun/mobile/reference/page/models/mediakit_video_controller.dart';
@@ -1257,18 +1256,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       throw Exception('解析失败');
     }
 
-    // 需要解析/嗅探时，优先走统一解析逻辑（支持后端解析、嗅探模式、WebView嗅探）
+    // 需要解析时仅走后端/JSON解析，不走 WebView 嗅探
     try {
-      final sniffed = await resolveWithSniff(
-        context,
-        api: MobileApi.instance,
-        rawUrl: normalized,
+      final parsed = await MobileApi.instance.resolvePlayDetailed(
+        normalized,
         customParseUrl: parseApi.isNotEmpty ? parseApi : null,
         needsParse: true,
         from: playFrom,
+        mid: widget.mid,
       );
-      if (sniffed != null && sniffed.isNotEmpty) {
-        final playable = await tryCandidate(sniffed) ?? sniffed;
+      final resolved = parsed.url.trim();
+      if (resolved.isNotEmpty) {
+        final playable = await tryCandidate(resolved) ?? resolved;
         return {'url': playable, 'headers': headers, 'rawUrl': normalized};
       }
     } catch (_) {
