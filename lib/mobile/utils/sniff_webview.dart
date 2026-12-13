@@ -41,7 +41,7 @@ bool isValidPlayUrl(String? value) {
       uri.host.isNotEmpty;
 }
 
-/// 当后端返回嗅探模式时执行 WebView 嗅探；非嗅探模式直接返回解析出的 URL。
+/// 通过后端云端解析播放地址（不在客户端本地 WebView 嗅探）。
 Future<String?> resolveWithSniff(
   BuildContext context, {
   required MobileApi api,
@@ -60,25 +60,12 @@ Future<String?> resolveWithSniff(
     module: module,
     mid: mid,
   );
-  if (resolved.sniff && isValidPlayUrl(resolved.sniffUrl)) {
-    if (!context.mounted) return null;
-    if (sniffWebViewSupported) {
-      final sniff = await Navigator.of(context).push<SniffResult>(
-        MaterialPageRoute(
-          builder: (_) => SniffWebViewPage(
-            sniffUrl: resolved.sniffUrl,
-            conditions: resolved.conditions,
-            exclude: resolved.exclude,
-            headers: resolved.headers,
-          ),
-        ),
-      );
-      if (sniff != null && sniff.url.isNotEmpty) return sniff.url;
-    }
-    // PC/不支持WebView时回退：后端已尝试服务端嗅探；这里不再返回嗅探页URL
-    return null;
+  // 所有解析通过后端完成：本地不做 WebView 嗅探。
+  if (!resolved.sniff && isValidPlayUrl(resolved.url)) return resolved.url;
+  if (isValidPlayUrl(resolved.url) && !isValidPlayUrl(resolved.sniffUrl)) {
+    return resolved.url;
   }
-  return resolved.url.isNotEmpty ? resolved.url : null;
+  return null;
 }
 
 class SniffWebViewPage extends StatefulWidget {

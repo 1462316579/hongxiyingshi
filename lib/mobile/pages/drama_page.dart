@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
@@ -29,62 +28,6 @@ import 'module_search_page.dart';
 
 part 'drama_detail_page.dart';
 
-bool _looksLikeDirectMediaUrl(String url) {
-  final lower = url.toLowerCase().split('?').first.split('#').first;
-  return lower.endsWith('.m3u8') ||
-      lower.endsWith('.mp4') ||
-      lower.endsWith('.flv') ||
-      lower.endsWith('.mp3') ||
-      lower.endsWith('.m4a') ||
-      lower.endsWith('.ts') ||
-      lower.endsWith('.mkv') ||
-      lower.endsWith('.webm');
-}
-
-Future<String> _extractPlayableFromPage(String candidate) async {
-  final v = candidate.trim();
-  if (!isValidPlayUrl(v)) return '';
-  if (_looksLikeDirectMediaUrl(v)) return v;
-  try {
-    final resp = await http
-        .get(
-          Uri.parse(v),
-          headers: const {
-            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
-            'Range': 'bytes=0-0',
-          },
-        )
-        .timeout(const Duration(seconds: 8));
-    final ct = (resp.headers['content-type'] ?? '').toLowerCase();
-    final isMedia =
-        ct.contains('video') ||
-        ct.contains('audio') ||
-        ct.contains('mpegurl') ||
-        ct.contains('application/vnd.apple') ||
-        ct.contains('application/octet-stream');
-    if (isMedia) return v;
-    if (!ct.contains('html') && !ct.contains('json') && !ct.contains('text')) {
-      return v;
-    }
-    final full = await http
-        .get(
-          Uri.parse(v),
-          headers: const {
-            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
-          },
-        )
-        .timeout(const Duration(seconds: 8));
-    final body = full.body;
-    final m =
-        RegExp(r'''(https?:\/\/[^\s"'<>]+?\.m3u8[^\s"'<>]*)''')
-            .firstMatch(body) ??
-        RegExp(r'''(https?:\/\/[^\s"'<>]+?\.mp4[^\s"'<>]*)''').firstMatch(body);
-    final found = (m?.group(1) ?? '').replaceAll(r'\/', '/').trim();
-    if (isValidPlayUrl(found)) return found;
-  } catch (_) {}
-  return v;
-}
-
 Future<String> _resolveDramaPlayUrl(
   BuildContext context, {
   required MobileApi api,
@@ -96,7 +39,7 @@ Future<String> _resolveDramaPlayUrl(
   final from = source.code.isNotEmpty ? source.code : source.show;
   final parseUrl = source.parseUrl.trim();
 
-  // 解析由后端接口完成（不在客户端直连第三方解析接口）
+  // 所有解析通过后端完成：不在客户端本地嗅探/抓页。
   try {
     final resolved = await resolveWithSniff(
       context,
@@ -109,14 +52,9 @@ Future<String> _resolveDramaPlayUrl(
       mid: 13,
     );
     final v = (resolved ?? '').trim();
-    if (isValidPlayUrl(v)) {
-      final playable = await _extractPlayableFromPage(v);
-      if (isValidPlayUrl(playable)) return playable;
-      return v;
-    }
+    if (isValidPlayUrl(v)) return v;
   } catch (_) {}
 
-  // 兜底：再请求后端解析
   try {
     final parsed = await api.resolvePlayDetailed(
       raw,
@@ -127,22 +65,10 @@ Future<String> _resolveDramaPlayUrl(
       mid: 13,
     );
     final u = parsed.url.trim();
-    if (isValidPlayUrl(u)) {
-      final playable = await _extractPlayableFromPage(u);
-      if (isValidPlayUrl(playable)) return playable;
-      return u;
-    }
+    if (isValidPlayUrl(u)) return u;
   } catch (_) {}
 
-  // 直连源兜底：原始地址（必要时从分享页提取真实媒体地址）
-  if (isValidPlayUrl(raw)) {
-    if (!needsParse) {
-      final playable = await _extractPlayableFromPage(raw);
-      if (isValidPlayUrl(playable)) return playable;
-    }
-    if (_looksLikeDirectMediaUrl(raw)) return raw;
-    return raw;
-  }
+  if (isValidPlayUrl(raw)) return raw;
   return '';
 }
 

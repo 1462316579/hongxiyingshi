@@ -380,32 +380,9 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       needsParse: needsParse,
       from: source.code.isNotEmpty ? source.code : source.show,
     );
-    // 仅当后端选择/返回嗅探模式时才走 WebView 嗅探
-    if (resolved.sniff && resolved.sniffUrl.isNotEmpty) {
-      if (sniffWebViewSupported && mounted) {
-        final sniff = await Navigator.of(context).push<SniffResult>(
-          MaterialPageRoute(
-            builder: (_) => SniffWebViewPage(
-              sniffUrl: resolved.sniffUrl,
-              conditions: resolved.conditions,
-              exclude: resolved.exclude,
-              headers: resolved.headers,
-            ),
-          ),
-        );
-        if (sniff != null && isValidPlayUrl(sniff.url)) return sniff.url;
-      }
-      // PC/不支持WebView时回退后端服务端嗅探
-      final sniffed = await _api.resolvePlayDetailed(
-        value,
-        customParseUrl: source.needsParse ? source.parseUrl : null,
-        needsParse: needsParse,
-        from: source.code.isNotEmpty ? source.code : source.show,
-      );
-      if (isValidPlayUrl(sniffed.url) && !sniffed.sniff) return sniffed.url;
-      return null;
-    }
-    return isValidPlayUrl(resolved.url) ? resolved.url : null;
+    // 所有解析通过后端完成：不在客户端本地 WebView 嗅探。
+    if (isValidPlayUrl(resolved.url)) return resolved.url;
+    return null;
   }
 
   void _showMoreSettings() {
