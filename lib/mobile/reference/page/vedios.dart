@@ -972,11 +972,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 _currentPlayFromIndex = playFromIndex;
                 _currentEpisodeIndex = episodeIndex;
               });
-              // 进入详情页后自动播放（延后到首帧后，避免进页卡死）
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                unawaited(_switchEpisode(_currentEpisodeIndex));
-              });
+              // 进入详情页不自动播放，等待用户点击播放
             }
           });
           Future<void>.delayed(const Duration(milliseconds: 800), () {

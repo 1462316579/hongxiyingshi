@@ -11,9 +11,11 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
         Container(color: Colors.black),
         // 1. 视频画面（VLC 渲染，保持原有自定义控件样式）
         if (_videoPlayerController != null)
-          _videoPlayerController!.buildView(
-            fit: _videoFit,
-            aspectRatio: _videoAspectRatio,
+          RepaintBoundary(
+            child: _videoPlayerController!.buildView(
+              fit: _videoFit,
+              aspectRatio: _videoAspectRatio,
+            ),
           ),
         // 2. 弹幕控件（PiP 窗口内不渲染 Flutter 叠加层，避免黑边和闪烁）
         // 详情打开时先显示页面内容，播放器/弹幕等在点击播放后再加载，避免首屏被播放器初始化拖慢。
