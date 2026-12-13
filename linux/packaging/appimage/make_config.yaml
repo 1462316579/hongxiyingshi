@@ -18,5 +18,5 @@ keywords:
 startup_notify: true
 startup_wm_class: com.hxpc6600.app
 
-# AppImage 运行时通常依赖系统图形/音频栈；mpv 由 media_kit 打包库提供。
+# AppImage 运行时通常依赖系统图形/音频栈。
 include: []

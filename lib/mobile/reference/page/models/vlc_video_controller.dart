@@ -61,8 +61,8 @@ class PlayerValue {
 
 /// 使用 vlc_player 作为播放内核的控制器。
 /// 对外保持与旧控制器相同的公开方法，减少页面改动。
-class MediaKitVideoController extends ValueNotifier<PlayerValue> {
-  MediaKitVideoController({bool tvMode = false, dynamic configuration})
+class VlcVideoController extends ValueNotifier<PlayerValue> {
+  VlcVideoController({bool tvMode = false, dynamic configuration})
     : super(const PlayerValue());
 
   VlcPlayerController? _vlc;
@@ -75,7 +75,7 @@ class MediaKitVideoController extends ValueNotifier<PlayerValue> {
   Stream<bool> get completedStream => _completedController.stream;
   String get currentUrl => _currentUrl;
 
-  // 兼容旧代码访问（不再暴露 media_kit 特有对象）
+  // 兼容旧代码访问
   dynamic get player => _vlc;
   dynamic get videoController => _vlc;
 

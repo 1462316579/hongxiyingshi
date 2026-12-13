@@ -10,7 +10,7 @@ import '../core/models/json_utils.dart';
 import '../core/models/video.dart';
 import '../core/session.dart';
 import '../utils/sniff_webview.dart';
-import '../reference/page/models/mediakit_video_controller.dart';
+import '../reference/page/models/vlc_video_controller.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import 'search_page.dart';
@@ -65,7 +65,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   int _onlineCount = 0;
   String _status = '连接中…';
 
-  MediaKitVideoController? _player;
+  VlcVideoController? _player;
   bool _playerLoading = true;
   String? _playerError;
   bool _showControls = true;
@@ -464,7 +464,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       old?.removeListener(_onPlayerUpdate);
       await old?.disposeSafely();
 
-      final c = MediaKitVideoController();
+      final c = VlcVideoController();
       await c.open(urlToPlay, headers: headers);
       if (!mounted || _disposed) {
         await c.disposeSafely();
@@ -756,7 +756,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     );
   }
 
-  Widget _buildOverlay(MediaKitVideoController c) {
+  Widget _buildOverlay(VlcVideoController c) {
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -838,7 +838,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     );
   }
 
-  Widget _bottomBar(MediaKitVideoController c) {
+  Widget _bottomBar(VlcVideoController c) {
     return ValueListenableBuilder<PlayerValue>(
       valueListenable: c,
       builder: (context, v, _) {

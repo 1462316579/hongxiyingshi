@@ -10,7 +10,7 @@ import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/content_models.dart';
 import '../mobile/core/models/video.dart';
 import '../mobile/core/session.dart';
-import '../mobile/reference/page/models/mediakit_video_controller.dart';
+import '../mobile/reference/page/models/vlc_video_controller.dart';
 import '../mobile/widgets/player_danmaku.dart';
 import 'pc_play_resolver.dart';
 import 'pc_theme.dart';
@@ -36,7 +36,7 @@ class PcDetailPage extends StatefulWidget {
 class _PcDetailPageState extends State<PcDetailPage> {
   final _api = MobileApi.instance;
   late final PcPlayResolver _resolver = PcPlayResolver(_api);
-  final MediaKitVideoController _player = MediaKitVideoController();
+  final VlcVideoController _player = VlcVideoController();
   final TextEditingController _commentCtrl = TextEditingController();
   final TextEditingController _danmakuCtrl = TextEditingController();
   final GlobalKey<PlayerDanmakuState> _danmakuKey =

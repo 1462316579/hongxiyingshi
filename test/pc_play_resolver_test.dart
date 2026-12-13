@@ -96,7 +96,7 @@ void main() {
     expect(result.url, '$origin/video.mp4');
   });
 
-  test('unresolved pages are not returned to media_kit', () async {
+  test('unresolved pages are not returned to player directly', () async {
     handler = (request) async {
       request.response.headers.contentType = ContentType.json;
       request.response.write(jsonEncode({'code': 202, 'msg': 'not resolved'}));

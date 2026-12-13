@@ -19,7 +19,7 @@ import 'package:idsfun/mobile/core/api/mobile_api.dart';
 import 'package:idsfun/mobile/core/session.dart';
 import 'package:idsfun/mobile/utils/sniff_webview.dart';
 import 'package:idsfun/mobile/reference/services/media_share.dart';
-import 'package:idsfun/mobile/reference/page/models/mediakit_video_controller.dart';
+import 'package:idsfun/mobile/reference/page/models/vlc_video_controller.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 
@@ -127,7 +127,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   String? _errorMessage;
 
   // 视频播放器相关1
-  MediaKitVideoController? _videoPlayerController;
+  VlcVideoController? _videoPlayerController;
   BoxFit _videoFit = BoxFit.contain;
   double _videoAspectRatio = 16 / 9;
   bool _isPlayerInitializing = false;
@@ -811,14 +811,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       }
 
-      // 释放 media_kit 播放器。打开失败时先 stop 再延迟销毁，避免旧版
-      // media_kit 在 Android 主线程同步等待内核退出导致 ANR。
+      // 释放 VLC 播放器。打开失败时先 stop 再延迟销毁，避免旧版
+      // VLC 在 Android 主线程同步等待内核退出导致 ANR。
       if (_videoPlayerController != null) {
         final controller = _videoPlayerController!;
         try {
           await controller.disposeSafely();
         } catch (e) {
-          appLog('释放 MediaKit 播放器失败: $e');
+          appLog('释放 VLC 播放器失败: $e');
         } finally {
           _videoPlayerController = null;
         }
@@ -1225,7 +1225,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }).toList();
   }
 
-  /// 播放过程中 media_kit 报表层错误时，降级为无请求头重试一次。
+  /// 播放过程中 VLC 报表层错误时，降级为无请求头重试一次。
   void _handlePlaybackRuntimeError(String description) {
     // PiP 切换期间 surface 变化可能短暂报错，立即重建播放器会造成卡顿/黑屏。
     if (!mounted || _isInPip || _playerErrorRetryCount >= 2) return;
@@ -1517,13 +1517,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         throw Exception('URL是HTML页面，无法直接播放');
       }
 
-      // 播放内核使用 media_kit。源站拒绝 Referer/Cookie 或 URL 含未编码字符
+      // 播放内核使用 VLC。源站拒绝 Referer/Cookie 或 URL 含未编码字符
       // 时，依次尝试多种候选组合，任一成功即可播放，避免直接黑屏。
       final candidates = _buildPlayerCandidates(url, headers, rawUrl: rawUrl);
       Object? lastError;
-      MediaKitVideoController? selectedController;
+      VlcVideoController? selectedController;
 
-      Future<MediaKitVideoController?> tryCandidate(
+      Future<VlcVideoController?> tryCandidate(
         String candidateUrl,
         Map<String, String> candidateHeaders, {
         String? forcedFormat,
@@ -1535,7 +1535,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         final formatHint = forcedFormat == null ? '' : '，强制格式 $forcedFormat';
         appLog('初始化播放器url: $candidateUrl$formatHint');
         appLog('初始化播放器headers: $candidateHeaders');
-        final controller = MediaKitVideoController(tvMode: false);
+        final controller = VlcVideoController(tvMode: false);
         try {
           await controller.open(
             candidateUrl,
@@ -1794,7 +1794,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       }
     }
 
-    // media_kit 的视频参数可能在 open() 之后才更新，自动模式下同步画面比例。
+    // VLC 的视频参数可能在 open() 之后才更新，自动模式下同步画面比例。
     if (_aspectRatioMode == AspectRatioMode.auto) {
       final ratio = _videoPlayerController!.value.aspectRatio;
       if (ratio > 0 && (ratio - _videoAspectRatio).abs() > 0.01) {

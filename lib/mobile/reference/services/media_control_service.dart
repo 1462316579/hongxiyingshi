@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 /// 播放器系统能力统一入口。
 ///
 /// Android 走 MainActivity 的原生 PiP；iOS 通过原生 AVPlayerLayer +
-/// AVPictureInPictureController 实现真正的系统画中画，不再因 media_kit
+/// AVPictureInPictureController 实现真正的系统画中画，不再因 VLC 播放器
 /// 渲染层限制而直接返回“不支持”。
 class MediaControlService {
   static const MethodChannel _pipChannel = MethodChannel('idsfun/media');
@@ -53,7 +53,7 @@ class MediaControlService {
   /// 进入系统画中画。
   ///
   /// [url]/[headers]/[position] 只在 iOS 使用：原生会临时用 AVPlayer 播放同一地址，
-  /// 退出后由调用方把进度同步回 media_kit，避免双路声音和黑屏。
+  /// 退出后由调用方把进度同步回 VLC 播放器，避免双路声音和黑屏。
   /// [aspectRatio]/[sourceRect] 只在 Android 使用，用于避免 PiP 窗口上下黑边。
   static Future<bool> enterPictureInPicture({
     String? url,

@@ -1691,7 +1691,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
       if (!mounted || _isInPip == inPip) return;
       setState(() => _isInPip = inPip);
 
-      // Android 的 PiP 仍复用 media_kit 播放器，无需同步；iOS 使用独立 AVPlayer，
+      // Android 的 PiP 仍复用 VLC 播放器，无需同步；iOS 使用独立 AVPlayer，
       // 进入时暂停主播放器，退出后把进度同步回来，避免双路声音。
       if (!MediaControlService.isIOS) return;
       final controller = _videoPlayerController;

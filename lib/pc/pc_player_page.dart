@@ -6,11 +6,11 @@ import 'package:window_manager/legacy.dart';
 
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/video.dart';
-import '../mobile/reference/page/models/mediakit_video_controller.dart';
+import '../mobile/reference/page/models/vlc_video_controller.dart';
 import 'pc_play_resolver.dart';
 import 'pc_theme.dart';
 
-/// PC 播放页：与移动端同款 media_kit 播放内核（MediaKitVideoController）。
+/// PC 播放页：与移动端同款 VLC 播放内核（VlcVideoController）。
 class PcPlayerPage extends StatefulWidget {
   const PcPlayerPage({
     super.key,
@@ -32,7 +32,7 @@ class PcPlayerPage extends StatefulWidget {
 class _PcPlayerPageState extends State<PcPlayerPage> {
   final MobileApi _api = MobileApi.instance;
   late final PcPlayResolver _resolver = PcPlayResolver(_api);
-  late final MediaKitVideoController _controller;
+  late final VlcVideoController _controller;
   StreamSubscription<bool>? _completedSub;
   final FocusNode _focusNode = FocusNode(debugLabel: 'pc_player');
 
@@ -49,7 +49,7 @@ class _PcPlayerPageState extends State<PcPlayerPage> {
     super.initState();
     _sourceIndex = widget.sourceIndex.clamp(0, _safeSources.length - 1);
     _episodeIndex = widget.episodeIndex.clamp(0, _episodes.length - 1);
-    _controller = MediaKitVideoController();
+    _controller = VlcVideoController();
     _controller.addListener(_onValue);
     _completedSub = _controller.completedStream.listen((completed) {
       if (completed && _canNext) _nextEpisode();

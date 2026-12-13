@@ -8,7 +8,7 @@ import '../mobile/core/api/api_client.dart';
 import '../mobile/core/api/mobile_api.dart';
 import '../mobile/core/models/json_utils.dart';
 import '../mobile/core/session.dart';
-import '../mobile/reference/page/models/mediakit_video_controller.dart';
+import '../mobile/reference/page/models/vlc_video_controller.dart';
 import 'pc_play_resolver.dart';
 import 'pc_theme.dart';
 import 'pc_window_controls.dart';
@@ -58,7 +58,7 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
   String _status = '连接中...';
   int _lastSyncSeq = 0;
 
-  MediaKitVideoController? _playerController;
+  VlcVideoController? _playerController;
   String? _playerError;
   Duration _lastPlayerPosition = Duration.zero;
   bool _lastPlaying = false;
@@ -352,7 +352,7 @@ class _PcWatchRoomPageState extends State<PcWatchRoomPage> {
     final requestHeaders = <String, String>{};
     if (headers != null) requestHeaders.addAll(headers);
     // PC 端使用默认配置（Linux/桌面不应强制 Android mediacodec 参数）。
-    final controller = MediaKitVideoController();
+    final controller = VlcVideoController();
     try {
       await controller.open(url, headers: requestHeaders);
     } catch (e) {
@@ -679,7 +679,7 @@ class _RoomTopBar extends StatelessWidget {
 class _WatchControls extends StatelessWidget {
   const _WatchControls({required this.controller, required this.onSync});
 
-  final MediaKitVideoController? controller;
+  final VlcVideoController? controller;
   final void Function(String action) onSync;
 
   @override

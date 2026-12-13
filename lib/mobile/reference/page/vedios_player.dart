@@ -9,7 +9,7 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
       children: [
         // 黑色背景，始终在最底层
         Container(color: Colors.black),
-        // 1. 视频画面（media_kit 渲染，保持原有自定义控件样式）
+        // 1. 视频画面（VLC 渲染，保持原有自定义控件样式）
         if (_videoPlayerController != null)
           _videoPlayerController!.buildView(
             fit: _videoFit,

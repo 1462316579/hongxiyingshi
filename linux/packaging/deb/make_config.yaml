@@ -36,7 +36,7 @@ postinstall_scripts:
   - "sed -i 's|^Name=.*|Name=世界羽联|' /usr/share/applications/shijieyulian.desktop"
   - "chmod 644 /usr/share/applications/shijieyulian.desktop"
 
-# 运行时依赖: 应用链接了 libmpv (media_kit) 与 ALSA (volume_controller)。
+# 运行时依赖: 可能链接系统音频/图形库（如 ALSA / GTK）。
 # 用 `sudo apt-get install ./shijieyulian-*.deb` 安装可自动拉取这些依赖;
 # `dpkg -i` 安装后若缺依赖, 运行 `sudo apt-get install -f` 补齐。
 # libmpv2 会连带安装 libmujs3/libsndio7.0/libsixel1/libxpresent1/libva-wayland2/ffmpeg 等。
