@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../core/models/video.dart';
 import '../core/download_service.dart';
-import '../reference/page/vedios.dart';
+import 'detail_page.dart';
 
-export '../reference/page/vedios.dart' show VideoDetailPage;
+export 'detail_page.dart' show VideoDetailPage;
 
 /// Preserves the existing typed navigation API while using the reference
 /// detail/player screen and its own episode selection UI.
