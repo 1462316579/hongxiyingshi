@@ -201,6 +201,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   final GlobalKey _danmuKey = GlobalKey();
   bool _danmakuRunning = true;
   final TextEditingController _danmakuInputController = TextEditingController();
+  bool _danmakuFetchedForCurrentPlay = false;
+  int _danmakuPendingEpisodeIndex = 0;
 
   // 播放器错误重试计数
   int _playerErrorRetryCount = 0;
@@ -1848,7 +1850,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         } catch (_) {}
       }
 
-      // 重置弹幕状态
+      // 重置弹幕状态（弹幕在视频真正开始播放后再加载）
       if (_danmakuController != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _danmakuController != null) {
@@ -1858,12 +1860,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         });
       }
       _danmakuItems = [];
-
-      // 获取弹幕数据（按视频 + 剧集从后台弹幕管理加载）
-      _fetchDanmaku(
-        widget.vodId,
-        episodeIndex: episodeIndex ?? _currentEpisodeIndex,
-      );
+      _danmakuFetchedForCurrentPlay = false;
+      _danmakuPendingEpisodeIndex = episodeIndex ?? _currentEpisodeIndex;
 
       // ========== 优化历史记录跳转体验 ==========
       int? targetSeconds;
@@ -2003,6 +2001,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final bool isPlaying = _videoPlayerController!.value.isPlaying;
     final bool isVideoLoaded =
         _videoPlayerController!.value.duration.inMilliseconds > 0;
+
+    // 视频开始播放后再加载弹幕（避免进入详情/初始化阶段抢占资源）
+    if (isPlaying &&
+        isVideoLoaded &&
+        !_danmakuFetchedForCurrentPlay &&
+        _danmakuEnabled) {
+      _danmakuFetchedForCurrentPlay = true;
+      _fetchDanmaku(widget.vodId, episodeIndex: _danmakuPendingEpisodeIndex);
+    }
 
     // 检测播放状态变化
     if (isPlaying != _isPlaying) {
