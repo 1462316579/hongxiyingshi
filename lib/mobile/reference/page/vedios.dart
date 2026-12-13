@@ -32,7 +32,6 @@ import 'dart:convert';
 
 import 'package:idsfun/mobile/reference/page/models/video_streaming.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:http/http.dart' as http;
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:volume_controller/volume_controller.dart';
 
@@ -1088,89 +1087,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     return _mediaFileExtensions.any(path.endsWith);
   }
 
-  bool _isPlayableHttpResponse(http.Response response) {
-    final status = response.statusCode;
-    if (status < 200 || status >= 400) return false;
-    final contentType = (response.headers['content-type'] ?? '').toLowerCase();
-    if (contentType.startsWith('video/') || contentType.startsWith('audio/')) {
-      return true;
-    }
-    if (contentType.contains('mpegurl') ||
-        contentType.contains('dash+xml') ||
-        contentType.contains('octet-stream') ||
-        contentType.contains('binary') ||
-        contentType.contains('mp4') ||
-        contentType.contains('x-mpeg')) {
-      return true;
-    }
-    // 部分 CDN 把 m3u8 当 text/plain 返回。
-    if (contentType.startsWith('text/plain') &&
-        response.body.trimLeft().startsWith('#EXTM3U')) {
-      return true;
-    }
-    return false;
-  }
 
-  /// 从分享页 HTML 中提取真实媒体地址，不调用任何解析接口。
-  List<String> _extractEmbeddedMediaUrls(String html, String baseUrl) {
-    final text = html
-        .replaceAll(r'\/', '/')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'");
-    final found = <String>[];
-    void addCandidate(String raw) {
-      final value = raw.trim();
-      if (value.isEmpty) return;
-      Uri resolved;
-      try {
-        final base = Uri.parse(baseUrl);
-        resolved = value.startsWith('http')
-            ? Uri.parse(value)
-            : base.resolve(value);
-      } catch (_) {
-        return;
-      }
-      final url = resolved.toString();
-      if (_isHttpUrl(url) && !found.contains(url)) found.add(url);
-    }
-
-    // 常见 CMS/网盘分享页变量：var main = "/xxx/index.m3u8?sign=..."
-    final named = RegExp(
-      r'''(?:var\s+)?(?:main|m3u8|video(?:_url|_src)?|playurl|play_url|url)\s*[:=]\s*["']([^"']+)["']''',
-      caseSensitive: false,
-    );
-    for (final m in named.allMatches(text)) {
-      addCandidate(m.group(1) ?? '');
-    }
-    // 引号内带常见媒体扩展名的地址。
-    final quoted = RegExp(
-      r'''["']([^"']*\.(?:m3u8|mp4|m4v|mov|mkv|webm|flv|f4v|avi|wmv|mpg|mpeg|ts|m2ts|3gp|ogv|mpd)(?:\?[^"']*)?)["']''',
-      caseSensitive: false,
-    );
-    for (final m in quoted.allMatches(text)) {
-      addCandidate(m.group(1) ?? '');
-    }
-    // 裸链接兜底。
-    final bare = RegExp(
-      r'''https?://[^\s<>"']+\.(?:m3u8|mp4|m4v|mov|mkv|webm|flv|f4v|avi|wmv|mpg|mpeg|ts|m2ts|3gp|ogv|mpd)(?:\?[^\s<>"']*)?''',
-      caseSensitive: false,
-    );
-    for (final m in bare.allMatches(text)) {
-      addCandidate(m.group(0) ?? '');
-    }
-    return found;
-  }
-
-  /// 根据player_list自动处理url。
+  /// 根据 player_list 解析播放地址。
   ///
-  /// 播放地址必须先确认是媒体再交给 media_kit，否则 libmpv 会把 HTML/JSON
-  /// 当成媒体打开并抛出 "Failed to recognize file format."。
+  /// 不做本地 WebView 嗅探/本地抓页解析；点击播放后统一交给云端服务器解析。
   Future<Map<String, dynamic>> _resolvePlayUrl(
     String rawUrl,
     String playFrom,
   ) async {
-    const defaultUa =
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:138.0) Gecko/20100101 Firefox/138.0';
     final normalized = rawUrl.trim().replaceAll(r'\/', '/');
     final playerInfo = _playerMap[playFrom];
     final referer = (playerInfo?['referer'] ?? '').toString();
@@ -1179,163 +1103,43 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     };
     final parseApi = (playerInfo?['url'] ?? '').toString();
     // 后端只有在播放器配置了 parse 且 ps=1 时才下发 type=json / url。
-    // 没有这两个字段的播放源一律视为直连，绝不请求任何解析接口。
     final needsParse =
         playerInfo != null &&
         playerInfo['type']?.toString() == 'json' &&
         parseApi.isNotEmpty;
 
-    Future<http.Response?> probe(String candidate) async {
-      if (candidate.isEmpty) return null;
-      final value = candidate.trim().replaceAll(' ', '%20');
-      final lower = value.toLowerCase();
-      if (lower.contains('player-code-') || lower.startsWith('section:')) {
-        return null;
-      }
-      final uri = Uri.tryParse(value);
-      if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-        return null;
-      }
-      try {
-        return await http
-            .get(
-              uri,
-              headers: <String, String>{
-                ...headers,
-                'User-Agent': defaultUa,
-                'Range': 'bytes=0-0',
-              },
-            )
-            .timeout(const Duration(seconds: 8));
-      } catch (e) {
-        appLog('校验播放地址可用性失败: $e');
-        return null;
-      }
-    }
-
-    /// Range 探测可能只返回 1 字节，提取页面内媒体地址时必须重新取完整正文。
-    Future<String> fetchFullBody(String candidate) async {
-      final uri = Uri.tryParse(candidate.trim().replaceAll(' ', '%20'));
-      if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-        return '';
-      }
-      try {
-        final response = await http
-            .get(
-              uri,
-              headers: <String, String>{...headers, 'User-Agent': defaultUa},
-            )
-            .timeout(const Duration(seconds: 8));
-        return response.body;
-      } catch (e) {
-        appLog('读取分享页正文失败: $e');
-        return '';
-      }
-    }
-
-    /// 返回真正可播的地址；分享页会从 HTML 中提取真实媒体地址。
-    Future<String?> tryCandidate(
-      String candidate, {
-      String? htmlBaseUrl,
-    }) async {
-      if (_isDirectMediaUrl(candidate)) return candidate;
-      final response = await probe(candidate);
-      if (response == null) return null;
-      if (_isPlayableHttpResponse(response)) return candidate;
-      final contentType = (response.headers['content-type'] ?? '')
-          .toLowerCase();
-      if (!contentType.contains('html') && !contentType.contains('json')) {
-        return null;
-      }
-      final body = contentType.contains('html') || contentType.contains('json')
-          ? await fetchFullBody(candidate)
-          : response.body;
-      for (final embedded in _extractEmbeddedMediaUrls(
-        body,
-        htmlBaseUrl ?? candidate,
-      )) {
-        final embeddedResponse = await probe(embedded);
-        if (embeddedResponse != null &&
-            _isPlayableHttpResponse(embeddedResponse)) {
-          appLog('从页面中提取真实媒体地址: $embedded');
-          return embedded;
-        }
-      }
-      return null;
-    }
-
+    // 直链媒体地址无需解析，直接播放。
     if (_isDirectMediaUrl(normalized)) {
       return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
     }
 
-    // 未配置解析接口的播放源一律直连。很多 CDN 直链不带扩展名，不能因为
-    // 扩展名判断失败就去请求解析接口；分享页则尝试提取页面内真实媒体地址。
-    if (!needsParse) {
-      final playable = await tryCandidate(normalized);
-      if (playable != null) {
-        appLog('直连播放（播放器未配置解析接口）: $playable');
-        return {'url': playable, 'headers': headers, 'rawUrl': normalized};
-      }
-      throw Exception('解析失败');
-    }
-
-    // 解析：由后端决定是否嗅探；仅当后端返回嗅探模式时才走 WebView 嗅探
+    // 统一走云端服务器解析（不在客户端本地嗅探/抓页）。
     try {
-      final sniffed = await resolveWithSniff(
-        context,
-        api: MobileApi.instance,
-        rawUrl: normalized,
+      final resolved = await MobileApi.instance.resolvePlayDetailed(
+        normalized,
         customParseUrl: parseApi.isNotEmpty ? parseApi : null,
-        needsParse: true,
+        needsParse: needsParse,
         from: playFrom,
+        module: 'vod',
         mid: widget.mid,
       );
-      if (sniffed != null && sniffed.isNotEmpty) {
-        final playable = await tryCandidate(sniffed) ?? sniffed;
-        return {'url': playable, 'headers': headers, 'rawUrl': normalized};
-      }
-    } catch (_) {
-      // fallback to legacy logic below
-    }
-
-    // 只有播放器明确配置了 JSON 解析接口时，才请求该接口。
-    final apiUrl = parseApi + Uri.encodeComponent(normalized);
-    appLog('解析URL: $apiUrl');
-    try {
-      final resp = await http
-          .get(Uri.parse(apiUrl), headers: {'User-Agent': defaultUa})
-          .timeout(const Duration(seconds: 15));
-      if (resp.statusCode == 200) {
-        final data = json.decode(resp.body);
-        final resolved = (data is Map ? data['url'] : null)?.toString() ?? '';
-        final playable = resolved.isEmpty ? null : await tryCandidate(resolved);
-        if (playable != null) {
-          appLog('解析成功，真实URL: $playable');
-          return {'url': playable, 'headers': headers, 'rawUrl': normalized};
-        }
-        appLog('JSON解析结果不是可播放媒体: $resolved');
-      } else {
-        appLog('HTTP请求失败: ${resp.statusCode}');
+      final candidate = resolved.url.isNotEmpty ? resolved.url : resolved.sniffUrl;
+      if (candidate.isNotEmpty && isValidPlayUrl(candidate)) {
+        final mergedHeaders = <String, String>{...headers, ...resolved.headers};
+        return {
+          'url': candidate,
+          'headers': mergedHeaders,
+          'rawUrl': normalized,
+        };
       }
     } catch (e) {
-      appLog('JSON解析异常: $e');
+      appLog('云端解析播放地址失败: $e');
     }
 
-    // 解析接口失败时仍走后端 /v1/parse，但仅限“需要解析”的播放源。
-    try {
-      final parsed = await _apiManager.get(
-        '/v1/parse',
-        queryParameters: {'url': normalized},
-      );
-      final resolved = (parsed is Map ? parsed['url'] : null)?.toString() ?? '';
-      final playable = resolved.isEmpty ? null : await tryCandidate(resolved);
-      if (playable != null) {
-        return {'url': playable, 'headers': headers, 'rawUrl': normalized};
-      }
-    } catch (e) {
-      appLog('后端解析播放地址失败: $e');
+    // 云端未返回可播放地址时，回退原始地址给播放器尝试（仍不做本地解析）。
+    if (isValidPlayUrl(normalized)) {
+      return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
     }
-
     throw Exception('解析失败');
   }
 
