@@ -50,42 +50,13 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
               ),
             ),
           ),
-        // 3. 加载指示器，始终居中
+        // 3. 加载指示器（使用项目统一 loading.gif）
         if (_isLoading && !_isInPip)
-          Positioned.fill(
-            child: Container(
-              color: Colors.black.withValues(alpha: 0.12),
-              alignment: Alignment.center,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.10),
-                  ),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Text(
-                      '正在加载',
-                      style: TextStyle(color: Colors.white, fontSize: 13),
-                    ),
-                  ],
-                ),
+          const Positioned.fill(
+            child: ColoredBox(
+              color: Color(0x1F000000),
+              child: Center(
+                child: AppLoadingGif(size: 56),
               ),
             ),
           ),

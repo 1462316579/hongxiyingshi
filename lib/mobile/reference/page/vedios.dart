@@ -1590,12 +1590,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   /// 用户主动点击播放时调用：解析当前选中集数并初始化播放器。
   Future<void> _startPlayback() async {
-    if (_isPlayerInitializing) return;
+    if (_isPlayerInitializing || _isSwitchingEpisode || _isSwitchingPlayFrom) {
+      return;
+    }
     if (_videoPlayerController != null &&
         _videoPlayerController!.value.isInitialized) {
       _togglePlay();
       return;
     }
+    // 已在解析/加载中时不重复触发，避免并发解析+重复初始化导致卡住/竞态。
+    if (_isLoading && _errorMessage == null) return;
     if (_playFromList.isEmpty || _playUrlsList.isEmpty) {
       _parsePlaySources();
       _parsePlayerList();
@@ -1672,10 +1676,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
 
     // 创建新的Completer
-    _playerInitializationCompleter = Completer<bool>();
+    final completer = Completer<bool>();
+    _playerInitializationCompleter = completer;
 
     if (!mounted) {
-      _playerInitializationCompleter!.complete(false);
+      completer.complete(false);
       return;
     }
 
@@ -1928,8 +1933,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     } finally {
       // 兜底：任何提前 return/异常路径都必须完成 completer，
       // 否则后续 _initializePlayer 会永久阻塞在等待上一个初始化。
-      if (!_playerInitializationCompleter!.isCompleted) {
-        _playerInitializationCompleter!.complete(false);
+      if (!completer.isCompleted) {
+        completer.complete(false);
+      }
+      // 兜底：提前 return（如页面已卸载）时避免卡在初始化/加载状态。
+      if (identical(_playerInitializationCompleter, completer) &&
+          (_isPlayerInitializing || _isLoading)) {
+        _isPlayerInitializing = false;
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        } else {
+          _isLoading = false;
+        }
       }
     }
   }
@@ -2090,8 +2107,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Future<void> _switchEpisode(int index) async {
     if (_isSwitchingEpisode ||
         _currentPlayFromIndex >= _playUrlsList.length ||
-        index >= _playUrlsList[_currentPlayFromIndex].length ||
-        index == _currentEpisodeIndex) {
+        index >= _playUrlsList[_currentPlayFromIndex].length) {
+      return;
+    }
+    // 同一集且播放器已就绪时不重复切换；允许进入详情页后首次自动播放（index 已被预设）。
+    if (index == _currentEpisodeIndex &&
+        _videoPlayerController != null &&
+        _videoPlayerController!.value.isInitialized) {
       return;
     }
     final int token = ++_switchEpisodeToken;
