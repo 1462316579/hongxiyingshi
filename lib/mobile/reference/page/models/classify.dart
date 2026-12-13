@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
-import 'package:idsfun/mobile/pages/detail_page.dart'; // 导入视频详情页面
+import 'package:idsfun/mobile/reference/page/vedios.dart'; // 导入视频详情页面
 import 'package:idsfun/mobile/reference/models/user_model.dart';
 import 'package:idsfun/mobile/core/api/mobile_api.dart';
 import 'package:idsfun/mobile/reference/utils/responsive.dart';
