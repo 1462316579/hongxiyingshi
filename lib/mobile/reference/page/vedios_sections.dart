@@ -2026,7 +2026,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
       margin: EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          _buildTabButton('详情', 0),
+          _buildTabButton('简介', 0),
           SizedBox(width: 12),
           _buildTabButton(_commentTotal > 0 ? '评论 $_commentTotal' : '评论', 1),
           SizedBox(width: 12),

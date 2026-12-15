@@ -177,7 +177,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   bool _loadingMoreComments = false;
 
   // 当前选中的标签（详情/评论/影评）
-  String _currentTab = '详情';
+  String _currentTab = '简介';
   final Set<int> _builtTabs = <int>{0};
 
   // 播放器高度
@@ -446,7 +446,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       _initPlayFrom = widget.initialPlayFrom;
       _initPositionSeconds = widget.initialPositionSeconds;
     }
-    _pageController = PageController(initialPage: _currentTab == '详情' ? 0 : 1);
+    _pageController = PageController(initialPage: _currentTab == '简介' ? 0 : (_currentTab == '评论' ? 1 : 2));
     _tabIndicatorPosition = _currentTab == '详情' ? 0.0 : 1.0;
     _pageController.addListener(() {
       if (!mounted) return;
