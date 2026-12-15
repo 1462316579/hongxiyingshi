@@ -11,7 +11,10 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
-        // 国内/镜像优先，避免 Maven Central 429 限流
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        // 国内/镜像兜底，避免 Maven Central 429 限流
         maven("https://maven.aliyun.com/repository/gradle-plugin")
         maven("https://maven.aliyun.com/repository/public")
         maven("https://maven.aliyun.com/repository/google")
@@ -19,16 +22,13 @@ pluginManagement {
         maven("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
         maven("https://repo.huaweicloud.com/repository/maven/")
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
-        google()
-        mavenCentral()
-        gradlePluginPortal()
     }
 }
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.3.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.4.20" apply false
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.1.0" apply false
 }
 
 include(":app")
