@@ -2,7 +2,7 @@ import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:flutter/material.dart';
 import 'package:idsfun/mobile/reference/utils/navigation_guard.dart';
 import 'package:idsfun/mobile/reference/utils/responsive.dart';
-import 'package:idsfun/mobile/pages/detail_page.dart';
+import 'package:idsfun/mobile/reference/page/vedios.dart';
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
 
 import 'dart:math';
@@ -184,7 +184,7 @@ class _VideoStreamingState extends State<VideoStreaming> {
                 final int videoId = int.parse(video['vod_id'].toString());
                 context.pushSafe(
                   MaterialPageRoute(
-                    builder: (context) => DetailPage(vodId: videoId),
+                    builder: (context) => VideoDetailPage(vodId: videoId),
                   ),
                 );
               } catch (e) {
