@@ -335,11 +335,47 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('简介', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
+                Row(
+                  children: [
+                    Expanded(child: Text('简介', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain))),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => VideoBlurbDetailPage(
+                              title: title,
+                              blurb: cleanContent.isNotEmpty ? cleanContent : '暂无简介',
+                            ),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                        child: Text('更多', style: TextStyle(fontSize: 13, color: textSub)),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 10),
-                Text(
-                  cleanContent.isNotEmpty ? cleanContent : '暂无简介',
-                  style: TextStyle(fontSize: 14, height: 1.75, color: textSub),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => VideoBlurbDetailPage(
+                          title: title,
+                          blurb: cleanContent.isNotEmpty ? cleanContent : '暂无简介',
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    cleanContent.isNotEmpty ? cleanContent : '暂无简介',
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, height: 1.75, color: textSub),
+                  ),
                 ),
               ],
             ),
