@@ -4,7 +4,7 @@ import '../models/user_model.dart';
 import '../../pages/comic_page.dart';
 import '../../pages/drama_page.dart';
 import '../../pages/novel_page.dart';
-import '../page/vedios.dart';
+import '../../pages/detail_page.dart';
 import 'navigation_guard.dart';
 
 /// 根据历史记录的 mid 打开对应模块详情页，避免小说/漫画/短剧记录误入剧集详情。
@@ -39,12 +39,7 @@ void openWatchHistoryDetail(BuildContext context, WatchHistoryItem item) {
               initialIndex: item.episodeIndex,
             );
           default:
-            return VideoDetailPage(
-              vodId: id,
-              initialEpisodeIndex: item.episodeIndex,
-              initialPlayFrom: item.playFrom,
-              initialPositionSeconds: item.positionSeconds,
-            );
+            return DetailPage(vodId: id);
         }
       },
     ),
