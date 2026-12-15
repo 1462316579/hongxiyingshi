@@ -51,8 +51,8 @@ class _NavEntry {
 }
 
 class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
-  String _selectedTab = '剧集';
-  final Set<String> _activatedTabs = {'剧集'};
+  String _selectedTab = '视频';
+  final Set<String> _activatedTabs = {'视频'};
   Map<String, bool> _modules = const {};
   bool _modulesLoaded = false;
   bool _showContinueWatch = true;
@@ -98,7 +98,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
 
   void _onHistoryChanged() {
     if (!mounted) return;
-    if (_selectedTab == '剧集' &&
+    if (_selectedTab == '视频' &&
         _continueWatchTimer == null &&
         !_continueWatchTimerHasFired &&
         UserStore().watchHistory.isNotEmpty) {
@@ -148,11 +148,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     if (!_modulesLoaded) {
       return [
         _NavEntry(
-          label: '剧集',
+          label: '视频',
           page: HomePage(
             onNavigateToProfile: _navigateToProfile,
             showLive: _modules['live'] == true,
-            active: _selectedTab == '剧集',
+            active: _selectedTab == '视频',
           ),
           icon: AppIcons.series,
           activeIcon: AppIcons.seriesSelected,
@@ -168,11 +168,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     if (_modules.isEmpty) {
       return [
         _NavEntry(
-          label: '剧集',
+          label: '视频',
           page: HomePage(
             onNavigateToProfile: _navigateToProfile,
             showLive: _modules['live'] == true,
-            active: _selectedTab == '剧集',
+            active: _selectedTab == '视频',
           ),
           icon: AppIcons.series,
           activeIcon: AppIcons.seriesSelected,
@@ -189,11 +189,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     if (_modules['vod'] != false) {
       entries.add(
         _NavEntry(
-          label: '剧集',
+          label: '视频',
           page: HomePage(
             onNavigateToProfile: _navigateToProfile,
             showLive: _modules['live'] == true,
-            active: _selectedTab == '剧集',
+            active: _selectedTab == '视频',
           ),
           icon: AppIcons.series,
           activeIcon: AppIcons.seriesSelected,
@@ -253,7 +253,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   Widget _navIcon(_NavEntry e, {required bool selected}) {
     String? key;
     switch (e.label) {
-      case '剧集':
+      case '视频':
         key = selected ? 'ui_nav_1' : 'ui_nav_0';
         break;
       case '小说':
@@ -292,7 +292,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         )
         .toList();
     final showWatchTogetherFab =
-        _selectedTab == '剧集' &&
+        _selectedTab == '视频' &&
         (!_modulesLoaded || _modules['watch_together'] != false);
     final content = Stack(
       children: [
