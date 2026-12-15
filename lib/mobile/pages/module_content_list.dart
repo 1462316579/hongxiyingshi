@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/api/mobile_api.dart';
+import '../core/filter_options.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/paged.dart';
 import '../theme/glass_theme.dart';
