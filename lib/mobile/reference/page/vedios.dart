@@ -459,19 +459,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _tabIndicatorPosition = rounded;
       });
     });
-    _listenPipState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _loadSkipSettings();
       _fetchVideoDetail();
-      _checkDownloadedEpisodes();
-      Future<void>.delayed(const Duration(milliseconds: 1200), () {
-        if (mounted) _fetchAverageScore();
-      });
-      Future<void>.delayed(const Duration(seconds: 2), () {
-        if (!mounted) return;
-        AdsManager.instance.maybeShowDetailAd();
-      });
     });
 
     // 初始化动画控制器
@@ -497,27 +487,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       curve: Curves.easeInOut,
     );
 
-    // 非关键初始化延后，避免进页卡顿/平台通道阻塞
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future<void>.delayed(const Duration(milliseconds: 1500), () async {
-        if (!mounted) return;
-        try {
-          await _initBrightness();
-        } catch (_) {}
-        if (!mounted) return;
-        try {
-          _initVolumeController();
-        } catch (_) {}
-        if (!mounted) return;
-        try {
-          _initBatteryAndTime();
-        } catch (_) {}
-      });
-    });
-    // 观看人数延后获取（详情加载后也会触发一次）；避免进页并发
-    _watchingTimer = Timer.periodic(const Duration(minutes: 4), (_) {
-      if (mounted) _fetchWatchingCount();
-    });
+    // 详情页已移除顶部播放器，跳过播放器/亮度/音量/电量等重初始化，避免卡顿。
   }
 
   void _checkDownloadedEpisodes() {
