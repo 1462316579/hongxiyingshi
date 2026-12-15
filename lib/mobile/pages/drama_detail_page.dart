@@ -769,7 +769,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     _isPlaying = false;
     if (old != null) {
       _saveWatchProgress(old);
-      await old.dispose();
+      await old.disposeSafely();
     }
     if (!widget.isActive || !mounted) return;
     final sources = widget.detail.playSources;
@@ -947,21 +947,10 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         fit: StackFit.expand,
         children: [
           if (_controller != null && _controller!.value.isInitialized)
-            Center(
-              child: SizedBox.expand(
-                child: FittedBox(
-                  fit: _controller!.value.aspectRatio >= 1
-                      ? BoxFit.contain
-                      : BoxFit.cover,
-                  child: SizedBox(
-                    width: _controller!.value.size.width,
-                    height: _controller!.value.size.height,
-                    child: _controller!.buildView(
-                      fit: _controller!.value.aspectRatio >= 1 ? BoxFit.contain : BoxFit.cover,
-                      aspectRatio: _controller!.value.aspectRatio,
-                    ),
-                  ),
-                ),
+            Positioned.fill(
+              child: _controller!.buildView(
+                fit: _controller!.value.aspectRatio >= 1 ? BoxFit.contain : BoxFit.cover,
+                aspectRatio: _controller!.value.aspectRatio,
               ),
             )
           else
