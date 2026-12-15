@@ -419,7 +419,7 @@ class _DramaEpisodeView extends StatefulWidget {
 }
 
 class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
-  VideoPlayerController? _controller;
+  VlcVideoController? _controller;
   int _playGeneration = 0;
   bool _loading = false;
   String? _error;
@@ -797,32 +797,34 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         });
         return;
       }
-      final controller = VideoPlayerController.networkUrl(
-        Uri.parse(resolvedUrl),
-        httpHeaders: {
-          if (source.referer.isNotEmpty) 'Referer': source.referer,
-          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
-        },
-      );
+      final controller = VlcVideoController();
       try {
-        await controller.initialize();
+        await controller.open(
+          resolvedUrl,
+          headers: {
+            if (source.referer.isNotEmpty) 'Referer': source.referer,
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
+          },
+          play: false,
+        );
       } catch (_) {
-        await controller.dispose();
+        await controller.disposeSafely();
         rethrow;
       }
       if (!mounted || generation != _playGeneration) {
-        await controller.dispose();
+        await controller.disposeSafely();
         return;
       }
-      controller.setLooping(false);
       controller.addListener(() => _onChanged(controller));
       setState(() {
         _controller = controller;
         _loading = false;
-        _isPlaying = true;
+        _isPlaying = false;
         _userPaused = false;
       });
-      await controller.play();
+      if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
+        try { await controller.play(); } catch (_) {}
+      }
       await controller.setPlaybackSpeed(_speed.currentSpeed);
       final seekTo = widget.initialPositionSeconds;
       if (seekTo > 0) {
@@ -846,7 +848,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       final failedController = _controller;
       _controller = null;
       _isPlaying = false;
-      await failedController?.dispose();
+      await failedController?.disposeSafely();
       if (!mounted || generation != _playGeneration) return;
       setState(() {
         _loading = false;
@@ -855,7 +857,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     }
   }
 
-  void _saveWatchProgress([VideoPlayerController? c]) {
+  void _saveWatchProgress([VlcVideoController? c]) {
     final controller = c ?? _controller;
     if (controller == null) return;
     final sources = widget.detail.playSources;
@@ -880,7 +882,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     );
   }
 
-  void _onChanged(VideoPlayerController c) {
+  void _onChanged(VlcVideoController c) {
     if (!mounted || !identical(c, _controller)) return;
     if (c.value.hasError) {
       setState(() {
@@ -954,7 +956,10 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                   child: SizedBox(
                     width: _controller!.value.size.width,
                     height: _controller!.value.size.height,
-                    child: VideoPlayer(_controller!),
+                    child: _controller!.buildView(
+                      fit: _controller!.value.aspectRatio >= 1 ? BoxFit.contain : BoxFit.cover,
+                      aspectRatio: _controller!.value.aspectRatio,
+                    ),
                   ),
                 ),
               ),
@@ -1146,15 +1151,23 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    if (_controller != null && _controller!.value.isInitialized)
-                      VideoProgressIndicator(
-                        _controller!,
-                        allowScrubbing: true,
-                        padding: EdgeInsets.zero,
-                        colors: const VideoProgressColors(
-                          playedColor: Colors.white,
-                          bufferedColor: Colors.white38,
-                          backgroundColor: Colors.white24,
+                    if (_controller != null && _controller!.value.duration.inMilliseconds > 0)
+                      SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                          padding: EdgeInsets.zero,
+                        ),
+                        child: Slider(
+                          value: _controller!.value.position.inMilliseconds
+                              .clamp(0, _controller!.value.duration.inMilliseconds)
+                              .toDouble(),
+                          min: 0,
+                          max: _controller!.value.duration.inMilliseconds.toDouble(),
+                          activeColor: Colors.white,
+                          inactiveColor: Colors.white24,
+                          onChanged: (v) => _controller!.seekTo(Duration(milliseconds: v.toInt())),
                         ),
                       )
                     else

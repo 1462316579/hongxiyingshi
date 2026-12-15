@@ -15,6 +15,7 @@ class PlayerValue {
   final double playbackSpeed;
   final double volume;
   final bool isBuffering;
+  final bool isCompleted;
 
   const PlayerValue({
     this.isInitialized = false,
@@ -27,6 +28,7 @@ class PlayerValue {
     this.playbackSpeed = 1.0,
     this.volume = 100.0,
     this.isBuffering = false,
+    this.isCompleted = false,
   });
 
   PlayerValue copyWith({
@@ -41,6 +43,7 @@ class PlayerValue {
     double? playbackSpeed,
     double? volume,
     bool? isBuffering,
+    bool? isCompleted,
   }) {
     return PlayerValue(
       isInitialized: isInitialized ?? this.isInitialized,
@@ -55,6 +58,7 @@ class PlayerValue {
       playbackSpeed: playbackSpeed ?? this.playbackSpeed,
       volume: volume ?? this.volume,
       isBuffering: isBuffering ?? this.isBuffering,
+      isCompleted: isCompleted ?? this.isCompleted,
     );
   }
 }
@@ -157,6 +161,8 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
         v.state == VlcPlaybackState.playing ||
         v.state == VlcPlaybackState.paused ||
         v.state == VlcPlaybackState.buffering;
+    final completed = v.state == VlcPlaybackState.ended ||
+        (v.duration > Duration.zero && v.position >= v.duration - const Duration(milliseconds: 300));
     value = value.copyWith(
       isInitialized: initialized,
       position: v.position,
@@ -169,6 +175,7 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
       playbackSpeed: v.playbackSpeed,
       volume: v.volume.toDouble().clamp(0, 100),
       isBuffering: v.isBuffering,
+      isCompleted: completed,
     );
   }
 
@@ -202,6 +209,10 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     if (_disposed) return;
     await _vlc?.setPlaybackSpeed(speed);
     value = value.copyWith(playbackSpeed: speed);
+  }
+
+  Future<void> setLooping(bool looping) async {
+    // vlc_player wrapper: looping not wired; keep API compatibility.
   }
 
   Future<void> setVolume(double volume) async {

@@ -1568,15 +1568,23 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    if (_controller != null && _controller!.value.isInitialized)
-                      VideoProgressIndicator(
-                        _controller!,
-                        allowScrubbing: true,
-                        padding: EdgeInsets.zero,
-                        colors: const VideoProgressColors(
-                          playedColor: Colors.white,
-                          bufferedColor: Colors.white38,
-                          backgroundColor: Colors.white24,
+                    if (_controller != null && _controller!.value.duration.inMilliseconds > 0)
+                      SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                          padding: EdgeInsets.zero,
+                        ),
+                        child: Slider(
+                          value: _controller!.value.position.inMilliseconds
+                              .clamp(0, _controller!.value.duration.inMilliseconds)
+                              .toDouble(),
+                          min: 0,
+                          max: _controller!.value.duration.inMilliseconds.toDouble(),
+                          activeColor: Colors.white,
+                          inactiveColor: Colors.white24,
+                          onChanged: (v) => _controller!.seekTo(Duration(milliseconds: v.toInt())),
                         ),
                       )
                     else
