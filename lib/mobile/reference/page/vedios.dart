@@ -1235,6 +1235,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       rawUrl: _currentRawUrl,
       headers: _currentHeaders,
       customSeekSeconds: _videoPlayerController?.value.position.inSeconds ?? 0,
+      autoPlay: true,
     );
   }
 
@@ -1433,6 +1434,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         episodeIndex: episodeIndex,
         playFromIndex: playFromIndex,
         headers: headers,
+        autoPlay: true,
       );
       _syncPlayerLoadingFlag();
     } catch (e) {
@@ -1454,6 +1456,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     int? playFromIndex,
     int? customSeekSeconds,
     Map<String, String>? headers,
+    bool autoPlay = false,
   }) async {
     // 防止重复初始化同一个URL；出错后的“重试”必须允许再次初始化同一地址
     if (_isPlayerInitializing ||
@@ -1711,8 +1714,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _videoPlayerController!.value.isInitialized) {
         await _videoPlayerController!.seekTo(Duration(seconds: targetSeconds));
       }
-      await _videoPlayerController?.play();
-      if (mounted) setState(() => _isPlaying = true);
+      if (autoPlay) {
+        await _videoPlayerController?.play();
+        if (mounted) setState(() => _isPlaying = true);
+      } else {
+        if (mounted) setState(() => _isPlaying = false);
+      }
       // ========== END ==========
 
       // 标记初始化成功
