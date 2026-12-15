@@ -2937,10 +2937,12 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
   }
 
   Future<void> _fetchWatchingCount() async {
-    if (_videoDetail == null) return;
-    final vodId = _videoDetail?['vod_id'];
-    if (vodId == null) return;
+    if (_watchingCountInFlight) return;
+    _watchingCountInFlight = true;
     try {
+      if (_videoDetail == null) return;
+      final vodId = _videoDetail?['vod_id'];
+      if (vodId == null) return;
       final count = await _apiManager.getWatchingCount(
         int.tryParse(vodId.toString()) ?? 0,
       );
@@ -2952,6 +2954,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
       }
     } catch (e) {
       appLog('watching_count接口异常: $e');
+    } finally {
+      _watchingCountInFlight = false;
     }
   }
 

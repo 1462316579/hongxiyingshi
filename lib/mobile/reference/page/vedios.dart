@@ -124,6 +124,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   // 视频详情数据1
   Map<String, dynamic>? _videoDetail;
   bool _isLoading = true;
+  bool _detailFetchInFlight = false;
+  bool _watchingCountInFlight = false;
   String? _errorMessage;
 
   // 视频播放器相关1
@@ -1005,6 +1007,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _isLoading = false;
         });
       }
+    } finally {
+      _detailFetchInFlight = false;
     }
   }
 
