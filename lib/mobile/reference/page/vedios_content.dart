@@ -354,13 +354,9 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            (_watchingCount != null && _watchingCount! > 0)
-                                ? '$_watchingCount 人在看'
-                                : (content.isNotEmpty
-                                      ? content
-                                            .replaceAll(RegExp(r'<[^>]*>'), '')
-                                            .trim()
-                                      : (year.isNotEmpty ? year : '精彩内容持续更新')),
+                            content.isNotEmpty
+                                ? content.replaceAll(RegExp(r'<[^>]*>'), '').trim()
+                                : (year.isNotEmpty ? year : '精彩内容持续更新'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 12, color: textSub),
@@ -1079,34 +1075,6 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                               color: Colors.white,
                               size: 20,
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // 评分
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 2,
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          '评分：',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
-                        Icon(AppIcons.star, color: Color(0xFFF2C6B4), size: 18),
-                        SizedBox(width: 4),
-                        Text(
-                          score != null ? score.toStringAsFixed(1) : '-',
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
