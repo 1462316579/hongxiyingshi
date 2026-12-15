@@ -1646,16 +1646,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       setState(() {
         _isPlayerInitializing = false;
         _isLoading = false;
-        _isPlaying = true;
+        _isPlaying = false; // 不自动播放，等待用户点击
         _videoProgress = 0.0;
         _videoStarted = false;
         _danmakuRunning = false;
       });
-      if (!isDesktopPlatform) {
-        try {
-          WakelockPlus.enable();
-        } catch (_) {}
-      }
 
       // 重置弹幕状态（弹幕在视频真正开始播放后再加载）
       if (_danmakuController != null) {
@@ -1720,6 +1715,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       }
       if (autoPlay) {
         await _videoPlayerController?.play();
+        if (!isDesktopPlatform) {
+          try { WakelockPlus.enable(); } catch (_) {}
+        }
         if (mounted) setState(() => _isPlaying = true);
       } else {
         if (mounted) setState(() => _isPlaying = false);
