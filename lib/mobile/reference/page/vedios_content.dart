@@ -236,11 +236,100 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
               color: cardBg.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3)),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text('播放源', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
+                    const Spacer(),
+                    Text('共${_currentPlayFromIndex < _playUrlsList.length ? _playUrlsList[_currentPlayFromIndex].length : 0}集',
+                        style: TextStyle(fontSize: 12, color: textSub)),
+                  ],
                 ),
+                const SizedBox(height: 12),
+                if (_playFromList.isEmpty)
+                  Text('暂无播放源', style: TextStyle(fontSize: 13, color: textSub))
+                else
+                  SizedBox(
+                    height: 38,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _playFromList.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      itemBuilder: (context, idx) {
+                        final selected = idx == _currentPlayFromIndex;
+                        return GestureDetector(
+                          onTap: () { if (!selected) _switchPlayFrom(idx); },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: selected ? const Color(0xFFEAF7F1) : const Color(0xFFF3F5F8),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: selected ? const Color(0xFF2FA36B) : Colors.transparent),
+                            ),
+                            child: Text(
+                              _playFromList[idx],
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                                color: selected ? const Color(0xFF2FA36B) : textMain,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                if (_currentPlayFromIndex < _playUrlsList.length && _playUrlsList[_currentPlayFromIndex].isNotEmpty)
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: List.generate(_playUrlsList[_currentPlayFromIndex].length, (i) {
+                      final ep = _playUrlsList[_currentPlayFromIndex][i];
+                      final selected = i == _currentEpisodeIndex;
+                      final name = (ep['name'] ?? '第${i + 1}集').toString();
+                      return GestureDetector(
+                        onTap: () => _switchEpisode(i),
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 72),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: selected ? const Color(0xFFEAF7F1) : const Color(0xFFF7F8FA),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: selected ? const Color(0xFF2FA36B) : const Color(0xFFE9EBEF)),
+                          ),
+                          child: Text(
+                            name,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: selected ? const Color(0xFF2FA36B) : textMain,
+                              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  )
+                else
+                  Text('暂无选集', style: TextStyle(fontSize: 13, color: textSub)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: cardBg.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3)),
               ],
             ),
             child: Column(
