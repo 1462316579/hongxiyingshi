@@ -888,10 +888,9 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       setState(() {
         _controller = controller;
         _videoLoading = false;
-        _isPlaying = true;
-        _userPaused = false;
+        _isPlaying = false;
+        _userPaused = true; // 进入/切换不自动播放，避免卡死；用户手动点击播放
       });
-      await controller.play();
       await controller.setPlaybackSpeed(_speed.currentSpeed);
       final seekTo = widget.initialPositionSeconds;
       if (seekTo > 0) {
