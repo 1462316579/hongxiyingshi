@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:video_player/video_player.dart';
+import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/api/mobile_api.dart';
 import '../reference/services/download_manager.dart';
@@ -764,7 +764,7 @@ class _DramaFeedCard extends StatefulWidget {
 }
 
 class _DramaFeedCardState extends State<_DramaFeedCard> {
-  VideoPlayerController? _controller;
+  VlcVideoController? _controller;
   int _playGeneration = 0;
   bool _videoLoading = false;
   String? _videoError;
@@ -836,7 +836,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     _isPlaying = false;
     if (oldController != null) {
       _saveWatchProgress(oldController);
-      await oldController.dispose();
+      await oldController.disposeSafely();
     }
     if (!widget.isActive || !mounted) return;
     final detail = widget.detail;
@@ -866,21 +866,22 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         });
         return;
       }
-      final controller = VideoPlayerController.networkUrl(
-        Uri.parse(resolvedUrl),
-        httpHeaders: {
-          if (source.referer.isNotEmpty) 'Referer': source.referer,
-          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
-        },
-      );
+      final controller = VlcVideoController();
       try {
-        await controller.initialize();
+        await controller.open(
+          resolvedUrl,
+          headers: {
+            if (source.referer.isNotEmpty) 'Referer': source.referer,
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
+          },
+          play: false,
+        );
       } catch (_) {
-        await controller.dispose();
+        await controller.disposeSafely();
         rethrow;
       }
       if (!mounted || generation != _playGeneration) {
-        await controller.dispose();
+        await controller.disposeSafely();
         return;
       }
       controller.setLooping(false);
@@ -914,7 +915,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       final failedController = _controller;
       _controller = null;
       _isPlaying = false;
-      await failedController?.dispose();
+      await failedController?.disposeSafely();
       if (!mounted || generation != _playGeneration) return;
       setState(() {
         _videoLoading = false;
@@ -923,7 +924,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     }
   }
 
-  void _saveWatchProgress([VideoPlayerController? c]) {
+  void _saveWatchProgress([VlcVideoController? c]) {
     final controller = c ?? _controller;
     final detail = widget.detail;
     if (controller == null || detail == null || detail.playSources.isEmpty)
@@ -958,7 +959,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     );
   }
 
-  void _onVideoChanged(VideoPlayerController controller) {
+  void _onVideoChanged(VlcVideoController controller) {
     if (!mounted || !identical(controller, _controller)) return;
     if (controller.value.hasError) {
       setState(() {
@@ -1375,22 +1376,13 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 errorWidget: (_, __, ___) => const SizedBox.shrink(),
               ),
             ),
-          if (_controller != null &&
-              _controller!.value.isInitialized &&
-              (_controller!.value.isPlaying ||
-                  _controller!.value.position.inMilliseconds > 0))
-            Center(
-              child: SizedBox.expand(
-                child: FittedBox(
-                  fit: _controller!.value.aspectRatio >= 1
-                      ? BoxFit.contain
-                      : BoxFit.cover,
-                  child: SizedBox(
-                    width: _controller!.value.size.width,
-                    height: _controller!.value.size.height,
-                    child: VideoPlayer(_controller!),
-                  ),
-                ),
+          if (_controller != null && _controller!.value.isInitialized)
+            Positioned.fill(
+              child: _controller!.buildView(
+                fit: _controller!.value.aspectRatio >= 1
+                    ? BoxFit.contain
+                    : BoxFit.cover,
+                aspectRatio: _controller!.value.aspectRatio,
               ),
             ),
           if (_controller == null || !_controller!.value.isInitialized)
