@@ -486,12 +486,7 @@ class _ModuleContentListState extends State<ModuleContentList>
     final showYear = (_extendOptions['year'] ?? const <String>[]).isNotEmpty;
     final showLang = (_extendOptions['lang'] ?? const <String>[]).isNotEmpty;
 
-    const comicSorts = <String, String>{
-      'new': '最新',
-      'hot': '最热',
-      'score': '高分',
-      'comments': '评论最多',
-    };
+    const comicSorts = kVodSortOptionMap;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 0, 4),
@@ -541,18 +536,11 @@ class _ModuleContentListState extends State<ModuleContentList>
                   _load(refresh: true);
                 })
             else ...[
-              tag('最新', _selectedSort == 'new', () {
-                setState(() => _selectedSort = 'new');
-                _load(refresh: true);
-              }),
-              tag('最热', _selectedSort == 'hot', () {
-                setState(() => _selectedSort = 'hot');
-                _load(refresh: true);
-              }),
-              tag('高分', _selectedSort == 'score', () {
-                setState(() => _selectedSort = 'score');
-                _load(refresh: true);
-              }),
+              for (final e in kVodSortOptionMap.entries)
+                tag(e.value, _selectedSort == e.key, () {
+                  setState(() => _selectedSort = e.key);
+                  _load(refresh: true);
+                }),
             ],
           ]),
         ],

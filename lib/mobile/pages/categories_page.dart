@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_config.dart';
+import '../core/filter_options.dart';
 import '../core/api/mobile_api.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
@@ -261,12 +262,7 @@ class _CategoriesPageState extends State<CategoriesPage>
   Widget _buildExtendSelector() {
     if (_selected?.mid == AppConfig.dramaMid) return const SizedBox.shrink();
 
-    const sorts = <(String, String)>[
-      ('new', '最新'),
-      ('hot', '最热'),
-      ('score', '高分'),
-      ('comments', '评论最多'),
-    ];
+    const sorts = kVodSortOptions;
 
     bool chipActive(String selected, String value) =>
         selected == value && value != '全部';

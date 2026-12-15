@@ -15,17 +15,17 @@ class _Filters {
   String year = '';
   String lang = '';
   String className = '';
-  String sort = '';
+  String sort = 'new';
 
   bool get isEmpty =>
       area.isEmpty &&
       year.isEmpty &&
       lang.isEmpty &&
       className.isEmpty &&
-      sort.isEmpty;
+      (sort.isEmpty || sort == 'new');
 
   int get activeCount =>
-      [area, year, lang, className, sort].where((e) => e.isNotEmpty).length;
+      [area, year, lang, className, sort == 'new' ? '' : sort].where((e) => e.isNotEmpty).length;
 
   _Filters copy() {
     return _Filters()
@@ -67,12 +67,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
   Map<String, List<String>> _options = const {};
   bool _optionsLoaded = false;
 
-  static const _sortOptions = <String, String>{
-    '': '最新',
-    'hot': '最热',
-    'score': '评分',
-    'comments': '评论',
-  };
+  static const _sortOptions = kVodSortOptionMap;
 
   @override
   void initState() {
@@ -202,7 +197,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                             ..year = ''
                             ..lang = ''
                             ..className = ''
-                            ..sort = '',
+                            ..sort = 'new',
                         );
                       },
                       child: const Text('重置'),
@@ -217,7 +212,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
                         _sortOptions.entries
                             .map((e) => MapEntry(e.key, e.value))
                             .toList(),
-                        draft.sort,
+                        draft.sort.isEmpty ? 'new' : draft.sort,
                         (value) => setSheetState(() => draft.sort = value),
                       ),
                       if (_options['class']?.isNotEmpty ?? false)
