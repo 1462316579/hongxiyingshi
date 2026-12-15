@@ -1023,22 +1023,22 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     // 兼容旧 MacCMS 平铺字段
     final String playFrom = (_videoDetail!['vod_play_from'] ?? '').toString();
     if (playFrom.isNotEmpty) {
-      _playFromList = playFrom.split('$$$');
+      _playFromList = playFrom.split(r'$$$');
     }
 
     final String playUrl = (_videoDetail!['vod_play_url'] ?? '').toString();
     if (playUrl.isNotEmpty) {
-      final List<String> playUrlsBySource = playUrl.split('$$$');
+      final List<String> playUrlsBySource = playUrl.split(r'$$$');
       for (var i = 0; i < playUrlsBySource.length; i++) {
         final String sourceUrl = playUrlsBySource[i];
         final List<Map<String, String>> episodes = [];
         final List<String> episodeItems = sourceUrl.split('#');
         for (var episodeItem in episodeItems) {
-          final List<String> parts = episodeItem.split('$');
+          final List<String> parts = episodeItem.split(r'$');
           if (parts.length >= 2) {
             episodes.add({
               'name': parts[0],
-              'url': parts.sublist(1).join('$').replaceAll(r'\/', '/'),
+              'url': parts.sublist(1).join(r'$').replaceAll(r'\/', '/'),
             });
           }
         }
