@@ -890,8 +890,14 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         _controller = controller;
         _videoLoading = false;
         _isPlaying = false;
-        _userPaused = true; // 进入/切换不自动播放，避免卡死；用户手动点击播放
+        _userPaused = false;
       });
+      // 自动播放（短剧）；仅在当前卡片仍激活时播放，避免切换后抢占。
+      if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
+        try {
+          await controller.play();
+        } catch (_) {}
+      }
       await controller.setPlaybackSpeed(_speed.currentSpeed);
       final seekTo = widget.initialPositionSeconds;
       if (seekTo > 0) {
