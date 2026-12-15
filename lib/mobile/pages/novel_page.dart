@@ -1289,14 +1289,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   static String _applyFirstLineIndent(String text) {
     if (text.isEmpty) return text;
-    final lines = text.split('\n');
+    final normalized = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    final rawLines = normalized.split('\n');
     final out = <String>[];
-    for (final line in lines) {
-      if (line.trim().isEmpty) {
-        continue; // 压缩空行，避免段落间距过大
+    for (final rawLine in rawLines) {
+      if (rawLine.trim().isEmpty) continue;
+      // 有些源把段落缩进写在同一行里（如“...。　　下一段...”），这里补充分段。
+      final parts = rawLine.split(RegExp(r'(?<=[^\s])(?:\u3000{1,2}|\s{2,})(?=\S)'));
+      for (final part in parts) {
+        final stripped = part.replaceFirst(RegExp(r'^[\s\u3000]+'), '').trimRight();
+        if (stripped.isEmpty) continue;
+        out.add('\u3000\u3000$stripped');
       }
-      final stripped = line.replaceFirst(RegExp(r'^[\s\u3000]+'), '');
-      out.add('\u3000\u3000$stripped');
     }
     return out.join('\n').trim();
   }
@@ -2485,7 +2489,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       (_flatPages.length - 1).clamp(0, 999999),
                     ),
                     pageViewMode: PageViewMode.single,
-                    drawShadow: true,
+                    drawShadow: false,
                     showPageEdges: false,
                     showCenterShadow: false,
                     pageBackgroundColor: _bgColor(context),
