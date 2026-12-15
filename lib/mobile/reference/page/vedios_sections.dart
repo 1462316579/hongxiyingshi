@@ -2027,6 +2027,10 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
       child: Row(
         children: [
           _buildTabButton('详情', 0),
+          SizedBox(width: 12),
+          _buildTabButton(_commentTotal > 0 ? '评论 $_commentTotal' : '评论', 1),
+          SizedBox(width: 12),
+          _buildTabButton(_reviewTotal > 0 ? '影评 $_reviewTotal' : '影评', 2),
           Spacer(),
           // 右侧弹幕输入框+开关始终显示
           Align(

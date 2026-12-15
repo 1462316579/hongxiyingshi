@@ -9,42 +9,41 @@ class VideoBlurbDetailPage extends StatelessWidget {
     required this.title,
     required this.blurb,
   });
-  //101
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC);
+    final fg = Theme.of(context).colorScheme.onSurface;
+    final text = blurb
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</p\s*>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<[^>]+>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .trim();
+    final safeText = text.length > 8000 ? '${text.substring(0, 8000)}...' : (text.isEmpty ? '暂无简介' : text);
     return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF1A1C24)
-          : const Color(0xFFF8F9FC),
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF1A1C24)
-            : const Color(0xFFF8F9FC),
+        backgroundColor: bg,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(
-            AppIcons.back,
-            color: Theme.of(context).colorScheme.onSurface,
-            size: 22,
-          ),
+          icon: Icon(AppIcons.back, color: fg, size: 22),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 18,
-          ),
-        ),
+        title: Text('简介', style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w600)),
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.0),
-        child: Text(
-          blurb,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 14,
-            height: 1.5,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: SelectableText(
+            safeText,
+            style: TextStyle(color: fg, fontSize: 14, height: 1.7),
           ),
         ),
       ),

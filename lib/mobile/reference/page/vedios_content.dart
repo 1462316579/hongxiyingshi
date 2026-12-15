@@ -14,31 +14,83 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                     child: CircularProgressIndicator(strokeWidth: 2.2),
                   ),
                 )
-              : NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    if (!_showRecommendations &&
-                        n.metrics.maxScrollExtent > 0 &&
-                        n.metrics.pixels >= n.metrics.maxScrollExtent - 300) {
-                      setState(() => _showRecommendations = true);
-                    }
-                    return false;
+              : PageView(
+                  controller: _pageController,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _currentTab = index == 0
+                          ? '详情'
+                          : (index == 1 ? '评论' : '影评');
+                      _tabIndicatorPosition = index.toDouble();
+                      _builtTabs.add(index);
+                      if (_currentTab == '评论' &&
+                          _commentList.isEmpty &&
+                          !_isLoadingComments) {
+                        _fetchComments();
+                      }
+                      if (_currentTab == '影评') {
+                        _fetchScoreDetails();
+                        _fetchScoreReviews();
+                      }
+                    });
                   },
-                  child: SingleChildScrollView(
-                    controller: _mainScrollController,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AdsManager.instance.bannerAdWidget(
-                          enabled: AdsConfig.adDetailBannerEnabled,
-                        ), // 播放器下面SDK广告位
-                        _buildVideoInfo(),
-                        if (_showRecommendations)
-                          _buildRelatedVideos()
-                        else
-                          const SizedBox(height: 24),
-                      ],
+                  children: [
+                    NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        if (!_showRecommendations &&
+                            n.metrics.maxScrollExtent > 0 &&
+                            n.metrics.pixels >=
+                                n.metrics.maxScrollExtent - 300) {
+                          setState(() => _showRecommendations = true);
+                        }
+                        return false;
+                      },
+                      child: SingleChildScrollView(
+                        controller: _mainScrollController,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AdsManager.instance.bannerAdWidget(
+                              enabled: AdsConfig.adDetailBannerEnabled,
+                            ), // 播放器下面SDK广告位
+                            _buildVideoInfo(),
+                            if (_showRecommendations)
+                              _buildRelatedVideos()
+                            else
+                              const SizedBox(height: 24),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    _builtTabs.contains(1)
+                        ? Column(
+                            children: [
+                              CustomAdWidget(
+                                position: 5,
+                                height: 80,
+                                margin: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                              ),
+                              AdsManager.instance.bannerAdWidget(
+                                enabled: AdsConfig.adDetailBannerEnabled,
+                              ),
+                              Expanded(child: _buildComments()),
+                            ],
+                          )
+                        : const SizedBox.shrink(),
+                    _builtTabs.contains(2)
+                        ? Column(
+                            children: [
+                              AdsManager.instance.bannerAdWidget(
+                                enabled: AdsConfig.adDetailBannerEnabled,
+                              ),
+                              Expanded(child: _buildReviews()),
+                            ],
+                          )
+                        : const SizedBox.shrink(),
+                  ],
                 ),
         ),
       ],
@@ -301,13 +353,36 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            content.isNotEmpty
-                                ? content.replaceAll(RegExp(r'<[^>]*>'), '').trim()
-                                : (year.isNotEmpty ? year : '精彩内容持续更新'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: textSub),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              final text = content.isNotEmpty
+                                  ? content
+                                  : (year.isNotEmpty ? year : '精彩内容持续更新');
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => VideoBlurbDetailPage(
+                                    title: title,
+                                    blurb: text,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    content.isNotEmpty
+                                        ? content.replaceAll(RegExp(r'<[^>]*>'), '').trim()
+                                        : (year.isNotEmpty ? year : '精彩内容持续更新'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 12, color: textSub),
+                                  ),
+                                ),
+                                Icon(Icons.chevron_right, size: 16, color: textSub),
+                              ],
+                            ),
                           ),
                         ],
                       ),
