@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'detail_page.dart';
+
 class PlayerPage extends StatelessWidget {
   const PlayerPage({
     super.key,
@@ -17,10 +19,5 @@ class PlayerPage extends StatelessWidget {
   final int? initialPositionSeconds;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('播放')),
-      body: const Center(child: Text('视频详情页已移除')),
-    );
-  }
+  Widget build(BuildContext context) => DetailPage(vodId: vodId);
 }
