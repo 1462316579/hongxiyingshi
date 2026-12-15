@@ -931,10 +931,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       });
 
       // 获取视频详情数据（加总超时，避免请求悬挂导致页面一直 loading）
-      final dynamic result = await MobileApi.instance
+      final typedDetail = await MobileApi.instance
           .fetchDetail(widget.vodId)
-          .then((detail) => detail.raw)
           .timeout(const Duration(seconds: 20));
+      final dynamic result = typedDetail.raw;
 
       if (!mounted) return;
 
@@ -1016,43 +1016,67 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   void _parsePlaySources() {
     if (_videoDetail == null || !mounted) return;
 
-    // 解析播放源
+    _playFromList = [];
+    _playUrlsList = [];
+    _maxEpisodes = 0;
+
+    // 兼容旧 MacCMS 平铺字段
     final String playFrom = (_videoDetail!['vod_play_from'] ?? '').toString();
     if (playFrom.isNotEmpty) {
-      _playFromList = playFrom.split('\$\$\$');
+      _playFromList = playFrom.split('$$$');
     }
 
-    // 解析播放地址
     final String playUrl = (_videoDetail!['vod_play_url'] ?? '').toString();
     if (playUrl.isNotEmpty) {
-      // 分割不同播放源的地址
-      final List<String> playUrlsBySource = playUrl.split('\$\$\$');
-
-      _playUrlsList = [];
-      _maxEpisodes = 0; // Reset max episodes
-
-      // 处理每个播放源的地址
+      final List<String> playUrlsBySource = playUrl.split('$$$');
       for (var i = 0; i < playUrlsBySource.length; i++) {
         final String sourceUrl = playUrlsBySource[i];
         final List<Map<String, String>> episodes = [];
-
-        // 分割每一集
         final List<String> episodeItems = sourceUrl.split('#');
-
         for (var episodeItem in episodeItems) {
-          // 分割集数名称和URL
-          final List<String> parts = episodeItem.split('\$');
-          if (parts.length == 2) {
+          final List<String> parts = episodeItem.split('$');
+          if (parts.length >= 2) {
             episodes.add({
               'name': parts[0],
-              'url': parts[1].replaceAll(r'\/', '/'),
+              'url': parts.sublist(1).join('$').replaceAll(r'\/', '/'),
             });
           }
         }
         _playUrlsList.add(episodes);
-        // Update max episodes count
-        if (episodes.length > _maxEpisodes) {
-          _maxEpisodes = episodes.length;
+        if (episodes.length > _maxEpisodes) _maxEpisodes = episodes.length;
+      }
+    }
+
+    // 兜底：新 API 返回 play_list / player_list（结构化 episodes）
+    if (_playFromList.isEmpty || _playUrlsList.isEmpty) {
+      final dynamic playListRaw = _videoDetail!['play_list'] ?? _videoDetail!['player_list'];
+      if (playListRaw is List) {
+        final froms = <String>[];
+        final lists = <List<Map<String, String>>>[];
+        for (final item in playListRaw) {
+          if (item is! Map) continue;
+          final map = Map<String, dynamic>.from(item);
+          final name = (map['show'] ?? map['source'] ?? map['player'] ?? '线路').toString();
+          final epsRaw = map['episodes'];
+          final eps = <Map<String, String>>[];
+          if (epsRaw is List) {
+            for (final ep in epsRaw) {
+              if (ep is! Map) continue;
+              final em = Map<String, dynamic>.from(ep);
+              final epName = (em['name'] ?? em['title'] ?? '').toString();
+              final epUrl = (em['url'] ?? '').toString().replaceAll(r'\/', '/').trim();
+              if (epUrl.isEmpty) continue;
+              eps.add({'name': epName.isEmpty ? '第${eps.length + 1}集' : epName, 'url': epUrl});
+            }
+          }
+          if (eps.isEmpty) continue;
+          froms.add(name);
+          lists.add(eps);
+          if (eps.length > _maxEpisodes) _maxEpisodes = eps.length;
+        }
+        if (froms.isNotEmpty && lists.isNotEmpty) {
+          _playFromList = froms;
+          _playUrlsList = lists;
         }
       }
     }
@@ -1062,11 +1086,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   /// 解析player_list
   void _parsePlayerList() {
-    final playerList = _videoDetail?['player_list'];
+    _playerMap.clear();
+    final playerList = _videoDetail?['player_list'] ?? _videoDetail?['play_list'];
     if (playerList is List) {
       for (var item in playerList) {
-        if (item is Map<String, dynamic> && item['player'] != null) {
-          _playerMap[item['player']] = item;
+        if (item is Map) {
+          final map = Map<String, dynamic>.from(item);
+          final key = (map['player'] ?? map['source'] ?? map['show'] ?? '').toString();
+          if (key.isNotEmpty) {
+            _playerMap[key] = map;
+          }
         }
       }
     }
