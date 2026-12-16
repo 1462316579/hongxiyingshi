@@ -1483,7 +1483,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                       _controller == null ||
                       !_controller!.value.isInitialized ||
                       (_controller?.value.isBuffering ?? false))
-                  ? const CircularProgressIndicator(color: Colors.white)
+                  ? const AppLoadingGif(size: 56)
                   : Container(
                       width: 64,
                       height: 64,
