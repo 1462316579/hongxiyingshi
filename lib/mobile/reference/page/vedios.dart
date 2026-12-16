@@ -1127,8 +1127,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
     }
 
-    // 无需云解析且不是明显网页播放页时，直接播放，减少等待。
-    if (!needsParse && isValidPlayUrl(normalized) && !_isHtmlPage(normalized)) {
+    // 无需云解析、无自定义解析接口且不是明显网页播放页时，直接播放，减少等待。
+    if (!needsParse && parseApi.isEmpty && isValidPlayUrl(normalized) && !_isHtmlPage(normalized)) {
       return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
     }
 
