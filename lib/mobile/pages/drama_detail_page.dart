@@ -355,7 +355,19 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
           controller: _pageController,
           scrollDirection: Axis.vertical,
           itemCount: episodes.length,
-          onPageChanged: (i) => setState(() => _activeIndex = i),
+          onPageChanged: (i) {
+            var pos = 0;
+            for (final h in legacy_user.UserStore().watchHistory) {
+              if (h.mid == 13 && h.videoId == widget.vodId.toString() && h.episodeIndex == i) {
+                pos = h.positionSeconds;
+                break;
+              }
+            }
+            setState(() {
+              _activeIndex = i;
+              _currentPositionSeconds = pos;
+            });
+          },
           itemBuilder: (context, index) {
             return _DramaEpisodeView(
               key: ValueKey('ep-${detail.item.id}-${source?.code}-$index'),
@@ -852,24 +864,39 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         try { await controller.play(); } catch (_) {}
       }
       await controller.setPlaybackSpeed(_speed.currentSpeed);
-      final seekTo = widget.initialPositionSeconds;
+      var seekTo = widget.initialPositionSeconds;
+      if (seekTo <= 0) {
+        for (final h in legacy_user.UserStore().watchHistory) {
+          if (h.mid == 13 &&
+              h.videoId == widget.detail.item.id.toString() &&
+              h.episodeIndex == widget.episodeIndex) {
+            if (h.positionSeconds > 0) seekTo = h.positionSeconds;
+            break;
+          }
+        }
+      }
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
+        // play 前 seek 在部分内核无效，补一次
+        try { await controller.play(); } catch (_) {}
+        await controller.seekTo(Duration(seconds: seekTo));
       }
-      unawaited(
-        legacy_user.UserStore().addWatchHistory(
-          legacy_user.WatchHistoryItem(
-            mid: 13,
-            videoId: widget.detail.item.id.toString(),
-            episodeIndex: widget.episodeIndex,
-            positionSeconds: seekTo,
-            playFrom: source.code,
-            timestamp: DateTime.now(),
-            videoTitle: widget.detail.item.name,
-            videoCover: widget.detail.item.pic,
+      if (seekTo > 0) {
+        unawaited(
+          legacy_user.UserStore().addWatchHistory(
+            legacy_user.WatchHistoryItem(
+              mid: 13,
+              videoId: widget.detail.item.id.toString(),
+              episodeIndex: widget.episodeIndex,
+              positionSeconds: seekTo,
+              playFrom: source.code,
+              timestamp: DateTime.now(),
+              videoTitle: widget.detail.item.name,
+              videoCover: widget.detail.item.pic,
+            ),
           ),
-        ),
-      );
+        );
+      }
     } catch (e) {
       final failedController = _controller;
       _controller = null;
@@ -892,6 +919,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     final pos = controller.value.position.inSeconds;
     if (pos == _lastHistorySaveSecond) return;
     _lastHistorySaveSecond = pos;
+    if (pos <= 2) return;
     unawaited(
       legacy_user.UserStore().addWatchHistory(
         legacy_user.WatchHistoryItem(

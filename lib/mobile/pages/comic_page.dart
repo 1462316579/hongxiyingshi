@@ -320,20 +320,7 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
 
   void _openReader(int index) {
     if (index < 0 || index >= _chapters.length) return;
-    unawaited(
-      legacy_user.UserStore().addWatchHistory(
-        legacy_user.WatchHistoryItem(
-          mid: AppConfig.comicMid,
-          videoId: widget.mangaId.toString(),
-          episodeIndex: index,
-          positionSeconds: 0,
-          playFrom: _sources[_sourceIndex].from,
-          timestamp: DateTime.now(),
-          videoTitle: _name,
-          videoCover: _pic,
-        ),
-      ),
-    );
+    // 不在打开时写入 0 页进度，避免覆盖已有阅读进度；阅读器内会按实际进度保存。
     openGlassPage(
       context,
       ComicReaderPage(
@@ -1134,9 +1121,15 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _error = e.toString();
         _loading = false;
       });
+      return;
     }
     final goToEnd = _pendingGoToEnd;
     _pendingGoToEnd = false;
+    // 若已按历史进度恢复到指定页，不要再重置到第 0 页
+    if (!goToEnd && _initialPageApplied) {
+      _saveHistory(page: _verticalIndex);
+      return;
+    }
     _verticalIndex = goToEnd && _images.isNotEmpty ? _images.length - 1 : 0;
     if (generation == _loadGeneration) {
       if (_scrollController.hasClients) {

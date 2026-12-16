@@ -366,6 +366,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   String? _initPlayFrom;
   int? _initPositionSeconds;
   bool _initialHistorySeekDone = false;
+  int _lastSavedHistorySecond = -1;
 
   // 新增：首次播放标志
   bool _isFirstPlay = true;
@@ -451,7 +452,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     } else {
       _initEpisodeIndex = widget.initialEpisodeIndex;
       _initPlayFrom = widget.initialPlayFrom;
-      _initPositionSeconds = widget.initialPositionSeconds;
+      _initPositionSeconds = (widget.initialPositionSeconds != null && widget.initialPositionSeconds! > 0)
+          ? widget.initialPositionSeconds
+          : null;
+      // 传入参数无进度时，回退本地历史（避免旧的 0 秒记录导致从头播）
+      if (_initPositionSeconds == null) {
+        final list = UserStore().watchHistory
+            .where((item) => item.videoId == widget.vodId.toString())
+            .toList();
+        if (list.isNotEmpty && list.first.positionSeconds > 0) {
+          _initPositionSeconds = list.first.positionSeconds;
+          _initEpisodeIndex ??= list.first.episodeIndex;
+          _initPlayFrom ??= list.first.playFrom;
+        }
+      }
     }
     _pageController = PageController(initialPage: _currentTab == '简介' ? 0 : (_currentTab == '评论' ? 1 : 2));
     _tabIndicatorPosition = _currentTab == '简介' ? 0.0 : (_currentTab == '评论' ? 1.0 : 2.0);
@@ -729,6 +743,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _videoProgress = progress.clamp(0.0, 1.0);
           _currentVideoPosition = position.inMilliseconds;
         });
+      }
+      // 周期保存观看进度（防止异常退出丢失）
+      final sec = position.inSeconds;
+      if (sec > 2 && sec % 10 == 0 && sec != _lastSavedHistorySecond) {
+        _lastSavedHistorySecond = sec;
+        _saveWatchHistory();
       }
 
       // ====== 新增：5/8时提前解析下一集 ======

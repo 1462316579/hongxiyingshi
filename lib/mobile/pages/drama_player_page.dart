@@ -1060,7 +1060,8 @@ class _PlayerPageState extends State<DramaPlayerPage> {
     final source = _source;
     final position = controller.value.position;
     final duration = controller.value.duration;
-    if (position.inSeconds <= 2 && duration.inSeconds <= 0) return;
+    // 避免刚打开/未恢复时的 0 秒覆盖历史进度
+    if (position.inSeconds <= 2) return;
 
     _savingHistory = true;
     try {

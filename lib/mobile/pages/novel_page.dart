@@ -338,21 +338,7 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
 
   void _openReader(int index) {
     if (index < 0 || index >= _chapters.length) return;
-    final playFrom = _sources[_sourceIndex].from;
-    unawaited(
-      legacy_user.UserStore().addWatchHistory(
-        legacy_user.WatchHistoryItem(
-          mid: AppConfig.novelMid,
-          videoId: widget.artId.toString(),
-          episodeIndex: index,
-          positionSeconds: 0,
-          playFrom: playFrom,
-          timestamp: DateTime.now(),
-          videoTitle: _name,
-          videoCover: _pic,
-        ),
-      ),
-    );
+    // 不在打开时写入 0 进度，避免覆盖已有阅读进度；阅读器内会按实际进度保存。
     openGlassPage(
       context,
       NovelReaderPage(
@@ -1204,6 +1190,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   void _saveHistory(int index, {double? progress}) {
     if (widget.artId <= 0 || _sources.isEmpty) return;
     final p = (progress ?? _chapterProgress).clamp(0.0, 1.0);
+    // 恢复完成前不要把 0 进度覆盖已有阅读记录
+    if (!_initialProgressApplied && p <= 0.01 && (widget.initialProgress > 0 || _chapterProgress > 0.01)) {
+      return;
+    }
     unawaited(
       legacy_user.UserStore().addWatchHistory(
         legacy_user.WatchHistoryItem(

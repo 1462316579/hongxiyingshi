@@ -988,20 +988,23 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
           }
         } catch (_) {}
       }
-      unawaited(
-        legacy_user.UserStore().addWatchHistory(
-          legacy_user.WatchHistoryItem(
-            mid: 13,
-            videoId: widget.item.id.toString(),
-            episodeIndex: episodeIndex,
-            positionSeconds: seekTo > 0 ? seekTo : 0,
-            playFrom: source.code,
-            timestamp: DateTime.now(),
-            videoTitle: widget.item.name,
-            videoCover: widget.item.pic,
+      // 仅在有明确恢复进度时写入；避免打开即写 0 秒覆盖历史
+      if (seekTo > 0) {
+        unawaited(
+          legacy_user.UserStore().addWatchHistory(
+            legacy_user.WatchHistoryItem(
+              mid: 13,
+              videoId: widget.item.id.toString(),
+              episodeIndex: episodeIndex,
+              positionSeconds: seekTo,
+              playFrom: source.code,
+              timestamp: DateTime.now(),
+              videoTitle: widget.item.name,
+              videoCover: widget.item.pic,
+            ),
           ),
-        ),
-      );
+        );
+      }
     } catch (error) {
       final failedController = _controller;
       _controller = null;
@@ -1034,6 +1037,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     if (pos == _lastHistorySaveSecond) return;
     _lastHistorySaveSecond = pos;
     widget.onPositionChanged?.call(pos);
+    // 避免刚开始播放时 0/1 秒覆盖已有进度
+    if (pos <= 2) return;
     unawaited(
       legacy_user.UserStore().addWatchHistory(
         legacy_user.WatchHistoryItem(
@@ -1048,6 +1053,17 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         ),
       ),
     );
+    // 同步服务端历史（节流）
+    if (pos % 15 == 0) {
+      unawaited(MobileApi.instance.addHistory(
+        vodId: widget.item.id,
+        mid: 13,
+        episodeIndex: ei,
+        progress: pos,
+        duration: controller.value.duration.inSeconds,
+        playSource: source.code,
+      ).catchError((_) {}));
+    }
   }
 
   void _onVideoChanged(VlcVideoController controller) {
