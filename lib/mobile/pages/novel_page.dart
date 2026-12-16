@@ -1295,18 +1295,34 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     return '第$no章 $name';
   }
 
-  static String _applyFirstLineIndent(String text) {
+  static String _applyFirstLineIndent(String text, {String? chapterTitle}) {
     if (text.isEmpty) return text;
-    final normalized = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-    final rawLines = normalized.split('\n');
+    var normalized = text
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n')
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&ensp;', ' ')
+        .replaceAll('&emsp;', ' ');
+
+    // 若正文开头粘了章节标题（同一行），先拆掉标题
+    if (chapterTitle != null && chapterTitle.trim().isNotEmpty) {
+      final t = chapterTitle.trim();
+      final escaped = RegExp.escape(t);
+      normalized = normalized.replaceFirst(RegExp(r'^\s*' + escaped + r'\s*'), '');
+    }
+
+    final rawLines = normalized.split(RegExp(r'\n+'));
     final out = <String>[];
     for (final rawLine in rawLines) {
       if (rawLine.trim().isEmpty) continue;
       // 有些源把段落缩进写在同一行里（如“...。　　下一段...”），这里补充分段。
       final parts = rawLine.split(RegExp(r'(?<=[^\s])(?:\u3000{1,2}|\s{2,})(?=\S)'));
       for (final part in parts) {
-        final stripped = part.replaceFirst(RegExp(r'^[\s\u3000]+'), '').trimRight();
+        final stripped = part.replaceAll(RegExp(r'^[\s\u3000]+|[\s\u3000]+$'), '');
         if (stripped.isEmpty) continue;
+        // 去重：正文首行若就是章节标题，不当正文输出
+        if (chapterTitle != null && stripped.trim() == chapterTitle.trim()) continue;
         out.add('\u3000\u3000$stripped');
       }
     }
@@ -2096,7 +2112,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       }
       // 只显示解析接口获取到的 content 内容。
       final rawText = content.isEmpty ? '(本章暂无内容)' : content;
-      final text = _applyFirstLineIndent(rawText);
+      final text = _applyFirstLineIndent(rawText, chapterTitle: chapterTitle);
 
       final titlePainter = TextPainter(
         text: TextSpan(text: chapterTitle, style: titleStyle),
@@ -2646,7 +2662,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                 )
               else if (content != null)
                 Text(
-                  _applyFirstLineIndent(content.isEmpty ? '(本章暂无内容)' : content),
+                  _applyFirstLineIndent(content.isEmpty ? '(本章暂无内容)' : content, chapterTitle: _chapterTitle(i)),
                   style: TextStyle(fontSize: _fontSize, height: 1.8, color: fg),
                 )
               else if (loading)
