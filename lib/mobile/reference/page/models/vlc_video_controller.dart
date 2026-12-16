@@ -102,11 +102,11 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
 
     _subs.add(player.stream.playing.listen((v) {
       if (_disposed) return;
-      value = value.copyWith(isPlaying: v, isInitialized: true);
+      value = value.copyWith(isPlaying: v, isInitialized: true, isBuffering: v ? false : value.isBuffering);
     }));
     _subs.add(player.stream.position.listen((v) {
       if (_disposed) return;
-      value = value.copyWith(position: v);
+      value = value.copyWith(position: v, isInitialized: true);
     }));
     _subs.add(player.stream.duration.listen((v) {
       if (_disposed) return;
@@ -149,10 +149,16 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     }));
 
     try {
-      await player.open(Media(url, httpHeaders: headers ?? const <String, String>{}), play: play);
+      await player
+          .open(Media(url, httpHeaders: headers ?? const <String, String>{}), play: play)
+          .timeout(const Duration(seconds: 15));
       if (_disposed) return;
       _updateAspect();
       if (!value.isInitialized) value = value.copyWith(isInitialized: true);
+    } on TimeoutException {
+      if (_disposed) return;
+      // 超时但播放器可能仍在缓冲，允许上层继续（不强制报错）
+      if (!value.isInitialized) value = value.copyWith(isInitialized: true, isBuffering: true);
     } catch (e) {
       if (_disposed) return;
       value = value.copyWith(hasError: true, errorDescription: e.toString(), isBuffering: false);

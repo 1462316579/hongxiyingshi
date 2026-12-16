@@ -507,7 +507,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     final cardColor = isDark ? const Color(0xFF1A1D2E) : Colors.white;
     final titleColor = isDark ? Colors.white : Colors.black;
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      margin: EdgeInsets.zero,
       padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
       decoration: BoxDecoration(
         color: cardColor,
