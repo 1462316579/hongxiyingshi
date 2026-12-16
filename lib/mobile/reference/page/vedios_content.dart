@@ -54,10 +54,6 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                               enabled: AdsConfig.adDetailBannerEnabled,
                             ), // 播放器下面SDK广告位
                             _buildVideoInfo(),
-                            if (_showRecommendations)
-                              _buildRelatedVideos()
-                            else
-                              const SizedBox(height: 24),
                           ],
                         ),
                       ),
@@ -280,6 +276,8 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
               )),
           ]),
         ),
+        const SizedBox(height: 12),
+        _buildRelatedVideos(),
         const SizedBox(height: 12),
         AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 140),
       ]),

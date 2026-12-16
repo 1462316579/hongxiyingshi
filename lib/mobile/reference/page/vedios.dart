@@ -740,9 +740,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             _resolvePlayUrl(nextRawUrl, _playFromList[_currentPlayFromIndex])
                 .then((result) {
                   if (mounted && _preResolvedNextIndex == nextIndex) {
-                    _preResolvedNextUrl = result['url'] as String?;
-                    _preResolvedNextRawUrl =
-                        (result['rawUrl'] ?? nextRawUrl) as String?;
+                    final u = (result['url'] ?? '').toString().trim();
+                    _preResolvedNextUrl = u.isEmpty ? null : u;
+                    _preResolvedNextRawUrl = (result['rawUrl'] ?? nextRawUrl).toString();
                     final parsedHeaders = result['headers'];
                     if (parsedHeaders is Map<String, String>) {
                       _preResolvedNextHeaders = parsedHeaders;
@@ -1124,6 +1124,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     // 直链媒体地址无需解析，直接播放。
     if (_isDirectMediaUrl(normalized)) {
+      return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
+    }
+
+    // 无需云解析且不是明显网页播放页时，直接播放，减少等待。
+    if (!needsParse && isValidPlayUrl(normalized) && !_isHtmlPage(normalized)) {
       return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
     }
 
@@ -1916,11 +1921,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           try {
             // 尝试解析URL
             final result = await _resolvePlayUrl(url, _playFromList[index]);
-            final realUrl = result['url'] as String;
-            final headers = (result['headers'] as Map<String, String>?) ?? {};
+            final realUrl = (result['url'] ?? '').toString().trim();
+            if (realUrl.isEmpty) throw Exception((result['error'] ?? '播放地址解析失败').toString());
+            final headers = (result['headers'] as Map<String, String>?) ?? const <String, String>{};
             await _initializePlayer(
               realUrl,
-              rawUrl: result['rawUrl'] ?? url,
+              rawUrl: (result['rawUrl'] ?? url).toString(),
               headers: headers,
               playFromIndex: index,
               episodeIndex: 0,
@@ -2026,8 +2032,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             rawUrl,
             _playFromList[_currentPlayFromIndex],
           );
-          final realUrl = result['url'] as String;
-          final headers = (result['headers'] as Map<String, String>?) ?? {};
+          final realUrl = (result['url'] ?? '').toString().trim();
+          if (realUrl.isEmpty) {
+            throw Exception((result['error'] ?? '播放地址解析失败').toString());
+          }
+          final headers = (result['headers'] as Map<String, String>?) ?? const <String, String>{};
           if (token != _switchEpisodeToken || !mounted) return;
           int? seekSeconds;
           final list = UserStore().watchHistory
@@ -2042,7 +2051,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           }
           await _initializePlayer(
             realUrl,
-            rawUrl: result['rawUrl'] ?? rawUrl,
+            rawUrl: (result['rawUrl'] ?? rawUrl).toString(),
             episodeIndex: index,
             playFromIndex: _currentPlayFromIndex,
             customSeekSeconds: seekSeconds,
