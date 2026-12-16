@@ -129,9 +129,22 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        content,
-                        style: const TextStyle(fontSize: 14, height: 1.4),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          setState(() {
+                            _replyToCommentId = commentId;
+                            _replyToName = name;
+                          });
+                          FocusScope.of(context).requestFocus(_commentFocusNode);
+                        },
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            content,
+                            style: const TextStyle(fontSize: 14, height: 1.4),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 6),
                       GestureDetector(
@@ -140,6 +153,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                             _replyToCommentId = commentId;
                             _replyToName = name;
                           });
+                          FocusScope.of(context).requestFocus(_commentFocusNode);
                         },
                         child: Text(
                           '回复',
@@ -186,6 +200,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 : commentId;
                                             _replyToName = rname;
                                           });
+                                          FocusScope.of(context).requestFocus(_commentFocusNode);
                                         },
                                         child: RichText(
                                           text: TextSpan(
@@ -366,6 +381,11 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                           _replyToCommentId = rid > 0 ? rid : commentId;
                           _replyToName = rname;
                         });
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) {
+                            FocusScope.of(context).requestFocus(_commentFocusNode);
+                          }
+                        });
                       },
                     );
                   },
@@ -383,85 +403,93 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     final hint = _replyToName != null && _replyToName!.isNotEmpty
         ? '回复 @$_replyToName'
         : '发表你的评论...';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          border: Border(
+            top: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+          ),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_replyToName != null && _replyToName!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '回复 @$_replyToName',
-                        style: TextStyle(
-                          fontSize: 12,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_replyToName != null && _replyToName!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '回复 @$_replyToName',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: _secondaryTextColor,
+                          ),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _replyToCommentId = null;
+                            _replyToName = null;
+                          });
+                          _commentFocusNode.unfocus();
+                        },
+                        child: Icon(
+                          Icons.close,
+                          size: 16,
                           color: _secondaryTextColor,
                         ),
                       ),
+                    ],
+                  ),
+                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _commentInputController,
+                      focusNode: _commentFocusNode,
+                      maxLines: 1,
+                      textInputAction: TextInputAction.send,
+                      decoration: glassInputDecoration(context, hint),
+                      onSubmitted: (_) => _submitDetailComment(),
                     ),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _replyToCommentId = null;
-                          _replyToName = null;
-                        });
-                      },
-                      child: Icon(
-                        Icons.close,
-                        size: 16,
-                        color: _secondaryTextColor,
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: _isSubmittingComment ? null : _submitDetailComment,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryColor,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
                       ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
-                  ],
-                ),
+                    child: _isSubmittingComment
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('发送'),
+                  ),
+                ],
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _commentInputController,
-                    maxLines: 1,
-                    textInputAction: TextInputAction.send,
-                    decoration: glassInputDecoration(context, hint),
-                    onSubmitted: (_) => _submitDetailComment(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: _isSubmittingComment ? null : _submitDetailComment,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                  ),
-                  child: _isSubmittingComment
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('发送'),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

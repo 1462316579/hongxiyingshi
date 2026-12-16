@@ -173,6 +173,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   List<dynamic> _commentList = [];
   String? _commentErrorMessage;
   final TextEditingController _commentInputController = TextEditingController();
+  final FocusNode _commentFocusNode = FocusNode();
   int? _replyToCommentId;
   String? _replyToName;
   bool _isSubmittingComment = false;
@@ -861,6 +862,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     _speedTipAnimController?.dispose();
     _pageController.dispose();
     _commentInputController.dispose();
+    _commentFocusNode.dispose();
     _danmakuInputController.dispose();
     _reviewController.dispose();
     _reviewFocusNode.dispose();
