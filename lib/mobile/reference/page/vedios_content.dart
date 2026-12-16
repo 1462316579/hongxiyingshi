@@ -150,15 +150,18 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 52,
-              child: Text(label, style: TextStyle(fontSize: 13, color: textSub)),
-            ),
-            Expanded(
-              child: Text(value, style: TextStyle(fontSize: 13, color: textMain, height: 1.5)),
-            ),
+            SizedBox(width: 52, child: Text(label, style: TextStyle(fontSize: 13, color: textSub))),
+            Expanded(child: Text(value, style: TextStyle(fontSize: 13, color: textMain, height: 1.5))),
           ],
         ),
+      );
+    }
+
+    Widget tag(String text) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: const Color(0xFFF3F5F8), borderRadius: BorderRadius.circular(999)),
+        child: Text(text, style: const TextStyle(fontSize: 12, color: Color(0xFF555555))),
       );
     }
 
@@ -172,13 +175,7 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
             decoration: BoxDecoration(
               color: cardBg.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,11 +186,7 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                     width: 110,
                     height: 154,
                     child: pic.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: pic,
-                            fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) => Container(color: Colors.black12),
-                          )
+                        ? CachedNetworkImage(imageUrl: pic, fit: BoxFit.cover, errorWidget: (_, __, ___) => Container(color: Colors.black12))
                         : Container(color: Colors.black12),
                   ),
                 ),
@@ -202,24 +195,16 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title.isNotEmpty ? title : '未命名影片',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: textMain, height: 1.3),
-                      ),
+                      Text(title.isNotEmpty ? title : '未命名影片', maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: textMain, height: 1.3)),
                       const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (remarks.isNotEmpty) _introTag(remarks),
-                          if (year.isNotEmpty) _introTag(year),
-                          if (area.isNotEmpty) _introTag(area),
-                          if (lang.isNotEmpty) _introTag(lang),
-                          if (type.isNotEmpty) _introTag(type),
-                        ],
-                      ),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        if (remarks.isNotEmpty) tag(remarks),
+                        if (year.isNotEmpty) tag(year),
+                        if (area.isNotEmpty) tag(area),
+                        if (lang.isNotEmpty) tag(lang),
+                        if (type.isNotEmpty) tag(type),
+                      ]),
                       metaLine('导演', director),
                       metaLine('主演', actor),
                     ],
@@ -235,21 +220,16 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
             decoration: BoxDecoration(
               color: cardBg.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3)),
-              ],
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text('播放源', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
-                    const Spacer(),
-                    Text('共${_currentPlayFromIndex < _playUrlsList.length ? _playUrlsList[_currentPlayFromIndex].length : 0}集',
-                        style: TextStyle(fontSize: 12, color: textSub)),
-                  ],
-                ),
+                Row(children: [
+                  Expanded(child: Text('播放源', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain))),
+                  Text('共${_currentPlayFromIndex < _playUrlsList.length ? _playUrlsList[_currentPlayFromIndex].length : 0}集',
+                      style: TextStyle(fontSize: 12, color: textSub)),
+                ]),
                 const SizedBox(height: 12),
                 if (_playFromList.isEmpty)
                   Text('暂无播放源', style: TextStyle(fontSize: 13, color: textSub))
@@ -262,24 +242,14 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                       separatorBuilder: (_, __) => const SizedBox(width: 10),
                       itemBuilder: (context, idx) {
                         final selected = idx == _currentPlayFromIndex;
-                        return GestureDetector(
-                          onTap: () { if (!selected) _switchPlayFrom(idx); },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: selected ? const Color(0xFFEAF7F1) : const Color(0xFFF3F5F8),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: selected ? const Color(0xFF2FA36B) : Colors.transparent),
-                            ),
-                            child: Text(
-                              _playFromList[idx],
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                                color: selected ? const Color(0xFF2FA36B) : textMain,
-                              ),
-                            ),
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: selected ? const Color(0xFFEAF7F1) : const Color(0xFFF3F5F8),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: selected ? const Color(0xFF2FA36B) : Colors.transparent),
                           ),
+                          child: Text(_playFromList[idx], style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? const Color(0xFF2FA36B) : textMain)),
                         );
                       },
                     ),
@@ -293,26 +263,15 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                       final ep = _playUrlsList[_currentPlayFromIndex][i];
                       final selected = i == _currentEpisodeIndex;
                       final name = (ep['name'] ?? '第${i + 1}集').toString();
-                      return GestureDetector(
-                        onTap: () => _switchEpisode(i),
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 72),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: selected ? const Color(0xFFEAF7F1) : const Color(0xFFF7F8FA),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: selected ? const Color(0xFF2FA36B) : const Color(0xFFE9EBEF)),
-                          ),
-                          child: Text(
-                            name,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: selected ? const Color(0xFF2FA36B) : textMain,
-                              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                            ),
-                          ),
+                      return Container(
+                        constraints: const BoxConstraints(minWidth: 72),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: selected ? const Color(0xFFEAF7F1) : const Color(0xFFF7F8FA),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: selected ? const Color(0xFF2FA36B) : const Color(0xFFE9EBEF)),
                         ),
+                        child: Text(name, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: selected ? const Color(0xFF2FA36B) : textMain, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
                       );
                     }),
                   )
@@ -328,60 +287,22 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
             decoration: BoxDecoration(
               color: cardBg.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3)),
-              ],
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => VideoBlurbDetailPage(
-                          title: title,
-                          blurb: cleanContent.isNotEmpty ? cleanContent : '暂无简介',
-                        ),
-                      ),
-                    );
-                  },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text('简介', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain))),
-                          Text('更多', style: TextStyle(fontSize: 13, color: textSub)),
-                          Icon(Icons.chevron_right, size: 16, color: textSub),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        cleanContent.isNotEmpty ? cleanContent : '暂无简介',
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14, height: 1.75, color: textSub),
-                      ),
-                    ],
-                  ),
-                ),
+                Row(children: [
+                  Expanded(child: Text('简介', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain))),
+                  Icon(Icons.chevron_right, size: 16, color: textSub),
+                ]),
+                const SizedBox(height: 10),
+                Text(cleanContent.isNotEmpty ? cleanContent : '暂无简介', style: TextStyle(fontSize: 14, height: 1.75, color: textSub)),
               ],
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _introTag(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F5F8),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(text, style: const TextStyle(fontSize: 12, color: Color(0xFF555555))),
     );
   }
 }
