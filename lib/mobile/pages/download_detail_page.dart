@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
+import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/download_service.dart';
 import '../theme/glass_theme.dart';
@@ -273,23 +273,22 @@ class _LocalVideoPage extends StatefulWidget {
 }
 
 class _LocalVideoPageState extends State<_LocalVideoPage> {
-  late VideoPlayerController _controller;
+  late final VlcVideoController _controller;
   bool _ready = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.file(File(widget.path));
+    _controller = VlcVideoController();
     _controller.addListener(() {
       if (mounted) setState(() {});
     });
     _controller
-        .initialize()
+        .initialize(url: Uri.file(widget.path).toString(), play: true)
         .then((_) {
           if (!mounted) return;
           setState(() => _ready = true);
-          _controller.play();
         })
         .catchError((e) {
           if (!mounted) return;
@@ -299,12 +298,15 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller.disposeSafely();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final value = _controller.value;
+    final dur = value.duration.inMilliseconds;
+    final pos = value.position.inMilliseconds.clamp(0, dur > 0 ? dur : 1);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -322,38 +324,34 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
                   textAlign: TextAlign.center,
                 ),
               )
-            : !_ready
+            : !_ready && !value.isInitialized
             ? const CircularProgressIndicator(color: Colors.white)
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AspectRatio(
-                    aspectRatio: _controller.value.aspectRatio == 0
-                        ? 16 / 9
-                        : _controller.value.aspectRatio,
-                    child: VideoPlayer(_controller),
+                    aspectRatio: value.aspectRatio == 0 ? 16 / 9 : value.aspectRatio,
+                    child: _controller.buildView(),
                   ),
-                  VideoProgressIndicator(
-                    _controller,
-                    allowScrubbing: true,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+                  if (dur > 0)
+                    Slider(
+                      value: pos.toDouble(),
+                      max: dur.toDouble(),
+                      onChanged: (v) => _controller.seekTo(Duration(milliseconds: v.toInt())),
                     ),
-                  ),
                   IconButton(
                     icon: Icon(
-                      _controller.value.isPlaying
-                          ? Icons.pause_circle_filled
-                          : Icons.play_circle_filled,
+                      value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
                       color: Colors.white,
                       size: 48,
                     ),
-                    onPressed: () => setState(() {
-                      _controller.value.isPlaying
-                          ? _controller.pause()
-                          : _controller.play();
-                    }),
+                    onPressed: () {
+                      if (value.isPlaying) {
+                        _controller.pause();
+                      } else {
+                        _controller.play();
+                      }
+                    },
                   ),
                 ],
               ),

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
+import 'models/vlc_video_controller.dart';
 
 import '../services/download_manager.dart';
 import 'download_page.dart';
@@ -359,23 +359,22 @@ class _LocalVideoPage extends StatefulWidget {
 }
 
 class _LocalVideoPageState extends State<_LocalVideoPage> {
-  late VideoPlayerController _controller;
+  late final VlcVideoController _controller;
   bool _ready = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.file(File(widget.path));
+    _controller = VlcVideoController();
     _controller.addListener(() {
       if (mounted) setState(() {});
     });
     _controller
-        .initialize()
+        .initialize(url: Uri.file(widget.path).toString(), play: true)
         .then((_) {
           if (!mounted) return;
           setState(() => _ready = true);
-          _controller.play();
         })
         .catchError((e) {
           if (!mounted) return;
@@ -385,7 +384,7 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller.disposeSafely();
     super.dispose();
   }
 
@@ -417,17 +416,20 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
                     aspectRatio: _controller.value.aspectRatio == 0
                         ? 16 / 9
                         : _controller.value.aspectRatio,
-                    child: VideoPlayer(_controller),
+                    child: _controller.buildView(),
                   ),
                   const SizedBox(height: 12),
-                  VideoProgressIndicator(
-                    _controller,
-                    allowScrubbing: true,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                  ),
+                  Builder(builder: (context) {
+                    final v = _controller.value;
+                    final dur = v.duration.inMilliseconds;
+                    final pos = v.position.inMilliseconds.clamp(0, dur > 0 ? dur : 1);
+                    if (dur <= 0) return const SizedBox(height: 24);
+                    return Slider(
+                      value: pos.toDouble(),
+                      max: dur.toDouble(),
+                      onChanged: (x) => _controller.seekTo(Duration(milliseconds: x.toInt())),
+                    );
+                  }),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
