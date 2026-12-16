@@ -210,20 +210,20 @@ class AdsManager {
   void _ensureYfAdStream() {
     _yfAdStream ??= FlutterAdStream.initAdStream(
       interstitialCallBack: YFInterstitialCallBack(
-        onLoad: () => appLog('雨枫插屏广告读取'),
-        onClick: () => appLog('雨枫插屏广告点击'),
-        onClose: () => appLog('雨枫插屏广告关闭'),
-        onError: (code, msg) => appLog('雨枫插屏广告错误: $code $msg'),
-        onExposure: () => appLog('雨枫插屏广告展示'),
+        onLoad: () { appLog('雨枫插屏广告读取'); _reportAdEvent('load', adType: 'interstitial', sdk: 'yf'); },
+        onClick: () { appLog('雨枫插屏广告点击'); _reportAdEvent('click', adType: 'interstitial', sdk: 'yf'); },
+        onClose: () { appLog('雨枫插屏广告关闭'); _reportAdEvent('close', adType: 'interstitial', sdk: 'yf'); },
+        onError: (code, msg) { appLog('雨枫插屏广告错误: $code $msg'); _reportAdEvent('error', adType: 'interstitial', sdk: 'yf', error: '$code $msg'); },
+        onExposure: () { appLog('雨枫插屏广告展示'); _reportAdEvent('show', adType: 'interstitial', sdk: 'yf'); },
       ),
       flutterRewardCallback: YFRewardCallBack(
-        onLoad: () => appLog('激励广告读取'),
-        onExposure: () => appLog('激励广告展示'),
-        onClick: () => appLog('激励广告点击'),
-        onClose: () => appLog('激励广告关闭'),
-        onError: (code, message) => appLog('激励广告错误，code:$code,msg:$message'),
-        onVideoComplete: () => appLog('激励播放完成'),
-        onReward: () => appLog('激励回调'),
+        onLoad: () { appLog('激励广告读取'); _reportAdEvent('load', adType: 'reward', sdk: 'yf'); },
+        onExposure: () { appLog('激励广告展示'); _reportAdEvent('show', adType: 'reward', sdk: 'yf'); },
+        onClick: () { appLog('激励广告点击'); _reportAdEvent('click', adType: 'reward', sdk: 'yf'); },
+        onClose: () { appLog('激励广告关闭'); _reportAdEvent('close', adType: 'reward', sdk: 'yf'); },
+        onError: (code, message) { appLog('激励广告错误，code:$code,msg:$message'); _reportAdEvent('error', adType: 'reward', sdk: 'yf', error: '$code $message'); },
+        onVideoComplete: () { appLog('激励播放完成'); _reportAdEvent('complete', adType: 'reward', sdk: 'yf'); },
+        onReward: () { appLog('激励回调'); _reportAdEvent('reward', adType: 'reward', sdk: 'yf'); },
       ),
     );
   }
@@ -432,19 +432,37 @@ class AdsManager {
         if (_adMillInitialized && adMillBannerId.isNotEmpty) {
           final channelName =
               'flutter_ads_plugin/bannerview_callback_${DateTime.now().millisecondsSinceEpoch}';
+          final channel = MethodChannel(channelName);
           return _CollapsibleAd(
             width: 350,
             height: 55,
             margin: const EdgeInsets.symmetric(vertical: 8),
-            builder: (onShow, onHide) => AndroidView(
-              viewType: 'flutter_ads_plugin/bannerview',
-              creationParams: {
-                'codeId': adMillBannerId,
-                'channelName': channelName,
-              },
-              creationParamsCodec: const StandardMessageCodec(),
-              onPlatformViewCreated: (_) => onShow(),
-            ),
+            builder: (onShow, onHide) {
+              channel.setMethodCallHandler((call) async {
+                final method = call.method.toLowerCase();
+                if (method.contains('show') || method.contains('expose')) {
+                  _reportAdEvent('show', adType: 'banner', sdk: 'admill', slot: adMillBannerId);
+                  onShow();
+                } else if (method.contains('click')) {
+                  _reportAdEvent('click', adType: 'banner', sdk: 'admill', slot: adMillBannerId);
+                } else if (method.contains('close')) {
+                  _reportAdEvent('close', adType: 'banner', sdk: 'admill', slot: adMillBannerId);
+                  onHide();
+                } else if (method.contains('fail') || method.contains('error')) {
+                  _reportAdEvent('error', adType: 'banner', sdk: 'admill', slot: adMillBannerId, error: '${call.arguments}');
+                  onHide();
+                }
+              });
+              return AndroidView(
+                viewType: 'flutter_ads_plugin/bannerview',
+                creationParams: {
+                  'codeId': adMillBannerId,
+                  'channelName': channelName,
+                },
+                creationParamsCodec: const StandardMessageCodec(),
+                onPlatformViewCreated: (_) => onShow(),
+              );
+            },
           );
         }
         final pangleId = AdsConfig.slot(AdsConfig.pangleBannerId);
