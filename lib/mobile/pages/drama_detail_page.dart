@@ -79,14 +79,19 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
         widget.initialEpisodeIndex != null ||
         widget.initialPlayFrom != null ||
         widget.initialPositionSeconds > 0;
-    if (!hasExplicit) {
-      for (final h in legacy_user.UserStore().watchHistory) {
-        if (h.mid == 13 && h.videoId == widget.vodId.toString()) {
-          histEp = h.episodeIndex;
-          histFrom = h.playFrom;
-          histPos = h.positionSeconds;
-          break;
-        }
+    for (final h in legacy_user.UserStore().watchHistory) {
+      if (h.mid == 13 && h.videoId == widget.vodId.toString()) {
+        histEp = h.episodeIndex;
+        histFrom = h.playFrom;
+        histPos = h.positionSeconds;
+        break;
+      }
+    }
+    if (hasExplicit) {
+      // 显式参数优先，但若进度为 0 可回退本地记录
+      if ((widget.initialEpisodeIndex ?? histEp) != histEp) {
+        // 不同集不强行复用位置
+        if (widget.initialPositionSeconds <= 0) histPos = 0;
       }
     }
 

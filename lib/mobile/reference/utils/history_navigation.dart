@@ -37,6 +37,7 @@ void openWatchHistoryDetail(BuildContext context, WatchHistoryItem item) {
               title: item.videoTitle,
               cover: item.videoCover,
               initialIndex: item.episodeIndex,
+              initialPage: item.positionSeconds,
             );
           default:
             return VideoDetailPage(

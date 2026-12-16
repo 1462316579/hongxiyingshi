@@ -432,6 +432,7 @@ class ComicReaderPage extends StatefulWidget {
     this.sources = const [],
     this.sourceIndex = 0,
     this.initialIndex = 0,
+    this.initialPage = 0,
     this.mangaId = 0,
     this.cover = '',
   });
@@ -440,6 +441,7 @@ class ComicReaderPage extends StatefulWidget {
   final List<ContentChapterSource> sources;
   final int sourceIndex;
   final int initialIndex;
+  final int initialPage;
   final int mangaId;
   final String cover;
 
@@ -603,12 +605,22 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
             widget.cover,
       );
       var idx = widget.initialIndex;
-      var initialPage = 0;
-      if (idx == 0) {
+      var initialPage = widget.initialPage;
+      if (idx == 0 && initialPage <= 0) {
         for (final h in legacy_user.UserStore().watchHistory) {
           if (h.mid == AppConfig.comicMid &&
               h.videoId == widget.mangaId.toString()) {
             idx = h.episodeIndex;
+            initialPage = h.positionSeconds;
+            break;
+          }
+        }
+      } else if (initialPage <= 0) {
+        // 传了章节但没传页码时，尝试补页码
+        for (final h in legacy_user.UserStore().watchHistory) {
+          if (h.mid == AppConfig.comicMid &&
+              h.videoId == widget.mangaId.toString() &&
+              h.episodeIndex == idx) {
             initialPage = h.positionSeconds;
             break;
           }
