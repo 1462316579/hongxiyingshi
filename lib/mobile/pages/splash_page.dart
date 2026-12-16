@@ -43,6 +43,9 @@ class _SplashPageState extends State<SplashPage> {
     // 广告初始化；启动图只来自后端自定义广告 position=6。
     // 不在这里阻塞首页：无广告时立即进入 MobileShell，模块配置由 MobileShell 自行加载。
     try {
+      await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    try {
       await AdsManager.instance.init().timeout(const Duration(seconds: 3));
     } catch (_) {}
 

@@ -228,37 +228,8 @@ class AdsManager {
     );
   }
 
-  Future<void> init() async {
-    if (isDesktopPlatform) {
-      appLog('桌面端跳过广告 SDK');
-      return;
-    }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      // iOS 暂不接入 SDK 广告，避免插件初始化导致启动异常。
-      appLog('iOS 暂不初始化 SDK 广告');
-      try {
-        final data = await MobileApi.instance.getLegacy(
-          '/v1/advert/config?platform=mobile',
-        );
-        if (data is Map) {
-          final adv = data['adverts'];
-          if (adv is List) {
-            _customAdverts = adv
-                .whereType<Map>()
-                .map((e) => CustomAdvert.fromJson(Map<String, dynamic>.from(e)))
-                .toList();
-          }
-        }
-      } catch (e) {
-        appLog('iOS 加载自定义广告配置失败: $e');
-      }
-      revision.value++;
-      return;
-    }
-    if (AdsConfig.loaded &&
-        (_initialized || _yfInitialized || _adMillInitialized)) {
-      // 已初始化过，仍允许后续重试未初始化的 SDK
-    }
+  Future<void> loadConfig() async {
+    if (isDesktopPlatform) return;
     try {
       final data = await MobileApi.instance.getLegacy(
         '/v1/advert/config?platform=mobile',
@@ -282,6 +253,24 @@ class AdsManager {
       appLog('加载广告配置失败: $e');
     }
     revision.value++;
+  }
+
+  Future<void> init() async {
+    if (isDesktopPlatform) {
+      appLog('桌面端跳过广告 SDK');
+      return;
+    }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      // iOS 暂不接入 SDK 广告，避免插件初始化导致启动异常。
+      appLog('iOS 暂不初始化 SDK 广告');
+      await loadConfig();
+      return;
+    }
+    if (AdsConfig.loaded &&
+        (_initialized || _yfInitialized || _adMillInitialized)) {
+      // 已初始化过，仍允许后续重试未初始化的 SDK
+    }
+    await loadConfig();
 
     await _initPangle();
     await _initYf();
