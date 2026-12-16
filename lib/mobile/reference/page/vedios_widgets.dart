@@ -1,6 +1,6 @@
 part of 'vedios.dart';
 
-class VideoBlurbDetailPage extends StatelessWidget {
+class VideoBlurbDetailPage extends StatefulWidget {
   final String title;
   final String blurb;
 
@@ -11,11 +11,16 @@ class VideoBlurbDetailPage extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC);
-    final fg = Theme.of(context).colorScheme.onSurface;
-    final text = blurb
+  State<VideoBlurbDetailPage> createState() => _VideoBlurbDetailPageState();
+}
+
+class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
+  late final String _text;
+
+  @override
+  void initState() {
+    super.initState();
+    final raw = widget.blurb
         .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
         .replaceAll(RegExp(r'</p\s*>', caseSensitive: false), '\n')
         .replaceAll(RegExp(r'<[^>]+>'), '')
@@ -25,26 +30,50 @@ class VideoBlurbDetailPage extends StatelessWidget {
         .replaceAll('&gt;', '>')
         .replaceAll('&quot;', '"')
         .replaceAll('&#39;', "'")
+        .replaceAll('\r\n', '\n')
         .trim();
-    final safeText = text.length > 8000 ? '${text.substring(0, 8000)}...' : (text.isEmpty ? '暂无简介' : text);
+    _text = raw.isEmpty ? '暂无简介' : raw;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC);
+    final fg = Theme.of(context).colorScheme.onSurface;
+    final sub = Theme.of(context).colorScheme.onSurfaceVariant;
+
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
           icon: Icon(AppIcons.back, color: fg, size: 22),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text('简介', style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w600)),
+        title: Text(
+          '简介',
+          style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w600),
+        ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: SelectableText(
-            safeText,
-            style: TextStyle(color: fg, fontSize: 14, height: 1.7),
-          ),
+          children: [
+            if (widget.title.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  widget.title.trim(),
+                  style: TextStyle(color: fg, fontSize: 20, fontWeight: FontWeight.w700, height: 1.35),
+                ),
+              ),
+            SelectableText(
+              _text,
+              style: TextStyle(color: sub, fontSize: 15, height: 1.8),
+            ),
+          ],
         ),
       ),
     );
