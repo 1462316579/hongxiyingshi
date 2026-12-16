@@ -1246,6 +1246,34 @@ class MobileApi {
     return asMap(data);
   }
 
+  Future<void> reportAdEvent({
+    required String event,
+    String adType = '',
+    String sdk = '',
+    String slot = '',
+    String scene = '',
+    String transId = '',
+    String error = '',
+  }) async {
+    try {
+      await _client.post(
+        '/v1/advert/event',
+        data: {
+          'event': event,
+          'ad_type': adType,
+          'sdk': sdk,
+          'slot': slot,
+          'scene': scene,
+          'trans_id': transId,
+          'error': error,
+          'user_id': Session.instance.user?.id ?? 0,
+        },
+      );
+    } catch (_) {
+      // 统计上报失败不影响广告流程
+    }
+  }
+
   Future<Map<String, dynamic>> fetchPaymentConfig() async {
     final data = await _client.get('/v1/payment/config');
     return asMap(data);

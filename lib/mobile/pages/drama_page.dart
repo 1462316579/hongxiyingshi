@@ -1790,22 +1790,25 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
               width: size.width,
               height: size.height,
               onShow: () {
-                // exposure callback (platform-dependent)
+                unawaited(MobileApi.instance.reportAdEvent(event: 'show', adType: 'draw', scene: 'drama_feed'));
               },
               onClick: () {
-                // click callback: keep page; platform handles landing page
+                unawaited(MobileApi.instance.reportAdEvent(event: 'click', adType: 'draw', scene: 'drama_feed'));
               },
               onClose: () {
+                unawaited(MobileApi.instance.reportAdEvent(event: 'close', adType: 'draw', scene: 'drama_feed'));
                 if (!mounted || _closed) return;
                 widget.onUnlock();
                 _close();
               },
-              onError: (_) {
+              onError: (msg) {
+                unawaited(MobileApi.instance.reportAdEvent(event: 'error', adType: 'draw', scene: 'drama_feed', error: msg));
                 if (!mounted || _closed) return;
                 widget.onUnlock();
                 _close();
               },
               onFallback: () {
+                unawaited(MobileApi.instance.reportAdEvent(event: 'fallback', adType: 'draw', scene: 'drama_feed'));
                 if (!mounted || _closed) return;
                 widget.onUnlock();
                 _close();
