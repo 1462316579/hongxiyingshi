@@ -571,21 +571,20 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return TabBar(
       controller: _tabController,
       isScrollable: true,
-      labelColor: kPrimaryColor, // 蓝色
-      unselectedLabelColor: Theme.of(context).colorScheme.onSurface
-          .withValues(alpha: 0.72),
+      labelColor: Theme.of(context).colorScheme.onSurface,
+      unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
       labelStyle: const TextStyle(
-        fontSize: 15, // 减小字体大小
-        fontWeight: FontWeight.bold,
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
       ),
       unselectedLabelStyle: const TextStyle(
-        fontSize: 15, // 减小字体大小
+        fontSize: 15,
         fontWeight: FontWeight.normal,
       ),
-      indicatorColor: kPrimaryColor, // 蓝色指示器
-      indicatorWeight: 3,
+      indicatorColor: Theme.of(context).colorScheme.onSurface,
+      indicatorWeight: 2.5,
       indicatorSize: TabBarIndicatorSize.label,
-      indicatorPadding: const EdgeInsets.only(bottom: 0), // 调整指示器位置
+      indicatorPadding: const EdgeInsets.only(bottom: 0),
       padding: const EdgeInsets.only(left: 16.0), // 修改：为TabBar整体添加左边距，您可以调整这个值
       labelPadding: const EdgeInsets.only(
         right: 24.0,
@@ -620,100 +619,92 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       controller: _tabController,
       children: List.generate(_categories.length, (index) {
         if (index == 0) {
-          // 精选Tab内容
+          // 精选Tab内容（懒加载分区）
+          final items = <Widget>[
+            CustomAdWidget(
+              position: 2,
+              height: 180,
+              margin: EdgeInsets.fromLTRB(8, 8, 8, 0),
+            ),
+            if (_loadingBanners ||
+                _banners.isNotEmpty ||
+                AdsManager.instance.hasBannerAd)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: _loadingBanners
+                    ? const SizedBox(
+                        height: 200,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.0,
+                            color: Colors.blue,
+                          ),
+                        ),
+                      )
+                    : FadeInItem(
+                        index: 0,
+                        child: BannerWidget(
+                          banners: _banners,
+                          height: 200,
+                          onBannerTap: _navigateToVideoDetail,
+                          adWidgets: AdsManager.instance.hasBannerAd
+                              ? <Widget>[
+                                  AdsManager.instance.bannerAdWidget(),
+                                ]
+                              : const <Widget>[],
+                        ),
+                      ),
+              ),
+            CustomAdWidget(position: 0, height: 90),
+            CustomAdWidget(position: 1, height: 70),
+          ];
+          for (int i = 1; i < _categories.length; i++) {
+            if ((_categories[i]['type_pid'] ?? 0) != 0) continue;
+            if ((_categories[i]['type_name'] ?? '').toString().contains('电影')) {
+              items.add(FadeInItem(
+                index: i + 1,
+                child: ClassifyModule(
+                  title: '热播',
+                  typeId: -1,
+                  onItemTap: _navigateToVideoDetail,
+                  onMoreTap: () {
+                    _tabController?.animateTo(i);
+                  },
+                ),
+              ));
+              items.add(AdsManager.instance.bannerAdWidget());
+            }
+            if (i % 2 == 1) {
+              items.add(Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 180),
+              ));
+            }
+            items.add(FadeInItem(
+              index: i + 1,
+              child: ClassifyModule(
+                title: _categories[i]['type_name'],
+                typeId: _categories[i]['type_id'],
+                onItemTap: _navigateToVideoDetail,
+                onMoreTap: () {
+                  _tabController?.animateTo(i);
+                },
+              ),
+            ));
+            items.add(AdsManager.instance.bannerAdWidget());
+          }
+          items.add(const SizedBox(height: 20));
+
           return FadeInScope(
             itemExtent: 260,
             initialCount: 20,
             child: RefreshIndicator(
               onRefresh: _refreshData,
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 自定义广告：首页轮播(position=2)
-                    CustomAdWidget(
-                      position: 2,
-                      height: 180,
-                      margin: EdgeInsets.fromLTRB(8, 8, 8, 0),
-                    ),
-                    // Banner区域：后端未配置轮播图/轮播图广告时不显示
-                    if (_loadingBanners ||
-                        _banners.isNotEmpty ||
-                        AdsManager.instance.hasBannerAd)
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: _loadingBanners
-                            ? const SizedBox(
-                                height: 200,
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.0,
-                                    color: Colors.blue,
-                                  ),
-                                ),
-                              )
-                            : FadeInItem(
-                                index: 0,
-                                child: BannerWidget(
-                                  banners: _banners,
-                                  height: 200,
-                                  onBannerTap: _navigateToVideoDetail,
-                                  // SDK 轮播广告进入轮播页，不再在轮播图下方另开一块。
-                                  adWidgets: AdsManager.instance.hasBannerAd
-                                      ? <Widget>[
-                                          AdsManager.instance.bannerAdWidget(),
-                                        ]
-                                      : const <Widget>[],
-                                ),
-                              ),
-                      ),
-                    // 自定义广告：首页轮播下方广告(position=0)
-                    CustomAdWidget(position: 0, height: 90),
-                    // 自定义广告：首页轮播下方图标(position=1)
-                    CustomAdWidget(position: 1, height: 70),
-                    // 分类内容区域（每个分类下面添加SDK广告位）
-                    for (int i = 1; i < _categories.length; i++)
-                      if ((_categories[i]['type_pid'] ?? 0) == 0) ...[
-                        if ((_categories[i]['type_name'] ?? '')
-                            .toString()
-                            .contains('电影'))
-                          FadeInItem(
-                            index: i + 1,
-                            child: ClassifyModule(
-                              title: '热播',
-                              typeId: -1,
-                              onItemTap: _navigateToVideoDetail,
-                              onMoreTap: () {
-                                _tabController?.animateTo(i);
-                              },
-                            ),
-                          ),
-                        if ((_categories[i]['type_name'] ?? '')
-                            .toString()
-                            .contains('电影'))
-                          AdsManager.instance.bannerAdWidget(),
-                        if (i % 2 == 1)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            child: AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 180),
-                          ),
-                        FadeInItem(
-                          index: i + 1,
-                          child: ClassifyModule(
-                            title: _categories[i]['type_name'],
-                            typeId: _categories[i]['type_id'],
-                            onItemTap: _navigateToVideoDetail,
-                            onMoreTap: () {
-                              // 切换到对应TabBar分类
-                              _tabController?.animateTo(i);
-                            },
-                          ),
-                        ),
-                        AdsManager.instance.bannerAdWidget(),
-                      ],
-                    const SizedBox(height: 20),
-                  ],
-                ),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                cacheExtent: 600,
+                itemCount: items.length,
+                itemBuilder: (context, i) => items[i],
               ),
             ),
           );

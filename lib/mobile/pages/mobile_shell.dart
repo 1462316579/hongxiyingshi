@@ -315,7 +315,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
         if (showWatchTogetherFab)
           Positioned(
             right: 16,
-            bottom: isDesktopPlatform ? 24 : 88,
+            bottom: isDesktopPlatform ? 24 : 16,
             child: SafeArea(
               child: GestureDetector(
                 onTap: () => context.pushSafe(
@@ -445,11 +445,6 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
     final entries = _buildNavEntries();
     if (index < 0 || index >= entries.length) return;
     setState(() => _selectedTab = entries[index].label);
-    if (index == 0) {
-      _continueWatchTimerHasFired = false;
-      _showContinueWatch = true;
-      _startContinueWatchTimerIfNeeded();
-    }
     if (_selectedTab == '一起看') {
       notifyWatchRoomChanged();
     }
