@@ -102,91 +102,31 @@ class _ClassifyModuleState extends State<ClassifyModule> {
         // 标题栏 - 如果不显示标题则跳过
         if (widget.showTitle)
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10.0,
-              vertical: 8.0,
-            ),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    ShaderMask(
-                      shaderCallback: (bounds) => const LinearGradient(
-                        colors: [
-                          Color(0xFF00B0F0),
-                          Color(0xFF4F8CFF),
-                          Color(0xFF7A5CFF),
-                        ],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ).createShader(bounds),
-                      child: Text(
-                        widget.title,
-                        style: const TextStyle(
-                          fontFamily: 'AlibabaPuHuiTi',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                          color: Colors.white,
-                        ),
-                      ),
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey[900],
                     ),
-                    if (widget.title.isNotEmpty) // 确保标题不为空
-                      Positioned(
-                        left: 0,
-                        bottom: -2, // 调整下划线与文字的间距
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            // 计算第一个字的宽度
-                            final TextPainter textPainter = TextPainter(
-                              text: TextSpan(
-                                text: widget.title.substring(0, 1), // 获取第一个字
-                                style: const TextStyle(
-                                  fontFamily: 'AlibabaPuHuiTi',
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              textDirection: TextDirection.ltr,
-                            )..layout();
-                            final double firstCharWidth = textPainter.width;
-
-                            return Container(
-                              width: firstCharWidth + 4,
-                              height: 2, // 下划线高度1
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.blue.withValues(alpha: 0.6),
-                                    Colors.blue.withValues(alpha: 0.0),
-                                  ],
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
                 GestureDetector(
                   onTap: widget.onMoreTap,
+                  behavior: HitTestBehavior.opaque,
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(1.0),
-                        decoration: BoxDecoration(
-                          color: Color(0xFF00B0F0), // 使用应用主色调
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.chevron_right, // 您可以替换成其他图标
-                          size: 20, // 将图标大小调整为14
-                          color: Colors.white, // 图标颜色可以根据背景调整
-                        ),
+                      Text(
+                        '更多',
+                        style: TextStyle(fontSize: 13, color: Colors.grey[600], fontWeight: FontWeight.w500),
                       ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.chevron_right, size: 18, color: Colors.grey[500]),
                     ],
                   ),
                 ),
@@ -301,30 +241,42 @@ class _ClassifyModuleState extends State<ClassifyModule> {
                               const AppImageFallback(),
                         ),
 
-                        // 更新至XX集（右上角）- 与截图一致
+                        // 底部渐变遮罩，提升文字可读性
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.transparent,
+                                  Colors.black.withValues(alpha: 0.55),
+                                ],
+                                stops: const [0.45, 0.72, 1.0],
+                              ),
+                            ),
+                          ),
+                        ),
+                        // 更新至XX集（左下角）
                         if (video['vod_remarks'] != null &&
                             video['vod_remarks'].toString().isNotEmpty)
                           Positioned(
-                            bottom: 0,
-                            left: 0,
+                            left: 6,
+                            bottom: 6,
                             child: Container(
-                              padding: EdgeInsets.only(left: 2),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.transparent,
-                                    Colors.grey.withValues(alpha: 0.8),
-                                  ],
-                                ),
+                                color: Colors.black.withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 '${video['vod_remarks']}',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 10,
+                                  height: 1.2,
                                 ),
                               ),
                             ),
@@ -964,30 +916,42 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
                                   const AppImageFallback(),
                             ),
 
-                            // 更新至XX集（左下角）- 与截图一致
+                            // 底部渐变遮罩，提升文字可读性
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.transparent,
+                                      Colors.black.withValues(alpha: 0.55),
+                                    ],
+                                    stops: const [0.45, 0.72, 1.0],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // 更新至XX集（左下角）
                             if (video['vod_remarks'] != null &&
                                 video['vod_remarks'].toString().isNotEmpty)
                               Positioned(
-                                bottom: 0,
-                                left: 0,
+                                left: 6,
+                                bottom: 6,
                                 child: Container(
-                                  padding: EdgeInsets.only(left: 2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.transparent,
-                                        Colors.grey.withValues(alpha: 0.8),
-                                      ],
-                                    ),
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
                                     '${video['vod_remarks']}',
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 10,
+                                      height: 1.2,
                                     ),
                                   ),
                                 ),
