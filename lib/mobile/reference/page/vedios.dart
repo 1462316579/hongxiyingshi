@@ -1120,11 +1120,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     // 后端选择了解析接口时走云端解析；选择直连时直连播放。
     final needsParse = parseApi.isNotEmpty && pType != 'direct';
 
-    // 直链媒体地址无需解析，直接播放。
-    if (_isDirectMediaUrl(normalized)) {
-      return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
-    }
-
     // 后端/播放源选择“直连”时：直接使用原始地址播放（不走云端解析接口）。
     if (!needsParse) {
       if (isValidPlayUrl(normalized)) {
