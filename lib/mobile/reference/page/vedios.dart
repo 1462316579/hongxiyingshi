@@ -1242,13 +1242,19 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     if (url.isEmpty) return;
     appLog('播放运行时错误，降级重试($_playerErrorRetryCount): $description');
     _lastInitializedUrl = null;
-    _initializePlayer(
-      url,
-      rawUrl: _currentRawUrl,
-      headers: _currentHeaders,
-      customSeekSeconds: _videoPlayerController?.value.position.inSeconds ?? 0,
-      autoPlay: true,
-    );
+    () async {
+      try {
+        await _initializePlayer(
+          url,
+          rawUrl: _currentRawUrl,
+          headers: _currentHeaders,
+          customSeekSeconds: _videoPlayerController?.value.position.inSeconds ?? 0,
+          autoPlay: true,
+        );
+      } catch (e) {
+        appLog('播放运行时重试失败: $e');
+      }
+    }();
   }
 
   void _showSourceSwitchSheet() {
@@ -1371,11 +1377,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     try {
       final result = await _resolvePlayUrl(rawUrl, _playFromList[index]);
-      final realUrl = result['url'] as String;
-      final headers = (result['headers'] as Map<String, String>?) ?? {};
+      final realUrl = (result['url'] ?? '').toString().trim();
+      if (realUrl.isEmpty) {
+        throw Exception((result['error'] ?? '播放地址解析失败').toString());
+      }
+      final headers = (result['headers'] as Map<String, String>?) ?? const <String, String>{};
       await _initializePlayer(
         realUrl,
-        rawUrl: result['rawUrl'] ?? rawUrl,
+        rawUrl: (result['rawUrl'] ?? rawUrl).toString(),
         episodeIndex: nextEpisode,
         playFromIndex: index,
         headers: headers,
@@ -1438,11 +1447,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         rawUrl,
         _playFromList[playFromIndex],
       );
-      final realUrl = result['url'] as String;
-      final headers = (result['headers'] as Map<String, String>?) ?? {};
+      final realUrl = (result['url'] ?? '').toString().trim();
+      if (realUrl.isEmpty) {
+        throw Exception((result['error'] ?? '播放地址解析失败').toString());
+      }
+      final headers = (result['headers'] as Map<String, String>?) ?? const <String, String>{};
       await _initializePlayer(
         realUrl,
-        rawUrl: result['rawUrl'] ?? rawUrl,
+        rawUrl: (result['rawUrl'] ?? rawUrl).toString(),
         episodeIndex: episodeIndex,
         playFromIndex: playFromIndex,
         headers: headers,
@@ -1470,6 +1482,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     Map<String, String>? headers,
     bool autoPlay = false,
   }) async {
+    if (url.trim().isEmpty) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = '播放地址解析失败';
+        });
+      }
+      return;
+    }
     // 防止重复初始化同一个URL；出错后的“重试”必须允许再次初始化同一地址
     if (_isPlayerInitializing ||
         (url == _lastInitializedUrl && _errorMessage == null)) {
