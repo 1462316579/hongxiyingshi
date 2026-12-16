@@ -1748,6 +1748,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         targetSeconds = 0;
       }
       if (targetSeconds != null &&
+          targetSeconds > 0 &&
           _videoPlayerController != null &&
           _videoPlayerController!.value.isInitialized) {
         await _videoPlayerController!.seekTo(Duration(seconds: targetSeconds));
@@ -1756,6 +1757,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         await _videoPlayerController?.play();
         if (!isDesktopPlatform) {
           try { WakelockPlus.enable(); } catch (_) {}
+        }
+        // 部分内核在 play 前 seek 无效，播放后再补一次
+        if (targetSeconds != null &&
+            targetSeconds > 0 &&
+            _videoPlayerController != null &&
+            _videoPlayerController!.value.isInitialized) {
+          await _videoPlayerController!.seekTo(Duration(seconds: targetSeconds));
         }
         if (mounted) setState(() => _isPlaying = true);
       } else {

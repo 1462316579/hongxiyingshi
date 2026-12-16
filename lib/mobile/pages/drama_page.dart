@@ -979,6 +979,10 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
         try {
           await controller.play();
+          // 部分内核在 play 前 seek 无效，播放后再补一次
+          if (seekTo > 0) {
+            await controller.seekTo(Duration(seconds: seekTo));
+          }
           if (mounted && generation == _playGeneration) {
             setState(() => _isPlaying = true);
           }
