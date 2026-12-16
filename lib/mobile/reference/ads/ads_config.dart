@@ -9,7 +9,6 @@ class AdsConfig {
   /// 穿山甲 —— 对应 flutter_unionad SDK。
   static bool pangleEnabled = false;
   static String pangleAppId = '';
-  static String pangleAppKey = '';
   static String pangleSplashId = '';
   static String pangleBannerId = '';
   static String pangleNativeId = '';
@@ -19,12 +18,10 @@ class AdsConfig {
   static String pangleDrawId = '';
   static String panglePatchId = '';
   static String pangleKsContentId = '';
-  static String pangleReadRewardId = '';
 
   /// 雨枫/Adarea —— 对应 yf_plugin SDK（sdk_id=4）。
   static bool yfEnabled = false;
   static String yfAppId = '';
-  static String yfAppKey = '';
   static String yfSplashId = '';
   static String yfBannerId = '';
   static String yfNativeId = '';
@@ -34,12 +31,10 @@ class AdsConfig {
   static String yfDrawId = '';
   static String yfPatchId = '';
   static String yfKsContentId = '';
-  static String yfReadRewardId = '';
 
   /// Ad-Mill/HJ 聚合 —— 对应 flutter_ads_plugin SDK（sdk_id=5）。
   static bool adMillEnabled = false;
   static String adMillAppId = '';
-  static String adMillAppKey = '';
   static String adMillSplashId = '';
   static String adMillBannerId = '';
   static String adMillNativeId = '';
@@ -49,7 +44,6 @@ class AdsConfig {
   static String adMillDrawId = '';
   static String adMillPatchId = '';
   static String adMillKsContentId = '';
-  static String adMillReadRewardId = '';
 
   // 广告开关/策略（来自后端广告配置）
   static bool adSplashEnabled = true;
@@ -83,7 +77,6 @@ class AdsConfig {
       if (sdkId == '2') {
         pangleEnabled = enabled && appId.isNotEmpty;
         pangleAppId = appId;
-        pangleAppKey = raw('app_key');
         pangleSplashId = raw('splash_id');
         pangleBannerId = raw('banner_id');
         pangleNativeId = raw('native_id');
@@ -93,11 +86,9 @@ class AdsConfig {
         pangleDrawId = raw('draw_id');
         panglePatchId = raw('patch_id');
         pangleKsContentId = raw('ks_content_id');
-        pangleReadRewardId = raw('read_reward_id');
       } else if (sdkId == '4') {
         yfEnabled = enabled && appId.isNotEmpty;
         yfAppId = appId;
-        yfAppKey = raw('app_key');
         yfSplashId = raw('splash_id');
         yfBannerId = raw('banner_id');
         yfNativeId = raw('native_id');
@@ -107,11 +98,9 @@ class AdsConfig {
         yfDrawId = raw('draw_id');
         yfPatchId = raw('patch_id');
         yfKsContentId = raw('ks_content_id');
-        yfReadRewardId = raw('read_reward_id');
       } else if (sdkId == '5') {
         adMillEnabled = enabled && appId.isNotEmpty;
         adMillAppId = appId;
-        adMillAppKey = raw('app_key');
         adMillSplashId = raw('splash_id');
         adMillBannerId = raw('banner_id');
         adMillNativeId = raw('native_id');
@@ -121,7 +110,6 @@ class AdsConfig {
         adMillDrawId = raw('draw_id');
         adMillPatchId = raw('patch_id');
         adMillKsContentId = raw('ks_content_id');
-        adMillReadRewardId = raw('read_reward_id');
       }
     }
     _loaded = true;
