@@ -527,6 +527,10 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 120),
+          ),
           const SizedBox(height: 0),
           VideoStreaming(
             currentVideoId: _videoDetail?['vod_id'] != null

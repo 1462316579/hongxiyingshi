@@ -279,6 +279,8 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
               )),
           ]),
         ),
+        const SizedBox(height: 12),
+        AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 140),
       ]),
     );
   }
