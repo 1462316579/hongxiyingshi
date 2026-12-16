@@ -442,7 +442,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (history != null) {
         _initEpisodeIndex = history.episodeIndex;
         _initPlayFrom = history.playFrom;
-        _initPositionSeconds = history.positionSeconds;
+        _initPositionSeconds = history.positionSeconds > 0 ? history.positionSeconds : null;
       } else {
         _initEpisodeIndex = null;
         _initPlayFrom = null;
@@ -1720,7 +1720,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       int? targetSeconds;
       // 只在首次播放时用入口参数或历史
       if (_isFirstPlay) {
-        if (_initPositionSeconds != null) {
+        if ((_initPositionSeconds ?? 0) > 0) {
           targetSeconds = _initPositionSeconds;
         } else {
           // 查本地历史（当前视频、当前集）
@@ -1733,7 +1733,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         : true),
               )
               .toList();
-          if (list.isNotEmpty) {
+          if (list.isNotEmpty && list.first.positionSeconds > 0) {
             targetSeconds = list.first.positionSeconds;
           } else {
             targetSeconds = 0;
