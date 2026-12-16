@@ -936,9 +936,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _videoDetail = result;
           _isLoading = false;
         });
-        // 延后非关键请求/解析，让详情首帧先渲染
+        // 让详情首帧先渲染后尽快开始解析播放
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          Future<void>.delayed(const Duration(milliseconds: 120), () {
+          Future<void>.microtask(() {
             if (!mounted) return;
             _parsePlaySources();
             _parsePlayerList();

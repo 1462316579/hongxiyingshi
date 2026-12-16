@@ -53,7 +53,7 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
             ),
           ),
         // 3. 加载指示器（使用项目统一 loading.gif）
-        if ((_isPlayerInitializing || (_isLoading && _currentPlayUrl.isNotEmpty)) && !_isInPip)
+        if ((_isPlayerInitializing || (_isLoading && (_currentPlayUrl.isNotEmpty || _videoDetail != null))) && !_isInPip)
           const Positioned.fill(
             child: ColoredBox(
               color: Color(0x1F000000),
