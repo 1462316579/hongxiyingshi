@@ -63,8 +63,10 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
           final comment = _commentList[index] is Map
               ? Map<String, dynamic>.from(_commentList[index] as Map)
               : <String, dynamic>{};
-          final portraitUrl = (comment['user_portrait'] ?? '').toString();
-          final name = (comment['comment_name'] ?? '匿名用户').toString();
+          final portraitUrl = MobileApi.instance.imageUrl((comment['user_portrait'] ?? comment['user_avatar'] ?? comment['avatar'] ?? '').toString());
+          final name = (comment['comment_name'] ?? comment['user_name'] ?? comment['user_nick_name'] ?? comment['nickname'] ?? '匿名用户').toString().trim().isEmpty
+              ? '匿名用户'
+              : (comment['comment_name'] ?? comment['user_name'] ?? comment['user_nick_name'] ?? comment['nickname'] ?? '匿名用户').toString();
           final content = (comment['comment_content'] ?? '').toString();
           final time = _formatCommentTime(
             int.tryParse((comment['comment_time'] ?? 0).toString()) ?? 0,
@@ -180,8 +182,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                     final rm = r is Map
                                         ? Map<String, dynamic>.from(r)
                                         : <String, dynamic>{};
-                                    final rname = (rm['comment_name'] ?? '匿名用户')
-                                        .toString();
+                                    final rnameRaw = (rm['comment_name'] ?? rm['user_name'] ?? rm['user_nick_name'] ?? rm['nickname'] ?? '匿名用户').toString().trim();
+                                    final rname = rnameRaw.isEmpty ? '匿名用户' : rnameRaw;
                                     final rcontent =
                                         (rm['comment_content'] ?? '')
                                             .toString();
@@ -263,12 +265,13 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
   void _showRepliesSheet(Map<String, dynamic> comment) {
     final repliesRaw = comment['replies'];
     final replies = repliesRaw is List ? repliesRaw : const [];
-    final name = (comment['comment_name'] ?? '匿名用户').toString();
+    final nameRaw = (comment['comment_name'] ?? comment['user_name'] ?? comment['user_nick_name'] ?? comment['nickname'] ?? '匿名用户').toString().trim();
+    final name = nameRaw.isEmpty ? '匿名用户' : nameRaw;
     final content = (comment['comment_content'] ?? '').toString();
     final time = _formatCommentTime(
       int.tryParse((comment['comment_time'] ?? 0).toString()) ?? 0,
     );
-    final portraitUrl = (comment['user_portrait'] ?? '').toString();
+    final portraitUrl = MobileApi.instance.imageUrl((comment['user_portrait'] ?? comment['user_avatar'] ?? comment['avatar'] ?? '').toString());
     final commentId =
         int.tryParse((comment['comment_id'] ?? 0).toString()) ?? 0;
     showModalBottomSheet<void>(
@@ -344,12 +347,13 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                     final rm = replies[i] is Map
                         ? Map<String, dynamic>.from(replies[i] as Map)
                         : <String, dynamic>{};
-                    final rname = (rm['comment_name'] ?? '匿名用户').toString();
+                    final rnameRaw = (rm['comment_name'] ?? rm['user_name'] ?? rm['user_nick_name'] ?? rm['nickname'] ?? '匿名用户').toString().trim();
+                    final rname = rnameRaw.isEmpty ? '匿名用户' : rnameRaw;
                     final rcontent = (rm['comment_content'] ?? '').toString();
                     final rtime = _formatCommentTime(
                       int.tryParse((rm['comment_time'] ?? 0).toString()) ?? 0,
                     );
-                    final rportrait = (rm['user_portrait'] ?? '').toString();
+                    final rportrait = MobileApi.instance.imageUrl((rm['user_portrait'] ?? rm['user_avatar'] ?? rm['avatar'] ?? '').toString());
                     final rid =
                         int.tryParse((rm['comment_id'] ?? 0).toString()) ?? 0;
                     return ListTile(
@@ -2548,7 +2552,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
   Widget _buildReviewItem(dynamic review, int index) {
     final item = review is Map ? review : <String, dynamic>{};
     final reviewId = int.tryParse(item['review_id']?.toString() ?? '') ?? 0;
-    final userName = (item['user_name'] ?? '匿名用户').toString();
+    final userNameRaw = (item['user_name'] ?? item['comment_name'] ?? item['user_nick_name'] ?? item['nickname'] ?? '匿名用户').toString().trim();
+    final userName = userNameRaw.isEmpty ? '匿名用户' : userNameRaw;
     final score = int.tryParse(item['score']?.toString() ?? '') ?? 0;
     final content = (item['content'] ?? '').toString();
     final time = _formatCommentTime(item['create_time'] ?? 0);
@@ -2572,12 +2577,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
             children: [
               Builder(
                 builder: (context) {
-                  final portrait =
-                      (item['user_portrait'] ??
-                              item['avatar'] ??
-                              item['user_avatar'] ??
-                              '')
-                          .toString();
+                  final portrait = MobileApi.instance.imageUrl(
+                    (item['user_portrait'] ?? item['avatar'] ?? item['user_avatar'] ?? '').toString(),
+                  );
                   final has =
                       portrait.isNotEmpty &&
                       portrait != 'null' &&
