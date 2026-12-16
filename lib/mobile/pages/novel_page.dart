@@ -1302,9 +1302,17 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n')
         .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</p\s*>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</div\s*>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<[^>]+>'), '')
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&ensp;', ' ')
-        .replaceAll('&emsp;', ' ');
+        .replaceAll('&emsp;', '\u3000')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'");
 
     // 若正文开头粘了章节标题（同一行），先拆掉标题
     if (chapterTitle != null && chapterTitle.trim().isNotEmpty) {
@@ -1313,12 +1321,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       normalized = normalized.replaceFirst(RegExp(r'^\s*' + escaped + r'\s*'), '');
     }
 
+    // 先处理“句末标点 + 下一段缩进”被挤在同一行的情况
+    normalized = normalized.replaceAllMapped(
+      RegExp(r'([。！？!?”"」』…）\)\]」】])\s*(?:\u3000{2,}| {4,})(?=\S)'),
+      (m) => '${m.group(1)}\n',
+    );
+
     final rawLines = normalized.split(RegExp(r'\n+'));
     final out = <String>[];
     for (final rawLine in rawLines) {
       if (rawLine.trim().isEmpty) continue;
       // 有些源把段落缩进写在同一行里（如“...。　　下一段...”），这里补充分段。
-      final parts = rawLine.split(RegExp(r'(?<=[^\s])(?:\u3000{1,2}|\s{2,})(?=\S)'));
+      final parts = rawLine.split(RegExp(r'(?<=[^\s])(?:\u3000{2,}| {2,})(?=\S)'));
       for (final part in parts) {
         final stripped = part.replaceAll(RegExp(r'^[\s\u3000]+|[\s\u3000]+$'), '');
         if (stripped.isEmpty) continue;
@@ -1327,7 +1341,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         out.add('\u3000\u3000$stripped');
       }
     }
-    return out.join('\n').trim();
+    // 不要 trim()：会把第一段刚加上的 \u3000\u3000 首行缩进删掉
+    return out.join('\n').replaceAll(RegExp(r'\n+$'), '');
   }
 
   static String _stripHtml(String html) {
