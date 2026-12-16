@@ -335,7 +335,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               _user!.avatar != null &&
                               _user!.avatar!.isNotEmpty)
                           ? Image.network(
-                              _user!.avatar!,
+                              MobileApi.instance.imageUrl(_user!.avatar!),
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) {
                                 return const DefaultAvatarImage();

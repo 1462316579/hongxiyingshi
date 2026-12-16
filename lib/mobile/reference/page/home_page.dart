@@ -1,5 +1,6 @@
 import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:flutter/material.dart';
+import '../../core/api/mobile_api.dart';
 
 import '../widgets/custom_ad_widget.dart';
 
@@ -538,7 +539,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 _user!.avatar != null &&
                 _user!.avatar!.isNotEmpty)
             ? Image.network(
-                _user!.avatar!,
+                MobileApi.instance.imageUrl(_user!.avatar!),
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) =>
                     const DefaultAvatarImage(),
