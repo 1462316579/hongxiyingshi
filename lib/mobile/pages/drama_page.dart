@@ -1765,7 +1765,10 @@ class _DrawFeedAdPage extends StatefulWidget {
 }
 
 class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
-  int _secondsLeft = 6;
+  static const int _requiredSeconds = 6;
+  static const int _skipAfterSeconds = 2; // 无填充兜底
+  int _secondsLeft = _requiredSeconds;
+  bool _unlocked = false;
   Timer? _timer;
 
   @override
@@ -1773,11 +1776,22 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
-      if (_secondsLeft <= 1) {
+      final elapsed = _requiredSeconds - (_secondsLeft - 1);
+      final next = _secondsLeft - 1;
+      if (next <= 0) {
         t.cancel();
-        setState(() => _secondsLeft = 0);
+        setState(() {
+          _secondsLeft = 0;
+          _unlocked = true;
+        });
+        widget.onUnlock();
       } else {
-        setState(() => _secondsLeft -= 1);
+        final unlock = elapsed >= _skipAfterSeconds;
+        setState(() {
+          _secondsLeft = next;
+          _unlocked = unlock;
+        });
+        if (unlock) widget.onUnlock();
       }
     });
   }
@@ -1796,22 +1810,23 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Center(
-            child: AdsManager.instance.drawAdWidget(width: size.width, height: size.height),
-          ),
+          Center(child: AdsManager.instance.drawAdWidget(width: size.width, height: size.height)),
           Positioned(
             top: MediaQuery.of(context).padding.top + 12,
             right: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Text(
-                _secondsLeft > 0 ? '广告 ${_secondsLeft}s' : '上滑继续',
-                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+            child: GestureDetector(
+              onTap: _unlocked ? widget.onClose : null,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Text(
+                  _secondsLeft > 0 ? '广告 ${_secondsLeft}s${_unlocked ? ' | 跳过' : ''}' : '继续',
+                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           ),
@@ -1823,11 +1838,11 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _secondsLeft > 0 ? '广告播放中，${_secondsLeft}秒后可继续上滑' : '广告已结束，上滑继续观看',
+                  _unlocked ? '可上滑继续观看' : '广告播放中，稍后可继续上滑',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
                 ),
-                if (_secondsLeft == 0) ...[
+                if (_unlocked) ...[
                   const SizedBox(height: 10),
                   GestureDetector(
                     onTap: widget.onClose,
