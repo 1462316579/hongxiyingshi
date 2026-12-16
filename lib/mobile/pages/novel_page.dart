@@ -1452,22 +1452,40 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (_turnMode != _ReaderTurnMode.vertical) {
       setState(() => _currentIndex = index);
       final target = _flatPages.indexWhere((p) => p['chapter'] == index);
-      if (target >= 0 &&
-          _pageController != null &&
-          _pageController!.hasClients) {
-        if (jump) {
-          _pageController!.jumpToPage(target);
+      final dest = target >= 0 ? target : 0;
+      if (_turnMode == _ReaderTurnMode.simulation) {
+        if (_turnableController.hasClients) {
+          if (jump) {
+            _turnableController.jumpToPage(dest);
+          } else {
+            final current = _turnableController.currentPageIndex;
+            if (dest == current + 1) {
+              _turnableController.nextPage();
+            } else if (dest == current - 1) {
+              _turnableController.previousPage();
+            } else {
+              _turnableController.animateToPage(dest);
+            }
+          }
         } else {
-          _pageController!.animateToPage(
-            target,
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOut,
-          );
+          _flatPageIndex = dest;
         }
       } else {
-        _pageController?.dispose();
-        _pageController = null;
-        _flatPageIndex = target >= 0 ? target : 0;
+        if (target >= 0 && _pageController != null && _pageController!.hasClients) {
+          if (jump) {
+            _pageController!.jumpToPage(target);
+          } else {
+            _pageController!.animateToPage(
+              target,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+            );
+          }
+        } else {
+          _pageController?.dispose();
+          _pageController = null;
+          _flatPageIndex = dest;
+        }
       }
       _saveHistory(index);
       return;
