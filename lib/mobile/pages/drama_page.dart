@@ -7,7 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/api/mobile_api.dart';
-import '../core/session_store.dart';
+import '../core/session.dart';
 import '../reference/services/download_manager.dart';
 import '../reference/models/user_model.dart' as legacy_user;
 import '../core/models/json_utils.dart';

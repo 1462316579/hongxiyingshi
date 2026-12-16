@@ -125,12 +125,13 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
       child: Text(text, style: TextStyle(fontSize: 11, color: fg)),
     );
 
-    Widget actionItem({IconData? icon, Widget? iconWidget, required String label, required VoidCallback onTap, Color? iconColor, Color? bgColor}) {
+    Widget actionItem({IconData? icon, Widget? iconWidget, required String label, required VoidCallback onTap, VoidCallback? onLongPress, Color? iconColor, Color? bgColor}) {
       final ic = iconColor ?? const Color(0xFF374151);
       return Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
               width: 44, height: 44,

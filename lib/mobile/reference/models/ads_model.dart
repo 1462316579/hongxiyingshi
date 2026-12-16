@@ -488,8 +488,9 @@ class AdsManager {
       return FlutterUnionad.splashAdView(
         androidCodeId: pangleId,
         iosCodeId: pangleId,
-        width: 1080,
-        height: 1920,
+        supportDeepLink: true,
+        expressViewWidth: 1080,
+        expressViewHeight: 1920,
         callBack: FlutterUnionadSplashCallBack(
           onShow: () {
             appLog('穿山甲开屏广告展示');
@@ -504,7 +505,7 @@ class AdsManager {
             _reportAdEvent('error', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch', error: '$error');
             callBack?.onError?.call(-1, error.toString());
           },
-          onClose: () {
+          onFinish: () {
             appLog('穿山甲开屏广告关闭');
             _reportAdEvent('close', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
             callBack?.onClose?.call();
