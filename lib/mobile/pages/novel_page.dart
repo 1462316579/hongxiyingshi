@@ -324,11 +324,7 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
                       color: GlassPalette.ink,
                     ),
                   ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: GlassPalette.inkFaint,
-                    size: 18,
-                  ),
+
                   onTap: () => _openReader(_reverseIndex(i)),
                 ),
               ),

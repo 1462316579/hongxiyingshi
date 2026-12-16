@@ -803,7 +803,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   void _maybePreloadNextChapter(int currentImageIndex) {
     if (_images.isEmpty) return;
     if (_images.length - currentImageIndex > 3) return;
-    final next = _index + 1;
+    _preloadChapterByIndex(_index + 1);
+  }
+
+  void _preloadChapterByIndex(int next) {
     if (next < 0 || next >= _chapters.length) return;
     if (_chapterImagesCache.containsKey(next)) return;
     if (_preloadingChapterIndex == next) return;
@@ -1046,6 +1049,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _error = null;
       });
       _pruneChapterCache();
+      _preloadChapterByIndex(_index + 1);
       _maybePreloadNextChapter(_verticalIndex);
       return;
     }
@@ -1067,6 +1071,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _images = images;
         _loading = false;
       });
+      _preloadChapterByIndex(_index + 1);
       _maybePreloadNextChapter(_verticalIndex);
     } catch (e) {
       if (!mounted) return;
