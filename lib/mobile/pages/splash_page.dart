@@ -72,6 +72,13 @@ class _SplashPageState extends State<SplashPage> {
       return;
     }
 
+    appLog(
+      'Splash 跳过: adSplashEnabled=${AdsConfig.adSplashEnabled} '
+      'yfEnabled=${AdsConfig.yfEnabled} yfInit=${AdsManager.instance.yfInitialized} yfSplashId=${AdsConfig.yfSplashId} '
+      'pangleEnabled=${AdsConfig.pangleEnabled} pangleInit=${AdsManager.instance.pangleInitialized} pangleSplashId=${AdsConfig.pangleSplashId} '
+      'adMillEnabled=${AdsConfig.adMillEnabled} adMillInit=${AdsManager.instance.adMillInitialized} adMillSplashId=${AdsConfig.adMillSplashId} '
+      'customSplash=${_hasCustomSplashAds()}',
+    );
     _goNext();
   }
 
