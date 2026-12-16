@@ -194,35 +194,7 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
             }
             _horizontalDragStartDx = null;
           },
-          // 缩小亮度/音量调节区域
-          onVerticalDragStart: (details) {
-            final screenWidth = MediaQuery.of(context).size.width;
-            final dx = details.globalPosition.dx;
-            if (dx < screenWidth / 4) {
-              _gestureType = 'brightness';
-              _initialFocalPoint = details.globalPosition;
-            } else if (dx > screenWidth * 3 / 4) {
-              _gestureType = 'volume';
-              _initialFocalPoint = details.globalPosition;
-            } else {
-              _gestureType = null;
-            }
-          },
-          onVerticalDragUpdate: (details) {
-            if (_gestureType == null) return;
-            final delta = _initialFocalPoint.dy - details.globalPosition.dy;
-            final screenHeight = MediaQuery.of(context).size.height;
-            final change = delta / (screenHeight / 2);
-            if (_gestureType == 'brightness') {
-              _setBrightness(_brightnessValue + change);
-            } else if (_gestureType == 'volume') {
-              _setVolume(_volumeValue + change);
-            }
-            _initialFocalPoint = details.globalPosition;
-          },
-          onVerticalDragEnd: (details) {
-            _gestureType = null;
-          },
+
           child: Container(
             color: Colors.transparent,
             width: double.infinity,
@@ -305,6 +277,42 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
                   ),
                 ],
               ),
+            ),
+          ),
+        // 亮度/音量手势层（放在上层，避免右侧按钮遮挡）
+        if (!_isLocked && !_isInPip && _errorMessage == null)
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onVerticalDragStart: (details) {
+                final screenWidth = MediaQuery.of(context).size.width;
+                final dx = details.globalPosition.dx;
+                if (dx < screenWidth * 0.35) {
+                  _gestureType = 'brightness';
+                  _initialFocalPoint = details.globalPosition;
+                } else if (dx > screenWidth * 0.65) {
+                  _gestureType = 'volume';
+                  _initialFocalPoint = details.globalPosition;
+                } else {
+                  _gestureType = null;
+                }
+              },
+              onVerticalDragUpdate: (details) {
+                if (_gestureType == null) return;
+                final delta = _initialFocalPoint.dy - details.globalPosition.dy;
+                final screenHeight = MediaQuery.of(context).size.height;
+                final change = delta / (screenHeight / 2);
+                if (_gestureType == 'brightness') {
+                  _setBrightness(_brightnessValue + change);
+                } else if (_gestureType == 'volume') {
+                  _setVolume(_volumeValue + change);
+                }
+                _initialFocalPoint = details.globalPosition;
+              },
+              onVerticalDragEnd: (details) {
+                _gestureType = null;
+              },
+              child: const SizedBox.expand(),
             ),
           ),
         // 锁头按钮（横屏时右侧中间，距离右边16px）

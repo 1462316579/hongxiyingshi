@@ -641,7 +641,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Future<void> _setVolume(double value) async {
     value = value.clamp(0.0, 1.0);
     try {
-      await _volumeController.setVolume(value);
+      // 同步系统音量与播放器音量，避免某些设备/场景下系统音量接口无效
+      try {
+        await _volumeController.setVolume(value);
+      } catch (_) {}
+      try {
+        await _videoPlayerController?.setVolume((value * 100).clamp(0, 100).toDouble());
+      } catch (_) {}
       setState(() {
         _volumeValue = value;
         _volumeIndicator = true;
