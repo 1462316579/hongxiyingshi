@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:volume_controller/volume_controller.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_config.dart';
 import '../core/api/mobile_api.dart';
@@ -470,6 +472,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   double? _savedVolume;
   bool _volumeKeyHandling = false;
   bool _volumeKeyPaging = true;
+  bool _keepScreenOn = true;
+
+  static const _kComicVolumeKeyPaging = 'comic_volume_key_paging';
+  static const _kComicKeepScreenOn = 'comic_keep_screen_on';
 
   late final ReadingAdScheduler _adScheduler = ReadingAdScheduler(
     chapterInterval: AdsConfig.adComicChapterInterval,
@@ -727,6 +733,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     _scrollController.removeListener(_onVerticalScroll);
     _scrollController.dispose();
     _pageController.dispose();
+    try {
+      WakelockPlus.disable();
+    } catch (_) {}
     super.dispose();
   }
 
@@ -839,14 +848,44 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   Future<void> _loadReaderSettings() async {
     final settings = await ReaderSettings.load();
+    bool volumeKeyPaging = _volumeKeyPaging;
+    bool keepScreenOn = _keepScreenOn;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      volumeKeyPaging = prefs.getBool(_kComicVolumeKeyPaging) ?? _volumeKeyPaging;
+      keepScreenOn = prefs.getBool(_kComicKeepScreenOn) ?? _keepScreenOn;
+    } catch (_) {}
     // 漫画不使用仿真翻页
     if (settings.pageTurn == ReaderPageTurn.simulation) {
       settings.pageTurn = ReaderPageTurn.cover;
     }
     if (mounted) {
-      setState(() => _readerSettings = settings);
+      setState(() {
+        _readerSettings = settings;
+        _volumeKeyPaging = volumeKeyPaging;
+        _keepScreenOn = keepScreenOn;
+      });
+      _applyKeepScreenOn();
       _syncNativeVolumeKeyPaging();
     }
+  }
+
+  void _applyKeepScreenOn() {
+    try {
+      if (_keepScreenOn) {
+        WakelockPlus.enable();
+      } else {
+        WakelockPlus.disable();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveComicReaderPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_kComicVolumeKeyPaging, _volumeKeyPaging);
+      await prefs.setBool(_kComicKeepScreenOn, _keepScreenOn);
+    } catch (_) {}
   }
 
   Future<void> _openReaderSettings() async {
@@ -856,6 +895,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
           : _readerSettings.pageTurn,
       japaneseMode: false,
     );
+    var volumeKeyPaging = _volumeKeyPaging;
+    var keepScreenOn = _keepScreenOn;
+
     await showGlassSheet<void>(
       context,
       builder: (context) => StatefulBuilder(
@@ -887,55 +929,73 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                     ChoiceChip(
                       label: Text(e.$2),
                       selected: settings.pageTurn == e.$1,
-                      onSelected: (_) =>
-                          setSheetState(() => settings.pageTurn = e.$1),
+                      onSelected: (_) async {
+                        final prevMode = _readerSettings.pageTurn;
+                        final currentPage = _currentPage.clamp(
+                          0,
+                          _images.isEmpty ? 0 : _images.length - 1,
+                        );
+                        setSheetState(() => settings.pageTurn = e.$1);
+                        await settings.save();
+                        if (!mounted) return;
+                        setState(() {
+                          _readerSettings = settings;
+                          _verticalIndex = currentPage;
+                          _dragPage = null;
+                        });
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!mounted) return;
+                          if (settings.pageTurn == ReaderPageTurn.vertical) {
+                            if (_scrollController.hasClients) {
+                              final max =
+                                  _scrollController.position.maxScrollExtent;
+                              final denom = (_images.length - 1).clamp(1, 999999);
+                              final target = (currentPage / denom) * max;
+                              _scrollController.jumpTo(target.clamp(0.0, max));
+                            }
+                          } else if (prevMode == ReaderPageTurn.vertical ||
+                              _pageController.hasClients) {
+                            if (_pageController.hasClients) {
+                              _pageController.jumpToPage(currentPage);
+                            } else {
+                              WidgetsBinding.instance.addPostFrameCallback((__) {
+                                if (mounted && _pageController.hasClients) {
+                                  _pageController.jumpToPage(currentPage);
+                                }
+                              });
+                            }
+                          }
+                        });
+                      },
                     ),
                 ],
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () async {
-                    final prevMode = _readerSettings.pageTurn;
-                    final currentPage = _currentPage.clamp(
-                      0,
-                      _images.isEmpty ? 0 : _images.length - 1,
-                    );
-                    await settings.save();
-                    if (!mounted) return;
-                    setState(() {
-                      _readerSettings = settings;
-                      _verticalIndex = currentPage;
-                      _dragPage = null;
-                    });
-                    if (context.mounted) Navigator.of(context).pop();
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (!mounted) return;
-                      if (settings.pageTurn == ReaderPageTurn.vertical) {
-                        if (_scrollController.hasClients) {
-                          final max =
-                              _scrollController.position.maxScrollExtent;
-                          final denom = (_images.length - 1).clamp(1, 999999);
-                          final target = (currentPage / denom) * max;
-                          _scrollController.jumpTo(target.clamp(0.0, max));
-                        }
-                      } else if (prevMode == ReaderPageTurn.vertical ||
-                          _pageController.hasClients) {
-                        if (_pageController.hasClients) {
-                          _pageController.jumpToPage(currentPage);
-                        } else {
-                          // PageView may not be built yet; try after next frame.
-                          WidgetsBinding.instance.addPostFrameCallback((__) {
-                            if (mounted && _pageController.hasClients) {
-                              _pageController.jumpToPage(currentPage);
-                            }
-                          });
-                        }
-                      }
-                    });
-                  },
-                  child: const Text('完成'),
-                ),
+              const SizedBox(height: 14),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('音量键翻页'),
+                subtitle: const Text('菜单隐藏时，音量上下键翻页'),
+                value: volumeKeyPaging,
+                onChanged: (v) async {
+                  setSheetState(() => volumeKeyPaging = v);
+                  if (!mounted) return;
+                  setState(() => _volumeKeyPaging = v);
+                  await _saveComicReaderPrefs();
+                  await _syncNativeVolumeKeyPaging();
+                },
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('屏幕常亮'),
+                subtitle: const Text('阅读时保持屏幕常亮'),
+                value: keepScreenOn,
+                onChanged: (v) async {
+                  setSheetState(() => keepScreenOn = v);
+                  if (!mounted) return;
+                  setState(() => _keepScreenOn = v);
+                  _applyKeepScreenOn();
+                  await _saveComicReaderPrefs();
+                },
               ),
             ],
           ),

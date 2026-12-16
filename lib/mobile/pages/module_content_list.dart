@@ -487,8 +487,6 @@ class _ModuleContentListState extends State<ModuleContentList>
     final showYear = (_extendOptions['year'] ?? const <String>[]).isNotEmpty;
     final showLang = (_extendOptions['lang'] ?? const <String>[]).isNotEmpty;
 
-    const comicSorts = kVodSortOptionMap;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 0, 4),
       child: Column(
@@ -526,24 +524,14 @@ class _ModuleContentListState extends State<ModuleContentList>
                   _load(refresh: true);
                 }),
             ]),
-          row([
-            if (isComic)
-              for (final e in comicSorts.entries)
-                tag(e.value, _selectedSort == e.key, () {
-                  setState(() {
-                    _selectedSort = e.key;
-                    _sortExplicitlySelected = true;
-                  });
-                  _load(refresh: true);
-                })
-            else ...[
+          if (!isComic)
+            row([
               for (final e in kVodSortOptionMap.entries)
                 tag(e.value, _selectedSort == e.key, () {
                   setState(() => _selectedSort = e.key);
                   _load(refresh: true);
                 }),
-            ],
-          ]),
+            ]),
         ],
       ),
     );
