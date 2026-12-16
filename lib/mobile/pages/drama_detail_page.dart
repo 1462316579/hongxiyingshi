@@ -71,10 +71,30 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
   }
 
   void _applyDetail(VideoDetail detail) {
+    // 未显式传入历史参数时，从本地观看记录恢复
+    int? histEp;
+    String? histFrom;
+    int histPos = 0;
+    final hasExplicit =
+        widget.initialEpisodeIndex != null ||
+        widget.initialPlayFrom != null ||
+        widget.initialPositionSeconds > 0;
+    if (!hasExplicit) {
+      for (final h in legacy_user.UserStore().watchHistory) {
+        if (h.mid == 13 && h.videoId == widget.vodId.toString()) {
+          histEp = h.episodeIndex;
+          histFrom = h.playFrom;
+          histPos = h.positionSeconds;
+          break;
+        }
+      }
+    }
+
     var sourceIndex = widget.initialSourceIndex ?? 0;
-    if (widget.initialPlayFrom != null) {
+    final wantedFrom = widget.initialPlayFrom ?? histFrom;
+    if (wantedFrom != null) {
       final byCode = detail.playSources.indexWhere(
-        (s) => s.code == widget.initialPlayFrom,
+        (s) => s.code == wantedFrom,
       );
       if (byCode >= 0) sourceIndex = byCode;
     }
@@ -85,15 +105,16 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     final episodes = detail.playSources.isEmpty
         ? const []
         : detail.playSources[sourceIndex].episodes;
-    final initial = (widget.initialEpisodeIndex ?? 0).clamp(
+    final initial = ((widget.initialEpisodeIndex ?? histEp) ?? 0).clamp(
       0,
       episodes.isEmpty ? 0 : episodes.length - 1,
     );
+    final initialPos = widget.initialPositionSeconds > 0 ? widget.initialPositionSeconds : histPos;
     setState(() {
       _detail = detail;
       _sourceIndex = sourceIndex;
       _activeIndex = initial;
-      _currentPositionSeconds = widget.initialPositionSeconds;
+      _currentPositionSeconds = initialPos;
       _loading = false;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
