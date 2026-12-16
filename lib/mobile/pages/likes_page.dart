@@ -25,12 +25,9 @@ class _LikesPageState extends State<LikesPage> {
   bool _loadingMore = false;
   String? _error;
   static const List<(int, String)> _modules = [
-    (1, '剧集'),
     (13, '短剧'),
-    (2, '小说'),
-    (12, '漫画'),
   ];
-  int _selectedMid = 0; // 0=全部
+  int _selectedMid = 13; // 只显示点赞的短剧
   int _loadGeneration = 0;
 
   @override
@@ -174,35 +171,7 @@ class _LikesPageState extends State<LikesPage> {
           ? const Color(0xFF14122B)
           : const Color(0xFFF6F7FB),
       appBar: AppBar(title: const Text('我的喜欢'), centerTitle: true),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                _chip('全部', 0),
-                for (final m in _modules) _chip(m.$2, m.$1),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(child: _buildBody()),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(String label, int mid) {
-    final selected = _selectedMid == mid;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => _switchMid(mid),
-      ),
+      body: _buildBody(),
     );
   }
 
