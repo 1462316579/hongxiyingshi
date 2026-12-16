@@ -1,13 +1,31 @@
 part of 'vedios.dart';
 
+class IntroPageResult {
+  final int? sourceIndex;
+  final int? episodeIndex;
+  const IntroPageResult({this.sourceIndex, this.episodeIndex});
+}
+
 class VideoBlurbDetailPage extends StatefulWidget {
   final String title;
   final String blurb;
+  final List<String> playFromList;
+  final List<List<Map<String, String>>> playUrlsList;
+  final int currentPlayFromIndex;
+  final int currentEpisodeIndex;
+  final int? vodId;
+  final int? typeId;
 
   const VideoBlurbDetailPage({
     super.key,
     required this.title,
     required this.blurb,
+    this.playFromList = const [],
+    this.playUrlsList = const [],
+    this.currentPlayFromIndex = 0,
+    this.currentEpisodeIndex = 0,
+    this.vodId,
+    this.typeId,
   });
 
   @override
@@ -15,32 +33,30 @@ class VideoBlurbDetailPage extends StatefulWidget {
 }
 
 class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
-  late final String _text;
+  late int _sourceIndex;
+  late int _episodeIndex;
 
   @override
   void initState() {
     super.initState();
-    final raw = widget.blurb
-        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'</p\s*>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'<[^>]+>'), '')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('\r\n', '\n')
-        .trim();
-    _text = raw.isEmpty ? '暂无简介' : raw;
+    _sourceIndex = widget.currentPlayFromIndex;
+    _episodeIndex = widget.currentEpisodeIndex;
+  }
+
+  void _popResult() {
+    Navigator.of(context).pop(IntroPageResult(sourceIndex: _sourceIndex, episodeIndex: _episodeIndex));
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF1A1C24) : const Color(0xFFF8F9FC);
-    final fg = Theme.of(context).colorScheme.onSurface;
-    final sub = Theme.of(context).colorScheme.onSurfaceVariant;
+    final card = isDark ? const Color(0xFF232634) : Colors.white;
+    final fg = isDark ? Colors.white : const Color(0xFF1E2430);
+    final sub = isDark ? Colors.white70 : const Color(0xFF666666);
+    final episodes = (_sourceIndex >= 0 && _sourceIndex < widget.playUrlsList.length)
+        ? widget.playUrlsList[_sourceIndex]
+        : const <Map<String, String>>[];
 
     return Scaffold(
       backgroundColor: bg,
@@ -50,28 +66,114 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: Icon(AppIcons.back, color: fg, size: 22),
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: _popResult,
         ),
-        title: Text(
-          '简介',
-          style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w600),
-        ),
+        title: Text('简介', style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w600)),
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
           children: [
-            if (widget.title.trim().isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  widget.title.trim(),
-                  style: TextStyle(color: fg, fontSize: 20, fontWeight: FontWeight.w700, height: 1.35),
-                ),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.title.isEmpty ? '视频详情' : widget.title,
+                      style: TextStyle(color: fg, fontSize: 20, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _popResult,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('返回详情'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => setState(() {}),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('刷新'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            SelectableText(
-              _text,
-              style: TextStyle(color: sub, fontSize: 15, height: 1.8),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('播放源', style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  if (widget.playFromList.isEmpty)
+                    Text('暂无播放源', style: TextStyle(color: sub))
+                  else
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: List.generate(widget.playFromList.length, (i) {
+                        final selected = i == _sourceIndex;
+                        return ChoiceChip(
+                          label: Text(widget.playFromList[i]),
+                          selected: selected,
+                          onSelected: (_) {
+                            setState(() {
+                              _sourceIndex = i;
+                              _episodeIndex = 0;
+                            });
+                          },
+                        );
+                      }),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('选集', style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  if (episodes.isEmpty)
+                    Text('暂无选集', style: TextStyle(color: sub))
+                  else
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: List.generate(episodes.length, (i) {
+                        final selected = i == _episodeIndex;
+                        final name = (episodes[i]['name'] ?? '第${i + 1}集').toString();
+                        return ChoiceChip(
+                          label: Text(name),
+                          selected: selected,
+                          onSelected: (_) => setState(() => _episodeIndex = i),
+                        );
+                      }),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('相关推荐', style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  VideoStreaming(currentVideoId: widget.vodId, typeId: widget.typeId),
+                ],
+              ),
             ),
           ],
         ),

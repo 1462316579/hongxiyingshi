@@ -150,6 +150,42 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () async {
+                final result = await Navigator.of(context).push<IntroPageResult>(
+                  MaterialPageRoute(
+                    builder: (_) => VideoBlurbDetailPage(
+                      title: title,
+                      blurb: content,
+                      playFromList: _playFromList,
+                      playUrlsList: _playUrlsList,
+                      currentPlayFromIndex: _currentPlayFromIndex,
+                      currentEpisodeIndex: _currentEpisodeIndex,
+                      vodId: widget.vodId,
+                      typeId: int.tryParse((_videoDetail?['type_id'] ?? _videoDetail?['vod_type_id'] ?? '').toString()),
+                    ),
+                  ),
+                );
+                if (!mounted || result == null) return;
+                final si = result.sourceIndex;
+                if (si != null && si >= 0 && si != _currentPlayFromIndex && si < _playFromList.length) {
+                  _switchPlayFrom(si);
+                }
+                final ei = result.episodeIndex;
+                if (ei != null && ei >= 0 && ei != _currentEpisodeIndex) {
+                  // If source changed, _switchPlayFrom will load; otherwise switch episode.
+                  if (si == null || si == _currentPlayFromIndex) {
+                    _switchEpisode(ei);
+                  }
+                }
+              },
+              icon: const Icon(Icons.info_outline),
+              label: const Text('进入简介页面'),
+            ),
+          ),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
