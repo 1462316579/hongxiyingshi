@@ -1436,9 +1436,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         return;
       }
       final current = _turnableController.currentPageIndex;
-      if (t == current + 1) {
+      final delta = t - current;
+      if (delta == 1 || t == _flatPageIndex + 1) {
         _turnableController.nextPage();
-      } else if (t == current - 1) {
+      } else if (delta == -1 || t == _flatPageIndex - 1) {
         _turnableController.previousPage();
       } else {
         _turnableController.animateToPage(t);
@@ -1480,9 +1481,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             _turnableController.jumpToPage(dest);
           } else {
             final current = _turnableController.currentPageIndex;
-            if (dest == current + 1) {
+            final delta = dest - current;
+            if (delta == 1 || dest == _flatPageIndex + 1) {
               _turnableController.nextPage();
-            } else if (dest == current - 1) {
+            } else if (delta == -1 || dest == _flatPageIndex - 1) {
               _turnableController.previousPage();
             } else {
               _turnableController.animateToPage(dest);
