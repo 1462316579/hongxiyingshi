@@ -848,8 +848,15 @@ class AdsManager {
     );
   }
 
+  bool get hasDrawAd {
+    final pangleId = AdsConfig.slot(AdsConfig.pangleDrawId);
+    final yfId = AdsConfig.slot(AdsConfig.yfDrawId);
+    final adMillId = AdsConfig.slot(AdsConfig.adMillDrawId);
+    return (_initialized && pangleId.isNotEmpty) || (_yfInitialized && yfId.isNotEmpty) || (_adMillInitialized && adMillId.isNotEmpty);
+  }
+
   /// Draw短视频广告位（优先穿山甲DrawFeed，兜底信息流/贴片）。
-  Widget drawAdWidget({double width = 360, double height = 220}) {
+  Widget drawAdWidget({double width = 360, double height = 220, VoidCallback? onFallback}) {
     if (isDesktopPlatform) return const SizedBox.shrink();
     return ValueListenableBuilder<int>(
       valueListenable: revision,
@@ -889,7 +896,10 @@ class AdsManager {
             ),
           );
         }
-        return const SizedBox.shrink();
+        if (onFallback != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => onFallback());
+        }
+        return const ColoredBox(color: Colors.black, child: SizedBox.expand());
       },
     );
   }
