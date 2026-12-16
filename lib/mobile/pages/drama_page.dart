@@ -117,6 +117,7 @@ class _DramaPageState extends State<DramaPage> {
   final Map<int, int> _recommendedSources = {};
   final Map<int, int> _recommendedPositions = {};
   bool _detailOpen = false;
+  int _feedSwipeCount = 0;
   final Map<String, _DramaListCache> _listCache = {};
 
   Map<String, List<String>> _extendOptions = {};
@@ -318,6 +319,10 @@ class _DramaPageState extends State<DramaPage> {
               if (index >= _items.length - 2 && !_loadingMore) {
                 _page++;
                 _load();
+              }
+              _feedSwipeCount++;
+              if (_feedSwipeCount >= 3 && _feedSwipeCount % 3 == 0) {
+                _showDrawAdGate();
               }
             },
             itemBuilder: (context, index) {
@@ -1645,4 +1650,87 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       ),
     ),
   );
+}
+
+class _DrawAdGate extends StatefulWidget {
+  const _DrawAdGate();
+
+  @override
+  State<_DrawAdGate> createState() => _DrawAdGateState();
+}
+
+class _DrawAdGateState extends State<_DrawAdGate> {
+  int _secondsLeft = 5;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      if (_secondsLeft <= 1) {
+        t.cancel();
+        setState(() => _secondsLeft = 0);
+      } else {
+        setState(() => _secondsLeft -= 1);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _secondsLeft == 0,
+      child: Material(
+        color: Colors.black,
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Center(
+                child: AdsManager.instance.drawAdWidget(
+                  width: MediaQuery.of(context).size.width,
+                  height: MediaQuery.of(context).size.height * 0.72,
+                ),
+              ),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: GestureDetector(
+                  onTap: _secondsLeft == 0 ? () => Navigator.of(context).pop() : null,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: Text(
+                      _secondsLeft > 0 ? '广告 ${_secondsLeft}s' : '关闭继续',
+                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned(
+                left: 16,
+                bottom: 24,
+                right: 16,
+                child: Text(
+                  '广告播放中，稍后可继续上滑',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
