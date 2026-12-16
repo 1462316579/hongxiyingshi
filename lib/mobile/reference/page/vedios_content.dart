@@ -98,8 +98,8 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
     final d = _videoDetail;
     if (d == null) return const SizedBox.shrink();
 
-    const accent = Color(0xFF2FA36B);
-    const accentSoft = Color(0xFFE8F7EF);
+    const accent = Color(0xFF1677FF);
+    const accentSoft = Color(0xFFEAF2FF);
     final scheme = Theme.of(context).colorScheme;
     final cardBg = scheme.surface;
     final textMain = scheme.onSurface;
@@ -844,24 +844,7 @@ class _SourceSwitchIcon extends StatelessWidget {
         .replaceAll('&quot;', '"')
         .replaceAll('&#39;', "'")
         .trim();
-    String norm(String v) {
-      var t = cleanText(v);
-      t = t
-          .replaceAll('國漫', '国漫')
-          .replaceAll('國', '国')
-          .replaceAll('臺', '台')
-          .replaceAll(' ,', '，')
-          .replaceAll(',', '、');
-      return t.trim();
-    }
-    String formatRemarks(String v) {
-      final t = norm(v);
-      final m = RegExp(r'^(\d+)\s*全$').firstMatch(t);
-      if (m != null) return '全${m.group(1)}集';
-      final m2 = RegExp(r'^全\s*(\d+)\s*集?$').firstMatch(t);
-      if (m2 != null) return '全${m2.group(1)}集';
-      return t;
-    }
+    String norm(String v) => cleanText(v);
 
     final title = norm(sv(d['vod_name']).isEmpty ? '未命名影片' : sv(d['vod_name']));
     final pic = MobileApi.instance.imageUrl(sv(d['vod_pic']));
@@ -869,7 +852,7 @@ class _SourceSwitchIcon extends StatelessWidget {
     final area = norm(sv(d['vod_area']));
     final lang = norm(sv(d['vod_lang']));
     final typeName = norm(sv(d['type_name']).isNotEmpty ? sv(d['type_name']) : sv(d['vod_class']));
-    final remarks = formatRemarks(sv(d['vod_remarks']));
+    final remarks = norm(sv(d['vod_remarks']));
     final scoreRaw = sv(d['vod_score']);
     final score = double.tryParse(scoreRaw);
     final actorRaw = norm(sv(d['vod_actor']));
