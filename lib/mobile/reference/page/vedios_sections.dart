@@ -2060,9 +2060,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
         children: [
           _buildTabButton('简介', 0),
           SizedBox(width: 12),
-          _buildTabButton(_commentTotal > 0 ? '评论 $_commentTotal' : '评论', 1),
+          _buildTabButton('评论', 1, count: _commentTotal),
           SizedBox(width: 12),
-          _buildTabButton(_reviewTotal > 0 ? '影评 $_reviewTotal' : '影评', 2),
+          _buildTabButton('影评', 2, count: _reviewTotal),
           Spacer(),
           // 右侧弹幕输入框+开关始终显示
           Align(
@@ -2905,48 +2905,78 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     );
   }
 
+  String _formatTabCount(int? count) {
+    if (count == null || count <= 0) return '';
+    if (count < 10000) return '$count';
+    final w = count / 10000.0;
+    final s = w.toStringAsFixed(1);
+    return '${s.endsWith('.0') ? s.substring(0, s.length - 2) : s}万';
+  }
+
   // 构建标签按钮（修复缺失）
-  Widget _buildTabButton(String label, int tabIndex) {
-    bool isSelected = (_tabIndicatorPosition.round() == tabIndex);
-    double baseFontSize = 16;
-    double selectedFontSize = baseFontSize + 4;
+  Widget _buildTabButton(String label, int tabIndex, {int count = 0}) {
+    final isSelected = (_tabIndicatorPosition.round() == tabIndex);
+    const double baseFontSize = 16;
+    const double selectedFontSize = baseFontSize + 4;
+    final countText = _formatTabCount(count);
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => _onTabTap(tabIndex),
       child: Container(
         height: 40,
-        padding: EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         alignment: Alignment.center,
         child: Stack(
           alignment: Alignment.bottomCenter,
           children: [
-            Center(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
               child: TweenAnimationBuilder<double>(
                 tween: Tween<double>(
                   begin: baseFontSize,
                   end: isSelected ? selectedFontSize : baseFontSize,
                 ),
-                duration: Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 180),
                 curve: Curves.ease,
                 builder: (context, value, child) {
-                  return Text(
-                    label,
-                    style: TextStyle(
-                      color: isSelected ? _primaryColor : _secondaryTextColor,
-                      fontSize: value,
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: isSelected ? _primaryColor : _secondaryTextColor,
+                          fontSize: value,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      if (countText.isNotEmpty) ...[
+                        const SizedBox(width: 4),
+                        Text(
+                          countText,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: isSelected
+                                ? _primaryColor
+                                : const Color(0xFF1677FF),
+                          ),
+                        ),
+                      ],
+                    ],
                   );
                 },
               ),
             ),
             // 指示器
             AnimatedContainer(
-              duration: Duration(milliseconds: 100),
+              duration: const Duration(milliseconds: 100),
               curve: Curves.ease,
-              margin: EdgeInsets.only(bottom: 0),
+              margin: const EdgeInsets.only(bottom: 0),
               height: 3,
               width: _tabIndicatorPosition == tabIndex
                   ? 32

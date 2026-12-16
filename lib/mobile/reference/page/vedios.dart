@@ -477,6 +477,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           _tabIndicatorPosition = 0.0;
         });
       }
+      // 预取评论/影评总数用于 Tab 角标展示（不阻塞首屏）
+      Future.delayed(const Duration(milliseconds: 400), () {
+        if (!mounted) return;
+        if (_commentList.isEmpty && !_isLoadingComments) {
+          _fetchComments();
+        }
+        if (_reviewList.isEmpty && !_isLoadingReviews) {
+          _fetchScoreReviews();
+        }
+      });
     });
 
     // 初始化动画控制器
