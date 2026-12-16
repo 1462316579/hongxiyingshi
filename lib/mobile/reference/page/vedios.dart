@@ -462,6 +462,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _fetchVideoDetail();
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
+      if (mounted) {
+        setState(() {
+          _currentTab = '简介';
+          _tabIndicatorPosition = 0.0;
+        });
+      }
     });
 
     // 初始化动画控制器

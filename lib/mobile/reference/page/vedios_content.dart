@@ -150,145 +150,124 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
       );
     }
 
+    Widget card({required Widget child}) => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cardBg.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
+      ),
+      child: child,
+    );
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
+          card(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(width: 110, height: 154,
+                child: pic.isNotEmpty
+                  ? CachedNetworkImage(imageUrl: pic, fit: BoxFit.cover, errorWidget: (_, __, ___) => Container(color: Colors.black12))
+                  : Container(color: Colors.black12)),
             ),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(width: 110, height: 154,
-                  child: pic.isNotEmpty
-                    ? CachedNetworkImage(imageUrl: pic, fit: BoxFit.cover, errorWidget: (_, __, ___) => Container(color: Colors.black12))
-                    : Container(color: Colors.black12)),
-              ),
-              const SizedBox(width: 14),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title.isEmpty ? '未命名影片' : title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: textMain, height: 1.3)),
-                const SizedBox(height: 10),
-                if (tags.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: tags.map(tag).toList()),
-                meta('导演', director),
-                meta('主演', actor),
-              ])),
-            ]),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            decoration: BoxDecoration(
-              color: cardBg.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-            ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _staticAction(icon: Icons.play_circle_outline, label: '播放', onTap: _startPlayback),
-              _staticAction(icon: Icons.swap_horiz_rounded, label: '换源', onTap: () {
-                if (_playFromList.isEmpty) return;
-                final next = (_currentPlayFromIndex + 1) % _playFromList.length;
-                _switchPlayFrom(next);
-              }),
-              _staticAction(icon: Icons.favorite_border_rounded, label: '收藏', onTap: null),
-              _staticAction(icon: Icons.share_outlined, label: '分享', onTap: () => _shareVideo()),
-              _staticAction(icon: Icons.download_outlined, label: '下载', onTap: _showDownloadSheet),
-            ]),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(width: 22, height: 22, decoration: BoxDecoration(color: accentSoft, borderRadius: BorderRadius.circular(6)),
-                  child: const Icon(AppIcons.playCircle, size: 16, color: accent)),
-                const SizedBox(width: 8),
-                Text('播放源', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
-                const Spacer(),
-                Text('共$episodesCount集', style: TextStyle(fontSize: 12, color: textSub)),
-              ]),
-              const SizedBox(height: 12),
-              if (_playFromList.isEmpty)
-                Text('暂无播放源', style: TextStyle(fontSize: 13, color: textSub))
-              else
-                SizedBox(height: 40, child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _playFromList.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  itemBuilder: (context, idx) {
-                    final selected = idx == _currentPlayFromIndex;
-                    return GestureDetector(
-                      onTap: () { if (!selected) _switchPlayFrom(idx); },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: selected ? accentSoft : const Color(0xFFF3F5F8),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: selected ? accent : Colors.transparent),
-                        ),
-                        child: Text(_playFromList[idx], style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? accent : textMain)),
-                      ),
-                    );
-                  },
-                )),
-              const SizedBox(height: 12),
-              if (episodesCount == 0)
-                Text('暂无选集', style: TextStyle(fontSize: 13, color: textSub))
-              else
-                SizedBox(height: 44, child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: episodesCount,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  itemBuilder: (context, idx) {
-                    final selected = idx == _currentEpisodeIndex;
-                    final ep = _playUrlsList[_currentPlayFromIndex][idx];
-                    final name = (ep['name'] ?? '第${idx + 1}集').toString();
-                    return GestureDetector(
-                      onTap: () { if (!selected) _switchEpisode(idx); },
-                      child: Container(
-                        constraints: const BoxConstraints(minWidth: 84),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: selected ? accentSoft : const Color(0xFFF7F8FA),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: selected ? accent : const Color(0xFFE9EBEF)),
-                        ),
-                        child: Text(name, style: TextStyle(fontSize: 13, color: selected ? accent : textMain, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
-                      ),
-                    );
-                  },
-                )),
-            ]),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('简介', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title.isEmpty ? '未命名影片' : title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: textMain, height: 1.3)),
               const SizedBox(height: 10),
-              Text(content.isEmpty ? '暂无简介' : content, style: TextStyle(fontSize: 14, color: textSub, height: 1.8)),
+              if (tags.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: tags.map(tag).toList()),
+              meta('导演', director),
+              meta('主演', actor),
+            ])),
+          ])),
+          const SizedBox(height: 14),
+          card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 22, height: 22, decoration: BoxDecoration(color: accentSoft, borderRadius: BorderRadius.circular(6)),
+                child: const Icon(AppIcons.playCircle, size: 16, color: accent)),
+              const SizedBox(width: 8),
+              Text('播放源', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
             ]),
-          ),
+            const SizedBox(height: 12),
+            if (_playFromList.isEmpty)
+              Text('暂无播放源', style: TextStyle(fontSize: 13, color: textSub))
+            else
+              SizedBox(height: 40, child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _playFromList.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, idx) {
+                  final selected = idx == _currentPlayFromIndex;
+                  return GestureDetector(
+                    onTap: () { if (!selected) _switchPlayFrom(idx); },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected ? accentSoft : const Color(0xFFF3F5F8),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: selected ? accent : Colors.transparent),
+                      ),
+                      child: Text(_playFromList[idx], style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? accent : textMain)),
+                    ),
+                  );
+                },
+              )),
+          ])),
+          const SizedBox(height: 14),
+          card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('选集', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
+              const Spacer(),
+              Text('共$episodesCount集', style: TextStyle(fontSize: 12, color: textSub)),
+            ]),
+            const SizedBox(height: 12),
+            if (episodesCount == 0)
+              Text('暂无选集', style: TextStyle(fontSize: 13, color: textSub))
+            else
+              SizedBox(height: 44, child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: episodesCount,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, idx) {
+                  final selected = idx == _currentEpisodeIndex;
+                  final ep = _playUrlsList[_currentPlayFromIndex][idx];
+                  final name = (ep['name'] ?? '第${idx + 1}集').toString();
+                  return GestureDetector(
+                    onTap: () { if (!selected) _switchEpisode(idx); },
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 84),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: selected ? accentSoft : const Color(0xFFF7F8FA),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: selected ? accent : const Color(0xFFE9EBEF)),
+                      ),
+                      child: Text(name, style: TextStyle(fontSize: 13, color: selected ? accent : textMain, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
+                    ),
+                  );
+                },
+              )),
+          ])),
+          const SizedBox(height: 14),
+          card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('简介', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
+            const SizedBox(height: 10),
+            Text(content.isEmpty ? '暂无简介' : content, style: TextStyle(fontSize: 14, color: textSub, height: 1.8)),
+          ])),
+          const SizedBox(height: 14),
+          card(child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+            _staticAction(icon: _isFavorited ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: '收藏', onTap: _toggleFavorite),
+            _staticAction(icon: Icons.group_outlined, label: '一起看', onTap: () async {
+              await _startWatchTogetherFromCurrent();
+            }),
+            _staticAction(icon: Icons.share_outlined, label: '分享', onTap: () => _shareVideo()),
+          ])),
         ],
       ),
     );
