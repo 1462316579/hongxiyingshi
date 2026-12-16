@@ -97,578 +97,189 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
     );
   }
 
-  // 构建视频信息区域
+  // 构建视频信息区域（旧版布局，重写实现）
   Widget _buildVideoInfo() {
-    if (_videoDetail == null) {
-      return const SizedBox.shrink();
-    }
+    final d = _videoDetail;
+    if (d == null) return const SizedBox.shrink();
 
     const accent = Color(0xFF2FA36B);
-    const accentSoft = Color(0xFFEAF7F1);
+    const accentSoft = Color(0xFFE8F7EF);
     final scheme = Theme.of(context).colorScheme;
     final cardBg = scheme.surface;
     final textMain = scheme.onSurface;
     final textSub = scheme.onSurfaceVariant;
 
-    // 后端返回的数值字段（vod_up、vod_hits 等）可能是 int，直接赋给 String
-    // 会在 release 模式抛出类型错误导致页面灰屏，统一做安全字符串转换。
-    final String title = (_videoDetail!['vod_name'] ?? '').toString();
-    final String remarks = (_videoDetail!['vod_remarks'] ?? '').toString();
-    final String year = (_videoDetail!['vod_year'] ?? '').toString();
-    final String director = (_videoDetail!['vod_director'] ?? '').toString();
-    String type = '';
-    final dynamic typeRaw =
-        _videoDetail?['type_name'] ??
-        _videoDetail?['vod_type_name'] ??
-        _videoDetail?['typeName'] ??
-        _videoDetail?['vod_class'];
-    if (typeRaw != null && typeRaw.toString().trim().isNotEmpty) {
-      type = typeRaw.toString().trim();
-    } else {
-      final dynamic t = _videoDetail?['type'];
-      if (t is Map) {
-        type = (t['type_name'] ?? t['name'] ?? '').toString().trim();
-      } else if (t != null &&
-          t.toString().trim().isNotEmpty &&
-          int.tryParse(t.toString().trim()) == null) {
-        type = t.toString().trim();
-      }
-    }
-    final String status = (_videoDetail!['vod_remarks'] ?? '').toString();
-    final String content = (_videoDetail!['vod_content'] ?? '').toString();
-    final String pic = MobileApi.instance.imageUrl(
-      (_videoDetail?['vod_pic'] ?? '').toString(),
-    );
-    final episodesCount = _currentPlayFromIndex < _playUrlsList.length
-        ? _playUrlsList[_currentPlayFromIndex].length
-        : 0;
+    String sv(dynamic v) => (v ?? '').toString().trim();
+    final title = sv(d['vod_name']);
+    final remarks = sv(d['vod_remarks']);
+    final year = sv(d['vod_year']);
+    final director = sv(d['vod_director']);
+    final type = sv(d['type_name']).isNotEmpty ? sv(d['type_name']) : sv(d['vod_class']);
+    final content = sv(d['vod_content']).replaceAll(RegExp(r'<[^>]*>'), '').trim();
+    final pic = MobileApi.instance.imageUrl(sv(d['vod_pic']));
+    final episodesCount = _currentPlayFromIndex < _playUrlsList.length ? _playUrlsList[_currentPlayFromIndex].length : 0;
 
-    Widget actionItem({
-      IconData? icon,
-      Widget? iconWidget,
-      required String label,
-      required VoidCallback onTap,
-      VoidCallback? onLongPress,
-      Color? iconColor,
-      Color? bgColor,
-    }) {
+    Widget pill(String text, {required Color bg, required Color fg}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
+      child: Text(text, style: TextStyle(fontSize: 11, color: fg)),
+    );
+
+    Widget actionItem({IconData? icon, Widget? iconWidget, required String label, required VoidCallback onTap, Color? iconColor, Color? bgColor}) {
       final ic = iconColor ?? const Color(0xFF374151);
       return Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTap: onTap,
-          onLongPress: onLongPress,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: bgColor ?? const Color(0xFFF3F5F8),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: iconWidget ?? Icon(icon, size: 21, color: ic),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF6B7280),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(color: bgColor ?? const Color(0xFFF3F5F8), borderRadius: BorderRadius.circular(14)),
+              alignment: Alignment.center,
+              child: iconWidget ?? Icon(icon, color: ic, size: 22),
+            ),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+          ]),
         ),
       );
     }
 
-    return Container(
-      color: Colors.transparent,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CustomAdWidget(
-            position: 4,
-            height: 80,
-            margin: const EdgeInsets.only(bottom: 10),
-          ),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: SizedBox(
-                        width: 96,
-                        height: 136,
-                        child: pic.isNotEmpty
-                            ? Image.network(
-                                pic,
-                                fit: BoxFit.cover,
-                                // 详情封面可能达到 4K，限制解码尺寸避免进页卡顿。
-                                cacheWidth:
-                                    (96 *
-                                            MediaQuery.devicePixelRatioOf(
-                                              context,
-                                            ))
-                                        .round()
-                                        .clamp(96, 384),
-                                errorBuilder: (_, __, ___) => Container(
-                                  color: const Color(0xFFF0F2F5),
-                                  alignment: Alignment.center,
-                                  child: const Icon(
-                                    AppIcons.poster,
-                                    color: Color(0xFFBFC5CE),
-                                    size: 30,
-                                  ),
-                                ),
-                              )
-                            : Container(
-                                color: const Color(0xFFF0F2F5),
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  AppIcons.poster,
-                                  color: Color(0xFFBFC5CE),
-                                  size: 30,
-                                ),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  title,
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    height: 1.25,
-                                    fontWeight: FontWeight.w800,
-                                    color: textMain,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              GestureDetector(
-                                onTap: () => _showBlurbDetailBottomSheet(
-                                  title,
-                                  content,
-                                  year,
-                                  director,
-                                  status,
-                                  type,
-                                  _averageScore,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '详情',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: textSub,
-                                      ),
-                                    ),
-                                    Icon(
-                                      AppIcons.next,
-                                      size: 18,
-                                      color: textSub,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (type.isNotEmpty)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: accentSoft,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    type,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: accent,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              if (remarks.isNotEmpty)
-                                Text(
-                                  remarks,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: textSub,
-                                  ),
-                                ),
-                              if (episodesCount > 0 &&
-                                  (remarks.isEmpty ||
-                                      !RegExp(r'\d+\s*集|全$|完结|更新')
-                                          .hasMatch(remarks)))
-                                Text(
-                                  '共$episodesCount集',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: textSub,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            content.isNotEmpty
-                                ? content.replaceAll(RegExp(r'<[^>]*>'), '').trim()
-                                : (year.isNotEmpty ? year : '精彩内容持续更新'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: textSub),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 4,
-                  runSpacing: 8,
-                  children: [
-                    actionItem(
-                      icon: _isFavorited
-                          ? AppIcons.favoriteOn
-                          : AppIcons.favoriteOff,
-                      label: _isFavorited ? '已收藏' : '收藏',
-                      iconColor: _isFavorited
-                          ? const Color(0xFFF59E0B)
-                          : const Color(0xFF374151),
-                      bgColor: _isFavorited
-                          ? const Color(0xFFFFF8E8)
-                          : const Color(0xFFF3F5F8),
-                      onTap: _toggleFavorite,
-                    ),
-                    actionItem(
-                      icon: AppIcons.download,
-                      label: '下载',
-                      onTap: _showDownloadSheet,
-                    ),
-                    actionItem(
-                      icon: AppIcons.share,
-                      label: '分享',
-                      onTap: _shareVideo,
-                    ),
-                    actionItem(
-                      icon: AppIcons.watchTogether,
-                      label: '建房间',
-                      onTap: _showCreateWatchRoomDialog,
-                      onLongPress: _browseWatchRooms,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: accentSoft,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Icon(
-                        AppIcons.playCircle,
-                        size: 16,
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '播放源',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: textMain,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '共$episodesCount集',
-                      style: TextStyle(fontSize: 12, color: textSub),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 40,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _playFromList.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (context, idx) {
-                      final selected = idx == _currentPlayFromIndex;
-                      final count = idx < _playUrlsList.length
-                          ? _playUrlsList[idx].length
-                          : 0;
-                      return GestureDetector(
-                        onTap: () {
-                          if (!selected) _switchPlayFrom(idx);
-                        },
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              margin: const EdgeInsets.only(top: 6, right: 6),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? accentSoft
-                                    : const Color(0xFFF5F6F8),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: selected ? accent : Colors.transparent,
-                                  width: 1,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                _playFromList[idx],
-                                style: TextStyle(
-                                  color: selected
-                                      ? accent
-                                      : const Color(0xFF4B5563),
-                                  fontWeight: selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              right: 0,
-                              top: 0,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? accent
-                                      : const Color(0xFFE5E7EB),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  '$count',
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    color: selected
-                                        ? Colors.white
-                                        : const Color(0xFF6B7280),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: accentSoft,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Icon(
-                        AppIcons.playlist,
-                        size: 14,
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '选集',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: textMain,
-                      ),
-                    ),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: _showEpisodeMoreSheet,
-                      child: Row(
-                        children: [
-                          Text(
-                            '展开',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Theme.of(context).colorScheme.onSurface
-                                  .withValues(alpha: 0.6),
-                            ),
-                          ),
-                          Icon(
-                            AppIcons.next,
-                            size: 18,
-                            color: Colors.grey[500],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 44,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _currentPlayFromIndex < _playUrlsList.length
-                        ? _playUrlsList[_currentPlayFromIndex].length
-                        : 0,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (context, idx) {
-                      final selected = idx == _currentEpisodeIndex;
-                      final episode = _playUrlsList[_currentPlayFromIndex][idx];
-                      return GestureDetector(
-                        onTap: () {
-                          if (!selected) _switchEpisode(idx);
-                        },
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 84),
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? accentSoft
-                                : const Color(0xFFF5F6F8),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: selected ? accent : Colors.transparent,
-                              width: 1,
-                            ),
-                          ),
-                          child: selected
-                              ? Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _PlayingWaveIcon(color: accent, size: 14),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
-                                        episode['name'] ?? '第${idx + 1}集',
-                                        style: const TextStyle(
-                                          color: Color(0xFF2FA36B),
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Text(
-                                  episode['name'] ?? '第${idx + 1}集',
-                                  style: const TextStyle(
-                                    color: Color(0xFF374151),
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 13,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))]),
+          child: Column(children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(width: 76, height: 104, child: pic.isNotEmpty
+                    ? CachedNetworkImage(imageUrl: pic, fit: BoxFit.cover, errorWidget: (_, __, ___) => Container(color: Colors.black12))
+                    : Container(color: Colors.black12)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title.isEmpty ? '未命名影片' : title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: textMain)),
                 const SizedBox(height: 8),
-                AdsManager.instance.bannerAdWidget(),
-              ],
-            ),
-          ),
-        ],
-      ),
+                Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  if (type.isNotEmpty) pill(type, bg: accentSoft, fg: accent),
+                  if (remarks.isNotEmpty) Text(remarks, style: TextStyle(fontSize: 12, color: textSub)),
+                  if (year.isNotEmpty) Text(year, style: TextStyle(fontSize: 12, color: textSub)),
+                ]),
+                const SizedBox(height: 8),
+                Text(content.isNotEmpty ? content : (director.isNotEmpty ? '导演：$director' : '精彩内容'),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: textSub)),
+              ])),
+            ]),
+            const SizedBox(height: 18),
+            Row(children: [
+              actionItem(
+                icon: _isFavorited ? AppIcons.favoriteOn : AppIcons.favoriteOff,
+                label: _isFavorited ? '已收藏' : '收藏',
+                iconColor: _isFavorited ? const Color(0xFFF59E0B) : const Color(0xFF374151),
+                bgColor: _isFavorited ? const Color(0xFFFFF8E8) : const Color(0xFFF3F5F8),
+                onTap: _toggleFavorite,
+              ),
+              actionItem(icon: AppIcons.download, label: '下载', onTap: _showDownloadSheet),
+              actionItem(icon: AppIcons.share, label: '分享', onTap: _shareVideo),
+              actionItem(icon: AppIcons.watchTogether, label: '建房间', onTap: _showCreateWatchRoomDialog, onLongPress: _browseWatchRooms),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.play_circle_outline, color: accent, size: 20),
+              const SizedBox(width: 6),
+              Text('播放源', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textMain)),
+              const Spacer(),
+              Text('共$episodesCount集', style: TextStyle(fontSize: 13, color: textSub)),
+            ]),
+            const SizedBox(height: 14),
+            if (_playFromList.isEmpty)
+              Text('暂无播放源', style: TextStyle(fontSize: 13, color: textSub))
+            else
+              SizedBox(height: 40, child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _playFromList.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, idx) {
+                  final selected = idx == _currentPlayFromIndex;
+                  final count = idx < _playUrlsList.length ? _playUrlsList[idx].length : 0;
+                  return GestureDetector(
+                    onTap: () { if (!selected) _switchPlayFrom(idx); },
+                    child: Stack(clipBehavior: Clip.none, children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 6, right: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                        decoration: BoxDecoration(color: selected ? accentSoft : const Color(0xFFF5F6F8), borderRadius: BorderRadius.circular(10), border: Border.all(color: selected ? accent : Colors.transparent, width: 1.2)),
+                        alignment: Alignment.center,
+                        child: Text(_playFromList[idx], style: TextStyle(color: selected ? accent : const Color(0xFF4B5563), fontWeight: FontWeight.bold, fontSize: 13)),
+                      ),
+                      Positioned(right: 0, top: 0, child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(8)),
+                        child: Text('$count', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                      )),
+                    ]),
+                  );
+                },
+              )),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))]),
+          child: Column(children: [
+            Row(children: [
+              const Icon(Icons.format_list_numbered, color: accent, size: 20),
+              const SizedBox(width: 6),
+              Text('选集', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textMain)),
+              const Spacer(),
+              GestureDetector(
+                onTap: _showEpisodeMoreSheet,
+                child: Row(children: [Text('展开', style: TextStyle(fontSize: 13, color: textSub)), Icon(AppIcons.next, size: 18, color: Colors.grey[500])]),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            if (episodesCount == 0)
+              Align(alignment: Alignment.centerLeft, child: Text('暂无选集', style: TextStyle(fontSize: 13, color: textSub)))
+            else
+              SizedBox(height: 44, child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: episodesCount,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, idx) {
+                  final selected = idx == _currentEpisodeIndex;
+                  final ep = _playUrlsList[_currentPlayFromIndex][idx];
+                  final name = (ep['name'] ?? '${idx + 1}').toString();
+                  return GestureDetector(
+                    onTap: () { if (!selected) _switchEpisode(idx); },
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 84),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: selected ? accentSoft : const Color(0xFFF5F6F8),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: selected ? accent : Colors.transparent, width: 1.2),
+                      ),
+                      child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: selected ? accent : const Color(0xFF374151), fontWeight: selected ? FontWeight.bold : FontWeight.normal, fontSize: 13)),
+                    ),
+                  );
+                },
+              )),
+          ]),
+        ),
+      ]),
     );
   }
 
