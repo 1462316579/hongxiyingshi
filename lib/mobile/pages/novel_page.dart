@@ -738,7 +738,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           : _ReaderTurnMode.values.where((e) => e.name == v).firstOrNull;
       final nextVolume = vk ?? _volumeKeyPaging;
       final nextKeepOn = keepOn ?? _keepScreenOn;
-      final nextFont = (fontSize ?? _fontSize).clamp(14.0, 28.0);
+      final nextFont = (fontSize ?? _fontSize).clamp(14.0, 30.0);
       final nextBg = bgModeName == null
           ? _bgMode
           : _ReaderBgMode.values
@@ -1325,6 +1325,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
     final rawLines = normalized.split(RegExp(r'\n+'));
     final out = <String>[];
+    final adPatterns = <RegExp>[
+      RegExp(r'一秒记住.*免费阅读'),
+      RegExp(r'精彩网络小说免费阅读'),
+      RegExp(r'最新章节.*请记住'),
+      RegExp(r'最新网址[:：]'),
+    ];
+
     for (final rawLine in rawLines) {
       if (rawLine.trim().isEmpty) continue;
       // 有些源把段落缩进写在同一行里（如“...。　　下一段...”），这里补充分段。
@@ -1334,11 +1341,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         if (stripped.isEmpty) continue;
         // 去重：正文首行若就是章节标题，不当正文输出
         if (chapterTitle != null && stripped.trim() == chapterTitle.trim()) continue;
+        if (adPatterns.any((p) => p.hasMatch(stripped))) continue;
         out.add('\u3000\u3000$stripped');
       }
     }
     // 不要 trim()：会把第一段刚加上的 \u3000\u3000 首行缩进删掉
-    return out.join('\n').replaceAll(RegExp(r'\n+$'), '');
+    // 用空行分隔段落，保证单 Text 渲染时段间距明显（分页/翻页模式也生效）
+    return out.join('\n\n').replaceAll(RegExp(r'\n+$'), '');
   }
 
   static String _stripHtml(String html) {
@@ -1845,27 +1854,76 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                Text(
+                  '字号 ${_fontSize.round()}',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.72),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
-                    Text(
-                      '字号',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.72),
+                    GestureDetector(
+                      onTap: _fontSize <= 14
+                          ? null
+                          : () {
+                              final v = (_fontSize - 1).clamp(14.0, 30.0);
+                              setSheetState(() => _fontSize = v);
+                              setState(() {});
+                              _saveReaderPrefs();
+                            },
+                      child: SizedBox(
+                        width: 40,
+                        child: Text(
+                          'A-',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: _fontSize <= 14
+                                ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
+                                : Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Slider(
-                        value: _fontSize,
+                        value: _fontSize.clamp(14.0, 30.0),
                         min: 14,
-                        max: 28,
-                        divisions: 14,
+                        max: 30,
+                        divisions: 16,
                         label: _fontSize.round().toString(),
                         onChanged: (v) {
                           setSheetState(() => _fontSize = v);
                           setState(() {});
                         },
                         onChangeEnd: (_) => _saveReaderPrefs(),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: _fontSize >= 30
+                          ? null
+                          : () {
+                              final v = (_fontSize + 1).clamp(14.0, 30.0);
+                              setSheetState(() => _fontSize = v);
+                              setState(() {});
+                              _saveReaderPrefs();
+                            },
+                      child: SizedBox(
+                        width: 40,
+                        child: Text(
+                          'A+',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            color: _fontSize >= 30
+                                ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
+                                : Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -2691,10 +2749,35 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   ),
                 )
               else if (content != null)
-                Text(
-                  _applyFirstLineIndent(content.isEmpty ? '(本章暂无内容)' : content, chapterTitle: _chapterTitle(i)),
-                  style: TextStyle(fontSize: _fontSize, height: 1.8, color: fg),
-                )
+                Builder(builder: (context) {
+                  final formatted = _applyFirstLineIndent(
+                    content.isEmpty ? '(本章暂无内容)' : content,
+                    chapterTitle: _chapterTitle(i),
+                  );
+                  final paragraphs = formatted
+                      .split('\n')
+                      .where((e) => e.trim().isNotEmpty)
+                      .toList();
+                  final gap = (_fontSize * 0.65).clamp(8.0, 22.0);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var pi = 0; pi < paragraphs.length; pi++) ...[
+                        Text(
+                          paragraphs[pi],
+                          textAlign: TextAlign.justify,
+                          style: TextStyle(
+                            fontSize: _fontSize,
+                            height: 1.75,
+                            color: fg,
+                          ),
+                        ),
+                        if (pi != paragraphs.length - 1)
+                          SizedBox(height: gap),
+                      ],
+                    ],
+                  );
+                })
               else if (loading)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
