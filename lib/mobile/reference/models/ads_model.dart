@@ -536,10 +536,11 @@ class AdsManager {
         request: HjAdRequest(placementId: adMillId),
         width: 360,
         height: 640,
-        listener: _HjSplashCb(),
+        listener: _HjSplashCb(onClose: () => callBack?.onClose?.call(), onError: (msg) => callBack?.onError?.call(-1, msg)),
       );
       ad.loadAd().then((_) => ad.showAd()).catchError((e) {
         appLog('Huijing开屏失败: $e');
+        callBack?.onError?.call(-1, e.toString());
       });
       return const SizedBox.shrink();
     }
@@ -547,9 +548,14 @@ class AdsManager {
       // Ad-Mill 开屏为原生全屏调用，无 Flutter widget。
       _adMillPlugin.loadAndShowSplash(
         adMillId,
-        onSplashClosed: () => appLog('Ad-Mill开屏关闭'),
-        onSplashAdFailToLoad: (code, msg, pid) =>
-            appLog('Ad-Mill开屏失败: $code $msg'),
+        onSplashClosed: () {
+          appLog('Ad-Mill开屏关闭');
+          callBack?.onClose?.call();
+        },
+        onSplashAdFailToLoad: (code, msg, pid) {
+          appLog('Ad-Mill开屏失败: $code $msg');
+          callBack?.onError?.call(code ?? -1, msg?.toString() ?? 'Ad-Mill开屏失败');
+        },
       );
     }
     return const SizedBox.shrink();
@@ -1173,16 +1179,23 @@ class _HuijingBannerState extends State<_HuijingBanner> {
 }
 
 class _HjSplashCb extends HjSplashListener<HjSplashAd> {
+  _HjSplashCb({this.onClose, this.onError});
+  final VoidCallback? onClose;
+  final void Function(String msg)? onError;
   @override
   void onAdSucceed(HjSplashAd ad) {}
   @override
-  void onAdFailed(HjError error) {}
+  void onAdFailed(HjError error) {
+    onError?.call(error.toString());
+  }
   @override
   void onAdExposure() {}
   @override
   void onAdClicked() {}
   @override
-  void onAdClose() {}
+  void onAdClose() {
+    onClose?.call();
+  }
 }
 
 class _HjBannerCb extends HjBannerListener<HjBannerAd> {
