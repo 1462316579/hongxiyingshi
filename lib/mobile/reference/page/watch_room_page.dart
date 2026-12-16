@@ -441,68 +441,71 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     });
     try {
       final suppliedPlayUrl = (directPlayUrl ?? widget.playUrl ?? '').trim();
-      if (suppliedPlayUrl.isNotEmpty && !isValidPlayUrl(suppliedPlayUrl)) {
-        throw Exception('invalid watch play url');
-      }
-      String? playUrl = suppliedPlayUrl.isNotEmpty ? suppliedPlayUrl : null;
+      String? playUrl = isValidPlayUrl(suppliedPlayUrl) ? suppliedPlayUrl : null;
       final headers = <String, String>{
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
       if (widget.headers != null) headers.addAll(widget.headers!);
 
-      if (_vodId > 0) {
-        // 已传入直链时仍拉取详情仅为补 Referer，不重复解析
-        final hasDirect = playUrl != null && playUrl.isNotEmpty;
-        VideoDetail? d;
-        try {
-          d = await _api.fetchDetail(_vodId);
-        } catch (e) {
-          if (!hasDirect) rethrow;
+      Future<String?> resolveFromSource() async {
+        if (_vodId <= 0) return null;
+        final d = await _api.fetchDetail(_vodId);
+        if (d.playSources.isEmpty) return null;
+        final si = _sourceIndex.clamp(0, d.playSources.length - 1);
+        final source = d.playSources[si];
+        if (source.episodes.isEmpty) return null;
+        final ei = _episodeIndex.clamp(0, source.episodes.length - 1);
+        final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
+        if (source.referer.isNotEmpty && !headers.containsKey('Referer')) {
+          headers['Referer'] = source.referer;
         }
-        if (d != null && d.playSources.isNotEmpty) {
-          final si = _sourceIndex.clamp(0, d.playSources.length - 1);
-          final source = d.playSources[si];
-          if (source.episodes.isEmpty) {
-            if (!hasDirect) throw Exception('该线路暂无剧集');
-          } else {
-            final ei = _episodeIndex.clamp(0, source.episodes.length - 1);
-            final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
-            // 优先保留创建房间时传入的实际播放请求头；缺失时再用来源 Referer 补齐
+        var resolved = await _api.getWatchResolvedPlayCache(
+          vodId: _vodId,
+          sourceIndex: si,
+          episodeIndex: ei,
+          rawUrl: raw,
+        );
+        if (!isValidPlayUrl(resolved)) {
+          final lower = raw.toLowerCase();
+          final needsParse =
+              source.needsParse ||
+              lower.contains('player-code-') ||
+              lower.startsWith('section:') ||
+              lower.startsWith('cycani_section:');
+          resolved = await _api.resolvePlayUrl(
+            raw,
+            customParseUrl: source.needsParse ? source.parseUrl : null,
+            needsParse: needsParse,
+          );
+          if (isValidPlayUrl(resolved)) {
+            _api.setWatchResolvedPlayCache(
+              vodId: _vodId,
+              sourceIndex: si,
+              episodeIndex: ei,
+              rawUrl: raw,
+              url: resolved!,
+            );
+          }
+        }
+        return isValidPlayUrl(resolved) ? resolved : null;
+      }
+
+      // 有直链时先补齐 Referer（失败不阻断）
+      if (playUrl != null && _vodId > 0) {
+        try {
+          final d = await _api.fetchDetail(_vodId);
+          if (d.playSources.isNotEmpty) {
+            final si = _sourceIndex.clamp(0, d.playSources.length - 1);
+            final source = d.playSources[si];
             if (source.referer.isNotEmpty && !headers.containsKey('Referer')) {
               headers['Referer'] = source.referer;
             }
-            if (playUrl == null || playUrl.isEmpty) {
-              playUrl = await _api.getWatchResolvedPlayCache(
-                vodId: _vodId,
-                sourceIndex: si,
-                episodeIndex: ei,
-                rawUrl: raw,
-              );
-            }
-            if (playUrl == null || playUrl.isEmpty) {
-              final lower = raw.toLowerCase();
-              final needsParse =
-                  source.needsParse ||
-                  lower.contains('player-code-') ||
-                  lower.startsWith('section:') ||
-                  lower.startsWith('cycani_section:');
-              playUrl = await _api.resolvePlayUrl(
-                raw,
-                customParseUrl: source.needsParse ? source.parseUrl : null,
-                needsParse: needsParse,
-              );
-              if (isValidPlayUrl(playUrl)) {
-                _api.setWatchResolvedPlayCache(
-                  vodId: _vodId,
-                  sourceIndex: si,
-                  episodeIndex: ei,
-                  rawUrl: raw,
-                  url: playUrl!,
-                );
-              }
-            }
           }
-        }
+        } catch (_) {}
+      }
+
+      if (playUrl == null) {
+        playUrl = await resolveFromSource();
       }
 
       final urlToPlay = (playUrl ?? '').trim();
@@ -510,17 +513,29 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       if (!isValidPlayUrl(urlToPlay)) throw Exception('invalid play url');
       if (!mounted || _disposed) return;
 
-      final old = _player;
-      _player = null;
-      old?.removeListener(_onPlayerUpdate);
-      await old?.disposeSafely();
+      Future<VlcVideoController> openController(String url) async {
+        final old = _player;
+        _player = null;
+        old?.removeListener(_onPlayerUpdate);
+        await old?.disposeSafely();
+        final c = VlcVideoController();
+        try {
+          await c.open(url, headers: headers);
+        } catch (_) {
+          await c.disposeSafely();
+          rethrow;
+        }
+        return c;
+      }
 
-      final c = VlcVideoController();
+      VlcVideoController c;
       try {
-        await c.open(urlToPlay, headers: headers);
-      } catch (_) {
-        await c.disposeSafely();
-        rethrow;
+        c = await openController(urlToPlay);
+      } catch (e) {
+        // 直链可能过期/请求头不匹配，回退重新解析
+        final fallback = await resolveFromSource();
+        if (fallback == null || fallback.trim() == urlToPlay) rethrow;
+        c = await openController(fallback.trim());
       }
       if (!mounted || _disposed) {
         await c.disposeSafely();
