@@ -4,7 +4,7 @@ import 'package:castscreen/castscreen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:video_player/video_player.dart';
+import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/app_config.dart';
@@ -42,7 +42,7 @@ class DramaPlayerPage extends StatefulWidget {
 class _PlayerPageState extends State<DramaPlayerPage> {
   final MobileApi _api = MobileApi.instance;
 
-  VideoPlayerController? _controller;
+  VlcVideoController? _controller;
   late int _sourceIndex;
   late int _episodeIndex;
   bool _initializing = true;
@@ -142,7 +142,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
     _gestureTimer?.cancel();
     _historyTimer?.cancel();
     _saveHistory();
-    _controller?.dispose();
+    _controller?.disposeSafely();
     if (_fullscreen) {
       _restoreSystemUi();
     }
@@ -193,31 +193,27 @@ class _PlayerPageState extends State<DramaPlayerPage> {
             '(KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
 
-      final controller = VideoPlayerController.networkUrl(
-        Uri.parse(resolvedUrl),
-        httpHeaders: headers,
-      );
+      final controller = VlcVideoController();
       try {
-        await controller.initialize();
+        await controller.initialize(url: resolvedUrl, headers: headers, play: true);
       } catch (_) {
-        await controller.dispose();
+        await controller.disposeSafely();
         rethrow;
       }
       if (generation != _loadGeneration || !mounted) {
-        await controller.dispose();
+        await controller.disposeSafely();
         return;
       }
       try {
         await controller.setPlaybackSpeed(_rate);
-        await controller.setVolume(_volume);
-        await controller.play();
+        await controller.setVolume((_volume * 100).clamp(0, 100).toDouble());
       } catch (_) {
-        await controller.dispose();
+        await controller.disposeSafely();
         rethrow;
       }
       controller.addListener(_onPositionChanged);
       if (!mounted) {
-        await controller.dispose();
+        await controller.disposeSafely();
         return;
       }
       final old = _controller;
@@ -1098,7 +1094,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       } else {
         _volume = (_volume + delta).clamp(0.0, 1.0);
         _gestureValue = _volume;
-        _controller?.setVolume(_volume);
+        _controller?.setVolume((_volume * 100).clamp(0, 100).toDouble());
       }
     });
     _updateGestureIndicator();
@@ -1242,7 +1238,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
                   opacity: _controlsVisible ? 1 : 0,
                   child: IgnorePointer(
                     ignoring: !_controlsVisible,
-                    child: ValueListenableBuilder<VideoPlayerValue>(
+                    child: ValueListenableBuilder<PlayerValue>(
                       valueListenable: controller,
                       builder: (context, value, _) {
                         return _buildControls(value);
@@ -1261,67 +1257,32 @@ class _PlayerPageState extends State<DramaPlayerPage> {
   }
 
   /// 根据 _aspectMode 渲染视频画面。
-  Widget _buildVideoSurface(VideoPlayerController controller) {
+  Widget _buildVideoSurface(VlcVideoController controller) {
     final rawAspect = controller.value.aspectRatio <= 0
         ? 16 / 9
         : controller.value.aspectRatio;
     switch (_aspectMode) {
       case PlayerAspectMode.auto:
-        return AspectRatio(
-          aspectRatio: rawAspect,
-          child: VideoPlayer(controller),
-        );
+        return controller.buildView(fit: BoxFit.contain, aspectRatio: rawAspect);
       case PlayerAspectMode.fill:
-        return SizedBox.expand(
-          child: FittedBox(
-            fit: BoxFit.fill,
-            child: SizedBox(
-              width: rawAspect * 100,
-              height: 100,
-              child: VideoPlayer(controller),
-            ),
-          ),
-        );
+        return SizedBox.expand(child: controller.buildView(fit: BoxFit.fill, aspectRatio: rawAspect));
       case PlayerAspectMode.cover:
-        return SizedBox.expand(
-          child: FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: rawAspect * 100,
-              height: 100,
-              child: VideoPlayer(controller),
-            ),
-          ),
-        );
+        return SizedBox.expand(child: controller.buildView(fit: BoxFit.cover, aspectRatio: rawAspect));
       case PlayerAspectMode.ratio169:
         return AspectRatio(
           aspectRatio: 16 / 9,
-          child: FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: rawAspect * 100,
-              height: 100,
-              child: VideoPlayer(controller),
-            ),
-          ),
+          child: controller.buildView(fit: BoxFit.cover, aspectRatio: rawAspect),
         );
       case PlayerAspectMode.ratio43:
         return AspectRatio(
           aspectRatio: 4 / 3,
-          child: FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: rawAspect * 100,
-              height: 100,
-              child: VideoPlayer(controller),
-            ),
-          ),
+          child: controller.buildView(fit: BoxFit.cover, aspectRatio: rawAspect),
         );
     }
   }
 
   /// 浮动跳过按钮(片头区间/片尾区间各一个)。
-  List<Widget> _buildFloatingSkips(VideoPlayerController controller) {
+  List<Widget> _buildFloatingSkips(VlcVideoController controller) {
     if (_controlsVisible) return const [];
     final introSec = _skipRange.intro;
     final outroSec = _skipRange.outro;
@@ -1356,7 +1317,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
     return widgets;
   }
 
-  Widget _buildControls(VideoPlayerValue value) {
+  Widget _buildControls(PlayerValue value) {
     final duration = value.duration;
     final position = value.position > duration ? duration : value.position;
     final max = duration.inSeconds.toDouble();
