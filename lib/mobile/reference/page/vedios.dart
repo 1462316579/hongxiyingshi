@@ -1115,24 +1115,25 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final headers = <String, String>{
       if (referer.isNotEmpty) 'Referer': referer,
     };
-    final parseApi = (playerInfo?['url'] ?? '').toString();
-    // 后端只有在播放器配置了 parse 且 ps=1 时才下发 type=json / url。
-    final needsParse =
-        playerInfo != null &&
-        playerInfo['type']?.toString() == 'json' &&
-        parseApi.isNotEmpty;
+    final parseApi = (playerInfo?['url'] ?? '').toString().trim();
+    final pType = (playerInfo?['type'] ?? '').toString().toLowerCase().trim();
+    // 后端选择了解析接口时走云端解析；选择直连时直连播放。
+    final needsParse = parseApi.isNotEmpty && pType != 'direct';
 
     // 直链媒体地址无需解析，直接播放。
     if (_isDirectMediaUrl(normalized)) {
       return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
     }
 
-    // 无需云解析、无自定义解析接口且不是明显网页播放页时，直接播放，减少等待。
-    if (!needsParse && parseApi.isEmpty && isValidPlayUrl(normalized) && !_isHtmlPage(normalized)) {
-      return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
+    // 后端/播放源选择“直连”时：直接使用原始地址播放（不走云端解析接口）。
+    if (!needsParse) {
+      if (isValidPlayUrl(normalized)) {
+        return {'url': normalized, 'headers': headers, 'rawUrl': normalized};
+      }
+      throw Exception('播放地址无效');
     }
 
-    // 统一走云端服务器解析（不在客户端本地嗅探/抓页）。
+    // 选择了解析接口时：走后端云端解析接口。
     try {
       final resolved = await MobileApi.instance.resolvePlayDetailed(
         normalized,
