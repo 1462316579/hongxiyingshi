@@ -953,7 +953,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 _currentPlayFromIndex = playFromIndex;
                 _currentEpisodeIndex = episodeIndex;
               });
-              // 进入详情页不自动播放，等待用户点击播放
+              // 进入详情页自动播放
+              _startPlayback();
             }
           });
           Future<void>.delayed(const Duration(milliseconds: 800), () {
