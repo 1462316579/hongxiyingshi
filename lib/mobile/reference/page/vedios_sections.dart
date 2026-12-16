@@ -2099,16 +2099,21 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     );
   }
 
-  void _onTabTap(String tab) {
-    final target = tab == '详情' ? 0 : (tab == '评论' ? 1 : 2);
+  void _onTabTap(int target) {
+    final tab = target == 0 ? '简介' : (target == 1 ? '评论' : '影评');
     setState(() {
       _currentTab = tab;
       _pageController.animateToPage(
         target,
-        duration: Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 300),
         curve: Curves.ease,
       );
     });
+    if (tab == '评论') {
+      if (_commentList.isEmpty && !_isLoadingComments) {
+        _fetchComments();
+      }
+    }
     if (tab == '影评') {
       _fetchScoreDetails();
       if (_reviewList.isEmpty && !_isLoadingReviews) {
@@ -2875,7 +2880,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     double selectedFontSize = baseFontSize + 4;
 
     return GestureDetector(
-      onTap: () => _onTabTap(label),
+      onTap: () => _onTabTap(tabIndex),
       child: Container(
         height: 40,
         padding: EdgeInsets.symmetric(horizontal: 8),
