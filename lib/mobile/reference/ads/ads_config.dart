@@ -58,6 +58,11 @@ class AdsConfig {
   static int adCuigengRewardIntervalSeconds = -1;
   static int adWatchRewardPoints = 0;
   static int adWatchRewardTimes = 0;
+  // 阅读插页广告（小说/漫画）
+  static int adNovelChapterInterval = 3; // 每N章触发一次待展示
+  static int adComicChapterInterval = 3;
+  static int adReadMinIntervalSeconds = 40; // 最短展示间隔
+  static int adReadMaxPerSession = 0; // 0=不限制
 
   static bool _loaded = false;
   static bool get loaded => _loaded;
@@ -156,6 +161,15 @@ class AdsConfig {
     );
     adWatchRewardPoints = i('ad_watch_reward_points', adWatchRewardPoints);
     adWatchRewardTimes = i('ad_watch_reward_times', adWatchRewardTimes);
+    adNovelChapterInterval = i('ad_novel_chapter_interval', adNovelChapterInterval);
+    adComicChapterInterval = i('ad_comic_chapter_interval', adComicChapterInterval);
+    adReadMinIntervalSeconds = i('ad_read_min_interval_seconds', adReadMinIntervalSeconds);
+    adReadMaxPerSession = i('ad_read_max_per_session', adReadMaxPerSession);
+    // 安全下限：避免配置过低导致高频打扰
+    if (adNovelChapterInterval < 1) adNovelChapterInterval = 1;
+    if (adComicChapterInterval < 1) adComicChapterInterval = 1;
+    if (adReadMinIntervalSeconds < 40) adReadMinIntervalSeconds = 40;
+    if (adReadMaxPerSession < 0) adReadMaxPerSession = 0;
   }
 
   /// 后台用 "1" 占位表示不启用，这里统一过滤掉。

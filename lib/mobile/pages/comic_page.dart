@@ -5,6 +5,8 @@ import 'package:volume_controller/volume_controller.dart';
 
 import '../core/app_config.dart';
 import '../core/api/mobile_api.dart';
+import '../reference/models/reading_ad_scheduler.dart';
+import '../reference/ads/ads_config.dart';
 import '../core/reader_settings.dart';
 import '../core/models/content_chapters.dart';
 import '../core/models/json_utils.dart';
@@ -468,6 +470,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   double? _savedVolume;
   bool _volumeKeyHandling = false;
   bool _volumeKeyPaging = true;
+
+  late final ReadingAdScheduler _adScheduler = ReadingAdScheduler(
+    chapterInterval: AdsConfig.adComicChapterInterval,
+    minIntervalSeconds: AdsConfig.adReadMinIntervalSeconds,
+    maxPerSession: AdsConfig.adReadMaxPerSession,
+  );
   DateTime _lastVolumeTurnAt = DateTime.fromMillisecondsSinceEpoch(0);
   final Map<int, List<String>> _chapterImagesCache = {};
   int? _preloadingChapterIndex;
@@ -1129,12 +1137,17 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       showGlassMessage(context, delta < 0 ? '已经是第一话' : '已经是最后一话');
       return;
     }
+    final prev = _index;
     setState(() {
       _index = next;
       _pendingGoToEnd = goToEnd;
       _dragPage = null;
     });
     _load();
+    if (delta > 0 && next > prev) {
+      _adScheduler.onChapterCompleted(chapterIndex: prev);
+      unawaited(_adScheduler.tryShowAtPausePoint(reason: 'comic_chapter_end'));
+    }
   }
 
   Future<void> _openCatalog() async {

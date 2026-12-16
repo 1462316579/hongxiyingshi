@@ -8,6 +8,8 @@ import 'package:turnable_page/turnable_page.dart';
 
 import '../core/app_config.dart';
 import '../core/api/mobile_api.dart';
+import '../reference/models/reading_ad_scheduler.dart';
+import '../reference/ads/ads_config.dart';
 import '../core/models/content_chapters.dart';
 import '../core/models/json_utils.dart';
 import '../core/navigation.dart';
@@ -518,6 +520,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   final Map<int, String> _contentCache = {};
   final Set<int> _loadingChapters = {};
   final Map<int, GlobalKey> _chapterKeys = {};
+
+  late final ReadingAdScheduler _adScheduler = ReadingAdScheduler(
+    chapterInterval: AdsConfig.adNovelChapterInterval,
+    minIntervalSeconds: AdsConfig.adReadMinIntervalSeconds,
+    maxPerSession: AdsConfig.adReadMaxPerSession,
+  );
 
   List<ContentChapter> get _chapters => _sources.isEmpty
       ? const []
@@ -1479,8 +1487,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   void _goChapter(int delta) {
+    final prev = _currentIndex;
     final next = (_currentIndex + delta).clamp(0, _chapters.length - 1);
     _scrollToChapter(next);
+    if (delta > 0 && next > prev) {
+      _adScheduler.onChapterCompleted(chapterIndex: prev);
+      unawaited(_adScheduler.tryShowAtPausePoint(reason: 'novel_next_chapter'));
+    }
   }
 
   void _restoreInitialProgress() {
@@ -2339,6 +2352,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             _ensureChapterLoaded(ci);
             return;
           }
+          final prevChapter = _currentIndex;
+          final chapterAdvanced = ci > prevChapter;
           setState(() {
             _flatPageIndex = i;
             _currentPageInChapter = inCh;
@@ -2349,6 +2364,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           });
           _saveHistory(ci, progress: _chapterProgress);
           _ensureChapterLoaded(ci);
+          if (chapterAdvanced) {
+            _adScheduler.onChapterCompleted(chapterIndex: prevChapter);
+            unawaited(_adScheduler.tryShowAtPausePoint(reason: 'novel_chapter_end'));
+          }
           // 触发式懒加载：仅接近章节末尾时加载下一章（N+1），不提前全量加载
           if (contentLoaded && total - inCh <= 3) {
             final next = ci + 1;
