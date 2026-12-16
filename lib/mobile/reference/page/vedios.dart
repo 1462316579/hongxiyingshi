@@ -3256,12 +3256,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           headers['Referer'] = referer;
         }
       }
-      // 房间页有自己的播放器，先暂停详情页播放器避免双音轨。
-      final wasPlaying = _videoPlayerController?.value.isPlaying ?? false;
-      if (wasPlaying) {
-        _videoPlayerController?.pause();
-        if (mounted) setState(() => _isPlaying = false);
-      }
       final route = MaterialPageRoute<void>(
         builder: (_) => WatchRoomPage(
           roomId: int.tryParse(info['room_id']?.toString() ?? '') ?? 0,
@@ -3278,16 +3272,27 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           initialEpisodeIndex: _currentEpisodeIndex,
         ),
       );
+      final wasPlaying = _videoPlayerController?.value.isPlaying ?? false;
+      var shouldResume = false;
       if (mounted) {
-        // 直接 push：避免导航防抖误拦截导致“创建成功但不进房间”
-        await Navigator.of(context).push(route);
-      }
-      // 从房间返回后恢复详情页播放
-      if (wasPlaying && mounted && _videoPlayerController != null) {
+        // 房间页有自己的播放器，先暂停详情页播放器避免双音轨。
+        if (wasPlaying) {
+          _videoPlayerController?.pause();
+          if (mounted) setState(() => _isPlaying = false);
+          shouldResume = true;
+        }
         try {
-          await _videoPlayerController?.play();
-          if (mounted) setState(() => _isPlaying = true);
-        } catch (_) {}
+          // 直接 push：避免导航防抖误拦截导致“创建成功但不进房间”
+          await Navigator.of(context).push(route);
+        } finally {
+          // 从房间返回后恢复详情页播放（含 push 异常场景）
+          if (shouldResume && mounted && _videoPlayerController != null) {
+            try {
+              await _videoPlayerController?.play();
+              if (mounted) setState(() => _isPlaying = true);
+            } catch (_) {}
+          }
+        }
       }
       // 从房间返回后通知列表页刷新，保证刚创建的房间可见。
       notifyWatchRoomChanged();
