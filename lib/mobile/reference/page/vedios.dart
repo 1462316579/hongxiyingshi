@@ -3226,7 +3226,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           ? Scaffold(
               backgroundColor: Colors.black,
               resizeToAvoidBottomInset: false,
-              body: SafeArea(child: _buildTopCover()),
+              body: SafeArea(child: _buildStackedVideoPlayer()),
             )
           : Scaffold(
               backgroundColor: Theme.of(context).brightness == Brightness.dark
@@ -3273,7 +3273,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                             key: _pipVideoKey,
                             height: _playerHeight,
                             width: double.infinity,
-                            child: _buildTopCover(),
+                            child: _buildStackedVideoPlayer(),
                           ),
                           Expanded(child: _buildContent()),
                         ],
