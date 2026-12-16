@@ -864,8 +864,25 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       _episodeIndexOverride = null;
       _completionOpened = false;
     }
-    if (oldWidget.isActive != widget.isActive || contentChanged) {
+    if (contentChanged) {
       _syncPlayback();
+      return;
+    }
+    if (oldWidget.isActive != widget.isActive) {
+      if (widget.isActive) {
+        final c = _controller;
+        if (c != null && c.value.isInitialized) {
+          if (!_userPaused) {
+            c.play();
+            if (mounted) setState(() => _isPlaying = true);
+          }
+        } else {
+          _syncPlayback();
+        }
+      } else {
+        _controller?.pause();
+        if (mounted) setState(() => _isPlaying = false);
+      }
     }
   }
 
@@ -953,16 +970,19 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         _isPlaying = false;
         _userPaused = false;
       });
-      // 自动播放（短剧）；仅在当前卡片仍激活时播放，避免切换后抢占。
-      if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
-        try {
-          await controller.play();
-        } catch (_) {}
-      }
       await controller.setPlaybackSpeed(_speed.currentSpeed);
       final seekTo = widget.initialPositionSeconds;
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
+      }
+      // 自动播放（短剧）；仅在当前卡片仍激活时播放，避免切换后抢占。
+      if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
+        try {
+          await controller.play();
+          if (mounted && generation == _playGeneration) {
+            setState(() => _isPlaying = true);
+          }
+        } catch (_) {}
       }
       unawaited(
         legacy_user.UserStore().addWatchHistory(

@@ -128,7 +128,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   // 视频详情数据1
   Map<String, dynamic>? _videoDetail;
-  bool _isLoading = true;
+  bool _isLoading = false;
   bool _detailFetchInFlight = false;
   bool _watchingCountInFlight = false;
   String? _errorMessage;
@@ -453,7 +453,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       _initPositionSeconds = widget.initialPositionSeconds;
     }
     _pageController = PageController(initialPage: _currentTab == '简介' ? 0 : (_currentTab == '评论' ? 1 : 2));
-    _tabIndicatorPosition = _currentTab == '详情' ? 0.0 : 1.0;
+    _tabIndicatorPosition = _currentTab == '简介' ? 0.0 : (_currentTab == '评论' ? 1.0 : 2.0);
     _pageController.addListener(() {
       if (!mounted) return;
       final pos = _pageController.page;
@@ -468,15 +468,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _fetchVideoDetail();
-      if (_pageController.hasClients) {
-        _pageController.jumpToPage(0);
-      }
-      if (mounted) {
-        setState(() {
-          _currentTab = '简介';
-          _tabIndicatorPosition = 0.0;
-        });
-      }
       // 预取评论/影评总数用于 Tab 角标展示（不阻塞首屏）
       Future.delayed(const Duration(milliseconds: 400), () {
         if (!mounted) return;

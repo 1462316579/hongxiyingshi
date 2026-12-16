@@ -151,7 +151,7 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     try {
       await player
           .open(Media(url, httpHeaders: headers ?? const <String, String>{}), play: play)
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 4));
       if (_disposed) return;
       _updateAspect();
       if (!value.isInitialized) value = value.copyWith(isInitialized: true);
