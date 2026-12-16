@@ -12,6 +12,7 @@ import '../core/format.dart';
 import '../core/media_control_service.dart';
 import '../core/models/video.dart';
 import '../core/session.dart';
+import '../reference/models/user_model.dart' as legacy_user;
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../reference/models/ads_model.dart';
@@ -1073,9 +1074,23 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       );
     } catch (_) {
       // 历史记录失败不影响播放。
-    } finally {
-      _savingHistory = false;
     }
+    try {
+      await legacy_user.UserStore().addWatchHistory(
+        legacy_user.WatchHistoryItem(
+          mid: AppConfig.dramaMid,
+          videoId: _detail.item.id.toString(),
+          episodeIndex: _episodeIndex,
+          positionSeconds: position.inSeconds,
+          durationSeconds: duration.inSeconds,
+          playFrom: source?.code ?? '',
+          timestamp: DateTime.now(),
+          videoTitle: _detail.item.name,
+          videoCover: _detail.item.pic,
+        ),
+      );
+    } catch (_) {}
+    _savingHistory = false;
   }
 
   void _onVerticalDragStart(DragStartDetails details) {
