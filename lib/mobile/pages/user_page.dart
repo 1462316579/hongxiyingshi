@@ -492,7 +492,7 @@ class _UserPageState extends State<UserPage> {
                                     child: avatar.isEmpty
                                         ? const DefaultAvatarImage()
                                         : Image.network(
-                                            avatar,
+                                            _api.imageUrl(avatar),
                                             fit: BoxFit.cover,
                                             errorBuilder:
                                                 (context, error, stackTrace) {
