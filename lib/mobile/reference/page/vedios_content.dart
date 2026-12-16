@@ -158,8 +158,34 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
               ),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title.isEmpty ? '未命名影片' : title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: textMain)),
+                InkWell(
+                  onTap: _showIntroSheet,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title.isEmpty ? '未命名影片' : title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: textMain),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('简介', style: TextStyle(fontSize: 13, color: textSub)),
+                            Icon(Icons.chevron_right, size: 18, color: textSub),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   if (type.isNotEmpty) pill(type, bg: accentSoft, fg: accent),
@@ -806,6 +832,209 @@ class _SourceSwitchIcon extends StatelessWidget {
     );
   }
 }
+
+  void _showIntroSheet() {
+    final d = _videoDetail;
+    if (d == null) return;
+    String sv(dynamic v) => (v ?? '').toString().trim();
+    String cleanText(String v) => v
+        .replaceAll(RegExp(r'<[^>]*>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .trim();
+    String norm(String v) {
+      var t = cleanText(v);
+      t = t
+          .replaceAll('國漫', '国漫')
+          .replaceAll('國', '国')
+          .replaceAll('臺', '台')
+          .replaceAll(' ,', '，')
+          .replaceAll(',', '、');
+      return t.trim();
+    }
+    String formatRemarks(String v) {
+      final t = norm(v);
+      final m = RegExp(r'^(\d+)\s*全$').firstMatch(t);
+      if (m != null) return '全${m.group(1)}集';
+      final m2 = RegExp(r'^全\s*(\d+)\s*集?$').firstMatch(t);
+      if (m2 != null) return '全${m2.group(1)}集';
+      return t;
+    }
+
+    final title = norm(sv(d['vod_name']).isEmpty ? '未命名影片' : sv(d['vod_name']));
+    final pic = MobileApi.instance.imageUrl(sv(d['vod_pic']));
+    final year = norm(sv(d['vod_year']));
+    final area = norm(sv(d['vod_area']));
+    final lang = norm(sv(d['vod_lang']));
+    final typeName = norm(sv(d['type_name']).isNotEmpty ? sv(d['type_name']) : sv(d['vod_class']));
+    final remarks = formatRemarks(sv(d['vod_remarks']));
+    final scoreRaw = sv(d['vod_score']);
+    final score = double.tryParse(scoreRaw);
+    final actorRaw = norm(sv(d['vod_actor']));
+    final directorRaw = norm(sv(d['vod_director']));
+    final content = norm(sv(d['vod_content']));
+    final tags = typeName
+        .split(RegExp(r'[/,，、\s]+'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .take(4)
+        .toList();
+    // 保持原顺序但去重
+    final seen = <String>{};
+    final metaOrdered = <String>[];
+    for (final item in [if (typeName.isNotEmpty) typeName, if (year.isNotEmpty) year, if (area.isNotEmpty) area, if (lang.isNotEmpty) lang]) {
+      if (seen.add(item)) metaOrdered.add(item);
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        final bg = scheme.surface;
+        final textMain = scheme.onSurface;
+        final textSub = scheme.onSurfaceVariant;
+        final maxH = MediaQuery.of(ctx).size.height * 0.82;
+        return SafeArea(
+          top: false,
+          child: Container(
+            constraints: BoxConstraints(maxHeight: maxH),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 8),
+                Container(width: 36, height: 4, decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2))),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+                  child: Row(
+                    children: [
+                      Text('简介', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: textMain)),
+                      const Spacer(),
+                      IconButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: Icon(Icons.close, color: textSub),
+                        tooltip: '关闭',
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: SizedBox(
+                                width: 96,
+                                height: 132,
+                                child: pic.isNotEmpty
+                                    ? CachedNetworkImage(imageUrl: pic, fit: BoxFit.cover, errorWidget: (_, __, ___) => Container(color: Colors.black12))
+                                    : Container(color: Colors.black12, child: Icon(Icons.movie_outlined, color: textSub)),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: SizedBox(
+                                height: 132,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textMain, height: 1.25)),
+                                    const SizedBox(height: 8),
+                                    Text(metaOrdered.join(' / '), maxLines: 2, overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 12, color: textSub)),
+                                    const Spacer(),
+                                    if (remarks.isNotEmpty)
+                                      Text(remarks, style: TextStyle(fontSize: 12, color: textSub)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (score != null && score > 0) ...[
+                              const SizedBox(width: 10),
+                              Container(width: 1, height: 72, color: Colors.black12),
+                              const SizedBox(width: 10),
+                              Column(
+                                children: [
+                                  Text(score.toStringAsFixed(1), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xFFE88A1A), height: 1.0)),
+                                  const SizedBox(height: 6),
+                                  _buildScoreStars(score),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (tags.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: tags.map((t) => Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(color: scheme.surfaceContainerHighest.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(16)),
+                              child: Text(t, style: TextStyle(fontSize: 12, color: textMain)),
+                            )).toList(),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        if (directorRaw.isNotEmpty) _introMetaLine('导演', directorRaw, textMain, textSub),
+                        if (actorRaw.isNotEmpty) _introMetaLine('主演', actorRaw, textMain, textSub),
+                        if (directorRaw.isNotEmpty || actorRaw.isNotEmpty) const SizedBox(height: 10),
+                        Text('简介', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: textMain)),
+                        const SizedBox(height: 8),
+                        Text(
+                          content.isNotEmpty ? content : '暂无简介',
+                          style: TextStyle(fontSize: 14, color: textSub, height: 1.75),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildScoreStars(double score) {
+    final v = (score / 2).clamp(0.0, 5.0);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(5, (i) {
+        final diff = v - i;
+        final icon = diff >= 1 ? Icons.star_rounded : (diff >= 0.5 ? Icons.star_half_rounded : Icons.star_border_rounded);
+        return Icon(icon, size: 14, color: const Color(0xFFE88A1A));
+      }),
+    );
+  }
+
+  Widget _introMetaLine(String label, String value, Color textMain, Color textSub) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 42, child: Text(label, style: TextStyle(fontSize: 13, color: textSub))),
+          Expanded(child: Text(value, style: TextStyle(fontSize: 13, color: textMain, height: 1.5))),
+        ],
+      ),
+    );
+  }
 
 class _SourceSwitchPainter extends CustomPainter {
   const _SourceSwitchPainter(this.color);
