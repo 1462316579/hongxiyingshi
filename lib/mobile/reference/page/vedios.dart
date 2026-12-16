@@ -13,9 +13,14 @@ import '../models/ads_model.dart';
 import '../widgets/custom_ad_widget.dart';
 
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:http/http.dart' as http;
+import 'dart:io';
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
 import 'package:idsfun/mobile/reference/services/media_control_service.dart';
 import 'package:idsfun/mobile/core/api/mobile_api.dart';
+import 'package:idsfun/mobile/core/app_config.dart';
 import 'package:idsfun/mobile/core/session.dart';
 import 'package:idsfun/mobile/utils/sniff_webview.dart';
 import 'package:idsfun/mobile/reference/services/media_share.dart';
@@ -3010,80 +3015,47 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     );
   }
 
-  void _shareVideo() {
-    _showShareSheet();
-  }
+  Future<void> _shareVideo() async {
+    final title = (_videoDetail?['vod_name'] ?? '视频分享').toString();
+    final pic = MobileApi.instance.imageUrl((_videoDetail?['vod_pic'] ?? '').toString());
+    String downloadUrl = '';
+    try {
+      final info = await MobileApi.instance.checkUpdate(
+        platform: Platform.isAndroid ? 'android' : (Platform.isIOS ? 'ios' : 'android'),
+        version: AppConfig.appVersion,
+      );
+      downloadUrl = (info['download_url'] ?? info['url'] ?? '').toString().trim();
+    } catch (_) {}
+    if (downloadUrl.isEmpty) {
+      final raw = _apiManager.baseUrl.trim();
+      downloadUrl = Uri.tryParse(raw)?.origin ?? raw;
+    }
 
-  void _showShareSheet() {
-    final raw = _apiManager.baseUrl.trim();
-    final domain = Uri.tryParse(raw)?.origin ?? raw;
-    final shareText = domain;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (ctx) {
-        Widget item(IconData icon, String label, VoidCallback onTap) {
-          return GestureDetector(
-            onTap: () { Navigator.pop(ctx); onTap(); },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF5F6F8),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: Colors.black87),
-                ),
-                const SizedBox(height: 8),
-                Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-              ],
-            ),
-          );
+    final text = '$title\n$downloadUrl';
+    try {
+      final files = <XFile>[];
+      if (pic.isNotEmpty) {
+        final resp = await http.get(Uri.parse(pic)).timeout(const Duration(seconds: 8));
+        if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
+          final dir = await getTemporaryDirectory();
+          final ext = pic.toLowerCase().contains('.png') ? 'png' : 'jpg';
+          final file = File('${dir.path}/share_poster.$ext');
+          await file.writeAsBytes(resp.bodyBytes, flush: true);
+          files.add(XFile(file.path));
         }
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('分享到', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    item(Icons.link, '复制链接', () {
-                      Clipboard.setData(ClipboardData(text: shareText));
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('链接已复制')));
-                      _reportTaskProgress('share_vod');
-                    }),
-                    item(Icons.chat_bubble_outline, '微信好友', () {
-                      Clipboard.setData(ClipboardData(text: shareText));
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('链接已复制，可去微信粘贴分享')));
-                      _reportTaskProgress('share_vod');
-                    }),
-                    item(Icons.image_outlined, '生成海报', () {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('暂未开放')));
-                    }),
-                    item(Icons.more_horiz, '更多', () {
-                      Clipboard.setData(ClipboardData(text: shareText));
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('链接已复制')));
-                    }),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消', style: TextStyle(color: Colors.black54))),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+      }
+      if (files.isNotEmpty) {
+        await Share.shareXFiles(files, text: text, subject: title);
+      } else {
+        await Share.share(text, subject: title);
+      }
+      _reportTaskProgress('share_vod');
+    } catch (e) {
+      appLog('分享失败: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('分享失败')));
+      }
+    }
   }
 
   /// 弹出创建房间输入框。房间名可修改，密码允许为空。
