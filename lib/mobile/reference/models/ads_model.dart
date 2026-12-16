@@ -91,6 +91,17 @@ class AdsManager {
     return DateTime.now().difference(last).inSeconds >= seconds;
   }
 
+  void _reportAdEvent(String event, {String adType = '', String sdk = '', String slot = '', String scene = '', String error = ''}) {
+    unawaited(MobileApi.instance.reportAdEvent(
+      event: event,
+      adType: adType,
+      sdk: sdk,
+      slot: slot,
+      scene: scene,
+      error: error,
+    ));
+  }
+
   Future<void> maybeShowHomeInsertAd() async {
     if (!AdsConfig.adHomeInsertEnabled) return;
     await showInterstitialAd(throttled: true);
@@ -400,11 +411,12 @@ class AdsManager {
               viewHeight: 56,
               adId: yfId,
               callBack: YFBannerCallBack(
-                onLoad: onShow,
-                onExposure: onShow,
-                onClose: onHide,
+                onLoad: () { _reportAdEvent('load', adType: 'banner', sdk: 'yf', slot: yfId); onShow(); },
+                onExposure: () { _reportAdEvent('show', adType: 'banner', sdk: 'yf', slot: yfId); onShow(); },
+                onClose: () { _reportAdEvent('close', adType: 'banner', sdk: 'yf', slot: yfId); onHide(); },
                 onError: (code, message) {
                   appLog('雨枫banner错误: $code $message');
+                  _reportAdEvent('error', adType: 'banner', sdk: 'yf', slot: yfId, error: '$code $message');
                   onHide();
                 },
               ),
@@ -447,9 +459,10 @@ class AdsManager {
               expressViewWidth: 360,
               expressViewHeight: 120,
               callBack: FlutterUnionadBannerCallBack(
-                onShow: () => onShow(),
+                onShow: () { _reportAdEvent('show', adType: 'banner', sdk: 'pangle', slot: pangleId); onShow(); },
                 onFail: (error) {
                   appLog('banner广告加载失败: $error');
+                  _reportAdEvent('error', adType: 'banner', sdk: 'pangle', slot: pangleId, error: '$error');
                   onHide();
                 },
               ),
@@ -480,24 +493,30 @@ class AdsManager {
         callBack: FlutterUnionadSplashCallBack(
           onShow: () {
             appLog('穿山甲开屏广告展示');
+            _reportAdEvent('show', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
           },
           onClick: () {
             appLog('穿山甲开屏广告点击');
+            _reportAdEvent('click', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
           },
           onFail: (error) {
             appLog('穿山甲开屏广告失败: $error');
+            _reportAdEvent('error', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch', error: '$error');
             callBack?.onError?.call(-1, error.toString());
           },
           onClose: () {
             appLog('穿山甲开屏广告关闭');
+            _reportAdEvent('close', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
             callBack?.onClose?.call();
           },
           onSkip: () {
             appLog('穿山甲开屏广告跳过');
+            _reportAdEvent('skip', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
             callBack?.onClose?.call();
           },
           onTimeOut: () {
             appLog('穿山甲开屏广告超时');
+            _reportAdEvent('timeout', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
             callBack?.onClose?.call();
           },
         ),
@@ -694,8 +713,10 @@ class AdsManager {
           );
           if (loaded == true) {
             await FlutterUnionad.showRewardVideoAd();
+            _reportAdEvent('show', adType: 'reward', sdk: 'pangle', slot: pangleId);
             return;
           }
+          _reportAdEvent('error', adType: 'reward', sdk: 'pangle', slot: pangleId, error: 'load_failed');
           throw Exception('穿山甲激励视频加载失败');
         } catch (e) {
           appLog('穿山甲激励视频展示失败: $e');
@@ -755,6 +776,7 @@ class AdsManager {
           if (loaded == true) {
             await FlutterUnionad.showFullScreenVideoAdInteraction();
             _lastInterstitialAt = DateTime.now();
+            _reportAdEvent('show', adType: 'interstitial', sdk: 'pangle', slot: pangleId);
             return;
           }
           appLog('穿山甲插屏加载未就绪: $pangleId');
