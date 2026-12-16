@@ -307,8 +307,17 @@ class _DramaPageState extends State<DramaPage> {
         : PageView.builder(
             controller: _feedController,
             scrollDirection: Axis.vertical,
-            itemCount: _items.length,
-            onPageChanged: (index) {
+            physics: _adGateLocked ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
+            itemCount: _feedPageCount(),
+            onPageChanged: (page) {
+              if (_isDrawAdPage(page)) {
+                setState(() => _adGateLocked = true);
+                return;
+              }
+              if (_adGateLocked) {
+                // should not happen
+              }
+              final index = _itemIndexFromPage(page);
               final forward = index > _activeIndex;
               setState(() {
                 if (forward) _recommendedPositions[index] = 0;
@@ -320,12 +329,22 @@ class _DramaPageState extends State<DramaPage> {
                 _page++;
                 _load();
               }
-              _feedSwipeCount++;
-              if (_feedSwipeCount >= 3 && _feedSwipeCount % 3 == 0) {
-                _showDrawAdGate();
-              }
             },
-            itemBuilder: (context, index) {
+            itemBuilder: (context, page) {
+              if (_isDrawAdPage(page)) {
+                return _DrawFeedAdPage(
+                  onUnlock: () {
+                    if (mounted) setState(() => _adGateLocked = false);
+                  },
+                  onClose: () {
+                    if (mounted) setState(() => _adGateLocked = false);
+                    if (_feedController.hasClients) {
+                      _feedController.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+                    }
+                  },
+                );
+              }
+              final index = _itemIndexFromPage(page);
               if (index >= _items.length) {
                 return const Center(child: CircularProgressIndicator());
               }
@@ -1671,6 +1690,7 @@ class _DrawAdGateState extends State<_DrawAdGate> {
       if (_secondsLeft <= 1) {
         t.cancel();
         setState(() => _secondsLeft = 0);
+        widget.onUnlock();
       } else {
         setState(() => _secondsLeft -= 1);
       }
@@ -1730,6 +1750,98 @@ class _DrawAdGateState extends State<_DrawAdGate> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DrawFeedAdPage extends StatefulWidget {
+  const _DrawFeedAdPage({required this.onUnlock, required this.onClose});
+  final VoidCallback onUnlock;
+  final VoidCallback onClose;
+
+  @override
+  State<_DrawFeedAdPage> createState() => _DrawFeedAdPageState();
+}
+
+class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
+  int _secondsLeft = 6;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      if (_secondsLeft <= 1) {
+        t.cancel();
+        setState(() => _secondsLeft = 0);
+      } else {
+        setState(() => _secondsLeft -= 1);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    return ColoredBox(
+      color: Colors.black,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: AdsManager.instance.drawAdWidget(width: size.width, height: size.height),
+          ),
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 12,
+            right: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.black54,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Text(
+                _secondsLeft > 0 ? '广告 ${_secondsLeft}s' : '上滑继续',
+                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: MediaQuery.of(context).padding.bottom + 28,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _secondsLeft > 0 ? '广告播放中，${_secondsLeft}秒后可继续上滑' : '广告已结束，上滑继续观看',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+                if (_secondsLeft == 0) ...[
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: widget.onClose,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                      decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(20)),
+                      child: const Text('继续观看', style: TextStyle(color: Colors.white, fontSize: 13)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
