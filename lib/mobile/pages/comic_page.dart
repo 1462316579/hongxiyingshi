@@ -473,6 +473,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   bool _volumeKeyHandling = false;
   bool _volumeKeyPaging = true;
   bool _keepScreenOn = true;
+  int _initialPage = 0;
+  bool _initialPageApplied = false;
 
   static const _kComicVolumeKeyPaging = 'comic_volume_key_paging';
   static const _kComicKeepScreenOn = 'comic_keep_screen_on';
@@ -601,11 +603,13 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
             widget.cover,
       );
       var idx = widget.initialIndex;
+      var initialPage = 0;
       if (idx == 0) {
         for (final h in legacy_user.UserStore().watchHistory) {
           if (h.mid == AppConfig.comicMid &&
               h.videoId == widget.mangaId.toString()) {
             idx = h.episodeIndex;
+            initialPage = h.positionSeconds;
             break;
           }
         }
@@ -617,6 +621,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _sourceIndex = 0;
         _index = idx;
         _cover = pic;
+        _initialPage = initialPage;
+        _initialPageApplied = false;
       });
       _load();
     } catch (e) {
@@ -1048,6 +1054,24 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _loading = false;
         _error = null;
       });
+      if (!_initialPageApplied && _initialPage > 0) {
+        _initialPageApplied = true;
+        final target = _initialPage.clamp(0, cached.isEmpty ? 0 : cached.length - 1);
+        _verticalIndex = target;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (_readerSettings.pageTurn == ReaderPageTurn.vertical) {
+            if (_scrollController.hasClients && cached.isNotEmpty) {
+              final max = _scrollController.position.maxScrollExtent;
+              final denom = (cached.length - 1).clamp(1, 999999);
+              final offset = (target / denom) * max;
+              _scrollController.jumpTo(offset.clamp(0.0, max));
+            }
+          } else if (_pageController.hasClients) {
+            _pageController.jumpToPage(target);
+          }
+        });
+      }
       _pruneChapterCache();
       _preloadChapterByIndex(_index + 1);
       _maybePreloadNextChapter(_verticalIndex);
@@ -1071,6 +1095,24 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _images = images;
         _loading = false;
       });
+      if (!_initialPageApplied && _initialPage > 0) {
+        _initialPageApplied = true;
+        final target = _initialPage.clamp(0, images.isEmpty ? 0 : images.length - 1);
+        _verticalIndex = target;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (_readerSettings.pageTurn == ReaderPageTurn.vertical) {
+            if (_scrollController.hasClients && images.isNotEmpty) {
+              final max = _scrollController.position.maxScrollExtent;
+              final denom = (images.length - 1).clamp(1, 999999);
+              final offset = (target / denom) * max;
+              _scrollController.jumpTo(offset.clamp(0.0, max));
+            }
+          } else if (_pageController.hasClients) {
+            _pageController.jumpToPage(target);
+          }
+        });
+      }
       _preloadChapterByIndex(_index + 1);
       _maybePreloadNextChapter(_verticalIndex);
     } catch (e) {
