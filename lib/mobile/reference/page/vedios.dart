@@ -3282,6 +3282,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         // 直接 push：避免导航防抖误拦截导致“创建成功但不进房间”
         await Navigator.of(context).push(route);
       }
+      // 从房间返回后恢复详情页播放
+      if (wasPlaying && mounted && _videoPlayerController != null) {
+        try {
+          await _videoPlayerController?.play();
+          if (mounted) setState(() => _isPlaying = true);
+        } catch (_) {}
+      }
       // 从房间返回后通知列表页刷新，保证刚创建的房间可见。
       notifyWatchRoomChanged();
     } catch (e) {
