@@ -691,6 +691,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             .toString()
                             .contains('电影'))
                           AdsManager.instance.bannerAdWidget(),
+                        if (i % 2 == 1)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            child: AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 180),
+                          ),
                         FadeInItem(
                           index: i + 1,
                           child: ClassifyModule(

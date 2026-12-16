@@ -63,6 +63,10 @@ class AdsConfig {
   static int adComicChapterInterval = 3;
   static int adReadMinIntervalSeconds = 40; // 最短展示间隔
   static int adReadMaxPerSession = 0; // 0=不限制
+  // 首页/详情/播放器
+  static int adHomeFeedNativeInterval = 6; // 首页信息流每N个模块插入原生卡
+  static bool adPlayerPauseAdEnabled = true;
+  static bool adDetailDownloadRewardEnabled = true;
 
   static bool _loaded = false;
   static bool get loaded => _loaded;
@@ -165,11 +169,15 @@ class AdsConfig {
     adComicChapterInterval = i('ad_comic_chapter_interval', adComicChapterInterval);
     adReadMinIntervalSeconds = i('ad_read_min_interval_seconds', adReadMinIntervalSeconds);
     adReadMaxPerSession = i('ad_read_max_per_session', adReadMaxPerSession);
+    adHomeFeedNativeInterval = i('ad_home_feed_native_interval', adHomeFeedNativeInterval);
+    adPlayerPauseAdEnabled = b('ad_player_pause_ad_status', adPlayerPauseAdEnabled);
+    adDetailDownloadRewardEnabled = b('ad_detail_download_reward_status', adDetailDownloadRewardEnabled);
     // 安全下限：避免配置过低导致高频打扰
     if (adNovelChapterInterval < 1) adNovelChapterInterval = 1;
     if (adComicChapterInterval < 1) adComicChapterInterval = 1;
     if (adReadMinIntervalSeconds < 40) adReadMinIntervalSeconds = 40;
     if (adReadMaxPerSession < 0) adReadMaxPerSession = 0;
+    if (adHomeFeedNativeInterval < 1) adHomeFeedNativeInterval = 1;
   }
 
   /// 后台用 "1" 占位表示不启用，这里统一过滤掉。

@@ -2969,7 +2969,15 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
   }
 
   // ========== 新增：下载弹窗 ========== //
-  void _showDownloadSheet() {
+  Future<void> _showDownloadSheet() async {
+    final allow = await AdsManager.instance.maybeShowDownloadRewardAd();
+    if (!allow) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请先完成广告后再下载')));
+      }
+      return;
+    }
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
