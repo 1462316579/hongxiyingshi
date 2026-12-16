@@ -222,32 +222,52 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
   Future<String> _getSaveDir() async {
     if (Platform.isAndroid) {
       final granted = await _ensureAndroidStorageAccess();
-      if (!granted) {
-        throw StateError('未获得存储权限，无法写入公共下载目录');
-      }
       String appName = '世界羽联';
       try {
         final info = await PackageInfo.fromPlatform();
         if (info.appName.trim().isNotEmpty) appName = info.appName;
       } catch (_) {}
       final safeName = _safeFolderName(appName);
-      var root = Directory('/storage/emulated/0/Download/$safeName');
-      try {
-        if (!await root.exists()) await root.create(recursive: true);
-        // test write
-        final test = File('${root.path}/.write_test');
-        await test.writeAsString('ok');
-        await test.delete();
-      } catch (_) {
+
+      // 优先公共下载目录（有权限时）
+      if (granted) {
         try {
-          final external = await getExternalStorageDirectory();
-          root = Directory(
-            '${external?.path ?? '/storage/emulated/0/Download'}/$safeName',
-          );
+          final root = Directory('/storage/emulated/0/Download/$safeName');
           if (!await root.exists()) await root.create(recursive: true);
+          final test = File('${root.path}/.write_test');
+          await test.writeAsString('ok');
+          await test.delete();
+          return root.path;
         } catch (_) {}
       }
-      return root.path;
+
+      // 回退：应用专属外部目录（无需存储权限，Android 10+ 可用）
+      try {
+        final external = await getExternalStorageDirectory();
+        final base = external?.path;
+        if (base != null && base.isNotEmpty) {
+          final root = Directory('$base/downloads');
+          if (!await root.exists()) await root.create(recursive: true);
+          return root.path;
+        }
+      } catch (_) {}
+
+      // 最后回退：应用文档目录
+      try {
+        final d = await getApplicationDocumentsDirectory();
+        final path = '${d.path}/ovofun_downloads';
+        await Directory(path).create(recursive: true);
+        return path;
+      } catch (_) {}
+
+      // 最后再尝试请求权限一次并提示
+      final retried = await _ensureAndroidStorageAccess();
+      if (retried) {
+        final root = Directory('/storage/emulated/0/Download/$safeName');
+        if (!await root.exists()) await root.create(recursive: true);
+        return root.path;
+      }
+      throw StateError('未获得存储权限，无法写入下载目录。请在系统设置中允许存储/文件权限后重试');
     }
     final d = await getApplicationDocumentsDirectory();
     final path = '${d.path}/ovofun_downloads';
