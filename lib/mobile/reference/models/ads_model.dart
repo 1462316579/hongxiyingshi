@@ -470,6 +470,39 @@ class AdsManager {
     if (_yfInitialized && yfId.isNotEmpty) {
       return _yfPlugin.splashAdView(adId: yfId, callBack: callBack);
     }
+    final pangleId = AdsConfig.slot(AdsConfig.pangleSplashId);
+    if (_initialized && pangleId.isNotEmpty) {
+      return FlutterUnionad.splashAdView(
+        androidCodeId: pangleId,
+        iosCodeId: pangleId,
+        width: 1080,
+        height: 1920,
+        callBack: FlutterUnionadSplashCallBack(
+          onShow: () {
+            appLog('穿山甲开屏广告展示');
+          },
+          onClick: () {
+            appLog('穿山甲开屏广告点击');
+          },
+          onFail: (error) {
+            appLog('穿山甲开屏广告失败: $error');
+            callBack?.onError?.call(-1, error.toString());
+          },
+          onClose: () {
+            appLog('穿山甲开屏广告关闭');
+            callBack?.onClose?.call();
+          },
+          onSkip: () {
+            appLog('穿山甲开屏广告跳过');
+            callBack?.onClose?.call();
+          },
+          onTimeOut: () {
+            appLog('穿山甲开屏广告超时');
+            callBack?.onClose?.call();
+          },
+        ),
+      );
+    }
     final adMillId = AdsConfig.slot(AdsConfig.adMillSplashId);
     if (Platform.isIOS && _huijingInitialized && adMillId.isNotEmpty) {
       final ad = HjSplashAd(
@@ -652,10 +685,20 @@ class AdsManager {
       if (!_initialized) await _initPangle();
       if (_initialized) {
         try {
-          await FlutterUnionad.showRewardVideoAd();
-          return;
+          final loaded = await FlutterUnionad.loadRewardVideoAd(
+            androidCodeId: pangleId,
+            iosCodeId: pangleId,
+            rewardName: '奖励',
+            rewardAmount: 1,
+            userID: '0',
+          );
+          if (loaded == true) {
+            await FlutterUnionad.showRewardVideoAd();
+            return;
+          }
+          throw Exception('穿山甲激励视频加载失败');
         } catch (e) {
-          appLog('激励视频展示失败: $e');
+          appLog('穿山甲激励视频展示失败: $e');
           rethrow;
         }
       }
@@ -882,6 +925,25 @@ class AdsManager {
               iosCodeId: pangleId,
               expressViewWidth: width,
               expressViewHeight: height,
+              callBack: FlutterUnionadDrawFeedCallBack(
+                onShow: () {
+                  appLog('穿山甲Draw广告展示');
+                  onShow?.call();
+                },
+                onClick: () {
+                  appLog('穿山甲Draw广告点击');
+                  onClick?.call();
+                },
+                onDislike: (message) {
+                  appLog('穿山甲Draw广告关闭: $message');
+                  onClose?.call();
+                },
+                onFail: (error) {
+                  appLog('穿山甲Draw广告失败: $error');
+                  onError?.call(error.toString());
+                  onFallback?.call();
+                },
+              ),
             ),
           );
         }

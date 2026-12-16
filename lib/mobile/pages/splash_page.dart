@@ -53,9 +53,19 @@ class _SplashPageState extends State<SplashPage> {
         AdsConfig.yfEnabled &&
         AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty &&
         AdsManager.instance.yfInitialized;
+    final canShowPangleSplash =
+        AdsConfig.adSplashEnabled &&
+        AdsConfig.pangleEnabled &&
+        AdsConfig.slot(AdsConfig.pangleSplashId).isNotEmpty &&
+        AdsManager.instance.pangleInitialized;
+    final canShowAdMillSplash =
+        AdsConfig.adSplashEnabled &&
+        AdsConfig.adMillEnabled &&
+        AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty &&
+        (AdsManager.instance.adMillInitialized || AdsManager.instance.huijingInitialized);
     final canShowCustomSplash = _hasCustomSplashAds();
 
-    if (canShowYfSplash || canShowCustomSplash) {
+    if (canShowYfSplash || canShowPangleSplash || canShowAdMillSplash || canShowCustomSplash) {
       // 配置了开屏广告：直接显示全屏广告覆盖层；无包内启动图。
       setState(() => _showAd = true);
       _adTimeout = Timer(const Duration(seconds: 6), _goNext);
