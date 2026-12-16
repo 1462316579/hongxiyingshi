@@ -1450,11 +1450,19 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                     ? BoxFit.contain
                     : BoxFit.cover,
                 aspectRatio: _controller!.value.aspectRatio,
+                showBuffering: false,
               ),
             ),
-          if (_controller == null || !_controller!.value.isInitialized)
+          if (_controller == null ||
+              !_controller!.value.isInitialized ||
+              _controller!.value.isBuffering ||
+              _videoLoading ||
+              !_controller!.value.isPlaying)
             Center(
-              child: _videoLoading
+              child: (_videoLoading ||
+                      _controller == null ||
+                      !_controller!.value.isInitialized ||
+                      (_controller?.value.isBuffering ?? false))
                   ? const CircularProgressIndicator(color: Colors.white)
                   : Container(
                       width: 64,

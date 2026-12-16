@@ -225,7 +225,11 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
   }
 
   /// 渲染视频画面。
-  Widget buildView({BoxFit fit = BoxFit.contain, double? aspectRatio}) {
+  Widget buildView({
+    BoxFit fit = BoxFit.contain,
+    double? aspectRatio,
+    bool showBuffering = false,
+  }) {
     var ratio = aspectRatio ?? value.aspectRatio;
     if (!ratio.isFinite || ratio <= 0) ratio = 16 / 9;
     final vc = _videoController;
@@ -247,7 +251,7 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
             controls: NoVideoControls,
           ),
         ),
-        if (value.isInitialized && value.isBuffering)
+        if (showBuffering && value.isInitialized && value.isBuffering)
           const Center(
             child: IgnorePointer(
               child: Image(
