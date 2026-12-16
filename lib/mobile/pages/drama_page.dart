@@ -1789,6 +1789,22 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
             child: AdsManager.instance.drawAdWidget(
               width: size.width,
               height: size.height,
+              onShow: () {
+                // exposure callback (platform-dependent)
+              },
+              onClick: () {
+                // click callback: keep page; platform handles landing page
+              },
+              onClose: () {
+                if (!mounted || _closed) return;
+                widget.onUnlock();
+                _close();
+              },
+              onError: (_) {
+                if (!mounted || _closed) return;
+                widget.onUnlock();
+                _close();
+              },
               onFallback: () {
                 if (!mounted || _closed) return;
                 widget.onUnlock();

@@ -856,8 +856,19 @@ class AdsManager {
   }
 
   /// Draw短视频广告位（优先穿山甲DrawFeed，兜底信息流/贴片）。
-  Widget drawAdWidget({double width = 360, double height = 220, VoidCallback? onFallback}) {
-    if (isDesktopPlatform) return const SizedBox.shrink();
+  Widget drawAdWidget({
+    double width = 360,
+    double height = 220,
+    VoidCallback? onFallback,
+    VoidCallback? onShow,
+    VoidCallback? onClick,
+    VoidCallback? onClose,
+    void Function(String message)? onError,
+  }) {
+    if (isDesktopPlatform) {
+      onFallback?.call();
+      return const SizedBox.shrink();
+    }
     return ValueListenableBuilder<int>(
       valueListenable: revision,
       builder: (context, _, __) {
@@ -876,6 +887,8 @@ class AdsManager {
         }
         final yfId = AdsConfig.slot(AdsConfig.yfDrawId);
         if (_yfInitialized && yfId.isNotEmpty) {
+          // YF native view has no explicit callbacks; treat as shown.
+          WidgetsBinding.instance.addPostFrameCallback((_) => onShow?.call());
           return _yfPlugin.nativeUnifiedAdVIew(
             viewWidth: width,
             viewHeight: height,
@@ -885,7 +898,23 @@ class AdsManager {
         final adMillId = AdsConfig.slot(AdsConfig.adMillDrawId);
         if (_adMillInitialized && adMillId.isNotEmpty) {
           final channelName =
-              'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}';
+              'flutter_ads_plugin/feedview_callback_${DateTime.now().millisecondsSinceEpoch}_${adMillId.hashCode}';
+          final channel = MethodChannel(channelName);
+          channel.setMethodCallHandler((call) async {
+            final method = call.method.toLowerCase();
+            appLog('Draw AdMill回调: $method ${call.arguments}');
+            if (method.contains('show') || method.contains('expose') || method.contains('render')) {
+              onShow?.call();
+            } else if (method.contains('click')) {
+              onClick?.call();
+            } else if (method.contains('close') || method.contains('dislike')) {
+              onClose?.call();
+            } else if (method.contains('fail') || method.contains('error')) {
+              onError?.call('${call.arguments}');
+              onFallback?.call();
+            }
+          });
+          WidgetsBinding.instance.addPostFrameCallback((_) => onShow?.call());
           return SizedBox(
             width: width,
             height: height,
