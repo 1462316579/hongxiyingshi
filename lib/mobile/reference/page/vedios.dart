@@ -2989,12 +2989,79 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   }
 
   void _shareVideo() {
+    _showShareSheet();
+  }
+
+  void _showShareSheet() {
     final raw = _apiManager.baseUrl.trim();
     final domain = Uri.tryParse(raw)?.origin ?? raw;
-    Clipboard.setData(ClipboardData(text: domain));
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('链接已复制')));
-    _reportTaskProgress('share_vod');
+    final shareText = domain;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) {
+        Widget item(IconData icon, String label, VoidCallback onTap) {
+          return GestureDetector(
+            onTap: () { Navigator.pop(ctx); onTap(); },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F6F8),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: Colors.black87),
+                ),
+                const SizedBox(height: 8),
+                Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              ],
+            ),
+          );
+        }
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('分享到', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    item(Icons.link, '复制链接', () {
+                      Clipboard.setData(ClipboardData(text: shareText));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('链接已复制')));
+                      _reportTaskProgress('share_vod');
+                    }),
+                    item(Icons.chat_bubble_outline, '微信好友', () {
+                      Clipboard.setData(ClipboardData(text: shareText));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('链接已复制，可去微信粘贴分享')));
+                      _reportTaskProgress('share_vod');
+                    }),
+                    item(Icons.image_outlined, '生成海报', () {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('暂未开放')));
+                    }),
+                    item(Icons.more_horiz, '更多', () {
+                      Clipboard.setData(ClipboardData(text: shareText));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('链接已复制')));
+                    }),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消', style: TextStyle(color: Colors.black54))),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   /// 弹出创建房间输入框。房间名可修改，密码允许为空。
