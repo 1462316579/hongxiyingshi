@@ -816,22 +816,6 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
       },
     );
   }
-}
-
-class _SourceSwitchIcon extends StatelessWidget {
-  const _SourceSwitchIcon({this.size = 22, required this.color});
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(painter: _SourceSwitchPainter(color)),
-    );
-  }
-}
 
   void _showIntroSheet() {
     final d = _videoDetail;
@@ -1018,6 +1002,23 @@ class _SourceSwitchIcon extends StatelessWidget {
       ),
     );
   }
+
+}
+
+class _SourceSwitchIcon extends StatelessWidget {
+  const _SourceSwitchIcon({this.size = 22, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _SourceSwitchPainter(color)),
+    );
+  }
+}
 
 class _SourceSwitchPainter extends CustomPainter {
   const _SourceSwitchPainter(this.color);
