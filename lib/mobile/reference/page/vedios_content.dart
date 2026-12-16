@@ -198,12 +198,42 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
           ),
           const SizedBox(height: 14),
           Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            decoration: BoxDecoration(color: cardBg.withValues(alpha: 0.96), borderRadius: BorderRadius.circular(16)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _staticAction(icon: Icons.play_circle_outline, label: '播放'),
+                _staticAction(icon: Icons.swap_horiz_rounded, label: '换源'),
+                _staticAction(icon: Icons.favorite_border_rounded, label: '收藏'),
+                _staticAction(icon: Icons.share_outlined, label: '分享'),
+                _staticAction(icon: Icons.download_outlined, label: '下载'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardBg.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
+            decoration: BoxDecoration(color: cardBg.withValues(alpha: 0.96), borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('播放源', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
+                const SizedBox(height: 10),
+                Text('暂无播放源', style: TextStyle(fontSize: 13, color: textSub)),
+                const SizedBox(height: 12),
+                Text('选集', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textMain)),
+                const SizedBox(height: 10),
+                Text('暂无选集', style: TextStyle(fontSize: 13, color: textSub)),
+              ],
             ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: cardBg.withValues(alpha: 0.96), borderRadius: BorderRadius.circular(16)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -215,6 +245,16 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
           ),
         ],
       ),
+    );
+  }
+  Widget _staticAction({required IconData icon, required String label}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 24, color: const Color(0xFF444444)),
+        const SizedBox(height: 6),
+        Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF666666))),
+      ],
     );
   }
 }
