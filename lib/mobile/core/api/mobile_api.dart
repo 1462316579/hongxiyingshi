@@ -512,6 +512,15 @@ class MobileApi {
     );
   }
 
+  /// 获取当前用户头像（后端头像接口）。
+  Future<String> fetchAvatar() async {
+    final data = await _client.get('/v1/user/avatar');
+    final map = asMap(data);
+    return asString(
+      map['user_portrait'] ?? map['avatar'] ?? map['url'] ?? map['path'],
+    );
+  }
+
   /// 修改密码(已登录)
   Future<void> changePassword({
     required String oldPassword,

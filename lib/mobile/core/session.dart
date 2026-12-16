@@ -157,11 +157,24 @@ class Session extends ChangeNotifier {
   Future<void> refreshProfile() async {
     if (_token == null || _token!.isEmpty) return;
     final fresh = await _api.fetchProfile();
+    var avatar = fresh.avatar;
+    if (avatar.isEmpty) {
+      try {
+        avatar = await _api.fetchAvatar();
+      } catch (_) {}
+    } else {
+      // 头像以后端头像接口为准（兼容 GIF/相对路径更新）
+      try {
+        final apiAvatar = await _api.fetchAvatar();
+        if (apiAvatar.isNotEmpty) avatar = apiAvatar;
+      } catch (_) {}
+    }
+    final resolvedAvatar = avatar.isNotEmpty ? _api.resolveServerUrl(avatar) : avatar;
     _user = _user == null
-        ? fresh
+        ? fresh.copyWith(avatar: resolvedAvatar.isNotEmpty ? resolvedAvatar : avatar)
         : fresh.copyWith(
             nickname: fresh.nickname.isEmpty ? _user!.nickname : fresh.nickname,
-            avatar: fresh.avatar.isEmpty ? _user!.avatar : fresh.avatar,
+            avatar: resolvedAvatar.isNotEmpty ? resolvedAvatar : (avatar.isNotEmpty ? avatar : _user!.avatar),
           );
     await AppStorage.instance.setUserJson(jsonEncode(_user!.toJson()));
     notifyListeners();
