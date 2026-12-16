@@ -365,6 +365,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   int? _initEpisodeIndex;
   String? _initPlayFrom;
   int? _initPositionSeconds;
+  bool _initialHistorySeekDone = false;
 
   // 新增：首次播放标志
   bool _isFirstPlay = true;
@@ -888,6 +889,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         final int episodeIndex = _currentEpisodeIndex;
         final int positionSeconds =
             _videoPlayerController!.value.position.inSeconds;
+        // 避免进入页面后先保存 0 秒覆盖历史进度
+        final pendingRestore = (_initPositionSeconds ?? 0) > 5;
+        if (positionSeconds <= 1 && pendingRestore && !_initialHistorySeekDone) {
+          return;
+        }
         final String playFrom =
             (_playFromList.isNotEmpty &&
                 _currentPlayFromIndex < _playFromList.length)
@@ -1774,6 +1780,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         if (mounted) setState(() => _isPlaying = true);
       } else {
         if (mounted) setState(() => _isPlaying = false);
+      }
+      if ((targetSeconds ?? 0) > 0) {
+        _initialHistorySeekDone = true;
       }
       // ========== END ==========
 
@@ -3317,7 +3326,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                   : const Color(0xFFF8F9FC),
               resizeToAvoidBottomInset: false,
               body: SafeArea(
-                bottom: false,
+                bottom: true,
                 child: showInitialLoading
                     ? Column(
                         children: [

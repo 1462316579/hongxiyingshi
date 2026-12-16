@@ -401,6 +401,7 @@ class _ModuleContentListState extends State<ModuleContentList>
                 ),
               ),
               FilterEdgeFade(
+                trailingChevron: false,
                 child: ListView(
                   controller: _categoryScrollController,
                   scrollDirection: Axis.horizontal,
