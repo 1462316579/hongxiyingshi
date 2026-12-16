@@ -668,13 +668,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           _goToFlatPage(page - 1, animate: true);
         } else if (_currentIndex > 0) {
           final prev = _currentIndex - 1;
-          _pendingGoToChapterEnd = prev;
-          _ensureChapterLoaded(prev);
-          setState(() {
-            _currentIndex = prev;
-            _chapterProgress = 1.0;
-          });
-          _saveHistory(prev);
+          final target = _flatPages.lastIndexWhere((p) => p['chapter'] == prev);
+          if (target >= 0) {
+            _goToFlatPage(target, animate: true);
+          } else {
+            _pendingGoToChapterEnd = prev;
+            _ensureChapterLoaded(prev);
+            _scrollToChapter(prev, jump: false, resetProgress: false);
+          }
         }
       }
     }
