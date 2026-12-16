@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/api/mobile_api.dart';
+import '../core/session_store.dart';
 import '../reference/services/download_manager.dart';
 import '../reference/models/user_model.dart' as legacy_user;
 import '../core/models/json_utils.dart';
@@ -1738,6 +1739,7 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
           _unlocked = true;
         });
         widget.onUnlock();
+        _reportAdCallback(reward: true);
       } else {
         final unlock = elapsed >= _skipAfterSeconds;
         setState(() {
@@ -1747,6 +1749,20 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
         if (unlock) widget.onUnlock();
       }
     });
+  }
+
+  bool _reported = false;
+  Future<void> _reportAdCallback({bool reward = false}) async {
+    if (_reported) return;
+    _reported = true;
+    final userId = Session.instance.user?.id ?? 0;
+    if (userId <= 0) return;
+    final transId = 'draw_${userId}_${DateTime.now().millisecondsSinceEpoch}';
+    try {
+      await MobileApi.instance.reportAdWatchReward(transId: transId);
+    } catch (_) {
+      // 回调失败不影响广告流程
+    }
   }
 
   @override
