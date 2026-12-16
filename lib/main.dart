@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
 
 import 'mobile/mobile_main.dart';
 import 'pc/pc_app.dart';
@@ -16,6 +17,7 @@ import 'pc/pc_main.dart';
 /// TV 端不参与 Flutter 编译，因此这里只按移动端 / PC 端分流。
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  MediaKit.ensureInitialized();
 
   if (kIsWeb) {
     runApp(const PcApp());

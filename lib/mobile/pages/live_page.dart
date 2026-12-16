@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
+import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/api/mobile_api.dart';
 import '../core/models/json_utils.dart';
@@ -385,7 +385,7 @@ class LivePlayerPage extends StatefulWidget {
 }
 
 class _LivePlayerPageState extends State<LivePlayerPage> {
-  VideoPlayerController? _controller;
+  VlcVideoController? _controller;
   String? _error;
   bool _initializing = true;
   int _lineIndex = 0;
@@ -407,7 +407,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   Future<void> _init() async {
     final old = _controller;
     _controller = null;
-    await old?.dispose();
+    await old?.disposeSafely();
     if (!mounted) return;
     setState(() {
       _initializing = true;
@@ -421,16 +421,15 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
           uri.host.isEmpty) {
         throw Exception('无效的直播地址');
       }
-      final c = VideoPlayerController.networkUrl(uri);
+      final c = VlcVideoController();
       try {
-        await c.initialize();
-        await c.play();
+        await c.initialize(url: _line.url.trim(), play: true);
       } catch (_) {
-        await c.dispose();
+        await c.disposeSafely();
         rethrow;
       }
       if (!mounted) {
-        await c.dispose();
+        await c.disposeSafely();
         return;
       }
       _controller = c;
@@ -454,7 +453,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _controller?.disposeSafely();
     SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
@@ -477,7 +476,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
             Center(
               child: AspectRatio(
                 aspectRatio: c.value.aspectRatio,
-                child: VideoPlayer(c),
+                child: c.buildView(),
               ),
             ),
           if (_initializing) const Center(child: CircularProgressIndicator()),

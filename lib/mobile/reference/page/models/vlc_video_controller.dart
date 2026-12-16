@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:vlc_player/vlc_player.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 /// 与页面自定义控件兼容的播放器状态（对齐原 video_player 字段）。
 class PlayerValue {
@@ -51,9 +52,8 @@ class PlayerValue {
       duration: duration ?? this.duration,
       isPlaying: isPlaying ?? this.isPlaying,
       hasError: hasError ?? this.hasError,
-      errorDescription: clearErrorDescription
-          ? null
-          : (errorDescription ?? this.errorDescription),
+      errorDescription:
+          clearErrorDescription ? null : (errorDescription ?? this.errorDescription),
       aspectRatio: aspectRatio ?? this.aspectRatio,
       playbackSpeed: playbackSpeed ?? this.playbackSpeed,
       volume: volume ?? this.volume,
@@ -63,25 +63,25 @@ class PlayerValue {
   }
 }
 
-/// 使用 vlc_player 作为播放内核的控制器。
-/// 对外保持与旧控制器相同的公开方法，减少页面改动。
+/// 使用 media_kit 作为播放内核的控制器。
+/// 保持旧类名/方法签名，减少页面改动。
 class VlcVideoController extends ValueNotifier<PlayerValue> {
-  VlcVideoController({bool tvMode = false, dynamic configuration})
-    : super(const PlayerValue());
+  VlcVideoController({bool tvMode = false, dynamic configuration}) : super(const PlayerValue());
 
-  VlcPlayerController? _vlc;
+  Player? _player;
+  VideoController? _videoController;
   String _currentUrl = '';
   bool _disposed = false;
   Future<void>? _disposeFuture;
-  final StreamController<bool> _completedController =
-      StreamController<bool>.broadcast();
+  final StreamController<bool> _completedController = StreamController<bool>.broadcast();
+  final List<StreamSubscription<dynamic>> _subs = [];
 
   Stream<bool> get completedStream => _completedController.stream;
   String get currentUrl => _currentUrl;
 
   // 兼容旧代码访问
-  dynamic get player => _vlc;
-  dynamic get videoController => _vlc;
+  dynamic get player => _player;
+  dynamic get videoController => _videoController;
 
   Future<void> open(
     String url, {
@@ -93,167 +93,155 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     _currentUrl = url;
     value = const PlayerValue(isBuffering: true);
 
-    final old = _vlc;
-    _vlc = null;
-    if (old != null) {
-      try {
-        old.removeListener(_onVlcChanged);
-        await old.stop();
-        old.dispose();
-      } catch (_) {}
-    }
+    await _disposePlayerOnly();
 
-    final controller = VlcPlayerController();
-    _vlc = controller;
-    controller.addListener(_onVlcChanged);
+    final player = Player();
+    final vc = VideoController(player);
+    _player = player;
+    _videoController = vc;
 
-    final source = VlcMediaSource(
-      uri: Uri.parse(url),
-      httpHeaders: headers ?? const <String, String>{},
-    );
-    await controller.setMedia(source, autoPlay: play);
-
-    // 等待 ready/尺寸信息，避免上层认为未初始化。
-    final deadline = DateTime.now().add(const Duration(seconds: 15));
-    while (!_disposed && DateTime.now().isBefore(deadline)) {
-      final v = controller.value;
-      if (v.hasError) {
-        throw Exception(v.errorDescription ?? 'VLC 打开失败 ($_currentUrl)');
+    _subs.add(player.stream.playing.listen((v) {
+      if (_disposed) return;
+      value = value.copyWith(isPlaying: v, isInitialized: true);
+    }));
+    _subs.add(player.stream.position.listen((v) {
+      if (_disposed) return;
+      value = value.copyWith(position: v);
+    }));
+    _subs.add(player.stream.duration.listen((v) {
+      if (_disposed) return;
+      if (v > Duration.zero) value = value.copyWith(duration: v, isInitialized: true);
+    }));
+    _subs.add(player.stream.buffering.listen((v) {
+      if (_disposed) return;
+      value = value.copyWith(isBuffering: v);
+    }));
+    _subs.add(player.stream.width.listen((w) {
+      if (_disposed) return;
+      _updateAspect();
+    }));
+    _subs.add(player.stream.height.listen((h) {
+      if (_disposed) return;
+      _updateAspect();
+    }));
+    _subs.add(player.stream.completed.listen((done) {
+      if (_disposed) return;
+      if (done) {
+        value = value.copyWith(isCompleted: true, isPlaying: false);
+        if (!_completedController.isClosed) _completedController.add(true);
+      } else {
+        value = value.copyWith(isCompleted: false);
       }
-      final ready =
-          v.isReady ||
-          v.duration > Duration.zero ||
-          (v.videoSize?.width ?? 0) > 0;
-      if (ready) {
-        _syncFromVlc();
-        return;
+    }));
+    _subs.add(player.stream.error.listen((err) {
+      if (_disposed) return;
+      if (err.isNotEmpty) {
+        value = value.copyWith(hasError: true, errorDescription: err, isBuffering: false);
       }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
-    if (_disposed) return;
-    _syncFromVlc();
-    if (!value.isInitialized && !value.hasError) {
-      value = value.copyWith(isInitialized: true);
+    }));
+    _subs.add(player.stream.rate.listen((r) {
+      if (_disposed) return;
+      value = value.copyWith(playbackSpeed: r);
+    }));
+    _subs.add(player.stream.volume.listen((v) {
+      if (_disposed) return;
+      value = value.copyWith(volume: v.toDouble());
+    }));
+
+    try {
+      await player.open(Media(url, httpHeaders: headers ?? const <String, String>{}), play: play);
+      if (_disposed) return;
+      _updateAspect();
+      if (!value.isInitialized) value = value.copyWith(isInitialized: true);
+    } catch (e) {
+      if (_disposed) return;
+      value = value.copyWith(hasError: true, errorDescription: e.toString(), isBuffering: false);
+      rethrow;
     }
   }
 
-  void _onVlcChanged() {
-    if (_disposed) return;
-    _syncFromVlc();
-    final v = _vlc?.value;
-    if (v != null &&
-        v.state == VlcPlaybackState.ended &&
-        !_completedController.isClosed) {
-      _completedController.add(true);
-    }
-  }
+  Future<void> initialize({
+    required String url,
+    Map<String, String>? headers,
+    bool play = false,
+  }) => open(url, headers: headers, play: play);
 
-  void _syncFromVlc() {
-    final v = _vlc?.value;
-    if (v == null) return;
-    final size = v.videoSize;
-    final ratio = (size != null && size.width > 0 && size.height > 0)
-        ? size.width / size.height
-        : value.aspectRatio;
-    final initialized =
-        v.isReady ||
-        v.duration > Duration.zero ||
-        v.state == VlcPlaybackState.playing ||
-        v.state == VlcPlaybackState.paused ||
-        v.state == VlcPlaybackState.buffering;
-    final completed = v.state == VlcPlaybackState.ended ||
-        (v.duration > Duration.zero && v.position >= v.duration - const Duration(milliseconds: 300));
-    value = value.copyWith(
-      isInitialized: initialized,
-      position: v.position,
-      duration: v.duration,
-      isPlaying: v.isPlaying,
-      hasError: v.hasError,
-      errorDescription: v.errorDescription,
-      clearErrorDescription: !v.hasError,
-      aspectRatio: ratio,
-      playbackSpeed: v.playbackSpeed,
-      volume: v.volume.toDouble().clamp(0, 100),
-      isBuffering: v.isBuffering,
-      isCompleted: completed,
-    );
+  void _updateAspect() {
+    final w = _player?.state.width;
+    final h = _player?.state.height;
+    if (w != null && h != null && w > 0 && h > 0) {
+      value = value.copyWith(aspectRatio: w / h, isInitialized: true);
+    }
   }
 
   Future<void> play() async {
     if (_disposed) return;
-    await _vlc?.play();
+    await _player?.play();
   }
 
   Future<void> pause() async {
     if (_disposed) return;
-    await _vlc?.pause();
+    await _player?.pause();
   }
 
   Future<void> playOrPause() async {
-    final v = _vlc;
-    if (v == null || _disposed) return;
-    if (v.value.isPlaying) {
-      await v.pause();
+    final p = _player;
+    if (p == null || _disposed) return;
+    if (p.state.playing) {
+      await p.pause();
     } else {
-      await v.play();
+      await p.play();
     }
   }
 
   Future<void> seekTo(Duration position) async {
     if (_disposed) return;
-    await _vlc?.seekTo(position);
+    await _player?.seek(position);
     value = value.copyWith(position: position);
   }
 
   Future<void> setPlaybackSpeed(double speed) async {
     if (_disposed) return;
-    await _vlc?.setPlaybackSpeed(speed);
+    await _player?.setRate(speed);
     value = value.copyWith(playbackSpeed: speed);
   }
 
   Future<void> setLooping(bool looping) async {
-    // vlc_player wrapper: looping not wired; keep API compatibility.
+    if (_disposed) return;
+    await _player?.setPlaylistMode(looping ? PlaylistMode.single : PlaylistMode.none);
   }
 
   Future<void> setVolume(double volume) async {
     if (_disposed) return;
-    final clamped = volume.clamp(0, 100).toInt();
-    await _vlc?.setVolume(clamped);
-    value = value.copyWith(volume: clamped.toDouble());
+    final clamped = volume.clamp(0, 100).toDouble();
+    await _player?.setVolume(clamped);
+    value = value.copyWith(volume: clamped);
   }
 
-  /// 渲染视频画面；缓冲时显示统一的 loading.gif。
+  /// 渲染视频画面。
   Widget buildView({BoxFit fit = BoxFit.contain, double? aspectRatio}) {
     var ratio = aspectRatio ?? value.aspectRatio;
     if (!ratio.isFinite || ratio <= 0) ratio = 16 / 9;
-    final controller = _vlc;
-    if (controller == null) {
+    final vc = _videoController;
+    if (vc == null) {
       return AspectRatio(
         aspectRatio: ratio,
         child: const ColoredBox(color: Colors.black),
       );
     }
-
-    final vlcFit = switch (fit) {
-      BoxFit.cover => VlcVideoFit.cover,
-      BoxFit.fill || BoxFit.fitWidth || BoxFit.fitHeight => VlcVideoFit.fill,
-      BoxFit.none => VlcVideoFit.none,
-      _ => VlcVideoFit.contain,
-    };
-
-    final showBuffering = value.isInitialized && value.isBuffering;
     return Stack(
       fit: StackFit.expand,
       children: [
         ColoredBox(
           color: Colors.black,
-          child: VlcPlayer(
-            controller: controller,
-            backgroundColor: Colors.black,
-            fit: vlcFit,
+          child: Video(
+            controller: vc,
+            fit: fit,
+            aspectRatio: ratio,
+            controls: NoVideoControls,
           ),
         ),
-        if (showBuffering)
+        if (value.isInitialized && value.isBuffering)
           const Center(
             child: IgnorePointer(
               child: Image(
@@ -268,6 +256,19 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     );
   }
 
+  Future<void> _disposePlayerOnly() async {
+    for (final s in _subs) {
+      try { await s.cancel(); } catch (_) {}
+    }
+    _subs.clear();
+    final p = _player;
+    _player = null;
+    _videoController = null;
+    if (p != null) {
+      try { await p.dispose(); } catch (_) {}
+    }
+  }
+
   Future<void> disposeSafely() {
     final existing = _disposeFuture;
     if (existing != null) return existing;
@@ -279,17 +280,7 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
   Future<void> _disposeInternal() async {
     if (_disposed) return;
     _disposed = true;
-    final c = _vlc;
-    _vlc = null;
-    try {
-      c?.removeListener(_onVlcChanged);
-    } catch (_) {}
-    try {
-      await c?.stop();
-    } catch (_) {}
-    try {
-      c?.dispose();
-    } catch (_) {}
+    await _disposePlayerOnly();
     if (!_completedController.isClosed) {
       await _completedController.close();
     }
@@ -298,6 +289,5 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
   @override
   void dispose() {
     unawaited(disposeSafely());
-    super.dispose();
   }
 }
