@@ -661,17 +661,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     value = value.clamp(0.0, 1.0);
     try {
       _settingVolume = true;
-      // 先改播放器音量（立即生效），再同步系统音量
-      final playerVol = (value * 100).clamp(0, 100).toDouble();
+      // 右侧手势控制手机真实(系统)音量；播放器音量保持100%，避免双重衰减。
       try {
-        await _videoPlayerController?.setVolume(playerVol);
-        appLog('[Volume] player setVolume=$playerVol ui=$value');
-      } catch (e) {
-        appLog('[Volume] player setVolume failed: $e');
-      }
+        await _videoPlayerController?.setVolume(100.0);
+      } catch (_) {}
       try {
         _volumeController.showSystemUI = false;
         await _volumeController.setVolume(value);
+        appLog('[Volume] system setVolume=$value');
       } catch (e) {
         appLog('[Volume] system setVolume failed: $e');
       }
@@ -1755,9 +1752,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (selectedController == null) {
         throw lastError ?? Exception('播放器初始化失败');
       }
-      // open 后重新应用音量，避免内核初始化后回到默认音量导致“UI变了但声音没变”
+      // 播放器音量固定100%，实际音量由系统音量控制（右侧手势调系统音量）
       try {
-        await selectedController.setVolume((_volumeValue * 100).clamp(0, 100).toDouble());
+        await selectedController.setVolume(100.0);
       } catch (_) {}
       // 记录实际播放成功的地址/请求头，供一起看/投屏/重试复用，避免复用失败候选。
       if (selectedUrl != null && selectedUrl.isNotEmpty) {
