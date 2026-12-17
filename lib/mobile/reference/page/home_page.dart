@@ -646,9 +646,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           banners: _banners,
                           height: 200,
                           onBannerTap: _navigateToVideoDetail,
-                          adWidgets: AdsManager.instance.hasBannerAd
-                              ? <Widget>[AdsManager.instance.bannerAdWidget()]
-                              : const <Widget>[],
                         ),
                       ),
               ),
