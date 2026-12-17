@@ -41,13 +41,11 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _boot() async {
-    // SDK 开屏广告 与 自定义启动页广告(position=6) 分开处理。
-    // 不在这里阻塞首页：无广告时立即进入 MobileShell，模块配置由 MobileShell 自行加载。
+    // 先快速拉取广告配置（开屏决策依赖它），避免长时间黑屏。
     try {
-      await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 3));
+      await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 2));
     } catch (_) {}
-    // 配置加载超时/失败时快速重试一次（开屏广告依赖后端配置）
-    if (!AdsConfig.loaded && !_hasCustomSplashAds()) {
+    if (!AdsConfig.loaded) {
       try {
         await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 2));
       } catch (_) {}
@@ -55,42 +53,61 @@ class _SplashPageState extends State<SplashPage> {
 
     if (!mounted || _navigated) return;
 
+    final hasSdkSplashConfig = AdsConfig.adSplashEnabled &&
+        ((AdsConfig.yfEnabled && AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty) ||
+            (AdsConfig.pangleEnabled && AdsConfig.slot(AdsConfig.pangleSplashId).isNotEmpty) ||
+            (AdsConfig.adMillEnabled && AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty));
+
     // 1) SDK 开屏广告（ad_splash_status + SDK splash_id）
-    try {
-      await AdsManager.instance.init().timeout(const Duration(seconds: 10));
-    } catch (_) {}
+    // 仅在 SDK 开屏已配置时才等待 SDK 初始化；否则不要阻塞启动。
+    if (hasSdkSplashConfig) {
+      try {
+        await AdsManager.instance.init().timeout(const Duration(seconds: 4));
+      } catch (_) {}
 
-    if (!mounted || _navigated) return;
+      if (!mounted || _navigated) return;
 
-    final canShowYfSplash =
-        AdsConfig.adSplashEnabled &&
-        AdsConfig.yfEnabled &&
-        AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty &&
-        AdsManager.instance.yfInitialized;
-    final canShowPangleSplash =
-        AdsConfig.adSplashEnabled &&
-        AdsConfig.pangleEnabled &&
-        AdsConfig.slot(AdsConfig.pangleSplashId).isNotEmpty &&
-        AdsManager.instance.pangleInitialized;
-    final canShowAdMillSplash =
-        AdsConfig.adSplashEnabled &&
-        AdsConfig.adMillEnabled &&
-        AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty &&
-        (AdsManager.instance.adMillInitialized || AdsManager.instance.huijingInitialized);
+      final canShowYfSplash =
+          AdsConfig.adSplashEnabled &&
+          AdsConfig.yfEnabled &&
+          AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty &&
+          AdsManager.instance.yfInitialized;
+      final canShowPangleSplash =
+          AdsConfig.adSplashEnabled &&
+          AdsConfig.pangleEnabled &&
+          AdsConfig.slot(AdsConfig.pangleSplashId).isNotEmpty &&
+          AdsManager.instance.pangleInitialized;
+      final canShowAdMillSplash =
+          AdsConfig.adSplashEnabled &&
+          AdsConfig.adMillEnabled &&
+          AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty &&
+          (AdsManager.instance.adMillInitialized || AdsManager.instance.huijingInitialized);
 
-    if (canShowYfSplash || canShowPangleSplash || canShowAdMillSplash) {
+      if (canShowYfSplash || canShowPangleSplash || canShowAdMillSplash) {
+        appLog(
+          'Splash 显示SDK开屏: yf=$canShowYfSplash(${AdsConfig.yfSplashId}) '
+          'pangle=$canShowPangleSplash(${AdsConfig.pangleSplashId}) '
+          'adMill=$canShowAdMillSplash(${AdsConfig.adMillSplashId}) '
+          'adSplashEnabled=${AdsConfig.adSplashEnabled}',
+        );
+        setState(() {
+          _showAd = true;
+          _splashIsCustom = false;
+        });
+        _adTimeout = Timer(const Duration(seconds: 8), _goNext);
+        return;
+      }
+      // SDK 已配置但初始化/展示条件未满足：按“SDK 优先”原则不抢先显示自定义图，
+      // 继续走下面的自定义兜底/直接进入首页。
       appLog(
-        'Splash 显示SDK开屏: yf=$canShowYfSplash(${AdsConfig.yfSplashId}) '
-        'pangle=$canShowPangleSplash(${AdsConfig.pangleSplashId}) '
-        'adMill=$canShowAdMillSplash(${AdsConfig.adMillSplashId}) '
-        'adSplashEnabled=${AdsConfig.adSplashEnabled}',
+        'Splash SDK已配置但不可展示: '
+        'yfEnabled=${AdsConfig.yfEnabled} yfInit=${AdsManager.instance.yfInitialized} yfSplashId=${AdsConfig.yfSplashId} '
+        'pangleEnabled=${AdsConfig.pangleEnabled} pangleInit=${AdsManager.instance.pangleInitialized} pangleSplashId=${AdsConfig.pangleSplashId} '
+        'adMillEnabled=${AdsConfig.adMillEnabled} adMillInit=${AdsManager.instance.adMillInitialized} adMillSplashId=${AdsConfig.adMillSplashId}',
       );
-      setState(() {
-        _showAd = true;
-        _splashIsCustom = false;
-      });
-      _adTimeout = Timer(const Duration(seconds: 6), _goNext);
-      return;
+    } else {
+      // 没有 SDK 开屏配置时，后台初始化 SDK（不阻塞自定义启动图/首页）
+      unawaited(AdsManager.instance.init());
     }
 
     // 2) 自定义启动页广告（position=6），独立于 SDK 开屏
@@ -236,7 +253,7 @@ class _SplashPageState extends State<SplashPage> {
             appLog('开屏广告错误: $code $message');
             if (_hasCustomSplashAds()) {
               _adTimeout?.cancel();
-              _adTimeout = Timer(const Duration(seconds: 6), _goNext);
+              _adTimeout = Timer(const Duration(seconds: 8), _goNext);
               if (mounted) {
                 setState(() {
                   _splashIsCustom = true;
