@@ -619,9 +619,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     _volumeController = VolumeController.instance;
     _volumeSubscription = _volumeController.addListener((volume) {
       if (_settingVolume) return;
+      final v = volume.clamp(0.0, 1.0).toDouble();
+      try {
+        _videoPlayerController?.setVolume((v * 100).clamp(0.0, 100.0).toDouble());
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
-        _volumeValue = volume;
+        _volumeValue = v;
       });
     }, fetchInitialVolume: true);
   }
@@ -661,10 +665,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     value = value.clamp(0.0, 1.0);
     try {
       _settingVolume = true;
-      // 右侧手势控制手机真实(系统)音量；播放器音量保持100%，避免双重衰减。
+      final playerVol = (value * 100).clamp(0.0, 100.0).toDouble();
+      // 同步设置：播放器音量=手机音量百分比，同时同步手机系统音量
       try {
-        await _videoPlayerController?.setVolume(100.0);
-      } catch (_) {}
+        await _videoPlayerController?.setVolume(playerVol);
+        appLog('[Volume] player setVolume=$playerVol ui=$value');
+      } catch (e) {
+        appLog('[Volume] player setVolume failed: $e');
+      }
       try {
         _volumeController.showSystemUI = false;
         await _volumeController.setVolume(value);
@@ -1752,9 +1760,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (selectedController == null) {
         throw lastError ?? Exception('播放器初始化失败');
       }
-      // 播放器音量固定100%，实际音量由系统音量控制（右侧手势调系统音量）
+      // 播放器音量与手机当前音量保持一致
       try {
-        await selectedController.setVolume(100.0);
+        await selectedController.setVolume((_volumeValue * 100).clamp(0.0, 100.0).toDouble());
       } catch (_) {}
       // 记录实际播放成功的地址/请求头，供一起看/投屏/重试复用，避免复用失败候选。
       if (selectedUrl != null && selectedUrl.isNotEmpty) {
