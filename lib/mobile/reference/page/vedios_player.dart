@@ -287,14 +287,12 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
               onVerticalDragStart: (details) {
                 final screenWidth = MediaQuery.of(context).size.width;
                 final dx = details.globalPosition.dx;
-                if (dx < screenWidth * 0.35) {
+                if (dx < screenWidth * 0.5) {
                   _gestureType = 'brightness';
                   _initialFocalPoint = details.globalPosition;
-                } else if (dx > screenWidth * 0.65) {
+                } else {
                   _gestureType = 'volume';
                   _initialFocalPoint = details.globalPosition;
-                } else {
-                  _gestureType = null;
                 }
               },
               onVerticalDragUpdate: (details) {
