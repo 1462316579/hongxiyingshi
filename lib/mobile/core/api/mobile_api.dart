@@ -646,13 +646,13 @@ class MobileApi {
 
   Future<HistoryItem?> fetchHistoryItem({required int vodId, int? mid, int? episodeIndex}) async {
     final data = await fetchHistory(mid: mid ?? AppConfig.videoMid, page: 1, limit: 50);
-    HistoryItem? fallback;
     for (final item in data.items) {
       if (item.vodId != vodId) continue;
-      fallback ??= item;
+      // episodeIndex 为 null 时返回该作品的第一条记录；
+      // 指定章节时才返回匹配的章节记录，否则返回 null（避免误用其他章节的进度）。
       if (episodeIndex == null || item.episodeIndex == episodeIndex) return item;
     }
-    return fallback;
+    return null;
   }
 
   Future<Paged<HistoryItem>> fetchHistory({

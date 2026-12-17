@@ -585,26 +585,46 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     if (hasExplicitPage) return;
     try {
       await legacy_user.UserStore().loadWatchHistory();
-      final preferChapter = widget.initialIndex > 0 ? widget.initialIndex : _index;
+      // 精确匹配：有传入章节号时只采用该章节的记录；
+      // 否则取该作品的第一条记录。
       legacy_user.WatchHistoryItem? local;
       for (final h in legacy_user.UserStore().watchHistory) {
-        if (h.mid == AppConfig.comicMid && h.videoId == widget.mangaId.toString()) {
-          if (local == null) local = h;
-          if (preferChapter > 0 && h.episodeIndex == preferChapter) {
+        if (h.mid != AppConfig.comicMid || h.videoId != widget.mangaId.toString()) {
+          continue;
+        }
+        if (widget.initialIndex > 0) {
+          if (h.episodeIndex == widget.initialIndex) {
             local = h;
             break;
           }
+        } else if (local == null) {
+          local = h;
         }
       }
-      var idx = preferChapter > 0 ? preferChapter : (local?.episodeIndex ?? _index);
-      var page = (local != null && local.episodeIndex == idx) ? local.positionSeconds : (preferChapter <= 0 ? (local?.positionSeconds ?? _initialPage) : _initialPage);
-      if (preferChapter <= 0 && local != null) idx = local.episodeIndex;
+      int idx;
+      int page;
+      if (widget.initialIndex > 0) {
+        idx = widget.initialIndex;
+        page = local != null ? local.positionSeconds : 0;
+      } else if (local != null) {
+        idx = local.episodeIndex;
+        page = local.positionSeconds;
+      } else {
+        idx = _index;
+        page = 0;
+      }
       if (page <= 0) {
         try {
-          final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid, episodeIndex: idx);
-          if (server != null && (server.progress > 0 || server.episodeIndex > 0)) {
-            if (preferChapter <= 0) idx = server.episodeIndex;
-            if (server.episodeIndex == idx || preferChapter <= 0) page = server.progress;
+          final server = await _api.fetchHistoryItem(
+            vodId: widget.mangaId,
+            mid: AppConfig.comicMid,
+            episodeIndex: idx > 0 ? idx : null,
+          );
+          if (server != null &&
+              ((idx > 0 && server.episodeIndex == idx) || idx <= 0) &&
+              (server.progress > 0 || server.episodeIndex > 0)) {
+            idx = server.episodeIndex;
+            page = server.progress;
           }
         } catch (_) {}
       }
@@ -1099,6 +1119,15 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       _images.isEmpty ? 0 : _images.length - 1,
     );
     if (!_initialPageApplied && _initialPage > 0 && p <= 0) return;
+    // 不允许用更低的进度覆盖已有记录（与后端 AddHistory 的 no-regress 规则一致）
+    for (final h in legacy_user.UserStore().watchHistory) {
+      if (h.mid == AppConfig.comicMid &&
+          h.videoId == widget.mangaId.toString() &&
+          h.episodeIndex == _index) {
+        if (h.positionSeconds > 0 && p <= h.positionSeconds) return;
+        break;
+      }
+    }
     unawaited(
       legacy_user.UserStore().addWatchHistory(
         legacy_user.WatchHistoryItem(
@@ -1657,6 +1686,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   }
 
   void _onVerticalScroll() {
+    // 恢复页码进行中，滚动几何不应抢占当前页
+    if (!_initialPageApplied && _initialPage > 0) return;
     if (!_scrollController.hasClients || _images.isEmpty) return;
     final pos = _scrollController.position;
     if (pos.maxScrollExtent <= 0) return;

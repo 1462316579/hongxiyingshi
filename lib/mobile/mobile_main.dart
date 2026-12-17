@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
+import 'core/app_storage.dart';
 import 'core/session.dart';
 import 'core/vpn_guard.dart';
 import 'reference/models/ads_model.dart';
@@ -49,6 +50,12 @@ Future<void> runMobileApp() async {
       ),
     );
   };
+
+  // 先完成 SharedPreferences 初始化，避免冷启动第一帧/API 调用
+  // 在 AppStorage 未初始化时抛 StateError（广告配置请求因此丢失）。
+  try {
+    await AppStorage.instance.init();
+  } catch (_) {}
 
   runApp(const VpnGuard(child: MobileApp()));
 

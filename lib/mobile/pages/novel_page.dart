@@ -731,7 +731,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     }
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
-    _saveHistory(_currentIndex);
+    // 仅在确有阅读进度时保存，避免 dispose 时把 0 进度覆盖已有记录
+    if (_chapterProgress > 0.01) {
+      _saveHistory(_currentIndex);
+    }
     try {
       WakelockPlus.disable();
     } catch (_) {}
@@ -836,6 +839,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   void _updateCurrentChapterByScroll() {
     if (_turnMode != _ReaderTurnMode.vertical) return;
+    // 恢复进度进行中（有待应用的章节进度但尚未应用完成）时，
+    // 滚动几何不能抢占当前章节，否则 reader 会跳回章节 0。
+    if (!_initialProgressApplied && _chapterProgress > 0.01) return;
     if (_chapters.isEmpty || !_scrollController.hasClients) return;
     final viewport = _scrollController.position.viewportDimension;
     int? found;
@@ -877,32 +883,49 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (hasExplicitProgress) return;
     try {
       await legacy_user.UserStore().loadWatchHistory();
+      // 精确匹配：有传入章节号时只采用该章节的记录；
+      // 否则取该作品的第一条记录。
       legacy_user.WatchHistoryItem? local;
-      final preferChapter = widget.initialIndex > 0 ? widget.initialIndex : _currentIndex;
       for (final h in legacy_user.UserStore().watchHistory) {
-        if (h.mid == AppConfig.novelMid && h.videoId == widget.artId.toString()) {
-          if (local == null) local = h;
-          if (preferChapter > 0 && h.episodeIndex == preferChapter) {
+        if (h.mid != AppConfig.novelMid ||
+            h.videoId != widget.artId.toString()) {
+          continue;
+        }
+        if (widget.initialIndex > 0) {
+          if (h.episodeIndex == widget.initialIndex) {
             local = h;
             break;
           }
+        } else if (local == null) {
+          local = h;
         }
       }
-      var idx = (preferChapter > 0) ? preferChapter : (local?.episodeIndex ?? _currentIndex);
-      var progress = (local != null && local.episodeIndex == idx)
-          ? (local.positionSeconds / 1000.0).clamp(0.0, 1.0)
-          : ((local != null && preferChapter <= 0)
-              ? (local.positionSeconds / 1000.0).clamp(0.0, 1.0)
-              : _chapterProgress);
-      if (local != null && preferChapter <= 0) idx = local.episodeIndex;
+      int idx;
+      double progress;
+      if (widget.initialIndex > 0) {
+        idx = widget.initialIndex;
+        progress =
+            local != null ? (local.positionSeconds / 1000.0).clamp(0.0, 1.0) : 0.0;
+      } else if (local != null) {
+        idx = local.episodeIndex;
+        progress = (local.positionSeconds / 1000.0).clamp(0.0, 1.0);
+      } else {
+        idx = _currentIndex;
+        progress = 0.0;
+      }
+      // 服务端历史兜底（仅在没有本地记录/进度时）
       if (progress <= 0.01) {
         try {
-          final server = await _api.fetchHistoryItem(vodId: widget.artId, mid: AppConfig.novelMid, episodeIndex: idx);
-          if (server != null && (server.progress > 0 || server.episodeIndex > 0)) {
-            if (preferChapter <= 0) idx = server.episodeIndex;
-            if (server.episodeIndex == idx || preferChapter <= 0) {
-              progress = (server.progress / 1000.0).clamp(0.0, 1.0);
-            }
+          final server = await _api.fetchHistoryItem(
+            vodId: widget.artId,
+            mid: AppConfig.novelMid,
+            episodeIndex: idx > 0 ? idx : null,
+          );
+          if (server != null &&
+              ((idx > 0 && server.episodeIndex == idx) || idx <= 0) &&
+              (server.progress > 0 || server.episodeIndex > 0)) {
+            idx = server.episodeIndex;
+            progress = (server.progress / 1000.0).clamp(0.0, 1.0);
           }
         } catch (_) {}
       }
@@ -1292,6 +1315,17 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (!_initialProgressApplied && p <= 0.01 && (widget.initialProgress > 0 || _chapterProgress > 0.01)) {
       return;
     }
+    // 不允许用更低的进度覆盖已有记录（与后端 AddHistory 的 no-regress 规则一致，
+    // 否则把 0 写入会抹掉已有阅读进度，导致 resume 从头开始）
+    final nowSeconds = (p * 1000).round();
+    for (final h in legacy_user.UserStore().watchHistory) {
+      if (h.mid == AppConfig.novelMid &&
+          h.videoId == widget.artId.toString() &&
+          h.episodeIndex == index) {
+        if (h.positionSeconds > 0 && nowSeconds <= h.positionSeconds) return;
+        break;
+      }
+    }
     unawaited(
       legacy_user.UserStore().addWatchHistory(
         legacy_user.WatchHistoryItem(
@@ -1598,7 +1632,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           _flatPageIndex = dest;
         }
       }
-      _saveHistory(index);
+      if (!resetProgress) {
+        _saveHistory(index);
+      }
       return;
     }
     final ctx = _chapterKeys[index]?.currentContext;
@@ -1609,7 +1645,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         alignment: 0.0,
       );
       setState(() => _currentIndex = index);
-      _saveHistory(index);
+      if (!resetProgress) {
+        _saveHistory(index);
+      }
       return;
     }
     if (_scrollController.hasClients) {
@@ -1628,7 +1666,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       }
     }
     setState(() => _currentIndex = index);
-    _saveHistory(index);
+    if (!resetProgress) {
+      _saveHistory(index);
+    }
   }
 
   void _goChapter(int delta) {
@@ -2644,8 +2684,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             _currentPageInChapter = inCh;
             _currentIndex = ci;
             if (_dragChapterProgress == null) {
-              // 恢复未完成时，初始页0不要覆盖待恢复的章节进度
-              if (_initialProgressApplied || newProgress > 0.001 || _chapterProgress <= 0.01) {
+              // 恢复未完成时，初始页0不要覆盖待恢复的章节进度；
+              // 但切换到新章节时应采用该新章节的页进度。
+              if (_initialProgressApplied ||
+                  newProgress > 0.001 ||
+                  _chapterProgress <= 0.01 ||
+                  ci != prevChapter) {
                 _chapterProgress = newProgress;
               }
             }

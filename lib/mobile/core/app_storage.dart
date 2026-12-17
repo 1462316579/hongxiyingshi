@@ -31,7 +31,17 @@ class AppStorage {
     return prefs;
   }
 
-  String? get token => _store.getString(_kToken);
+  /// 尚未初始化（冷启动）时安全降级，避免 ApiClient 构造等路径在
+  /// Session.init() 完成前访问导致同步异常，使广告配置请求从未发出。
+  String? _tryGetString(String key) {
+    try {
+      return _store.getString(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? get token => _tryGetString(_kToken);
 
   Future<void> setToken(String? token) async {
     if (token == null || token.isEmpty) {
@@ -41,7 +51,7 @@ class AppStorage {
     }
   }
 
-  String? get userJson => _store.getString(_kUser);
+  String? get userJson => _tryGetString(_kUser);
 
   Future<void> setUserJson(String? json) async {
     if (json == null || json.isEmpty) {
@@ -52,7 +62,7 @@ class AppStorage {
   }
 
   String get apiBase {
-    final value = _store.getString(_kApiBase);
+    final value = _tryGetString(_kApiBase);
     if (value == null || value.trim().isEmpty) return AppConfig.defaultApiBase;
     return value.trim();
   }

@@ -57,7 +57,7 @@ class _SplashPageState extends State<SplashPage> {
 
     // 1) SDK 开屏广告（ad_splash_status + SDK splash_id）
     try {
-      await AdsManager.instance.init().timeout(const Duration(seconds: 4));
+      await AdsManager.instance.init().timeout(const Duration(seconds: 10));
     } catch (_) {}
 
     if (!mounted || _navigated) return;
