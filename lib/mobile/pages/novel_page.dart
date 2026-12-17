@@ -2640,7 +2640,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             _currentPageInChapter = inCh;
             _currentIndex = ci;
             if (_dragChapterProgress == null) {
-              _chapterProgress = newProgress;
+              // 恢复未完成时，初始页0不要覆盖待恢复的章节进度
+              if (_initialProgressApplied || newProgress > 0.001 || _chapterProgress <= 0.01) {
+                _chapterProgress = newProgress;
+              }
             }
           });
           _saveHistory(ci, progress: _chapterProgress);

@@ -43,10 +43,27 @@ class _SplashPageState extends State<SplashPage> {
     // 广告初始化；启动图只来自后端自定义广告 position=6。
     // 不在这里阻塞首页：无广告时立即进入 MobileShell，模块配置由 MobileShell 自行加载。
     try {
-      await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 2));
+      await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 3));
     } catch (_) {}
+    // 配置加载超时/失败时快速重试一次（开屏广告依赖后端配置）
+    if (!AdsConfig.loaded && !_hasCustomSplashAds()) {
+      try {
+        await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 2));
+      } catch (_) {}
+    }
+
+    if (!mounted || _navigated) return;
+
+    // 自定义开屏（position=6）不依赖 SDK，配置到达后即可展示
+    if (_hasCustomSplashAds()) {
+      setState(() => _showAd = true);
+      _adTimeout = Timer(const Duration(seconds: 6), _goNext);
+      unawaited(AdsManager.instance.init().timeout(const Duration(seconds: 4)).catchError((_) {}));
+      return;
+    }
+
     try {
-      await AdsManager.instance.init().timeout(const Duration(seconds: 3));
+      await AdsManager.instance.init().timeout(const Duration(seconds: 4));
     } catch (_) {}
 
     if (!mounted || _navigated) return;
@@ -66,9 +83,8 @@ class _SplashPageState extends State<SplashPage> {
         AdsConfig.adMillEnabled &&
         AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty &&
         (AdsManager.instance.adMillInitialized || AdsManager.instance.huijingInitialized);
-    final canShowCustomSplash = _hasCustomSplashAds();
 
-    if (canShowYfSplash || canShowPangleSplash || canShowAdMillSplash || canShowCustomSplash) {
+    if (canShowYfSplash || canShowPangleSplash || canShowAdMillSplash) {
       // 配置了开屏广告：直接显示全屏广告覆盖层；无包内启动图。
       setState(() => _showAd = true);
       _adTimeout = Timer(const Duration(seconds: 6), _goNext);
