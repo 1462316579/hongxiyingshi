@@ -516,7 +516,18 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       final c = _controller;
       final pos = c?.value.position.inSeconds ?? 0;
       if (c != null && c.value.isInitialized && pos <= 2) {
-        unawaited(c.seekTo(Duration(seconds: widget.initialPositionSeconds)));
+        final seekTo = widget.initialPositionSeconds;
+        unawaited(() async {
+          await c.seekTo(Duration(seconds: seekTo));
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          if (!mounted) return;
+          final c2 = _controller;
+          if (c2 == null || !c2.value.isInitialized) return;
+          final p2 = c2.value.position.inSeconds;
+          if (p2 < (seekTo - 5) && p2 < 5) {
+            await c2.seekTo(Duration(seconds: seekTo));
+          }
+        }());
       }
     }
   }
@@ -904,9 +915,19 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       }
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
-        // play 前 seek 在部分内核无效，补一次
+        // play 前 seek 在部分内核无效，补一次，并延迟重试
         try { await controller.play(); } catch (_) {}
         await controller.seekTo(Duration(seconds: seekTo));
+        unawaited(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          if (!mounted || generation != _playGeneration) return;
+          final c = _controller;
+          if (c == null || !c.value.isInitialized) return;
+          final pos = c.value.position.inSeconds;
+          if (pos < (seekTo - 5) && pos < 5) {
+            await c.seekTo(Duration(seconds: seekTo));
+          }
+        }());
       }
       if (seekTo > 0) {
         unawaited(

@@ -892,7 +892,18 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       final c = _controller;
       final pos = c?.value.position.inSeconds ?? 0;
       if (c != null && c.value.isInitialized && pos <= 2) {
-        unawaited(c.seekTo(Duration(seconds: widget.initialPositionSeconds)));
+        final seekTo = widget.initialPositionSeconds;
+        unawaited(() async {
+          await c.seekTo(Duration(seconds: seekTo));
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          if (!mounted) return;
+          final c2 = _controller;
+          if (c2 == null || !c2.value.isInitialized) return;
+          final p2 = c2.value.position.inSeconds;
+          if (p2 < (seekTo - 5) && p2 < 5) {
+            await c2.seekTo(Duration(seconds: seekTo));
+          }
+        }());
       }
     }
     if (contentChanged) {
@@ -1010,9 +1021,19 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
         try {
           await controller.play();
-          // 部分内核在 play 前 seek 无效，播放后再补一次
+          // 部分内核在 play 前 seek 无效，播放后再补一次，并延迟重试
           if (seekTo > 0) {
             await controller.seekTo(Duration(seconds: seekTo));
+            unawaited(() async {
+              await Future<void>.delayed(const Duration(milliseconds: 1200));
+              if (!mounted || generation != _playGeneration) return;
+              final c = _controller;
+              if (c == null || !c.value.isInitialized) return;
+              final pos = c.value.position.inSeconds;
+              if (pos < (seekTo - 5) && pos < 5) {
+                await c.seekTo(Duration(seconds: seekTo));
+              }
+            }());
           }
           if (mounted && generation == _playGeneration) {
             setState(() => _isPlaying = true);
