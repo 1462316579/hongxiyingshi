@@ -1919,7 +1919,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       appLog('播放器初始化失败: $e');
       if (mounted) {
         setState(() {
-          _errorMessage = '播放器初始化失败: ${e.toString()}';
+          _errorMessage = '播放失败';
           _isPlayerInitializing = false;
           _isLoading = false;
         });
