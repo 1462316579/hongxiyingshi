@@ -1786,6 +1786,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               .toList();
           if (list.isNotEmpty && list.first.positionSeconds > 0) {
             targetSeconds = list.first.positionSeconds;
+            _initPositionSeconds = targetSeconds;
           } else {
             targetSeconds = 0;
           }
@@ -1798,6 +1799,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               // 仅当当前集匹配或未指定集时使用服务端进度
               if (episodeIndex == null || server.episodeIndex == episodeIndex) {
                 targetSeconds = server.progress;
+                _initPositionSeconds ??= server.progress;
               }
             }
           } catch (_) {}
