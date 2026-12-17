@@ -239,8 +239,9 @@ class _SplashPageState extends State<SplashPage> {
       );
     }
 
+    // 等待广告配置/初始化期间保持黑底，避免透明窗口导致开屏广告无法正常展示
     return const Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.black,
       body: SizedBox.expand(),
     );
   }
