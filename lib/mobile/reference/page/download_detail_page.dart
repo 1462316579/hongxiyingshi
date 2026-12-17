@@ -509,10 +509,13 @@ class DownloadingTasksPage extends StatelessWidget {
                     final speed = task.getSmoothSpeed() > 0
                         ? _formatSpeed(task.getSmoothSpeed())
                         : '--';
-                    final size =
+                    final baseSize =
                         (task.isDirectoryBundle || task.totalFileSize == 0)
                         ? _formatFileSize(task.fileSize)
                         : '${_formatFileSize(task.fileSize)}/${_formatFileSize(task.totalFileSize)}';
+                    final size = (task.isM3U8 && task.totalSegments > 0)
+                        ? '$baseSize  分片 ${task.completedSegments}/${task.totalSegments}'
+                        : baseSize;
                     final statusText = switch (task.status) {
                       'failed' => '失败',
                       'paused' => '已暂停',

@@ -311,8 +311,10 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
         await _downloadNovel(task, dio, vodDir, cancelToken);
         return;
       }
-      // m3u8分片下载
-      if (task.isM3U8) {
+      // m3u8分片下载（兼容 URL 无扩展名但实际是 m3u8 的情况）
+      final looksLikeM3u8 = task.isM3U8 || task.url.toLowerCase().contains('.m3u8');
+      if (looksLikeM3u8) {
+        task.isM3U8 = true;
         final episodeDir = Directory(
           '${vodDir.path}/${_safeFolderName(task.episode)}',
         );
@@ -335,6 +337,25 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
         if (tsUrls.isEmpty) {
           throw StateError('未解析到有效的 m3u8 分片');
         }
+        // 预估总大小（取前几个分片的 Content-Length）
+        try {
+          int sampled = 0;
+          int sampledBytes = 0;
+          for (final u in tsUrls.take(3)) {
+            try {
+              final h = await dio.head(u, options: Options(headers: _headers(task)));
+              final len = int.tryParse(h.headers['content-length']?.first ?? '') ?? 0;
+              if (len > 0) {
+                sampled++;
+                sampledBytes += len;
+              }
+            } catch (_) {}
+          }
+          if (sampled > 0) {
+            task.totalFileSize = ((sampledBytes / sampled) * tsUrls.length).round();
+            notifyListeners();
+          }
+        } catch (_) {}
         final int maxConcurrent = 8;
         int nextIndex = 0;
         int completed = 0;
@@ -567,6 +588,27 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
         throw StateError('下载地址返回网页而非媒体文件');
       }
       if (response.statusCode == 200 || response.statusCode == 206) {
+        // 某些 m3u8 地址无 .m3u8 扩展名：如果内容是播放列表，转为分片下载
+        final downloadedLen = await file.length();
+        if (!task.isM3U8 && downloadedLen > 0 && downloadedLen < 2 * 1024 * 1024) {
+          try {
+            final bytes = await file.openRead(0, 256).expand((b) => b).toList();
+            final head = String.fromCharCodes(bytes).trimLeft();
+            if (head.startsWith('#EXTM3U')) {
+              try { await file.delete(); } catch (_) {}
+              task.isM3U8 = true;
+              task.status = 'downloading';
+              task.progress = 0;
+              task.fileSize = 0;
+              task.totalFileSize = 0;
+              task.speed = 0;
+              task.error = null;
+              notifyListeners();
+              await _downloadTask(task, resume: false);
+              return;
+            }
+          } catch (_) {}
+        }
         task.progress = 1.0;
         task.fileSize = await file.length();
         task.totalFileSize = task.fileSize > 0
