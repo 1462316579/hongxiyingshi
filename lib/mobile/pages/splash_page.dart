@@ -94,7 +94,7 @@ class _SplashPageState extends State<SplashPage> {
           _showAd = true;
           _splashIsCustom = false;
         });
-        _adTimeout = Timer(const Duration(seconds: 8), _goNext);
+        _adTimeout = Timer(const Duration(seconds: 15), _goNext);
         return;
       }
       // SDK 已配置但初始化/展示条件未满足：按“SDK 优先”原则不抢先显示自定义图，
@@ -162,13 +162,11 @@ class _SplashPageState extends State<SplashPage> {
         pageBuilder: (_, _, _) => MobileShell(initialModules: _modules),
         transitionDuration: const Duration(milliseconds: 220),
         transitionsBuilder: (_, animation, _, child) {
-          // 过渡期间短暂黑底避免透明闪白；结束后恢复透明，
-          // 否则黑底会一直留在路由子树，把 MobileShell 的背景/导航栏盖住。
-          final bool fading = animation.value < 1.0;
-          return ColoredBox(
-            color: fading ? Colors.black : Colors.transparent,
-            child: FadeTransition(opacity: animation, child: child),
-          );
+          // 过渡期间保持黑底，避免首页/导航栏在广告结束瞬间透出。
+          if (animation.status != AnimationStatus.completed) {
+            return const ColoredBox(color: Colors.black);
+          }
+          return child;
         },
       ),
     );
