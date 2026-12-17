@@ -990,7 +990,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             // 本地无有效进度时回退服务端历史（可挽回被 0 覆盖前的服务端记录）
             if (_initPositionSeconds == null || _initPositionSeconds == 0) {
               try {
-                final server = await _apiManager.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
+                final server = await MobileApi.instance.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
                 if (server != null) {
                   _initEpisodeIndex ??= server.episodeIndex;
                   _initPlayFrom ??= (server.playSource.isNotEmpty ? server.playSource : null);
@@ -1793,7 +1793,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         // 本地无有效进度时回退服务端历史
         if ((targetSeconds ?? 0) <= 0) {
           try {
-            final server = await _apiManager.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
+            final server = await MobileApi.instance.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
             if (server != null && (server.progress) > 0) {
               // 仅当当前集匹配或未指定集时使用服务端进度
               if (episodeIndex == null || server.episodeIndex == episodeIndex) {
