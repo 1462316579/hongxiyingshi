@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'models/vlc_video_controller.dart';
 
 import '../services/download_manager.dart';
@@ -368,10 +369,16 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
   late final VlcVideoController _controller;
   bool _ready = false;
   String? _error;
+  bool _showControls = true;
 
   @override
   void initState() {
     super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     _controller = VlcVideoController();
     _controller.addListener(() {
       if (mounted) setState(() {});
@@ -379,86 +386,117 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
     _controller
         .initialize(url: Uri.file(widget.path).toString(), play: true)
         .then((_) {
-          if (!mounted) return;
-          setState(() => _ready = true);
-        })
-        .catchError((e) {
-          if (!mounted) return;
-          setState(() => _error = e.toString());
-        });
+      if (!mounted) return;
+      setState(() => _ready = true);
+    }).catchError((_) {
+      if (!mounted) return;
+      setState(() => _error = '播放失败');
+    });
   }
 
   @override
   void dispose() {
     _controller.disposeSafely();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     super.dispose();
+  }
+
+  String _fmt(Duration d) {
+    final total = d.inSeconds;
+    final h = total ~/ 3600;
+    final m = (total % 3600) ~/ 60;
+    final s = total % 60;
+    if (h > 0) {
+      return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    }
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final v = _controller.value;
+    final dur = v.duration;
+    final pos = v.position > dur ? dur : v.position;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-      body: Center(
-        child: _error != null
-            ? const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  '播放失败',
-                  style: TextStyle(color: Colors.white70),
-                  textAlign: TextAlign.center,
-                ),
-              )
-            : !_ready
-            ? const CircularProgressIndicator(color: Colors.white)
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AspectRatio(
-                    aspectRatio: _controller.value.aspectRatio == 0
-                        ? 16 / 9
-                        : _controller.value.aspectRatio,
-                    child: _controller.buildView(),
-                  ),
-                  const SizedBox(height: 12),
-                  Builder(builder: (context) {
-                    final v = _controller.value;
-                    final dur = v.duration.inMilliseconds;
-                    final pos = v.position.inMilliseconds.clamp(0, dur > 0 ? dur : 1);
-                    if (dur <= 0) return const SizedBox(height: 24);
-                    return Slider(
-                      value: pos.toDouble(),
-                      max: dur.toDouble(),
-                      onChanged: (x) => _controller.seekTo(Duration(milliseconds: x.toInt())),
-                    );
-                  }),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _showControls = !_showControls),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: _error != null
+                  ? const Text('播放失败', style: TextStyle(color: Colors.white70))
+                  : !_ready
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : AspectRatio(
+                          aspectRatio: v.aspectRatio == 0 ? 16 / 9 : v.aspectRatio,
+                          child: _controller.buildView(),
+                        ),
+            ),
+            if (_showControls)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  child: Row(
                     children: [
                       IconButton(
-                        icon: Icon(
-                          _controller.value.isPlaying
-                              ? Icons.pause_circle_filled
-                              : Icons.play_circle_filled,
-                          color: Colors.white,
-                          size: 48,
+                        icon: const Icon(Icons.arrow_back, color: Colors.white),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      Expanded(
+                        child: Text(
+                          widget.title,
+                          style: const TextStyle(color: Colors.white, fontSize: 16),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        onPressed: () {
-                          setState(() {
-                            _controller.value.isPlaying
-                                ? _controller.pause()
-                                : _controller.play();
-                          });
-                        },
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
+            if (_showControls && _ready && _error == null)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (dur.inMilliseconds > 0)
+                        Slider(
+                          value: pos.inMilliseconds.clamp(0, dur.inMilliseconds).toDouble(),
+                          max: dur.inMilliseconds.toDouble(),
+                          onChanged: (x) => _controller.seekTo(Duration(milliseconds: x.toInt())),
+                        ),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: Icon(
+                              v.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                              color: Colors.white,
+                              size: 42,
+                            ),
+                            onPressed: () => v.isPlaying ? _controller.pause() : _controller.play(),
+                          ),
+                          Text(_fmt(pos), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                          const Text(' / ', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                          Text(_fmt(dur), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
