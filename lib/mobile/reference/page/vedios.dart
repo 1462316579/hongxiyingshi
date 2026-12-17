@@ -929,8 +929,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         final int episodeIndex = _currentEpisodeIndex;
         final int positionSeconds =
             _videoPlayerController!.value.position.inSeconds;
-        // 避免进入页面后先保存 0 秒覆盖历史进度
-        final pendingRestore = (_initPositionSeconds ?? 0) > 5;
+        // 避免进入页面后先保存 0 秒覆盖历史进度（旧记录恢复前不写0）
+        final pendingRestore = (_initPositionSeconds ?? 0) > 1;
         if (positionSeconds <= 1 && pendingRestore && !_initialHistorySeekDone) {
           return;
         }
