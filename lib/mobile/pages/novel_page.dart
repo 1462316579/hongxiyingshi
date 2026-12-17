@@ -845,9 +845,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   void _updateCurrentChapterByScroll() {
     if (_turnMode != _ReaderTurnMode.vertical) return;
-    // 恢复进度进行中（有待应用的章节进度但尚未应用完成）时，
-    // 滚动几何不能抢占当前章节，否则 reader 会跳回章节 0。
-    if (!_initialProgressApplied && _chapterProgress > 0.01) return;
     if (_chapters.isEmpty || !_scrollController.hasClients) return;
     final viewport = _scrollController.position.viewportDimension;
     int? found;
@@ -866,17 +863,25 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       }
     }
     if (found == null) return;
+    // 恢复进行中：不允许滚动几何把章节切走（防止跳回章节0），
+    // 但允许同章节内的进度跟踪，避免保存被卡死。
+    if (!_initialProgressApplied &&
+        _chapterProgress > 0.01 &&
+        found != _currentIndex) {
+      return;
+    }
     final changed =
         found != _currentIndex ||
         (foundProgress - _chapterProgress).abs() > 0.01;
     if (!changed || !mounted) return;
     final chapterIndex = found;
-    final safeProgress =
-        (_initialProgressApplied ||
-            foundProgress > 0.001 ||
-            _chapterProgress <= 0.01)
-        ? foundProgress
-        : _chapterProgress;
+    final safeProgress = (!_initialProgressApplied && _chapterProgress > 0.01)
+        ? _chapterProgress // 恢复完成前保持目标进度，避免被滚动几何覆盖
+        : ((_initialProgressApplied ||
+                  foundProgress > 0.001 ||
+                  _chapterProgress <= 0.01)
+              ? foundProgress
+              : _chapterProgress);
     setState(() {
       _currentIndex = chapterIndex;
       _chapterProgress = safeProgress;
@@ -1329,14 +1334,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         (widget.initialProgress > 0 || _chapterProgress > 0.01)) {
       return;
     }
-    // 不允许用更低的进度覆盖已有记录（与后端 AddHistory 的 no-regress 规则一致，
-    // 否则把 0 写入会抹掉已有阅读进度，导致 resume 从头开始）
+    // 不允许用 0 进度覆盖已有阅读记录（否则 resume 会从头开始）。
+    // 非 0 回退由后端按需处理，这里不拦截正常阅读产生的进度上报。
     final nowSeconds = (p * 1000).round();
     for (final h in legacy_user.UserStore().watchHistory) {
       if (h.mid == AppConfig.novelMid &&
           h.videoId == widget.artId.toString() &&
           h.episodeIndex == index) {
-        if (h.positionSeconds > 0 && nowSeconds <= h.positionSeconds) return;
+        if (h.positionSeconds > 0 && nowSeconds <= 0) return;
         break;
       }
     }
@@ -1731,6 +1736,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             WidgetsBinding.instance.addPostFrameCallback(
               (_) => attempt(triesLeft - 1),
             );
+          } else {
+            // 内容未就绪时不标记完成，等章节加载后重试；
+            // 内容已就绪仍无法定位时放弃，避免卡死导致后续进度无法保存。
+            final contentReady =
+                _contentCache[_currentIndex] != null &&
+                _contentCache[_currentIndex] != _kLoadError;
+            if (contentReady) _initialProgressApplied = true;
           }
           return;
         }
@@ -1796,6 +1808,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           WidgetsBinding.instance.addPostFrameCallback(
             (_) => attempt(triesLeft - 1),
           );
+        } else {
+          // 内容未就绪时不标记完成，等章节加载后重试；
+          // 内容已就绪仍无法定位时放弃，避免卡死导致后续进度无法保存。
+          final contentReady =
+              _contentCache[_currentIndex] != null &&
+              _contentCache[_currentIndex] != _kLoadError;
+          if (contentReady) _initialProgressApplied = true;
         }
         return;
       }

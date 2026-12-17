@@ -1133,12 +1133,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       _images.isEmpty ? 0 : _images.length - 1,
     );
     if (!_initialPageApplied && _initialPage > 0 && p <= 0) return;
-    // 不允许用更低的进度覆盖已有记录（与后端 AddHistory 的 no-regress 规则一致）
+    // 不允许用 0 进度覆盖已有阅读记录（否则 resume 会从头开始）。
     for (final h in legacy_user.UserStore().watchHistory) {
       if (h.mid == AppConfig.comicMid &&
           h.videoId == widget.mangaId.toString() &&
           h.episodeIndex == _index) {
-        if (h.positionSeconds > 0 && p <= h.positionSeconds) return;
+        if (h.positionSeconds > 0 && p <= 0) return;
         break;
       }
     }

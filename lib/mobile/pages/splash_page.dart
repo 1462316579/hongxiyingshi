@@ -171,9 +171,12 @@ class _SplashPageState extends State<SplashPage> {
         pageBuilder: (_, _, _) => MobileShell(initialModules: _modules),
         transitionDuration: const Duration(milliseconds: 220),
         transitionsBuilder: (_, animation, _, child) {
-          // 过渡期间保持黑底，避免首页/导航栏在广告结束瞬间透出。
+          // 过渡期间保持不透明底色，避免首页/导航栏在广告结束瞬间透出。
           if (animation.status != AnimationStatus.completed) {
-            return const ColoredBox(color: Colors.black);
+            final dark = Theme.of(context).brightness == Brightness.dark;
+            return ColoredBox(
+              color: dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
+            );
           }
           return child;
         },
@@ -307,10 +310,12 @@ class _SplashPageState extends State<SplashPage> {
       );
     }
 
-    // 等待广告配置/初始化期间保持黑底，避免透明窗口导致开屏广告无法正常展示
-    return const Scaffold(
-      backgroundColor: Colors.black,
-      body: SizedBox.expand(),
+    // 等待广告配置/初始化期间保持不透明底色（避免透明窗口影响开屏广告），
+    // 颜色与原生 launch 背景一致，避免进入软件先黑屏。
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      backgroundColor: dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
+      body: const SizedBox.expand(),
     );
   }
 }
