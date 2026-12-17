@@ -200,13 +200,7 @@ class _DramaSideSpeedGestureState extends State<DramaSideSpeedGesture> {
   }
 
   void _showSpeedLockToast() {
-    final locked = widget.speed.isSpeedLocked;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(locked ? '倍速已锁定' : '倍速已解锁'),
-        duration: const Duration(seconds: 1),
-      ),
-    );
+    // 短剧页不显示锁定/解锁提示
   }
 
   @override
@@ -234,9 +228,7 @@ class DramaSpeedIndicator extends StatelessWidget {
       valueListenable: speed,
       builder: (context, snapshot, _) {
         final speedText = snapshot.currentSpeed.toStringAsFixed(1);
-        final label = snapshot.isSpeedLocked
-            ? '${speedText}x 倍速已锁定'
-            : '${speedText}x 倍速播放中';
+        final label = '${speedText}x 倍速播放中';
         return AnimatedOpacity(
           opacity: snapshot.isBoosting ? 1.0 : 0.0,
           duration: const Duration(milliseconds: 180),
