@@ -87,12 +87,22 @@ class MobileApp extends StatefulWidget {
 }
 
 class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
+  Timer? _historySyncTimer;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     MobileThemeMode.instance.addListener(_onThemeChanged);
     MobileThemeMode.instance.load();
+    _startHistorySyncTimer();
+  }
+
+  void _startHistorySyncTimer() {
+    _historySyncTimer?.cancel();
+    _historySyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(UserStore().flushPendingHistorySync());
+    });
   }
 
   @override
@@ -103,6 +113,7 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _historySyncTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     MobileThemeMode.instance.removeListener(_onThemeChanged);
     super.dispose();
@@ -112,6 +123,9 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(UserStore().flushPendingHistorySync());
+      _startHistorySyncTimer();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.detached) {
+      _historySyncTimer?.cancel();
     }
   }
 
