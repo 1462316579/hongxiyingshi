@@ -2060,6 +2060,11 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 0),
       margin: EdgeInsets.only(top: 4),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: Colors.grey.withValues(alpha: 0.18), width: 1),
+        ),
+      ),
       child: Row(
         children: [
           _buildTabButton('简介', 0),
@@ -2929,68 +2934,45 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         alignment: Alignment.center,
-        child: Stack(
-          alignment: Alignment.bottomCenter,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(
-                  begin: baseFontSize,
-                  end: isSelected ? selectedFontSize : baseFontSize,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(
+            begin: baseFontSize,
+            end: isSelected ? selectedFontSize : baseFontSize,
+          ),
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.ease,
+          builder: (context, value, child) {
+            final labelWidget = Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? _primaryColor : _secondaryTextColor,
+                fontSize: value,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            );
+            if (countText.isEmpty) return labelWidget;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 10, top: 2),
+                  child: labelWidget,
                 ),
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.ease,
-                builder: (context, value, child) {
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          color: isSelected ? _primaryColor : _secondaryTextColor,
-                          fontSize: value,
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.normal,
-                        ),
-                      ),
-                      if (countText.isNotEmpty) ...[
-                        const SizedBox(width: 4),
-                        Text(
-                          countText,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: isSelected
-                                ? _primaryColor
-                                : const Color(0xFF1677FF),
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
-            ),
-            // 指示器
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 100),
-              curve: Curves.ease,
-              margin: const EdgeInsets.only(bottom: 0),
-              height: 3,
-              width: _tabIndicatorPosition == tabIndex
-                  ? 32
-                  : (_tabIndicatorPosition - tabIndex).abs() < 1
-                  ? 32 * (1 - (_tabIndicatorPosition - tabIndex).abs())
-                  : 0,
-              decoration: BoxDecoration(
-                color: isSelected ? _primaryColor : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
+                Positioned(
+                  right: -2,
+                  top: -6,
+                  child: Text(
+                    countText,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: isSelected ? _primaryColor : const Color(0xFF1677FF),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
