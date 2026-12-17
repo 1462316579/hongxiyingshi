@@ -544,7 +544,9 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                           onTap: () {
                             if (!selected) _switchEpisode(idx);
                           },
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
                             constraints: const BoxConstraints(minWidth: 84),
                             alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(
@@ -561,19 +563,46 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                                 width: 1.2,
                               ),
                             ),
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: selected
-                                    ? accent
-                                    : const Color(0xFF374151),
-                                fontWeight: selected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 13,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  switchInCurve: Curves.easeOut,
+                                  switchOutCurve: Curves.easeIn,
+                                  child: selected
+                                      ? Padding(
+                                          key: ValueKey('playing_$idx'),
+                                          padding: const EdgeInsets.only(
+                                            right: 4,
+                                          ),
+                                          child: Icon(
+                                            Icons.play_arrow_rounded,
+                                            size: 14,
+                                            color: accent,
+                                          ),
+                                        )
+                                      : SizedBox.shrink(
+                                          key: ValueKey('idle_$idx'),
+                                        ),
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: selected
+                                          ? accent
+                                          : const Color(0xFF374151),
+                                      fontWeight: selected
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         );

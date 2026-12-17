@@ -2671,19 +2671,48 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                           _switchEpisode(index);
                                         }
                                       },
-                                      child: Text(
-                                        episode['name'] ?? '第${index + 1}集',
-                                        style: TextStyle(
-                                          color: isSelected
-                                              ? Colors.white
-                                              : Colors.white70,
-                                          fontWeight: isSelected
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                          fontSize: 16,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          AnimatedSwitcher(
+                                            duration: const Duration(
+                                              milliseconds: 180,
+                                            ),
+                                            child: isSelected
+                                                ? const Padding(
+                                                    key: ValueKey('playing'),
+                                                    padding: EdgeInsets.only(
+                                                      right: 4,
+                                                    ),
+                                                    child: Icon(
+                                                      Icons.play_arrow_rounded,
+                                                      size: 16,
+                                                      color: Colors.white,
+                                                    ),
+                                                  )
+                                                : const SizedBox.shrink(
+                                                    key: ValueKey('idle'),
+                                                  ),
+                                          ),
+                                          Flexible(
+                                            child: Text(
+                                              episode['name'] ??
+                                                  '第${index + 1}集',
+                                              style: TextStyle(
+                                                color: isSelected
+                                                    ? Colors.white
+                                                    : Colors.white70,
+                                                fontWeight: isSelected
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                                fontSize: 16,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     );
                                   },
