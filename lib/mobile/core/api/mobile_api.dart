@@ -644,6 +644,17 @@ class MobileApi {
     return asInt(asMap(data)['favorite_id']);
   }
 
+  Future<HistoryItem?> fetchHistoryItem({required int vodId, int? mid, int? episodeIndex}) async {
+    final data = await fetchHistory(mid: mid ?? AppConfig.videoMid, page: 1, limit: 50);
+    HistoryItem? fallback;
+    for (final item in data.items) {
+      if (item.vodId != vodId) continue;
+      fallback ??= item;
+      if (episodeIndex == null || item.episodeIndex == episodeIndex) return item;
+    }
+    return fallback;
+  }
+
   Future<Paged<HistoryItem>> fetchHistory({
     int page = 1,
     int limit = 20,

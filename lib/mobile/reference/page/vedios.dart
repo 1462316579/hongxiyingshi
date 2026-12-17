@@ -987,6 +987,17 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 _initPositionSeconds ??= history.positionSeconds > 0 ? history.positionSeconds : null;
               }
             }
+            // 本地无有效进度时回退服务端历史（可挽回被 0 覆盖前的服务端记录）
+            if (_initPositionSeconds == null || _initPositionSeconds == 0) {
+              try {
+                final server = await _apiManager.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
+                if (server != null) {
+                  _initEpisodeIndex ??= server.episodeIndex;
+                  _initPlayFrom ??= (server.playSource.isNotEmpty ? server.playSource : null);
+                  if ((server.progress ?? 0) > 0) _initPositionSeconds = server.progress;
+                }
+              } catch (_) {}
+            }
 
             // 支持初始集数/播放源/进度跳转
             int playFromIndex = 0;
@@ -1778,6 +1789,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           } else {
             targetSeconds = 0;
           }
+        }
+        // 本地无有效进度时回退服务端历史
+        if ((targetSeconds ?? 0) <= 0) {
+          try {
+            final server = await _apiManager.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
+            if (server != null && (server.progress) > 0) {
+              // 仅当当前集匹配或未指定集时使用服务端进度
+              if (episodeIndex == null || server.episodeIndex == episodeIndex) {
+                targetSeconds = server.progress;
+              }
+            }
+          } catch (_) {}
         }
         _isFirstPlay = false;
       } else if (customSeekSeconds != null) {

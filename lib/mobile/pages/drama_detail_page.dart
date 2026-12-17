@@ -62,6 +62,19 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
       if (!mounted) return;
       await legacy_user.UserStore().loadWatchHistory();
       _applyDetail(detail);
+      // 本地无有效进度时回退服务端历史（可挽回被 0 覆盖前的记录）
+      if (_currentPositionSeconds <= 0) {
+        try {
+          final server = await _api.fetchHistoryItem(vodId: widget.vodId, mid: 13, episodeIndex: _activeIndex);
+          if (!mounted) return;
+          if (server != null && server.progress > 0) {
+            setState(() {
+              _currentPositionSeconds = server.progress;
+              if (server.episodeIndex >= 0) _activeIndex = server.episodeIndex;
+            });
+          }
+        } catch (_) {}
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
