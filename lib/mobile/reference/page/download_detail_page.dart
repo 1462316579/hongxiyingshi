@@ -26,20 +26,24 @@ class DownloadDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allTasks = DownloadManager().tasks
-        .where((t) => t.vodId == vodId && t.mid == mid)
-        .toList();
-    final downloading = allTasks
-        .where(
-          (t) =>
-              t.status == 'downloading' ||
-              t.status == 'paused' ||
-              t.status == 'waiting',
-        )
-        .toList();
-    final completed = allTasks.where((t) => t.status == 'completed').toList();
-    final moduleLabel = allTasks.isEmpty ? '下载' : allTasks.first.moduleLabel;
-    return Scaffold(
+    return AnimatedBuilder(
+      animation: DownloadManager(),
+      builder: (context, _) {
+        final allTasks = DownloadManager().tasks
+            .where((t) => t.vodId == vodId && t.mid == mid)
+            .toList();
+        final downloading = allTasks
+            .where(
+              (t) =>
+                  t.status == 'downloading' ||
+                  t.status == 'paused' ||
+                  t.status == 'waiting' ||
+                  t.status == 'failed',
+            )
+            .toList();
+        final completed = allTasks.where((t) => t.status == 'completed').toList();
+        final moduleLabel = allTasks.isEmpty ? '下载' : allTasks.first.moduleLabel;
+        return Scaffold(
       backgroundColor: Theme.of(context).brightness == Brightness.dark
           ? const Color(0xFF14122B)
           : const Color(0xFFF6F7FB),
@@ -145,6 +149,8 @@ class DownloadDetailPage extends StatelessWidget {
           ],
         ],
       ),
+    );
+      },
     );
   }
 
@@ -399,11 +405,11 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
       ),
       body: Center(
         child: _error != null
-            ? Padding(
-                padding: const EdgeInsets.all(24),
+            ? const Padding(
+                padding: EdgeInsets.all(24),
                 child: Text(
-                  '播放失败: $_error',
-                  style: const TextStyle(color: Colors.white70),
+                  '播放失败',
+                  style: TextStyle(color: Colors.white70),
                   textAlign: TextAlign.center,
                 ),
               )
