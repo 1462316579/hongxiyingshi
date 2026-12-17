@@ -859,11 +859,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         (foundProgress - _chapterProgress).abs() > 0.01;
     if (!changed || !mounted) return;
     final chapterIndex = found;
+    final safeProgress =
+        (_initialProgressApplied || foundProgress > 0.001 || _chapterProgress <= 0.01)
+            ? foundProgress
+            : _chapterProgress;
     setState(() {
       _currentIndex = chapterIndex;
-      _chapterProgress = foundProgress;
+      _chapterProgress = safeProgress;
     });
-    _saveHistory(chapterIndex);
+    _saveHistory(chapterIndex, progress: safeProgress);
     _ensureChapterLoaded(chapterIndex);
   }
 
