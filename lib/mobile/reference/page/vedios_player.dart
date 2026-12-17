@@ -333,7 +333,7 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
                 radius: 28,
                 backgroundColor: Colors.black.withValues(alpha: 0.5),
                 child: Icon(
-                  _isLocked ? AppIcons.unlock : AppIcons.lock,
+                  _isLocked ? AppIcons.lock : AppIcons.unlock,
                   color: Colors.white,
                   size: 24,
                 ),
