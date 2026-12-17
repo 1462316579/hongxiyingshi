@@ -308,6 +308,7 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
         _buildRelatedVideos(),
         const SizedBox(height: 12),
         AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 140),
+        AdsManager.instance.contentAdWidget(width: 360, height: 220),
       ]),
     );
   }
