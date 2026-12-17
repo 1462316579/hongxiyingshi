@@ -1711,22 +1711,44 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         if (_turnMode == _ReaderTurnMode.simulation) {
           if (_turnableController.hasClients) {
             _turnableController.jumpToPage(dest);
-          } else {
-            _flatPageIndex = dest;
+            _initialProgressApplied = true;
+            _chapterProgress = target;
+            _saveHistory(_currentIndex, progress: target);
+            if (mounted) setState(() {});
+            return;
           }
+          // 控制器尚未 attach：记录目标页并重试，避免标记已恢复后停在第0页
+          _flatPageIndex = dest;
+          if (triesLeft > 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => attempt(triesLeft - 1));
+          }
+          return;
         } else {
           final pc = _pageController;
           if (pc != null && pc.hasClients) {
             pc.jumpToPage(dest);
-          } else {
-            _flatPageIndex = dest;
+            _initialProgressApplied = true;
+            _chapterProgress = target;
+            _saveHistory(_currentIndex, progress: target);
+            if (mounted) setState(() {});
+            return;
           }
+          if (pc == null) {
+            // 首次创建 PageController 时会使用 initialPage=_flatPageIndex
+            _flatPageIndex = dest;
+            _initialProgressApplied = true;
+            _chapterProgress = target;
+            _saveHistory(_currentIndex, progress: target);
+            if (mounted) setState(() {});
+            return;
+          }
+          // controller 存在但未 attach，重试
+          _flatPageIndex = dest;
+          if (triesLeft > 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => attempt(triesLeft - 1));
+          }
+          return;
         }
-        _initialProgressApplied = true;
-        _chapterProgress = target;
-        _saveHistory(_currentIndex, progress: target);
-        if (mounted) setState(() {});
-        return;
       }
 
       final ctx = _chapterKeys[_currentIndex]?.currentContext;
@@ -2551,7 +2573,17 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   0,
                   total - 1,
                 );
-            _initialProgressApplied = true;
+            // 先算出目标页，实际跳转成功后再标记 applied（避免跳转失败后无法再恢复）
+            final restoreTarget = _flatPages.indexWhere(
+              (p) =>
+                  p['chapter'] == _currentIndex &&
+                  (p['pageInChapter'] as int) == _currentPageInChapter &&
+                  p['text'] != null,
+            );
+            if (restoreTarget >= 0) {
+              _flatPageIndex = restoreTarget;
+            }
+            // 不在 build 中直接标记完成，交给 post-frame 跳转确认
           }
         }
 
@@ -2595,28 +2627,42 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           );
           if (firstOfChapter >= 0) targetFlat = firstOfChapter;
         }
+        final restorePending = !_initialProgressApplied && _chapterProgress > 0;
         if (_turnMode == _ReaderTurnMode.simulation) {
           final needsJump =
               _turnableController.hasClients &&
               _turnableController.currentPageIndex != targetFlat;
           final prevPageIndex = _turnableController.hasClients ? _turnableController.currentPageIndex : _flatPageIndex;
           _flatPageIndex = targetFlat;
-          if (needsJump) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted || !_turnableController.hasClients) return;
-              final p = _flatPageIndex.clamp(0, _flatPages.length - 1);
-              final cur = _turnableController.currentPageIndex;
-              if (cur != p) {
-                final delta = p - cur;
-                if (delta == 1) {
-                  _turnableController.nextPage();
-                } else if (delta == -1) {
-                  _turnableController.previousPage();
-                } else {
-                  _turnableController.jumpToPage(p);
+          if (needsJump || (restorePending && targetFlat > 0)) {
+            void jumpWhenReady(int triesLeft) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                if (!_turnableController.hasClients) {
+                  if (triesLeft > 0) jumpWhenReady(triesLeft - 1);
+                  return;
                 }
-              }
-            });
+                final p = _flatPageIndex.clamp(0, _flatPages.length - 1);
+                final cur = _turnableController.currentPageIndex;
+                if (cur != p) {
+                  final delta = p - cur;
+                  if (delta == 1) {
+                    _turnableController.nextPage();
+                  } else if (delta == -1) {
+                    _turnableController.previousPage();
+                  } else {
+                    _turnableController.jumpToPage(p);
+                  }
+                }
+                if (restorePending && mounted && !_initialProgressApplied) {
+                  _initialProgressApplied = true;
+                  _saveHistory(_currentIndex, progress: _chapterProgress);
+                }
+              });
+            }
+            jumpWhenReady(20);
+          } else if (restorePending && targetFlat == 0) {
+            _initialProgressApplied = true;
           }
         } else {
           if (_pageController != null && _pageController!.hasClients) {
@@ -2639,17 +2685,33 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     }
                   }
                 }
+                if (restorePending && mounted && !_initialProgressApplied) {
+                  _initialProgressApplied = true;
+                  _saveHistory(_currentIndex, progress: _chapterProgress);
+                }
               });
             } else {
               _flatPageIndex = targetFlat;
+              if (restorePending) _initialProgressApplied = true;
             }
+          } else if (_pageController != null && !_pageController!.hasClients) {
+            // 控制器存在但未 attach，记录目标并等待下一帧重试
+            _flatPageIndex = targetFlat;
           } else {
             _flatPageIndex = targetFlat;
+            _pageController ??= PageController(
+              initialPage: targetFlat.clamp(0, _flatPages.length - 1),
+            );
+            if (restorePending) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                if (!_initialProgressApplied) {
+                  _initialProgressApplied = true;
+                  _saveHistory(_currentIndex, progress: _chapterProgress);
+                }
+              });
+            }
           }
-
-          _pageController ??= PageController(
-            initialPage: targetFlat.clamp(0, _flatPages.length - 1),
-          );
         }
 
         void onFlatPageChanged(int i) {
@@ -2679,6 +2741,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           }
           final prevChapter = _currentIndex;
           final chapterAdvanced = ci > prevChapter;
+          final restorePendingSameChapter =
+              !_initialProgressApplied && _chapterProgress > 0.01 && ci == prevChapter;
+          // 恢复未完成时，忽略同章节的初始 0 页事件，避免覆盖待恢复进度
+          if (restorePendingSameChapter && newProgress <= 0.001) {
+            setState(() {
+              _flatPageIndex = i;
+              _currentPageInChapter = inCh;
+              _currentIndex = ci;
+            });
+            _ensureChapterLoaded(ci);
+            return;
+          }
           setState(() {
             _flatPageIndex = i;
             _currentPageInChapter = inCh;
