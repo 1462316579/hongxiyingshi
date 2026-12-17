@@ -458,7 +458,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   double? _dragPage; // null=未拖动；拖动时暂存页码，松手再跳转
   bool _pendingGoToEnd = false;
   bool _chapterSwitching = false;
-  double? _savedVolume;
+  double? _savedVolume; // 翻页基线音量
+  double? _restoreVolume; // 离开阅读/打开菜单时恢复的真实音量
   bool _volumeKeyHandling = false;
   bool _volumeKeyPaging = true;
   bool _keepScreenOn = true;
@@ -508,24 +509,43 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     }
   }
 
+  Future<void> _prepareVolumePagingBaseline() async {
+    if (!_volumeKeyPaging || _controlsVisible) return;
+    try {
+      final v = await VolumeController.instance.getVolume();
+      if (!mounted) return;
+      _restoreVolume ??= v;
+      var baseline = v;
+      // 边缘音量时无法继续上/下调，挪到中间作为翻页基线（退出时恢复真实音量）
+      if (baseline <= 0.05 || baseline >= 0.95) {
+        baseline = 0.5;
+        _volumeKeyHandling = true;
+        await VolumeController.instance.setVolume(baseline);
+        Future.delayed(const Duration(milliseconds: 120), () {
+          if (mounted) _volumeKeyHandling = false;
+        });
+      }
+      _savedVolume = baseline;
+    } catch (_) {}
+  }
+
   void _setControlsVisible(bool visible) {
     if (_controlsVisible == visible) return;
     setState(() => _controlsVisible = visible);
     _syncNativeVolumeKeyPaging();
     if (visible) {
       // 菜单显示时恢复系统音量控制
-      final restore = _savedVolume;
+      final restore = _restoreVolume ?? _savedVolume;
       if (restore != null) {
+        _volumeKeyHandling = true;
         VolumeController.instance.setVolume(restore);
+        Future.delayed(const Duration(milliseconds: 120), () {
+          if (mounted) _volumeKeyHandling = false;
+        });
       }
     } else {
       // 进入阅读时刷新基准音量
-      VolumeController.instance
-          .getVolume()
-          .then((v) {
-            if (mounted) _savedVolume = v;
-          })
-          .catchError((_) {});
+      unawaited(_prepareVolumePagingBaseline());
     }
   }
 
@@ -548,14 +568,18 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     VolumeController.instance
         .getVolume()
         .then((v) {
-          if (mounted) _savedVolume = v;
+          if (!mounted) return;
+          _savedVolume = v;
+          _restoreVolume ??= v;
         })
         .catchError((_) {});
     _loadReaderSettings();
     _bootstrap();
     _syncNativeVolumeKeyPaging();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _syncNativeVolumeKeyPaging();
+      if (!mounted) return;
+      _syncNativeVolumeKeyPaging();
+      unawaited(_prepareVolumePagingBaseline());
     });
   }
 
@@ -701,11 +725,13 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   void _onVolumeChanged(double v) {
     if (!mounted || !_volumeKeyPaging || _controlsVisible) {
       _savedVolume ??= v;
+      _restoreVolume ??= v;
       return;
     }
     final saved = _savedVolume;
     if (saved == null) {
       _savedVolume = v;
+      _restoreVolume ??= v;
       return;
     }
     if (_volumeKeyHandling) return;
@@ -786,6 +812,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       _volumeChannel.setMethodCallHandler(null);
       _volumeChannel.invokeMethod('setVolumeKeyPagingEnabled', false);
     } catch (_) {}
+    final restore = _restoreVolume ?? _savedVolume;
+    if (restore != null) {
+      try { VolumeController.instance.setVolume(restore); } catch (_) {}
+    }
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
     _scrollController.removeListener(_onVerticalScroll);

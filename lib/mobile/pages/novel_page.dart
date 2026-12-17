@@ -487,7 +487,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   int _currentPageInChapter = 0;
   List<Map<String, dynamic>> _flatPages = const [];
   int? _pendingGoToChapterEnd;
-  double? _savedVolume;
+  double? _savedVolume; // 翻页基线音量
+  double? _restoreVolume; // 真实系统音量（退出/菜单时恢复）
   final Map<String, Widget> _pageWidgetCache = <String, Widget>{};
   bool _volumeKeyHandling = false;
   bool _volumeKeyPaging = true;
@@ -608,11 +609,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   void _onVolumeChanged(double v) {
     if (!mounted || !_canUseVolumeKeyPaging) {
       _savedVolume = v;
+      _restoreVolume ??= v;
       return;
     }
     final saved = _savedVolume;
     if (saved == null) {
       _savedVolume = v;
+      _restoreVolume ??= v;
       return;
     }
     if (_volumeKeyHandling) return;
@@ -630,15 +633,30 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   Future<void> _captureSystemVolume() async {
     try {
       final v = await VolumeController.instance.getVolume();
-      if (mounted) _savedVolume = v;
+      if (!mounted) return;
+      _restoreVolume ??= v;
+      var baseline = v;
+      if (baseline <= 0.05 || baseline >= 0.95) {
+        baseline = 0.5;
+        _volumeKeyHandling = true;
+        await VolumeController.instance.setVolume(baseline);
+        Future.delayed(const Duration(milliseconds: 120), () {
+          if (mounted) _volumeKeyHandling = false;
+        });
+      }
+      _savedVolume = baseline;
     } catch (_) {}
   }
 
   Future<void> _restoreSystemVolume() async {
-    final restore = _savedVolume;
+    final restore = _restoreVolume ?? _savedVolume;
     if (restore == null) return;
     try {
+      _volumeKeyHandling = true;
       await VolumeController.instance.setVolume(restore);
+      Future.delayed(const Duration(milliseconds: 120), () {
+        if (mounted) _volumeKeyHandling = false;
+      });
     } catch (_) {}
   }
 
@@ -710,6 +728,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _mediaChannel.setMethodCallHandler(null);
       _mediaChannel.invokeMethod('setVolumeKeyPagingEnabled', false);
     } catch (_) {}
+    final restore = _restoreVolume ?? _savedVolume;
+    if (restore != null) {
+      try { VolumeController.instance.setVolume(restore); } catch (_) {}
+    }
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
     _saveHistory(_currentIndex);
