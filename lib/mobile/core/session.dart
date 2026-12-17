@@ -71,6 +71,7 @@ class Session extends ChangeNotifier {
     await AppStorage.instance.setToken(_token);
     await AppStorage.instance.setUserJson(jsonEncode(_user!.toJson()));
     notifyListeners();
+    unawaited(UserStore().flushPendingHistorySync());
   }
 
   /// Restore a legacy page's user payload into the app-wide session.
@@ -82,6 +83,7 @@ class Session extends ChangeNotifier {
     await AppStorage.instance.setUserJson(jsonEncode(user.toJson()));
     notifyListeners();
     UserStore().onAuthChanged();
+    unawaited(UserStore().flushPendingHistorySync());
   }
 
   Future<void> updateUserFromLegacy(AppUser user) async {
