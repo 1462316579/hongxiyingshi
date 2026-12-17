@@ -442,7 +442,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     });
     try {
       final suppliedPlayUrl = (directPlayUrl ?? widget.playUrl ?? '').trim();
-      String? playUrl = isValidPlayUrl(suppliedPlayUrl) ? suppliedPlayUrl : null;
+      String? playUrl = suppliedPlayUrl.isNotEmpty &&
+              (suppliedPlayUrl.startsWith('http://') || suppliedPlayUrl.startsWith('https://'))
+          ? suppliedPlayUrl
+          : null;
       final headers = <String, String>{
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
@@ -511,7 +514,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
 
       final urlToPlay = (playUrl ?? '').trim();
       if (urlToPlay.isEmpty) throw Exception('该房间未绑定影片，无法播放');
-      if (!isValidPlayUrl(urlToPlay)) throw Exception('invalid play url');
+      if (!(urlToPlay.startsWith('http://') || urlToPlay.startsWith('https://'))) {
+        throw Exception('invalid play url');
+      }
       if (!mounted || _disposed) return;
 
       Future<VlcVideoController> openController(String url) async {
