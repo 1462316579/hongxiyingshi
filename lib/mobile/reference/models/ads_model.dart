@@ -554,7 +554,11 @@ class AdsManager {
         },
         onSplashAdFailToLoad: (code, msg, pid) {
           appLog('Ad-Mill开屏失败: $code $msg');
-          final int errCode = code is int ? code : (int.tryParse('${code ?? ''}') ?? -1);
+          final int errCode = switch (code) {
+            final int v => v,
+            final num v => v.toInt(),
+            _ => int.tryParse(code?.toString() ?? '') ?? -1,
+          };
           callBack?.onError?.call(errCode, msg?.toString() ?? 'Ad-Mill开屏失败');
         },
       );
