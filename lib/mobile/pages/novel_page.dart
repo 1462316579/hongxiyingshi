@@ -521,7 +521,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     _currentIndex = widget.initialIndex;
     _chapterProgress = widget.initialProgress.clamp(0.0, 1.0);
     _detailPic = widget.pic;
-    final hasExplicitProgress = widget.initialProgress > 0 || widget.initialIndex > 0;
+    final hasExplicitProgress = widget.initialProgress > 0;
+    final hasExplicitChapter = widget.initialIndex > 0;
     if (widget.sources.isEmpty && !hasExplicitProgress) {
       for (final h in legacy_user.UserStore().watchHistory) {
         if (h.mid == AppConfig.novelMid &&
@@ -531,12 +532,14 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           break;
         }
       }
-      // 启动期异步加载历史的竞态兜底
+      // 启动期异步加载历史的竞态兜底（章节已知但进度缺失时也补进度）
       unawaited(legacy_user.UserStore().loadWatchHistory().then((_) {
         if (!mounted) return;
-        if (_currentIndex != 0 || _chapterProgress > 0.01) return;
+        if (_chapterProgress > 0.01) return;
         for (final h in legacy_user.UserStore().watchHistory) {
           if (h.mid == AppConfig.novelMid && h.videoId == widget.artId.toString()) {
+            final sameChapter = _currentIndex == h.episodeIndex || _currentIndex == 0;
+            if (!sameChapter && hasExplicitChapter) continue;
             setState(() {
               _currentIndex = h.episodeIndex;
               _chapterProgress = (h.positionSeconds / 1000.0).clamp(0.0, 1.0);
@@ -843,25 +846,37 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   Future<void> _resolveNovelResume() async {
-    final hasExplicit = widget.initialProgress > 0 || widget.initialIndex > 0;
-    if (hasExplicit) return;
+    final hasExplicitProgress = widget.initialProgress > 0;
+    // 有明确进度就不覆盖；仅有章节号但没有章节内进度时，仍尝试补进度
+    if (hasExplicitProgress) return;
     try {
       await legacy_user.UserStore().loadWatchHistory();
       legacy_user.WatchHistoryItem? local;
+      final preferChapter = widget.initialIndex > 0 ? widget.initialIndex : _currentIndex;
       for (final h in legacy_user.UserStore().watchHistory) {
         if (h.mid == AppConfig.novelMid && h.videoId == widget.artId.toString()) {
-          local = h;
-          break;
+          if (local == null) local = h;
+          if (preferChapter > 0 && h.episodeIndex == preferChapter) {
+            local = h;
+            break;
+          }
         }
       }
-      var idx = local?.episodeIndex ?? _currentIndex;
-      var progress = local == null ? _chapterProgress : (local.positionSeconds / 1000.0).clamp(0.0, 1.0);
-      if (progress <= 0.01 && idx == 0) {
+      var idx = (preferChapter > 0) ? preferChapter : (local?.episodeIndex ?? _currentIndex);
+      var progress = (local != null && local.episodeIndex == idx)
+          ? (local.positionSeconds / 1000.0).clamp(0.0, 1.0)
+          : ((local != null && preferChapter <= 0)
+              ? (local.positionSeconds / 1000.0).clamp(0.0, 1.0)
+              : _chapterProgress);
+      if (local != null && preferChapter <= 0) idx = local.episodeIndex;
+      if (progress <= 0.01) {
         try {
-          final server = await _api.fetchHistoryItem(vodId: widget.artId, mid: AppConfig.novelMid);
+          final server = await _api.fetchHistoryItem(vodId: widget.artId, mid: AppConfig.novelMid, episodeIndex: idx);
           if (server != null && (server.progress > 0 || server.episodeIndex > 0)) {
-            idx = server.episodeIndex;
-            progress = (server.progress / 1000.0).clamp(0.0, 1.0);
+            if (preferChapter <= 0) idx = server.episodeIndex;
+            if (server.episodeIndex == idx || preferChapter <= 0) {
+              progress = (server.progress / 1000.0).clamp(0.0, 1.0);
+            }
           }
         } catch (_) {}
       }

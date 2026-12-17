@@ -557,25 +557,30 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   }
 
   Future<void> _resolveComicResume() async {
-    final hasExplicit = widget.initialIndex > 0 || widget.initialPage > 0;
-    if (hasExplicit) return;
+    final hasExplicitPage = widget.initialPage > 0;
+    if (hasExplicitPage) return;
     try {
       await legacy_user.UserStore().loadWatchHistory();
+      final preferChapter = widget.initialIndex > 0 ? widget.initialIndex : _index;
       legacy_user.WatchHistoryItem? local;
       for (final h in legacy_user.UserStore().watchHistory) {
         if (h.mid == AppConfig.comicMid && h.videoId == widget.mangaId.toString()) {
-          local = h;
-          break;
+          if (local == null) local = h;
+          if (preferChapter > 0 && h.episodeIndex == preferChapter) {
+            local = h;
+            break;
+          }
         }
       }
-      var idx = local?.episodeIndex ?? _index;
-      var page = local?.positionSeconds ?? _initialPage;
-      if (idx == 0 && page <= 0) {
+      var idx = preferChapter > 0 ? preferChapter : (local?.episodeIndex ?? _index);
+      var page = (local != null && local.episodeIndex == idx) ? local.positionSeconds : (preferChapter <= 0 ? (local?.positionSeconds ?? _initialPage) : _initialPage);
+      if (preferChapter <= 0 && local != null) idx = local.episodeIndex;
+      if (page <= 0) {
         try {
-          final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid);
+          final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid, episodeIndex: idx);
           if (server != null && (server.progress > 0 || server.episodeIndex > 0)) {
-            idx = server.episodeIndex;
-            page = server.progress;
+            if (preferChapter <= 0) idx = server.episodeIndex;
+            if (server.episodeIndex == idx || preferChapter <= 0) page = server.progress;
           }
         } catch (_) {}
       }
@@ -638,15 +643,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
             break;
           }
         }
-        if (idx == 0 && initialPage <= 0) {
-          try {
-            final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid);
-            if (server != null && (server.progress > 0 || server.episodeIndex > 0)) {
-              idx = server.episodeIndex;
-              initialPage = server.progress;
-            }
-          } catch (_) {}
-        }
       } else if (initialPage <= 0) {
         // 传了章节但没传页码时，尝试补页码
         for (final h in legacy_user.UserStore().watchHistory) {
@@ -657,12 +653,15 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
             break;
           }
         }
-        if (initialPage <= 0) {
-          try {
-            final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid, episodeIndex: idx);
-            if (server != null && server.progress > 0) initialPage = server.progress;
-          } catch (_) {}
-        }
+      }
+      if (initialPage <= 0) {
+        try {
+          final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid, episodeIndex: idx > 0 ? idx : null);
+          if (server != null && (server.progress > 0 || (idx == 0 && server.episodeIndex > 0))) {
+            if (idx == 0) idx = server.episodeIndex;
+            if (server.progress > 0) initialPage = server.progress;
+          }
+        } catch (_) {}
       }
       final total = sources.isEmpty ? 0 : sources[0].chapters.length;
       if (total > 0) idx = idx.clamp(0, total - 1);
