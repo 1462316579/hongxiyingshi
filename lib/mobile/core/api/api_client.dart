@@ -94,8 +94,17 @@ class ApiClient {
       if (value.startsWith('//')) {
         uri = Uri.parse('${_origin.scheme}:$value');
       } else {
-        final path = value.startsWith('/') ? value : '/$value';
+        var path = value.startsWith('/') ? value : '/$value';
+        // 后台上传的头像/默认头像常存为 upload/... 或 /upload/...，实际静态目录在 /static 下
+        if (path.startsWith('/upload/')) {
+          path = '/static$path';
+        }
         uri = _origin.replace(path: path);
+      }
+    } else {
+      // 兼容同源 /upload/...（缺少 /static 前缀）
+      if (uri.host == _origin.host && uri.path.startsWith('/upload/')) {
+        uri = uri.replace(path: '/static${uri.path}');
       }
     }
 
