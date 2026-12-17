@@ -713,10 +713,31 @@ class _DramaPageState extends State<DramaPage> {
     final generation = _recommendationGeneration;
     final playId = asInt(_items[index]['vod_id'] ?? _items[index]['id']);
     if (playId <= 0) return;
+
+    Future<(int, int, int)> resolvePick(VideoDetail detail) async {
+      var pick = _pickDramaStart(detail, playId);
+      if (pick.$3 <= 0) {
+        try {
+          final server = await _api.fetchHistoryItem(vodId: playId, mid: 13, episodeIndex: pick.$2);
+          if (server != null && server.progress > 0) {
+            var si = detail.playSources.indexWhere(
+              (s) => s.code == server.playSource && s.episodes.isNotEmpty,
+            );
+            if (si < 0) si = pick.$1;
+            final maxEp = detail.playSources[si].episodes.length - 1;
+            final ei = server.episodeIndex.clamp(0, maxEp < 0 ? 0 : maxEp);
+            pick = (si, ei, server.progress);
+          }
+        } catch (_) {}
+      }
+      return pick;
+    }
+
     if (_recommendedDetails.containsKey(index)) {
       final detail = _recommendedDetails[index]!;
       if (detail.playSources.any((s) => s.episodes.isNotEmpty)) {
-        final pick = _pickDramaStart(detail, playId);
+        final pick = await resolvePick(detail);
+        if (!mounted || generation != _recommendationGeneration) return;
         setState(() {
           _recommendedSources[index] = pick.$1;
           _recommendedEpisodes[index] = pick.$2;
@@ -729,7 +750,7 @@ class _DramaPageState extends State<DramaPage> {
       final detail = await _api.fetchDramaVideoDetail(playId);
       if (!mounted || generation != _recommendationGeneration) return;
       if (!detail.playSources.any((s) => s.episodes.isNotEmpty)) return;
-      final pick = _pickDramaStart(detail, playId);
+      final pick = await resolvePick(detail);
       if (mounted && generation == _recommendationGeneration) {
         setState(() {
           _recommendedDetails[index] = detail;

@@ -556,9 +556,44 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     _syncNativeVolumeKeyPaging();
   }
 
+  Future<void> _resolveComicResume() async {
+    final hasExplicit = widget.initialIndex > 0 || widget.initialPage > 0;
+    if (hasExplicit) return;
+    try {
+      await legacy_user.UserStore().loadWatchHistory();
+      legacy_user.WatchHistoryItem? local;
+      for (final h in legacy_user.UserStore().watchHistory) {
+        if (h.mid == AppConfig.comicMid && h.videoId == widget.mangaId.toString()) {
+          local = h;
+          break;
+        }
+      }
+      var idx = local?.episodeIndex ?? _index;
+      var page = local?.positionSeconds ?? _initialPage;
+      if (idx == 0 && page <= 0) {
+        try {
+          final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid);
+          if (server != null && (server.progress > 0 || server.episodeIndex > 0)) {
+            idx = server.episodeIndex;
+            page = server.progress;
+          }
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      if (idx != _index || page != _initialPage) {
+        setState(() {
+          _index = idx;
+          _initialPage = page;
+          _initialPageApplied = false;
+        });
+      }
+    } catch (_) {}
+  }
+
   Future<void> _bootstrap() async {
     await legacy_user.UserStore().loadWatchHistory();
     if (_sources.isNotEmpty) {
+      await _resolveComicResume();
       _load();
       return;
     }
@@ -603,6 +638,15 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
             break;
           }
         }
+        if (idx == 0 && initialPage <= 0) {
+          try {
+            final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid);
+            if (server != null && (server.progress > 0 || server.episodeIndex > 0)) {
+              idx = server.episodeIndex;
+              initialPage = server.progress;
+            }
+          } catch (_) {}
+        }
       } else if (initialPage <= 0) {
         // 传了章节但没传页码时，尝试补页码
         for (final h in legacy_user.UserStore().watchHistory) {
@@ -612,6 +656,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
             initialPage = h.positionSeconds;
             break;
           }
+        }
+        if (initialPage <= 0) {
+          try {
+            final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid, episodeIndex: idx);
+            if (server != null && server.progress > 0) initialPage = server.progress;
+          } catch (_) {}
         }
       }
       final total = sources.isEmpty ? 0 : sources[0].chapters.length;
@@ -1019,6 +1069,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       0,
       _images.isEmpty ? 0 : _images.length - 1,
     );
+    if (!_initialPageApplied && _initialPage > 0 && p <= 0) return;
     unawaited(
       legacy_user.UserStore().addWatchHistory(
         legacy_user.WatchHistoryItem(

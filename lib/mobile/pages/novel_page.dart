@@ -842,9 +842,43 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     _ensureChapterLoaded(chapterIndex);
   }
 
+  Future<void> _resolveNovelResume() async {
+    final hasExplicit = widget.initialProgress > 0 || widget.initialIndex > 0;
+    if (hasExplicit) return;
+    try {
+      await legacy_user.UserStore().loadWatchHistory();
+      legacy_user.WatchHistoryItem? local;
+      for (final h in legacy_user.UserStore().watchHistory) {
+        if (h.mid == AppConfig.novelMid && h.videoId == widget.artId.toString()) {
+          local = h;
+          break;
+        }
+      }
+      var idx = local?.episodeIndex ?? _currentIndex;
+      var progress = local == null ? _chapterProgress : (local.positionSeconds / 1000.0).clamp(0.0, 1.0);
+      if (progress <= 0.01 && idx == 0) {
+        try {
+          final server = await _api.fetchHistoryItem(vodId: widget.artId, mid: AppConfig.novelMid);
+          if (server != null && (server.progress > 0 || server.episodeIndex > 0)) {
+            idx = server.episodeIndex;
+            progress = (server.progress / 1000.0).clamp(0.0, 1.0);
+          }
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      if (idx != _currentIndex || (progress - _chapterProgress).abs() > 0.001) {
+        setState(() {
+          _currentIndex = idx;
+          _chapterProgress = progress;
+        });
+      }
+    } catch (_) {}
+  }
+
   Future<void> _bootstrap() async {
     if (_sources.isNotEmpty) {
       setState(() => _loadingDetail = false);
+      await _resolveNovelResume();
       await _ensureChapterLoaded(_currentIndex);
       _loadFavorite();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -884,6 +918,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         if (_currentIndex >= _chapters.length) _currentIndex = 0;
         _markPaginationDirty();
       });
+      await _resolveNovelResume();
+      if (_currentIndex >= _chapters.length) _currentIndex = 0;
       await _ensureChapterLoaded(_currentIndex);
       _loadFavorite();
       WidgetsBinding.instance.addPostFrameCallback((_) {
