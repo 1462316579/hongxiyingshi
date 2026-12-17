@@ -140,18 +140,46 @@ class _SplashPageState extends State<SplashPage> {
       // 后端 APP 管理 → 自定义广告 → 启动页广告（position=6）。
       if (customAds.isNotEmpty) {
         final ad = customAds.first;
+        final imgUrl = MobileApi.instance.imageUrl(ad.content);
+        if (imgUrl.isEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+          return const Scaffold(backgroundColor: Colors.transparent, body: SizedBox.shrink());
+        }
         return Scaffold(
           backgroundColor: Colors.transparent,
-          body: GestureDetector(
-            onTap: () => _openSplashAdvert(ad),
-            child: SizedBox.expand(
-              child: CachedNetworkImage(
-                imageUrl: MobileApi.instance.imageUrl(ad.content),
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                errorWidget: (_, _, _) => const SizedBox.shrink(),
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              GestureDetector(
+                onTap: () => _openSplashAdvert(ad),
+                child: SizedBox.expand(
+                  child: CachedNetworkImage(
+                    imageUrl: imgUrl,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    errorWidget: (_, _, _) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
               ),
-            ),
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 12,
+                right: 16,
+                child: GestureDetector(
+                  onTap: _goNext,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.black45,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Text('跳过', style: TextStyle(color: Colors.white, fontSize: 13)),
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       }

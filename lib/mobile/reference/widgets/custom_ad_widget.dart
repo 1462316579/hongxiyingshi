@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/api/mobile_api.dart';
 import '../models/ads_model.dart';
 
 /// 后台“自定义广告”展示（/v1/advert/config -> adverts）。
@@ -57,7 +58,7 @@ class CustomAdWidget extends StatelessWidget {
         child: ClipRRect(
           borderRadius: borderRadius,
           child: CachedNetworkImage(
-            imageUrl: ad.content,
+            imageUrl: MobileApi.instance.imageUrl(ad.content),
             height: height,
             width: double.infinity,
             fit: BoxFit.cover,
@@ -125,7 +126,7 @@ class CustomAdIconRow extends StatelessWidget {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12),
                             child: CachedNetworkImage(
-                              imageUrl: ad.content,
+                              imageUrl: MobileApi.instance.imageUrl(ad.content),
                               width: 44,
                               height: 44,
                               fit: BoxFit.cover,
