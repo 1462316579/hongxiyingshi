@@ -156,6 +156,7 @@ class UserStore extends ChangeNotifier {
 
   static const _historyKey = "watch_history";
   static const _extendsKeyPrefix = "vod_extends_";
+  static const _pendingHistorySyncKey = "pending_history_sync";
 
   final List<WatchHistoryItem> _watchHistory = [];
   final Set<String> _favorites = {};
@@ -216,20 +217,29 @@ class UserStore extends ChangeNotifier {
     }
     final vodId = int.tryParse(item.videoId);
     if (Session.instance.isLoggedIn && vodId != null && vodId > 0) {
-      unawaited(
-        MobileApi.instance
-            .addHistory(
-              mid: item.mid,
-              vodId: vodId,
-              episodeIndex: item.episodeIndex,
-              playSource: item.playFrom,
-              progress: item.positionSeconds,
-              duration: item.durationSeconds,
-            )
-            .catchError((Object error) {
-              appLog("Could not sync playback history: $error");
-            }),
-      );
+      unawaited(() async {
+        try {
+          await MobileApi.instance.addHistory(
+            mid: item.mid,
+            vodId: vodId,
+            episodeIndex: item.episodeIndex,
+            playSource: item.playFrom,
+            progress: item.positionSeconds,
+            duration: item.durationSeconds,
+          );
+        } catch (error) {
+          appLog("Could not sync playback history: $error");
+          await _enqueuePendingHistorySync({
+            'vod_id': vodId,
+            'mid': item.mid,
+            'episode_index': item.episodeIndex,
+            'play_source': item.playFrom,
+            'play_progress': item.positionSeconds,
+            'play_duration': item.durationSeconds,
+            'client_ts': DateTime.now().millisecondsSinceEpoch,
+          });
+        }
+      }());
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -237,6 +247,64 @@ class UserStore extends ChangeNotifier {
       jsonEncode(_watchHistory.map((entry) => entry.toJson()).toList()),
     );
     notifyListeners();
+  }
+
+  Future<void> _enqueuePendingHistorySync(Map<String, dynamic> item) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_pendingHistorySyncKey);
+    final list = <Map<String, dynamic>>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          for (final e in decoded) {
+            if (e is Map) list.add(Map<String, dynamic>.from(e));
+          }
+        }
+      } catch (_) {}
+    }
+    list.removeWhere((e) =>
+        e['vod_id'] == item['vod_id'] &&
+        e['mid'] == item['mid'] &&
+        e['episode_index'] == item['episode_index']);
+    list.add(item);
+    if (list.length > 200) {
+      list.removeRange(0, list.length - 200);
+    }
+    await prefs.setString(_pendingHistorySyncKey, jsonEncode(list));
+  }
+
+  Future<void> flushPendingHistorySync() async {
+    if (!Session.instance.isLoggedIn) return;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_pendingHistorySyncKey);
+    if (raw == null || raw.isEmpty) return;
+    List<Map<String, dynamic>> list = [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        list = decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (_) {
+      return;
+    }
+    if (list.isEmpty) return;
+    final remaining = <Map<String, dynamic>>[];
+    for (final item in list) {
+      try {
+        await MobileApi.instance.addHistory(
+          vodId: (item['vod_id'] as num?)?.toInt() ?? 0,
+          mid: (item['mid'] as num?)?.toInt() ?? 1,
+          episodeIndex: (item['episode_index'] as num?)?.toInt() ?? 0,
+          playSource: (item['play_source'] ?? '').toString(),
+          progress: (item['play_progress'] as num?)?.toInt() ?? 0,
+          duration: (item['play_duration'] as num?)?.toInt() ?? 0,
+        );
+      } catch (_) {
+        remaining.add(item);
+      }
+    }
+    await prefs.setString(_pendingHistorySyncKey, jsonEncode(remaining));
   }
 
   Future<void> loadWatchHistory() async {
