@@ -565,6 +565,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     _loadTurnMode();
     _bootstrap();
     unawaited(_syncNativeVolumeKeyPaging());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncNativeVolumeKeyPaging();
+    });
   }
 
   bool get _canUseVolumeKeyPaging => _volumeKeyPaging && !_overlayVisible;

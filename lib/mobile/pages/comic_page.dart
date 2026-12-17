@@ -554,6 +554,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     _loadReaderSettings();
     _bootstrap();
     _syncNativeVolumeKeyPaging();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncNativeVolumeKeyPaging();
+    });
   }
 
   Future<void> _resolveComicResume() async {
