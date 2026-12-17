@@ -123,6 +123,7 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(UserStore().flushPendingHistorySync());
+      unawaited(UserStore().syncWatchHistoryFromServer());
       _startHistorySyncTimer();
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.detached) {
       _historySyncTimer?.cancel();

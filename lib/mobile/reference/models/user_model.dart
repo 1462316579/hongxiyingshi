@@ -307,6 +307,64 @@ class UserStore extends ChangeNotifier {
     await prefs.setString(_pendingHistorySyncKey, jsonEncode(remaining));
   }
 
+  Future<void> syncWatchHistoryFromServer() async {
+    if (!Session.instance.isLoggedIn) return;
+    try {
+      final mids = <int>{1, 2, 12, 13}; // video/novel/comic/drama
+      final merged = <String, WatchHistoryItem>{
+        for (final item in _watchHistory)
+          '${item.mid}:${item.videoId}:${item.episodeIndex}': item,
+      };
+      var changed = false;
+      for (final mid in mids) {
+        final page = await MobileApi.instance.fetchHistory(mid: mid, page: 1, limit: 50);
+        for (final h in page.items) {
+          final local = WatchHistoryItem(
+            mid: mid,
+            videoId: h.vodId.toString(),
+            episodeIndex: h.episodeIndex,
+            positionSeconds: h.progress,
+            durationSeconds: h.duration,
+            playFrom: h.playSource,
+            timestamp: DateTime.fromMillisecondsSinceEpoch((h.time > 0 ? h.time : 0) * 1000),
+            videoTitle: h.name,
+            videoCover: h.pic,
+          );
+          final key = '${local.mid}:${local.videoId}:${local.episodeIndex}';
+          final prev = merged[key];
+          if (prev == null) {
+            merged[key] = local;
+            changed = true;
+            continue;
+          }
+          // 取更远进度；时间更新也接受
+          final takeServer = local.positionSeconds > prev.positionSeconds ||
+              (local.positionSeconds == prev.positionSeconds && local.timestamp.isAfter(prev.timestamp));
+          if (takeServer) {
+            merged[key] = local;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) return;
+      _watchHistory
+        ..clear()
+        ..addAll(merged.values);
+      _watchHistory.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      if (_watchHistory.length > 200) {
+        _watchHistory.removeRange(200, _watchHistory.length);
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _historyKey,
+        jsonEncode(_watchHistory.map((entry) => entry.toJson()).toList()),
+      );
+      notifyListeners();
+    } catch (e) {
+      appLog('syncWatchHistoryFromServer failed: $e');
+    }
+  }
+
   Future<void> loadWatchHistory() async {
     if (_watchHistory.isNotEmpty) return;
     final prefs = await SharedPreferences.getInstance();
