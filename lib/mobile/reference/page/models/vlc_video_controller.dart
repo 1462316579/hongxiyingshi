@@ -219,8 +219,12 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
 
   Future<void> setVolume(double volume) async {
     if (_disposed) return;
-    final clamped = volume.clamp(0, 100).toDouble();
-    await _player?.setVolume(clamped);
+    // 兼容 0-1（UI）与 0-100（播放器）两种刻度
+    final v = volume <= 1.0 ? (volume * 100.0) : volume;
+    final clamped = v.clamp(0.0, 100.0).toDouble();
+    try {
+      await _player?.setVolume(clamped);
+    } catch (_) {}
     value = value.copyWith(volume: clamped);
   }
 
