@@ -1603,6 +1603,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     // 创建新的Completer
     final completer = Completer<bool>();
     _playerInitializationCompleter = completer;
+    void completeInit(bool ok) {
+      if (!completer.isCompleted) completer.complete(ok);
+    }
 
     if (!mounted) {
       completer.complete(false);
@@ -1691,7 +1694,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           );
           if (!mounted) {
             await controller.disposeSafely();
-            _playerInitializationCompleter!.complete(false);
+            completeInit(false);
             return null;
           }
           return controller;
@@ -1787,7 +1790,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       _startProgressUpdateTimer();
 
       if (!mounted) {
-        _playerInitializationCompleter!.complete(false);
+        completeInit(false);
         return;
       }
 
@@ -1911,7 +1914,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       // ========== END ==========
 
       // 标记初始化成功
-      _playerInitializationCompleter!.complete(true);
+      completeInit(true);
     } catch (e) {
       appLog('播放器初始化失败: $e');
       if (mounted) {
@@ -1922,7 +1925,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         });
       }
       // 标记初始化失败
-      _playerInitializationCompleter!.complete(false);
+      completeInit(false);
     } finally {
       // 兜底：任何提前 return/异常路径都必须完成 completer，
       // 否则后续 _initializePlayer 会永久阻塞在等待上一个初始化。
