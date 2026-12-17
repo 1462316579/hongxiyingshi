@@ -1653,7 +1653,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       if (_turnMode != _ReaderTurnMode.vertical) {
         final chapterPages = <int>[];
         for (var i = 0; i < _flatPages.length; i++) {
-          if (_flatPages[i]['chapter'] == _currentIndex) chapterPages.add(i);
+          final p = _flatPages[i];
+          if (p['chapter'] == _currentIndex && p['text'] != null) chapterPages.add(i);
         }
         if (chapterPages.isEmpty) {
           if (triesLeft > 0) {
@@ -1726,10 +1727,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (_turnMode != _ReaderTurnMode.vertical) {
       final chapterPages = <int>[];
       for (var i = 0; i < _flatPages.length; i++) {
-        if (_flatPages[i]['chapter'] == _currentIndex) chapterPages.add(i);
+        final page = _flatPages[i];
+        if (page['chapter'] == _currentIndex && page['text'] != null) chapterPages.add(i);
       }
       if (chapterPages.isEmpty) {
+        // 内容未分页完成时仅记录进度，待加载后可恢复
         setState(() => _chapterProgress = p);
+        _saveHistory(_currentIndex, progress: p);
         return;
       }
       final localIdx = ((chapterPages.length - 1) * p).round().clamp(0, chapterPages.length - 1);
