@@ -469,7 +469,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           episodeIndex: ei,
           rawUrl: raw,
         );
-        if (!isValidPlayUrl(resolved)) {
+        bool looksLikeUrl(String? v) {
+          final s = (v ?? '').trim();
+          return s.startsWith('http://') || s.startsWith('https://');
+        }
+        if (!looksLikeUrl(resolved)) {
           final lower = raw.toLowerCase();
           final needsParse =
               source.needsParse ||
@@ -481,17 +485,17 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             customParseUrl: source.needsParse ? source.parseUrl : null,
             needsParse: needsParse,
           );
-          if (isValidPlayUrl(resolved)) {
+          if (looksLikeUrl(resolved)) {
             _api.setWatchResolvedPlayCache(
               vodId: _vodId,
               sourceIndex: si,
               episodeIndex: ei,
               rawUrl: raw,
-              url: resolved!,
+              url: resolved!.trim(),
             );
           }
         }
-        return isValidPlayUrl(resolved) ? resolved : null;
+        return looksLikeUrl(resolved) ? resolved!.trim() : null;
       }
 
       // 有直链时先补齐 Referer（失败不阻断）
