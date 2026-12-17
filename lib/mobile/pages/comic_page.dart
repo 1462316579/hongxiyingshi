@@ -589,7 +589,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       // 否则取该作品的第一条记录。
       legacy_user.WatchHistoryItem? local;
       for (final h in legacy_user.UserStore().watchHistory) {
-        if (h.mid != AppConfig.comicMid || h.videoId != widget.mangaId.toString()) {
+        if (h.mid != AppConfig.comicMid ||
+            h.videoId != widget.mangaId.toString()) {
           continue;
         }
         if (widget.initialIndex > 0) {
@@ -700,8 +701,13 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       }
       if (initialPage <= 0) {
         try {
-          final server = await _api.fetchHistoryItem(vodId: widget.mangaId, mid: AppConfig.comicMid, episodeIndex: idx > 0 ? idx : null);
-          if (server != null && (server.progress > 0 || (idx == 0 && server.episodeIndex > 0))) {
+          final server = await _api.fetchHistoryItem(
+            vodId: widget.mangaId,
+            mid: AppConfig.comicMid,
+            episodeIndex: idx > 0 ? idx : null,
+          );
+          if (server != null &&
+              (server.progress > 0 || (idx == 0 && server.episodeIndex > 0))) {
             if (idx == 0) idx = server.episodeIndex;
             if (server.progress > 0) initialPage = server.progress;
           }
@@ -831,7 +837,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     } catch (_) {}
     final restore = _restoreVolume ?? _savedVolume;
     if (restore != null) {
-      try { VolumeController.instance.setVolume(restore); } catch (_) {}
+      try {
+        VolumeController.instance.setVolume(restore);
+      } catch (_) {}
     }
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
@@ -960,7 +968,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     bool keepScreenOn = _keepScreenOn;
     try {
       final prefs = await SharedPreferences.getInstance();
-      volumeKeyPaging = prefs.getBool(_kComicVolumeKeyPaging) ?? _volumeKeyPaging;
+      volumeKeyPaging =
+          prefs.getBool(_kComicVolumeKeyPaging) ?? _volumeKeyPaging;
       keepScreenOn = prefs.getBool(_kComicKeepScreenOn) ?? _keepScreenOn;
     } catch (_) {}
     // 漫画不使用仿真翻页
@@ -1057,7 +1066,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                             if (_scrollController.hasClients) {
                               final max =
                                   _scrollController.position.maxScrollExtent;
-                              final denom = (_images.length - 1).clamp(1, 999999);
+                              final denom = (_images.length - 1).clamp(
+                                1,
+                                999999,
+                              );
                               final target = (currentPage / denom) * max;
                               _scrollController.jumpTo(target.clamp(0.0, max));
                             }
@@ -1066,7 +1078,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                             if (_pageController.hasClients) {
                               _pageController.jumpToPage(currentPage);
                             } else {
-                              WidgetsBinding.instance.addPostFrameCallback((__) {
+                              WidgetsBinding.instance.addPostFrameCallback((
+                                __,
+                              ) {
                                 if (mounted && _pageController.hasClients) {
                                   _pageController.jumpToPage(currentPage);
                                 }
@@ -1165,7 +1179,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       });
       if (!_initialPageApplied && _initialPage > 0) {
         _initialPageApplied = true;
-        final target = _initialPage.clamp(0, cached.isEmpty ? 0 : cached.length - 1);
+        final target = _initialPage.clamp(
+          0,
+          cached.isEmpty ? 0 : cached.length - 1,
+        );
         _verticalIndex = target;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
@@ -1206,7 +1223,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       });
       if (!_initialPageApplied && _initialPage > 0) {
         _initialPageApplied = true;
-        final target = _initialPage.clamp(0, images.isEmpty ? 0 : images.length - 1);
+        final target = _initialPage.clamp(
+          0,
+          images.isEmpty ? 0 : images.length - 1,
+        );
         _verticalIndex = target;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;

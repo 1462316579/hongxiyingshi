@@ -44,7 +44,9 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
   }
 
   void _popResult() {
-    Navigator.of(context).pop(IntroPageResult(sourceIndex: _sourceIndex, episodeIndex: _episodeIndex));
+    Navigator.of(context).pop(
+      IntroPageResult(sourceIndex: _sourceIndex, episodeIndex: _episodeIndex),
+    );
   }
 
   @override
@@ -54,7 +56,8 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
     final card = isDark ? const Color(0xFF232634) : Colors.white;
     final fg = isDark ? Colors.white : const Color(0xFF1E2430);
     final sub = isDark ? Colors.white70 : const Color(0xFF666666);
-    final episodes = (_sourceIndex >= 0 && _sourceIndex < widget.playUrlsList.length)
+    final episodes =
+        (_sourceIndex >= 0 && _sourceIndex < widget.playUrlsList.length)
         ? widget.playUrlsList[_sourceIndex]
         : const <Map<String, String>>[];
 
@@ -68,7 +71,14 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
           icon: Icon(AppIcons.back, color: fg, size: 22),
           onPressed: _popResult,
         ),
-        title: Text('简介', style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w600)),
+        title: Text(
+          '简介',
+          style: TextStyle(
+            color: fg,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -76,12 +86,21 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
           children: [
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                color: card,
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.title.isEmpty ? '视频详情' : widget.title,
-                      style: TextStyle(color: fg, fontSize: 20, fontWeight: FontWeight.w700)),
+                  Text(
+                    widget.title.isEmpty ? '视频详情' : widget.title,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 10,
@@ -105,11 +124,21 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                color: card,
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('播放源', style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(
+                    '播放源',
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   if (widget.playFromList.isEmpty)
                     Text('暂无播放源', style: TextStyle(color: sub))
@@ -137,11 +166,21 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                color: card,
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('选集', style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(
+                    '选集',
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   if (episodes.isEmpty)
                     Text('暂无选集', style: TextStyle(color: sub))
@@ -151,7 +190,8 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
                       runSpacing: 10,
                       children: List.generate(episodes.length, (i) {
                         final selected = i == _episodeIndex;
-                        final name = (episodes[i]['name'] ?? '第${i + 1}集').toString();
+                        final name = (episodes[i]['name'] ?? '第${i + 1}集')
+                            .toString();
                         return ChoiceChip(
                           label: Text(name),
                           selected: selected,
@@ -165,13 +205,26 @@ class _VideoBlurbDetailPageState extends State<VideoBlurbDetailPage> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                color: card,
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('相关推荐', style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(
+                    '相关推荐',
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 10),
-                  VideoStreaming(currentVideoId: widget.vodId, typeId: widget.typeId),
+                  VideoStreaming(
+                    currentVideoId: widget.vodId,
+                    typeId: widget.typeId,
+                  ),
                 ],
               ),
             ),

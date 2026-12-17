@@ -534,21 +534,25 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         }
       }
       // 启动期异步加载历史的竞态兜底（章节已知但进度缺失时也补进度）
-      unawaited(legacy_user.UserStore().loadWatchHistory().then((_) {
-        if (!mounted) return;
-        if (_chapterProgress > 0.01) return;
-        for (final h in legacy_user.UserStore().watchHistory) {
-          if (h.mid == AppConfig.novelMid && h.videoId == widget.artId.toString()) {
-            final sameChapter = _currentIndex == h.episodeIndex || _currentIndex == 0;
-            if (!sameChapter && hasExplicitChapter) continue;
-            setState(() {
-              _currentIndex = h.episodeIndex;
-              _chapterProgress = (h.positionSeconds / 1000.0).clamp(0.0, 1.0);
-            });
-            break;
+      unawaited(
+        legacy_user.UserStore().loadWatchHistory().then((_) {
+          if (!mounted) return;
+          if (_chapterProgress > 0.01) return;
+          for (final h in legacy_user.UserStore().watchHistory) {
+            if (h.mid == AppConfig.novelMid &&
+                h.videoId == widget.artId.toString()) {
+              final sameChapter =
+                  _currentIndex == h.episodeIndex || _currentIndex == 0;
+              if (!sameChapter && hasExplicitChapter) continue;
+              setState(() {
+                _currentIndex = h.episodeIndex;
+                _chapterProgress = (h.positionSeconds / 1000.0).clamp(0.0, 1.0);
+              });
+              break;
+            }
           }
-        }
-      }));
+        }),
+      );
     }
     _enterImmersive();
     try {
@@ -727,7 +731,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     } catch (_) {}
     final restore = _restoreVolume ?? _savedVolume;
     if (restore != null) {
-      try { VolumeController.instance.setVolume(restore); } catch (_) {}
+      try {
+        VolumeController.instance.setVolume(restore);
+      } catch (_) {}
     }
     HardwareKeyboard.instance.removeHandler(_handleVolumeKey);
     VolumeController.instance.removeListener();
@@ -866,9 +872,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (!changed || !mounted) return;
     final chapterIndex = found;
     final safeProgress =
-        (_initialProgressApplied || foundProgress > 0.001 || _chapterProgress <= 0.01)
-            ? foundProgress
-            : _chapterProgress;
+        (_initialProgressApplied ||
+            foundProgress > 0.001 ||
+            _chapterProgress <= 0.01)
+        ? foundProgress
+        : _chapterProgress;
     setState(() {
       _currentIndex = chapterIndex;
       _chapterProgress = safeProgress;
@@ -904,8 +912,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       double progress;
       if (widget.initialIndex > 0) {
         idx = widget.initialIndex;
-        progress =
-            local != null ? (local.positionSeconds / 1000.0).clamp(0.0, 1.0) : 0.0;
+        progress = local != null
+            ? (local.positionSeconds / 1000.0).clamp(0.0, 1.0)
+            : 0.0;
       } else if (local != null) {
         idx = local.episodeIndex;
         progress = (local.positionSeconds / 1000.0).clamp(0.0, 1.0);
@@ -1287,7 +1296,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _loadingChapters.remove(index);
       if (mounted) setState(() {});
       // 章节内容加载后重试恢复进度（翻页模式需要分页完成）
-      if (mounted && index == _currentIndex && !_initialProgressApplied && (_chapterProgress > 0.01 || widget.initialProgress > 0)) {
+      if (mounted &&
+          index == _currentIndex &&
+          !_initialProgressApplied &&
+          (_chapterProgress > 0.01 || widget.initialProgress > 0)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && !_initialProgressApplied) _restoreInitialProgress();
         });
@@ -1312,7 +1324,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (widget.artId <= 0 || _sources.isEmpty) return;
     final p = (progress ?? _chapterProgress).clamp(0.0, 1.0);
     // 恢复完成前不要把 0 进度覆盖已有阅读记录
-    if (!_initialProgressApplied && p <= 0.01 && (widget.initialProgress > 0 || _chapterProgress > 0.01)) {
+    if (!_initialProgressApplied &&
+        p <= 0.01 &&
+        (widget.initialProgress > 0 || _chapterProgress > 0.01)) {
       return;
     }
     // 不允许用更低的进度覆盖已有记录（与后端 AddHistory 的 no-regress 规则一致，
@@ -1436,7 +1450,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     if (chapterTitle != null && chapterTitle.trim().isNotEmpty) {
       final t = chapterTitle.trim();
       final escaped = RegExp.escape(t);
-      normalized = normalized.replaceFirst(RegExp(r'^\s*' + escaped + r'\s*'), '');
+      normalized = normalized.replaceFirst(
+        RegExp(r'^\s*' + escaped + r'\s*'),
+        '',
+      );
     }
 
     // 先处理“句末标点 + 下一段缩进”被挤在同一行的情况
@@ -1457,12 +1474,18 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     for (final rawLine in rawLines) {
       if (rawLine.trim().isEmpty) continue;
       // 有些源把段落缩进写在同一行里（如“...。　　下一段...”），这里补充分段。
-      final parts = rawLine.split(RegExp(r'(?<=[^\s])(?:\u3000{2,}| {2,})(?=\S)'));
+      final parts = rawLine.split(
+        RegExp(r'(?<=[^\s])(?:\u3000{2,}| {2,})(?=\S)'),
+      );
       for (final part in parts) {
-        final stripped = part.replaceAll(RegExp(r'^[\s\u3000]+|[\s\u3000]+$'), '');
+        final stripped = part.replaceAll(
+          RegExp(r'^[\s\u3000]+|[\s\u3000]+$'),
+          '',
+        );
         if (stripped.isEmpty) continue;
         // 去重：正文首行若就是章节标题，不当正文输出
-        if (chapterTitle != null && stripped.trim() == chapterTitle.trim()) continue;
+        if (chapterTitle != null && stripped.trim() == chapterTitle.trim())
+          continue;
         if (adPatterns.any((p) => p.hasMatch(stripped))) continue;
         out.add('\u3000\u3000$stripped');
       }
@@ -1616,7 +1639,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           _flatPageIndex = dest;
         }
       } else {
-        if (target >= 0 && _pageController != null && _pageController!.hasClients) {
+        if (target >= 0 &&
+            _pageController != null &&
+            _pageController!.hasClients) {
           if (jump) {
             _pageController!.jumpToPage(target);
           } else {
@@ -1698,15 +1723,21 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         final chapterPages = <int>[];
         for (var i = 0; i < _flatPages.length; i++) {
           final p = _flatPages[i];
-          if (p['chapter'] == _currentIndex && p['text'] != null) chapterPages.add(i);
+          if (p['chapter'] == _currentIndex && p['text'] != null)
+            chapterPages.add(i);
         }
         if (chapterPages.isEmpty) {
           if (triesLeft > 0) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => attempt(triesLeft - 1));
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => attempt(triesLeft - 1),
+            );
           }
           return;
         }
-        final localIdx = ((chapterPages.length - 1) * target).round().clamp(0, chapterPages.length - 1);
+        final localIdx = ((chapterPages.length - 1) * target).round().clamp(
+          0,
+          chapterPages.length - 1,
+        );
         final dest = chapterPages[localIdx];
         if (_turnMode == _ReaderTurnMode.simulation) {
           if (_turnableController.hasClients) {
@@ -1720,7 +1751,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           // 控制器尚未 attach：记录目标页并重试，避免标记已恢复后停在第0页
           _flatPageIndex = dest;
           if (triesLeft > 0) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => attempt(triesLeft - 1));
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => attempt(triesLeft - 1),
+            );
           }
           return;
         } else {
@@ -1745,7 +1778,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           // controller 存在但未 attach，重试
           _flatPageIndex = dest;
           if (triesLeft > 0) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => attempt(triesLeft - 1));
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => attempt(triesLeft - 1),
+            );
           }
           return;
         }
@@ -1794,7 +1829,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       final chapterPages = <int>[];
       for (var i = 0; i < _flatPages.length; i++) {
         final page = _flatPages[i];
-        if (page['chapter'] == _currentIndex && page['text'] != null) chapterPages.add(i);
+        if (page['chapter'] == _currentIndex && page['text'] != null)
+          chapterPages.add(i);
       }
       if (chapterPages.isEmpty) {
         // 内容未分页完成时仅记录进度，待加载后可恢复
@@ -1802,7 +1838,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         _saveHistory(_currentIndex, progress: p);
         return;
       }
-      final localIdx = ((chapterPages.length - 1) * p).round().clamp(0, chapterPages.length - 1);
+      final localIdx = ((chapterPages.length - 1) * p).round().clamp(
+        0,
+        chapterPages.length - 1,
+      );
       final dest = chapterPages[localIdx];
       if (_turnMode == _ReaderTurnMode.simulation) {
         if (_turnableController.hasClients) {
@@ -2109,7 +2148,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: _fontSize <= 14
-                                ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
+                                ? Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.3)
                                 : Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
@@ -2147,7 +2187,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
                             color: _fontSize >= 30
-                                ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)
+                                ? Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.3)
                                 : Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
@@ -2632,7 +2673,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           final needsJump =
               _turnableController.hasClients &&
               _turnableController.currentPageIndex != targetFlat;
-          final prevPageIndex = _turnableController.hasClients ? _turnableController.currentPageIndex : _flatPageIndex;
+          final prevPageIndex = _turnableController.hasClients
+              ? _turnableController.currentPageIndex
+              : _flatPageIndex;
           _flatPageIndex = targetFlat;
           if (needsJump || (restorePending && targetFlat > 0)) {
             void jumpWhenReady(int triesLeft) {
@@ -2660,6 +2703,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                 }
               });
             }
+
             jumpWhenReady(20);
           } else if (restorePending && targetFlat == 0) {
             _initialProgressApplied = true;
@@ -2679,7 +2723,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   if (cur != p) {
                     final delta = p - cur;
                     if (delta == 1 || delta == -1) {
-                      _pageController!.animateToPage(p, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+                      _pageController!.animateToPage(
+                        p,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                      );
                     } else {
                       _pageController!.jumpToPage(p);
                     }
@@ -2742,7 +2790,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           final prevChapter = _currentIndex;
           final chapterAdvanced = ci > prevChapter;
           final restorePendingSameChapter =
-              !_initialProgressApplied && _chapterProgress > 0.01 && ci == prevChapter;
+              !_initialProgressApplied &&
+              _chapterProgress > 0.01 &&
+              ci == prevChapter;
           // 恢复未完成时，忽略同章节的初始 0 页事件，避免覆盖待恢复进度
           if (restorePendingSameChapter && newProgress <= 0.001) {
             setState(() {
@@ -2772,7 +2822,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           _ensureChapterLoaded(ci);
           if (chapterAdvanced) {
             _adScheduler.onChapterCompleted(chapterIndex: prevChapter);
-            unawaited(_adScheduler.tryShowAtPausePoint(reason: 'novel_chapter_end'));
+            unawaited(
+              _adScheduler.tryShowAtPausePoint(reason: 'novel_chapter_end'),
+            );
           }
           // 触发式懒加载：仅接近章节末尾时加载下一章（N+1），不提前全量加载
           if (contentLoaded && total - inCh <= 3) {
@@ -3001,7 +3053,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         final loading =
             content == null &&
             (_loadingChapters.contains(i) || isCurrentOrNext);
-        if (content == null && isCurrentOrNext && !_loadingChapters.contains(i)) {
+        if (content == null &&
+            isCurrentOrNext &&
+            !_loadingChapters.contains(i)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _ensureChapterLoaded(i);
           });
@@ -3057,35 +3111,37 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   ),
                 )
               else if (content != null)
-                Builder(builder: (context) {
-                  final formatted = _applyFirstLineIndent(
-                    content.isEmpty ? '(本章暂无内容)' : content,
-                    chapterTitle: _chapterTitle(i),
-                  );
-                  final paragraphs = formatted
-                      .split('\n')
-                      .where((e) => e.trim().isNotEmpty)
-                      .toList();
-                  final gap = (_fontSize * 0.65).clamp(8.0, 22.0);
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (var pi = 0; pi < paragraphs.length; pi++) ...[
-                        Text(
-                          paragraphs[pi],
-                          textAlign: TextAlign.justify,
-                          style: TextStyle(
-                            fontSize: _fontSize,
-                            height: 1.75,
-                            color: fg,
+                Builder(
+                  builder: (context) {
+                    final formatted = _applyFirstLineIndent(
+                      content.isEmpty ? '(本章暂无内容)' : content,
+                      chapterTitle: _chapterTitle(i),
+                    );
+                    final paragraphs = formatted
+                        .split('\n')
+                        .where((e) => e.trim().isNotEmpty)
+                        .toList();
+                    final gap = (_fontSize * 0.65).clamp(8.0, 22.0);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var pi = 0; pi < paragraphs.length; pi++) ...[
+                          Text(
+                            paragraphs[pi],
+                            textAlign: TextAlign.justify,
+                            style: TextStyle(
+                              fontSize: _fontSize,
+                              height: 1.75,
+                              color: fg,
+                            ),
                           ),
-                        ),
-                        if (pi != paragraphs.length - 1)
-                          SizedBox(height: gap),
+                          if (pi != paragraphs.length - 1)
+                            SizedBox(height: gap),
+                        ],
                       ],
-                    ],
-                  );
-                })
+                    );
+                  },
+                )
               else if (loading)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),

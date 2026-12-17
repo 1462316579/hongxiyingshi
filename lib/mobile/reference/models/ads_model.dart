@@ -91,15 +91,24 @@ class AdsManager {
     return DateTime.now().difference(last).inSeconds >= seconds;
   }
 
-  void _reportAdEvent(String event, {String adType = '', String sdk = '', String slot = '', String scene = '', String error = ''}) {
-    unawaited(MobileApi.instance.reportAdEvent(
-      event: event,
-      adType: adType,
-      sdk: sdk,
-      slot: slot,
-      scene: scene,
-      error: error,
-    ));
+  void _reportAdEvent(
+    String event, {
+    String adType = '',
+    String sdk = '',
+    String slot = '',
+    String scene = '',
+    String error = '',
+  }) {
+    unawaited(
+      MobileApi.instance.reportAdEvent(
+        event: event,
+        adType: adType,
+        sdk: sdk,
+        slot: slot,
+        scene: scene,
+        error: error,
+      ),
+    );
   }
 
   Future<void> maybeShowHomeInsertAd() async {
@@ -210,20 +219,66 @@ class AdsManager {
   void _ensureYfAdStream() {
     _yfAdStream ??= FlutterAdStream.initAdStream(
       interstitialCallBack: YFInterstitialCallBack(
-        onLoad: () { appLog('雨枫插屏广告读取'); _reportAdEvent('load', adType: 'interstitial', sdk: 'yf'); },
-        onClick: () { appLog('雨枫插屏广告点击'); _reportAdEvent('click', adType: 'interstitial', sdk: 'yf'); },
-        onClose: () { appLog('雨枫插屏广告关闭'); _reportAdEvent('close', adType: 'interstitial', sdk: 'yf'); },
-        onError: (code, msg) { appLog('雨枫插屏广告错误: $code $msg'); _reportAdEvent('error', adType: 'interstitial', sdk: 'yf', error: '$code $msg'); },
-        onExposure: () { appLog('雨枫插屏广告展示'); _reportAdEvent('show', adType: 'interstitial', sdk: 'yf'); },
+        onLoad: () {
+          appLog('雨枫插屏广告读取');
+          _reportAdEvent('load', adType: 'interstitial', sdk: 'yf');
+        },
+        onClick: () {
+          appLog('雨枫插屏广告点击');
+          _reportAdEvent('click', adType: 'interstitial', sdk: 'yf');
+        },
+        onClose: () {
+          appLog('雨枫插屏广告关闭');
+          _reportAdEvent('close', adType: 'interstitial', sdk: 'yf');
+        },
+        onError: (code, msg) {
+          appLog('雨枫插屏广告错误: $code $msg');
+          _reportAdEvent(
+            'error',
+            adType: 'interstitial',
+            sdk: 'yf',
+            error: '$code $msg',
+          );
+        },
+        onExposure: () {
+          appLog('雨枫插屏广告展示');
+          _reportAdEvent('show', adType: 'interstitial', sdk: 'yf');
+        },
       ),
       flutterRewardCallback: YFRewardCallBack(
-        onLoad: () { appLog('激励广告读取'); _reportAdEvent('load', adType: 'reward', sdk: 'yf'); },
-        onExposure: () { appLog('激励广告展示'); _reportAdEvent('show', adType: 'reward', sdk: 'yf'); },
-        onClick: () { appLog('激励广告点击'); _reportAdEvent('click', adType: 'reward', sdk: 'yf'); },
-        onClose: () { appLog('激励广告关闭'); _reportAdEvent('close', adType: 'reward', sdk: 'yf'); },
-        onError: (code, message) { appLog('激励广告错误，code:$code,msg:$message'); _reportAdEvent('error', adType: 'reward', sdk: 'yf', error: '$code $message'); },
-        onVideoComplete: () { appLog('激励播放完成'); _reportAdEvent('complete', adType: 'reward', sdk: 'yf'); },
-        onReward: () { appLog('激励回调'); _reportAdEvent('reward', adType: 'reward', sdk: 'yf'); },
+        onLoad: () {
+          appLog('激励广告读取');
+          _reportAdEvent('load', adType: 'reward', sdk: 'yf');
+        },
+        onExposure: () {
+          appLog('激励广告展示');
+          _reportAdEvent('show', adType: 'reward', sdk: 'yf');
+        },
+        onClick: () {
+          appLog('激励广告点击');
+          _reportAdEvent('click', adType: 'reward', sdk: 'yf');
+        },
+        onClose: () {
+          appLog('激励广告关闭');
+          _reportAdEvent('close', adType: 'reward', sdk: 'yf');
+        },
+        onError: (code, message) {
+          appLog('激励广告错误，code:$code,msg:$message');
+          _reportAdEvent(
+            'error',
+            adType: 'reward',
+            sdk: 'yf',
+            error: '$code $message',
+          );
+        },
+        onVideoComplete: () {
+          appLog('激励播放完成');
+          _reportAdEvent('complete', adType: 'reward', sdk: 'yf');
+        },
+        onReward: () {
+          appLog('激励回调');
+          _reportAdEvent('reward', adType: 'reward', sdk: 'yf');
+        },
       ),
     );
   }
@@ -400,12 +455,42 @@ class AdsManager {
               viewHeight: 56,
               adId: yfId,
               callBack: YFBannerCallBack(
-                onLoad: () { _reportAdEvent('load', adType: 'banner', sdk: 'yf', slot: yfId); onShow(); },
-                onExposure: () { _reportAdEvent('show', adType: 'banner', sdk: 'yf', slot: yfId); onShow(); },
-                onClose: () { _reportAdEvent('close', adType: 'banner', sdk: 'yf', slot: yfId); onHide(); },
+                onLoad: () {
+                  _reportAdEvent(
+                    'load',
+                    adType: 'banner',
+                    sdk: 'yf',
+                    slot: yfId,
+                  );
+                  onShow();
+                },
+                onExposure: () {
+                  _reportAdEvent(
+                    'show',
+                    adType: 'banner',
+                    sdk: 'yf',
+                    slot: yfId,
+                  );
+                  onShow();
+                },
+                onClose: () {
+                  _reportAdEvent(
+                    'close',
+                    adType: 'banner',
+                    sdk: 'yf',
+                    slot: yfId,
+                  );
+                  onHide();
+                },
                 onError: (code, message) {
                   appLog('雨枫banner错误: $code $message');
-                  _reportAdEvent('error', adType: 'banner', sdk: 'yf', slot: yfId, error: '$code $message');
+                  _reportAdEvent(
+                    'error',
+                    adType: 'banner',
+                    sdk: 'yf',
+                    slot: yfId,
+                    error: '$code $message',
+                  );
                   onHide();
                 },
               ),
@@ -430,15 +515,37 @@ class AdsManager {
               channel.setMethodCallHandler((call) async {
                 final method = call.method.toLowerCase();
                 if (method.contains('show') || method.contains('expose')) {
-                  _reportAdEvent('show', adType: 'banner', sdk: 'admill', slot: adMillBannerId);
+                  _reportAdEvent(
+                    'show',
+                    adType: 'banner',
+                    sdk: 'admill',
+                    slot: adMillBannerId,
+                  );
                   onShow();
                 } else if (method.contains('click')) {
-                  _reportAdEvent('click', adType: 'banner', sdk: 'admill', slot: adMillBannerId);
+                  _reportAdEvent(
+                    'click',
+                    adType: 'banner',
+                    sdk: 'admill',
+                    slot: adMillBannerId,
+                  );
                 } else if (method.contains('close')) {
-                  _reportAdEvent('close', adType: 'banner', sdk: 'admill', slot: adMillBannerId);
+                  _reportAdEvent(
+                    'close',
+                    adType: 'banner',
+                    sdk: 'admill',
+                    slot: adMillBannerId,
+                  );
                   onHide();
-                } else if (method.contains('fail') || method.contains('error')) {
-                  _reportAdEvent('error', adType: 'banner', sdk: 'admill', slot: adMillBannerId, error: '${call.arguments}');
+                } else if (method.contains('fail') ||
+                    method.contains('error')) {
+                  _reportAdEvent(
+                    'error',
+                    adType: 'banner',
+                    sdk: 'admill',
+                    slot: adMillBannerId,
+                    error: '${call.arguments}',
+                  );
                   onHide();
                 }
               });
@@ -466,10 +573,24 @@ class AdsManager {
               expressViewWidth: 360,
               expressViewHeight: 120,
               callBack: FlutterUnionadBannerCallBack(
-                onShow: () { _reportAdEvent('show', adType: 'banner', sdk: 'pangle', slot: pangleId); onShow(); },
+                onShow: () {
+                  _reportAdEvent(
+                    'show',
+                    adType: 'banner',
+                    sdk: 'pangle',
+                    slot: pangleId,
+                  );
+                  onShow();
+                },
                 onFail: (error) {
                   appLog('banner广告加载失败: $error');
-                  _reportAdEvent('error', adType: 'banner', sdk: 'pangle', slot: pangleId, error: '$error');
+                  _reportAdEvent(
+                    'error',
+                    adType: 'banner',
+                    sdk: 'pangle',
+                    slot: pangleId,
+                    error: '$error',
+                  );
                   onHide();
                 },
               ),
@@ -501,30 +622,67 @@ class AdsManager {
         callBack: FlutterUnionadSplashCallBack(
           onShow: () {
             appLog('穿山甲开屏广告展示');
-            _reportAdEvent('show', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
+            _reportAdEvent(
+              'show',
+              adType: 'splash',
+              sdk: 'pangle',
+              slot: pangleId,
+              scene: 'app_launch',
+            );
           },
           onClick: () {
             appLog('穿山甲开屏广告点击');
-            _reportAdEvent('click', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
+            _reportAdEvent(
+              'click',
+              adType: 'splash',
+              sdk: 'pangle',
+              slot: pangleId,
+              scene: 'app_launch',
+            );
           },
           onFail: (error) {
             appLog('穿山甲开屏广告失败: $error');
-            _reportAdEvent('error', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch', error: '$error');
+            _reportAdEvent(
+              'error',
+              adType: 'splash',
+              sdk: 'pangle',
+              slot: pangleId,
+              scene: 'app_launch',
+              error: '$error',
+            );
             callBack?.onError?.call(-1, error.toString());
           },
           onFinish: () {
             appLog('穿山甲开屏广告关闭');
-            _reportAdEvent('close', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
+            _reportAdEvent(
+              'close',
+              adType: 'splash',
+              sdk: 'pangle',
+              slot: pangleId,
+              scene: 'app_launch',
+            );
             callBack?.onClose?.call();
           },
           onSkip: () {
             appLog('穿山甲开屏广告跳过');
-            _reportAdEvent('skip', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
+            _reportAdEvent(
+              'skip',
+              adType: 'splash',
+              sdk: 'pangle',
+              slot: pangleId,
+              scene: 'app_launch',
+            );
             callBack?.onClose?.call();
           },
           onTimeOut: () {
             appLog('穿山甲开屏广告超时');
-            _reportAdEvent('timeout', adType: 'splash', sdk: 'pangle', slot: pangleId, scene: 'app_launch');
+            _reportAdEvent(
+              'timeout',
+              adType: 'splash',
+              sdk: 'pangle',
+              slot: pangleId,
+              scene: 'app_launch',
+            );
             callBack?.onClose?.call();
           },
         ),
@@ -536,7 +694,10 @@ class AdsManager {
         request: HjAdRequest(placementId: adMillId),
         width: 360,
         height: 640,
-        listener: _HjSplashCb(onClose: () => callBack?.onClose?.call(), onError: (msg) => callBack?.onError?.call(-1, msg)),
+        listener: _HjSplashCb(
+          onClose: () => callBack?.onClose?.call(),
+          onError: (msg) => callBack?.onError?.call(-1, msg),
+        ),
       );
       ad.loadAd().then((_) => ad.showAd()).catchError((e) {
         appLog('Huijing开屏失败: $e');
@@ -732,10 +893,21 @@ class AdsManager {
           );
           if (loaded == true) {
             await FlutterUnionad.showRewardVideoAd();
-            _reportAdEvent('show', adType: 'reward', sdk: 'pangle', slot: pangleId);
+            _reportAdEvent(
+              'show',
+              adType: 'reward',
+              sdk: 'pangle',
+              slot: pangleId,
+            );
             return;
           }
-          _reportAdEvent('error', adType: 'reward', sdk: 'pangle', slot: pangleId, error: 'load_failed');
+          _reportAdEvent(
+            'error',
+            adType: 'reward',
+            sdk: 'pangle',
+            slot: pangleId,
+            error: 'load_failed',
+          );
           throw Exception('穿山甲激励视频加载失败');
         } catch (e) {
           appLog('穿山甲激励视频展示失败: $e');
@@ -795,7 +967,12 @@ class AdsManager {
           if (loaded == true) {
             await FlutterUnionad.showFullScreenVideoAdInteraction();
             _lastInterstitialAt = DateTime.now();
-            _reportAdEvent('show', adType: 'interstitial', sdk: 'pangle', slot: pangleId);
+            _reportAdEvent(
+              'show',
+              adType: 'interstitial',
+              sdk: 'pangle',
+              slot: pangleId,
+            );
             return;
           }
           appLog('穿山甲插屏加载未就绪: $pangleId');
@@ -936,7 +1113,9 @@ class AdsManager {
     final pangleId = AdsConfig.slot(AdsConfig.pangleDrawId);
     final yfId = AdsConfig.slot(AdsConfig.yfDrawId);
     final adMillId = AdsConfig.slot(AdsConfig.adMillDrawId);
-    return (_initialized && pangleId.isNotEmpty) || (_yfInitialized && yfId.isNotEmpty) || (_adMillInitialized && adMillId.isNotEmpty);
+    return (_initialized && pangleId.isNotEmpty) ||
+        (_yfInitialized && yfId.isNotEmpty) ||
+        (_adMillInitialized && adMillId.isNotEmpty);
   }
 
   /// Draw短视频广告位（优先穿山甲DrawFeed，兜底信息流/贴片）。
@@ -1006,7 +1185,9 @@ class AdsManager {
           channel.setMethodCallHandler((call) async {
             final method = call.method.toLowerCase();
             appLog('Draw AdMill回调: $method ${call.arguments}');
-            if (method.contains('show') || method.contains('expose') || method.contains('render')) {
+            if (method.contains('show') ||
+                method.contains('expose') ||
+                method.contains('render')) {
               onShow?.call();
             } else if (method.contains('click')) {
               onClick?.call();
@@ -1193,6 +1374,7 @@ class _HjSplashCb extends HjSplashListener<HjSplashAd> {
   void onAdFailed(HjError error) {
     onError?.call(error.toString());
   }
+
   @override
   void onAdExposure() {}
   @override

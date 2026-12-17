@@ -63,10 +63,29 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
           final comment = _commentList[index] is Map
               ? Map<String, dynamic>.from(_commentList[index] as Map)
               : <String, dynamic>{};
-          final portraitUrl = MobileApi.instance.imageUrl((comment['user_portrait'] ?? comment['user_avatar'] ?? comment['avatar'] ?? '').toString());
-          final name = (comment['comment_name'] ?? comment['user_name'] ?? comment['user_nick_name'] ?? comment['nickname'] ?? '匿名用户').toString().trim().isEmpty
+          final portraitUrl = MobileApi.instance.imageUrl(
+            (comment['user_portrait'] ??
+                    comment['user_avatar'] ??
+                    comment['avatar'] ??
+                    '')
+                .toString(),
+          );
+          final name =
+              (comment['comment_name'] ??
+                      comment['user_name'] ??
+                      comment['user_nick_name'] ??
+                      comment['nickname'] ??
+                      '匿名用户')
+                  .toString()
+                  .trim()
+                  .isEmpty
               ? '匿名用户'
-              : (comment['comment_name'] ?? comment['user_name'] ?? comment['user_nick_name'] ?? comment['nickname'] ?? '匿名用户').toString();
+              : (comment['comment_name'] ??
+                        comment['user_name'] ??
+                        comment['user_nick_name'] ??
+                        comment['nickname'] ??
+                        '匿名用户')
+                    .toString();
           final content = (comment['comment_content'] ?? '').toString();
           final time = _formatCommentTime(
             int.tryParse((comment['comment_time'] ?? 0).toString()) ?? 0,
@@ -138,7 +157,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                             _replyToCommentId = commentId;
                             _replyToName = name;
                           });
-                          FocusScope.of(context).requestFocus(_commentFocusNode);
+                          FocusScope.of(context)
+                              .requestFocus(_commentFocusNode);
                         },
                         child: SizedBox(
                           width: double.infinity,
@@ -155,7 +175,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                             _replyToCommentId = commentId;
                             _replyToName = name;
                           });
-                          FocusScope.of(context).requestFocus(_commentFocusNode);
+                          FocusScope.of(context)
+                              .requestFocus(_commentFocusNode);
                         },
                         child: Text(
                           '回复',
@@ -182,8 +203,17 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                     final rm = r is Map
                                         ? Map<String, dynamic>.from(r)
                                         : <String, dynamic>{};
-                                    final rnameRaw = (rm['comment_name'] ?? rm['user_name'] ?? rm['user_nick_name'] ?? rm['nickname'] ?? '匿名用户').toString().trim();
-                                    final rname = rnameRaw.isEmpty ? '匿名用户' : rnameRaw;
+                                    final rnameRaw =
+                                        (rm['comment_name'] ??
+                                                rm['user_name'] ??
+                                                rm['user_nick_name'] ??
+                                                rm['nickname'] ??
+                                                '匿名用户')
+                                            .toString()
+                                            .trim();
+                                    final rname = rnameRaw.isEmpty
+                                        ? '匿名用户'
+                                        : rnameRaw;
                                     final rcontent =
                                         (rm['comment_content'] ?? '')
                                             .toString();
@@ -202,7 +232,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 : commentId;
                                             _replyToName = rname;
                                           });
-                                          FocusScope.of(context).requestFocus(_commentFocusNode);
+                                          FocusScope.of(context)
+                                              .requestFocus(_commentFocusNode);
                                         },
                                         child: RichText(
                                           text: TextSpan(
@@ -265,13 +296,26 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
   void _showRepliesSheet(Map<String, dynamic> comment) {
     final repliesRaw = comment['replies'];
     final replies = repliesRaw is List ? repliesRaw : const [];
-    final nameRaw = (comment['comment_name'] ?? comment['user_name'] ?? comment['user_nick_name'] ?? comment['nickname'] ?? '匿名用户').toString().trim();
+    final nameRaw =
+        (comment['comment_name'] ??
+                comment['user_name'] ??
+                comment['user_nick_name'] ??
+                comment['nickname'] ??
+                '匿名用户')
+            .toString()
+            .trim();
     final name = nameRaw.isEmpty ? '匿名用户' : nameRaw;
     final content = (comment['comment_content'] ?? '').toString();
     final time = _formatCommentTime(
       int.tryParse((comment['comment_time'] ?? 0).toString()) ?? 0,
     );
-    final portraitUrl = MobileApi.instance.imageUrl((comment['user_portrait'] ?? comment['user_avatar'] ?? comment['avatar'] ?? '').toString());
+    final portraitUrl = MobileApi.instance.imageUrl(
+      (comment['user_portrait'] ??
+              comment['user_avatar'] ??
+              comment['avatar'] ??
+              '')
+          .toString(),
+    );
     final commentId =
         int.tryParse((comment['comment_id'] ?? 0).toString()) ?? 0;
     showModalBottomSheet<void>(
@@ -347,13 +391,26 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                     final rm = replies[i] is Map
                         ? Map<String, dynamic>.from(replies[i] as Map)
                         : <String, dynamic>{};
-                    final rnameRaw = (rm['comment_name'] ?? rm['user_name'] ?? rm['user_nick_name'] ?? rm['nickname'] ?? '匿名用户').toString().trim();
+                    final rnameRaw =
+                        (rm['comment_name'] ??
+                                rm['user_name'] ??
+                                rm['user_nick_name'] ??
+                                rm['nickname'] ??
+                                '匿名用户')
+                            .toString()
+                            .trim();
                     final rname = rnameRaw.isEmpty ? '匿名用户' : rnameRaw;
                     final rcontent = (rm['comment_content'] ?? '').toString();
                     final rtime = _formatCommentTime(
                       int.tryParse((rm['comment_time'] ?? 0).toString()) ?? 0,
                     );
-                    final rportrait = MobileApi.instance.imageUrl((rm['user_portrait'] ?? rm['user_avatar'] ?? rm['avatar'] ?? '').toString());
+                    final rportrait = MobileApi.instance.imageUrl(
+                      (rm['user_portrait'] ??
+                              rm['user_avatar'] ??
+                              rm['avatar'] ??
+                              '')
+                          .toString(),
+                    );
                     final rid =
                         int.tryParse((rm['comment_id'] ?? 0).toString()) ?? 0;
                     return ListTile(
@@ -387,7 +444,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                         });
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           if (mounted) {
-                            FocusScope.of(context).requestFocus(_commentFocusNode);
+                            FocusScope.of(context)
+                                .requestFocus(_commentFocusNode);
                           }
                         });
                       },
@@ -470,7 +528,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
-                    onPressed: _isSubmittingComment ? null : _submitDetailComment,
+                    onPressed: _isSubmittingComment
+                        ? null
+                        : _submitDetailComment,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _primaryColor,
                       foregroundColor: Colors.white,
@@ -561,7 +621,10 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 120),
+            child: AdsManager.instance.nativeAdWidget(
+              viewWidth: 360,
+              viewHeight: 120,
+            ),
           ),
           const SizedBox(height: 0),
           VideoStreaming(
@@ -2062,7 +2125,10 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
       margin: EdgeInsets.only(top: 4),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: Colors.grey.withValues(alpha: 0.18), width: 1),
+          bottom: BorderSide(
+            color: Colors.grey.withValues(alpha: 0.18),
+            width: 1,
+          ),
         ),
       ),
       child: Row(
@@ -2557,7 +2623,14 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
   Widget _buildReviewItem(dynamic review, int index) {
     final item = review is Map ? review : <String, dynamic>{};
     final reviewId = int.tryParse(item['review_id']?.toString() ?? '') ?? 0;
-    final userNameRaw = (item['user_name'] ?? item['comment_name'] ?? item['user_nick_name'] ?? item['nickname'] ?? '匿名用户').toString().trim();
+    final userNameRaw =
+        (item['user_name'] ??
+                item['comment_name'] ??
+                item['user_nick_name'] ??
+                item['nickname'] ??
+                '匿名用户')
+            .toString()
+            .trim();
     final userName = userNameRaw.isEmpty ? '匿名用户' : userNameRaw;
     final score = int.tryParse(item['score']?.toString() ?? '') ?? 0;
     final content = (item['content'] ?? '').toString();
@@ -2583,7 +2656,11 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
               Builder(
                 builder: (context) {
                   final portrait = MobileApi.instance.imageUrl(
-                    (item['user_portrait'] ?? item['avatar'] ?? item['user_avatar'] ?? '').toString(),
+                    (item['user_portrait'] ??
+                            item['avatar'] ??
+                            item['user_avatar'] ??
+                            '')
+                        .toString(),
                   );
                   final has =
                       portrait.isNotEmpty &&
@@ -2966,7 +3043,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
-                      color: isSelected ? Colors.black87 : const Color(0xFF1677FF),
+                      color: isSelected
+                          ? Colors.black87
+                          : const Color(0xFF1677FF),
                     ),
                   ),
                 ),
@@ -3015,7 +3094,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     final allow = await AdsManager.instance.maybeShowDownloadRewardAd();
     if (!allow) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('请先完成广告后再下载')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('请先完成广告后再下载')));
       }
       return;
     }

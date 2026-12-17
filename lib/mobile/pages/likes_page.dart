@@ -24,9 +24,7 @@ class _LikesPageState extends State<LikesPage> {
   bool _loading = true;
   bool _loadingMore = false;
   String? _error;
-  static const List<(int, String)> _modules = [
-    (13, '短剧'),
-  ];
+  static const List<(int, String)> _modules = [(13, '短剧')];
   int _selectedMid = 13; // 只显示点赞的短剧
   int _loadGeneration = 0;
 

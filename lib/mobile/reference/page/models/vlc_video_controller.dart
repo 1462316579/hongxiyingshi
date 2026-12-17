@@ -52,8 +52,9 @@ class PlayerValue {
       duration: duration ?? this.duration,
       isPlaying: isPlaying ?? this.isPlaying,
       hasError: hasError ?? this.hasError,
-      errorDescription:
-          clearErrorDescription ? null : (errorDescription ?? this.errorDescription),
+      errorDescription: clearErrorDescription
+          ? null
+          : (errorDescription ?? this.errorDescription),
       aspectRatio: aspectRatio ?? this.aspectRatio,
       playbackSpeed: playbackSpeed ?? this.playbackSpeed,
       volume: volume ?? this.volume,
@@ -66,14 +67,16 @@ class PlayerValue {
 /// 使用 media_kit 作为播放内核的控制器。
 /// 保持旧类名/方法签名，减少页面改动。
 class VlcVideoController extends ValueNotifier<PlayerValue> {
-  VlcVideoController({bool tvMode = false, dynamic configuration}) : super(const PlayerValue());
+  VlcVideoController({bool tvMode = false, dynamic configuration})
+    : super(const PlayerValue());
 
   Player? _player;
   VideoController? _videoController;
   String _currentUrl = '';
   bool _disposed = false;
   Future<void>? _disposeFuture;
-  final StreamController<bool> _completedController = StreamController<bool>.broadcast();
+  final StreamController<bool> _completedController =
+      StreamController<bool>.broadcast();
   final List<StreamSubscription<dynamic>> _subs = [];
 
   Stream<bool> get completedStream => _completedController.stream;
@@ -101,53 +104,82 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     _player = player;
     _videoController = vc;
 
-    _subs.add(player.stream.playing.listen((v) {
-      if (_disposed) return;
-      value = value.copyWith(isPlaying: v, isInitialized: true, isBuffering: v ? false : value.isBuffering);
-    }));
-    _subs.add(player.stream.position.listen((v) {
-      if (_disposed) return;
-      value = value.copyWith(position: v, isInitialized: true);
-    }));
-    _subs.add(player.stream.duration.listen((v) {
-      if (_disposed) return;
-      if (v > Duration.zero) value = value.copyWith(duration: v, isInitialized: true);
-    }));
-    _subs.add(player.stream.buffering.listen((v) {
-      if (_disposed) return;
-      value = value.copyWith(isBuffering: v);
-    }));
-    _subs.add(player.stream.width.listen((w) {
-      if (_disposed) return;
-      _updateAspect();
-    }));
-    _subs.add(player.stream.height.listen((h) {
-      if (_disposed) return;
-      _updateAspect();
-    }));
-    _subs.add(player.stream.completed.listen((done) {
-      if (_disposed) return;
-      if (done) {
-        value = value.copyWith(isCompleted: true, isPlaying: false);
-        if (!_completedController.isClosed) _completedController.add(true);
-      } else {
-        value = value.copyWith(isCompleted: false);
-      }
-    }));
-    _subs.add(player.stream.error.listen((err) {
-      if (_disposed) return;
-      if (err.isNotEmpty) {
-        value = value.copyWith(hasError: true, errorDescription: err, isBuffering: false);
-      }
-    }));
-    _subs.add(player.stream.rate.listen((r) {
-      if (_disposed) return;
-      value = value.copyWith(playbackSpeed: r);
-    }));
-    _subs.add(player.stream.volume.listen((v) {
-      if (_disposed) return;
-      value = value.copyWith(volume: v.toDouble());
-    }));
+    _subs.add(
+      player.stream.playing.listen((v) {
+        if (_disposed) return;
+        value = value.copyWith(
+          isPlaying: v,
+          isInitialized: true,
+          isBuffering: v ? false : value.isBuffering,
+        );
+      }),
+    );
+    _subs.add(
+      player.stream.position.listen((v) {
+        if (_disposed) return;
+        value = value.copyWith(position: v, isInitialized: true);
+      }),
+    );
+    _subs.add(
+      player.stream.duration.listen((v) {
+        if (_disposed) return;
+        if (v > Duration.zero)
+          value = value.copyWith(duration: v, isInitialized: true);
+      }),
+    );
+    _subs.add(
+      player.stream.buffering.listen((v) {
+        if (_disposed) return;
+        value = value.copyWith(isBuffering: v);
+      }),
+    );
+    _subs.add(
+      player.stream.width.listen((w) {
+        if (_disposed) return;
+        _updateAspect();
+      }),
+    );
+    _subs.add(
+      player.stream.height.listen((h) {
+        if (_disposed) return;
+        _updateAspect();
+      }),
+    );
+    _subs.add(
+      player.stream.completed.listen((done) {
+        if (_disposed) return;
+        if (done) {
+          value = value.copyWith(isCompleted: true, isPlaying: false);
+          if (!_completedController.isClosed) _completedController.add(true);
+        } else {
+          value = value.copyWith(isCompleted: false);
+        }
+      }),
+    );
+    _subs.add(
+      player.stream.error.listen((err) {
+        if (_disposed) return;
+        if (err.isNotEmpty) {
+          value = value.copyWith(
+            hasError: true,
+            errorDescription: err,
+            isBuffering: false,
+          );
+        }
+      }),
+    );
+    _subs.add(
+      player.stream.rate.listen((r) {
+        if (_disposed) return;
+        value = value.copyWith(playbackSpeed: r);
+      }),
+    );
+    _subs.add(
+      player.stream.volume.listen((v) {
+        if (_disposed) return;
+        value = value.copyWith(volume: v.toDouble());
+      }),
+    );
 
     try {
       await player
@@ -166,10 +198,15 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     } on TimeoutException {
       if (_disposed) return;
       // 超时但播放器可能仍在缓冲，允许上层继续（不强制报错）
-      if (!value.isInitialized) value = value.copyWith(isInitialized: true, isBuffering: true);
+      if (!value.isInitialized)
+        value = value.copyWith(isInitialized: true, isBuffering: true);
     } catch (e) {
       if (_disposed) return;
-      value = value.copyWith(hasError: true, errorDescription: e.toString(), isBuffering: false);
+      value = value.copyWith(
+        hasError: true,
+        errorDescription: e.toString(),
+        isBuffering: false,
+      );
       rethrow;
     }
   }
@@ -222,7 +259,9 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
 
   Future<void> setLooping(bool looping) async {
     if (_disposed) return;
-    await _player?.setPlaylistMode(looping ? PlaylistMode.single : PlaylistMode.none);
+    await _player?.setPlaylistMode(
+      looping ? PlaylistMode.single : PlaylistMode.none,
+    );
   }
 
   Future<void> setVolume(double volume) async {
@@ -280,14 +319,18 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
 
   Future<void> _disposePlayerOnly() async {
     for (final s in _subs) {
-      try { await s.cancel(); } catch (_) {}
+      try {
+        await s.cancel();
+      } catch (_) {}
     }
     _subs.clear();
     final p = _player;
     _player = null;
     _videoController = null;
     if (p != null) {
-      try { await p.dispose(); } catch (_) {}
+      try {
+        await p.dispose();
+      } catch (_) {}
     }
   }
 

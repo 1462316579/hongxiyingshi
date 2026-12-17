@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/api/mobile_api.dart';
@@ -134,9 +135,13 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   int _drawAdsBefore(int page) {
-    if (!_drawAdEnabled || _items.length <= _drawAdStart || page <= _drawAdStart) return 0;
+    if (!_drawAdEnabled ||
+        _items.length <= _drawAdStart ||
+        page <= _drawAdStart)
+      return 0;
     final delta = page - _drawAdStart;
-    return (delta ~/ (_drawAdInterval + 1)) + ((delta % (_drawAdInterval + 1) == 0) ? 0 : 1);
+    return (delta ~/ (_drawAdInterval + 1)) +
+        ((delta % (_drawAdInterval + 1) == 0) ? 0 : 1);
   }
 
   int _itemIndexFromPage(int page) {
@@ -260,7 +265,9 @@ class _DramaPageState extends State<DramaPage> {
       if (page == 1) _error = null;
     });
     try {
-      try { await legacy_user.UserStore().loadWatchHistory(); } catch (_) {}
+      try {
+        await legacy_user.UserStore().loadWatchHistory();
+      } catch (_) {}
       late final Paged<Map<String, dynamic>> result;
       if (!_isFeedMode && _hasExtendFilter) {
         result = await _api.fetchVodExtendList(
@@ -343,7 +350,9 @@ class _DramaPageState extends State<DramaPage> {
         : PageView.builder(
             controller: _feedController,
             scrollDirection: Axis.vertical,
-            physics: _adGateLocked ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
+            physics: _adGateLocked
+                ? const NeverScrollableScrollPhysics()
+                : const PageScrollPhysics(),
             itemCount: _feedPageCount(),
             onPageChanged: (page) {
               if (_isDrawAdPage(page)) {
@@ -378,7 +387,10 @@ class _DramaPageState extends State<DramaPage> {
                   onClose: () {
                     if (mounted) setState(() => _adGateLocked = false);
                     if (_feedController.hasClients) {
-                      _feedController.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+                      _feedController.nextPage(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                      );
                     }
                   },
                 );
@@ -718,7 +730,11 @@ class _DramaPageState extends State<DramaPage> {
       var pick = _pickDramaStart(detail, playId);
       if (pick.$3 <= 0) {
         try {
-          final server = await _api.fetchHistoryItem(vodId: playId, mid: 13, episodeIndex: pick.$2);
+          final server = await _api.fetchHistoryItem(
+            vodId: playId,
+            mid: 13,
+            episodeIndex: pick.$2,
+          );
           if (server != null && server.progress > 0) {
             var si = detail.playSources.indexWhere(
               (s) => s.code == server.playSource && s.episodes.isNotEmpty,
@@ -1019,7 +1035,10 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         await controller.seekTo(Duration(seconds: seekTo));
       }
       // 自动播放（短剧）；仅在当前卡片仍激活时播放，避免切换后抢占。
-      if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
+      if (mounted &&
+          generation == _playGeneration &&
+          widget.isActive &&
+          !_userPaused) {
         try {
           await controller.play();
           // 部分内核在 play 前 seek 无效，播放后再补一次，并多次重试兜底
@@ -1033,12 +1052,18 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 if (c == null || !c.value.isInitialized) return;
                 final pos = c.value.position.inSeconds;
                 if (pos >= (seekTo - 3)) {
-                  debugPrint('[Resume][drama-feed:${widget.detail?.item.id}] ok delay=${delayMs}ms target=${seekTo}s current=${pos}s');
+                  debugPrint(
+                    '[Resume][drama-feed:${widget.detail?.item.id}] ok delay=${delayMs}ms target=${seekTo}s current=${pos}s',
+                  );
                   return;
                 }
                 if (pos < 10 || pos < (seekTo - 10)) {
-                  debugPrint('[Resume][drama-feed:${widget.detail?.item.id}] retry delay=${delayMs}ms target=${seekTo}s current=${pos}s');
-                  try { await c.seekTo(Duration(seconds: seekTo)); } catch (_) {}
+                  debugPrint(
+                    '[Resume][drama-feed:${widget.detail?.item.id}] retry delay=${delayMs}ms target=${seekTo}s current=${pos}s',
+                  );
+                  try {
+                    await c.seekTo(Duration(seconds: seekTo));
+                  } catch (_) {}
                 }
               }
             }());
@@ -1115,14 +1140,18 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     );
     // 同步服务端历史（节流）
     if (pos % 15 == 0) {
-      unawaited(MobileApi.instance.addHistory(
-        vodId: widget.item.id,
-        mid: 13,
-        episodeIndex: ei,
-        progress: pos,
-        duration: controller.value.duration.inSeconds,
-        playSource: source.code,
-      ).catchError((_) {}));
+      unawaited(
+        MobileApi.instance
+            .addHistory(
+              vodId: widget.item.id,
+              mid: 13,
+              episodeIndex: ei,
+              progress: pos,
+              duration: controller.value.duration.inSeconds,
+              playSource: source.code,
+            )
+            .catchError((_) {}),
+      );
     }
   }
 
@@ -1559,7 +1588,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
               _videoLoading ||
               !_controller!.value.isPlaying)
             Center(
-              child: (_videoLoading ||
+              child:
+                  (_videoLoading ||
                       _controller == null ||
                       !_controller!.value.isInitialized ||
                       (_controller?.value.isBuffering ?? false))
@@ -1737,23 +1767,34 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    if (_controller != null && _controller!.value.duration.inMilliseconds > 0)
+                    if (_controller != null &&
+                        _controller!.value.duration.inMilliseconds > 0)
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
                           trackHeight: 2,
-                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 5,
+                          ),
+                          overlayShape: const RoundSliderOverlayShape(
+                            overlayRadius: 10,
+                          ),
                           padding: EdgeInsets.zero,
                         ),
                         child: Slider(
                           value: _controller!.value.position.inMilliseconds
-                              .clamp(0, _controller!.value.duration.inMilliseconds)
+                              .clamp(
+                                0,
+                                _controller!.value.duration.inMilliseconds,
+                              )
                               .toDouble(),
                           min: 0,
-                          max: _controller!.value.duration.inMilliseconds.toDouble(),
+                          max: _controller!.value.duration.inMilliseconds
+                              .toDouble(),
                           activeColor: Colors.white,
                           inactiveColor: Colors.white24,
-                          onChanged: (v) => _controller!.seekTo(Duration(milliseconds: v.toInt())),
+                          onChanged: (v) => _controller!.seekTo(
+                            Duration(milliseconds: v.toInt()),
+                          ),
                         ),
                       )
                     else
@@ -1898,25 +1939,56 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
               width: size.width,
               height: size.height,
               onShow: () {
-                unawaited(MobileApi.instance.reportAdEvent(event: 'show', adType: 'draw', scene: 'drama_feed'));
+                unawaited(
+                  MobileApi.instance.reportAdEvent(
+                    event: 'show',
+                    adType: 'draw',
+                    scene: 'drama_feed',
+                  ),
+                );
               },
               onClick: () {
-                unawaited(MobileApi.instance.reportAdEvent(event: 'click', adType: 'draw', scene: 'drama_feed'));
+                unawaited(
+                  MobileApi.instance.reportAdEvent(
+                    event: 'click',
+                    adType: 'draw',
+                    scene: 'drama_feed',
+                  ),
+                );
               },
               onClose: () {
-                unawaited(MobileApi.instance.reportAdEvent(event: 'close', adType: 'draw', scene: 'drama_feed'));
+                unawaited(
+                  MobileApi.instance.reportAdEvent(
+                    event: 'close',
+                    adType: 'draw',
+                    scene: 'drama_feed',
+                  ),
+                );
                 if (!mounted || _closed) return;
                 widget.onUnlock();
                 _close();
               },
               onError: (msg) {
-                unawaited(MobileApi.instance.reportAdEvent(event: 'error', adType: 'draw', scene: 'drama_feed', error: msg));
+                unawaited(
+                  MobileApi.instance.reportAdEvent(
+                    event: 'error',
+                    adType: 'draw',
+                    scene: 'drama_feed',
+                    error: msg,
+                  ),
+                );
                 if (!mounted || _closed) return;
                 widget.onUnlock();
                 _close();
               },
               onFallback: () {
-                unawaited(MobileApi.instance.reportAdEvent(event: 'fallback', adType: 'draw', scene: 'drama_feed'));
+                unawaited(
+                  MobileApi.instance.reportAdEvent(
+                    event: 'fallback',
+                    adType: 'draw',
+                    scene: 'drama_feed',
+                  ),
+                );
                 if (!mounted || _closed) return;
                 widget.onUnlock();
                 _close();
@@ -1928,8 +2000,14 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
             left: 12,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(6)),
-              child: const Text('广告', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              decoration: BoxDecoration(
+                color: Colors.black45,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Text(
+                '广告',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
             ),
           ),
           Positioned(
@@ -1938,15 +2016,24 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
             child: GestureDetector(
               onTap: _unlocked ? _close : null,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black54,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: Colors.white24),
                 ),
                 child: Text(
-                  _secondsLeft > 0 ? '广告 ${_secondsLeft}s${_unlocked ? ' | 跳过' : ''}' : '继续',
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                  _secondsLeft > 0
+                      ? '广告 ${_secondsLeft}s${_unlocked ? ' | 跳过' : ''}'
+                      : '继续',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -1968,9 +2055,18 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
                   GestureDetector(
                     onTap: _close,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(20)),
-                      child: const Text('继续观看', style: TextStyle(color: Colors.white, fontSize: 13)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        '继续观看',
+                        style: TextStyle(color: Colors.white, fontSize: 13),
+                      ),
                     ),
                   ),
                 ],

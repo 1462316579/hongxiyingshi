@@ -644,13 +644,22 @@ class MobileApi {
     return asInt(asMap(data)['favorite_id']);
   }
 
-  Future<HistoryItem?> fetchHistoryItem({required int vodId, int? mid, int? episodeIndex}) async {
-    final data = await fetchHistory(mid: mid ?? AppConfig.videoMid, page: 1, limit: 50);
+  Future<HistoryItem?> fetchHistoryItem({
+    required int vodId,
+    int? mid,
+    int? episodeIndex,
+  }) async {
+    final data = await fetchHistory(
+      mid: mid ?? AppConfig.videoMid,
+      page: 1,
+      limit: 50,
+    );
     for (final item in data.items) {
       if (item.vodId != vodId) continue;
       // episodeIndex 为 null 时返回该作品的第一条记录；
       // 指定章节时才返回匹配的章节记录，否则返回 null（避免误用其他章节的进度）。
-      if (episodeIndex == null || item.episodeIndex == episodeIndex) return item;
+      if (episodeIndex == null || item.episodeIndex == episodeIndex)
+        return item;
     }
     return null;
   }
@@ -688,7 +697,8 @@ class MobileApi {
     String playSource = '',
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final reqId = '${vodId}_${mid}_${episodeIndex}_${progress}_${duration}_$now';
+    final reqId =
+        '${vodId}_${mid}_${episodeIndex}_${progress}_${duration}_$now';
     await _client.post(
       '/v1/user/history',
       data: {

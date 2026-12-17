@@ -4,6 +4,7 @@ import 'package:castscreen/castscreen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/api/mobile_api.dart';
@@ -196,7 +197,11 @@ class _PlayerPageState extends State<DramaPlayerPage> {
 
       final controller = VlcVideoController();
       try {
-        await controller.initialize(url: resolvedUrl, headers: headers, play: true);
+        await controller.initialize(
+          url: resolvedUrl,
+          headers: headers,
+          play: true,
+        );
       } catch (_) {
         await controller.disposeSafely();
         rethrow;
@@ -1279,20 +1284,36 @@ class _PlayerPageState extends State<DramaPlayerPage> {
         : controller.value.aspectRatio;
     switch (_aspectMode) {
       case PlayerAspectMode.auto:
-        return controller.buildView(fit: BoxFit.contain, aspectRatio: rawAspect);
+        return controller.buildView(
+          fit: BoxFit.contain,
+          aspectRatio: rawAspect,
+        );
       case PlayerAspectMode.fill:
-        return SizedBox.expand(child: controller.buildView(fit: BoxFit.fill, aspectRatio: rawAspect));
+        return SizedBox.expand(
+          child: controller.buildView(fit: BoxFit.fill, aspectRatio: rawAspect),
+        );
       case PlayerAspectMode.cover:
-        return SizedBox.expand(child: controller.buildView(fit: BoxFit.cover, aspectRatio: rawAspect));
+        return SizedBox.expand(
+          child: controller.buildView(
+            fit: BoxFit.cover,
+            aspectRatio: rawAspect,
+          ),
+        );
       case PlayerAspectMode.ratio169:
         return AspectRatio(
           aspectRatio: 16 / 9,
-          child: controller.buildView(fit: BoxFit.cover, aspectRatio: rawAspect),
+          child: controller.buildView(
+            fit: BoxFit.cover,
+            aspectRatio: rawAspect,
+          ),
         );
       case PlayerAspectMode.ratio43:
         return AspectRatio(
           aspectRatio: 4 / 3,
-          child: controller.buildView(fit: BoxFit.cover, aspectRatio: rawAspect),
+          child: controller.buildView(
+            fit: BoxFit.cover,
+            aspectRatio: rawAspect,
+          ),
         );
     }
   }

@@ -442,8 +442,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     });
     try {
       final suppliedPlayUrl = (directPlayUrl ?? widget.playUrl ?? '').trim();
-      String? playUrl = suppliedPlayUrl.isNotEmpty &&
-              (suppliedPlayUrl.startsWith('http://') || suppliedPlayUrl.startsWith('https://'))
+      String? playUrl =
+          suppliedPlayUrl.isNotEmpty &&
+              (suppliedPlayUrl.startsWith('http://') ||
+                  suppliedPlayUrl.startsWith('https://'))
           ? suppliedPlayUrl
           : null;
       final headers = <String, String>{
@@ -473,6 +475,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           final s = (v ?? '').trim();
           return s.startsWith('http://') || s.startsWith('https://');
         }
+
         if (!looksLikeUrl(resolved)) {
           final lower = raw.toLowerCase();
           final needsParse =
@@ -518,7 +521,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
 
       final urlToPlay = (playUrl ?? '').trim();
       if (urlToPlay.isEmpty) throw Exception('该房间未绑定影片，无法播放');
-      if (!(urlToPlay.startsWith('http://') || urlToPlay.startsWith('https://'))) {
+      if (!(urlToPlay.startsWith('http://') ||
+          urlToPlay.startsWith('https://'))) {
         throw Exception('invalid play url');
       }
       if (!mounted || _disposed) return;
@@ -545,7 +549,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         appLog('[WatchRoom] direct play failed: $e');
         // 直链可能过期/请求头不匹配，回退重新解析；同 URL 也再试一次（可能是临时状态）
         final fallback = await resolveFromSource();
-        final retryUrl = (fallback != null && fallback.trim().isNotEmpty) ? fallback.trim() : urlToPlay;
+        final retryUrl = (fallback != null && fallback.trim().isNotEmpty)
+            ? fallback.trim()
+            : urlToPlay;
         try {
           c = await openController(retryUrl);
         } catch (e2) {

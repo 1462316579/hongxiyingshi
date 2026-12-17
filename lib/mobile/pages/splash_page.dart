@@ -43,20 +43,28 @@ class _SplashPageState extends State<SplashPage> {
   Future<void> _boot() async {
     // 先快速拉取广告配置（开屏决策依赖它），避免长时间黑屏。
     try {
-      await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 2));
+      await AdsManager.instance.loadConfig().timeout(
+        const Duration(seconds: 2),
+      );
     } catch (_) {}
     if (!AdsConfig.loaded) {
       try {
-        await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 2));
+        await AdsManager.instance.loadConfig().timeout(
+          const Duration(seconds: 2),
+        );
       } catch (_) {}
     }
 
     if (!mounted || _navigated) return;
 
-    final hasSdkSplashConfig = AdsConfig.adSplashEnabled &&
-        ((AdsConfig.yfEnabled && AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty) ||
-            (AdsConfig.pangleEnabled && AdsConfig.slot(AdsConfig.pangleSplashId).isNotEmpty) ||
-            (AdsConfig.adMillEnabled && AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty));
+    final hasSdkSplashConfig =
+        AdsConfig.adSplashEnabled &&
+        ((AdsConfig.yfEnabled &&
+                AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty) ||
+            (AdsConfig.pangleEnabled &&
+                AdsConfig.slot(AdsConfig.pangleSplashId).isNotEmpty) ||
+            (AdsConfig.adMillEnabled &&
+                AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty));
 
     // 1) SDK 开屏广告（ad_splash_status + SDK splash_id）
     // 仅在 SDK 开屏已配置时才等待 SDK 初始化；否则不要阻塞启动。
@@ -81,7 +89,8 @@ class _SplashPageState extends State<SplashPage> {
           AdsConfig.adSplashEnabled &&
           AdsConfig.adMillEnabled &&
           AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty &&
-          (AdsManager.instance.adMillInitialized || AdsManager.instance.huijingInitialized);
+          (AdsManager.instance.adMillInitialized ||
+              AdsManager.instance.huijingInitialized);
 
       if (canShowYfSplash || canShowPangleSplash || canShowAdMillSplash) {
         appLog(
@@ -177,7 +186,8 @@ class _SplashPageState extends State<SplashPage> {
     final adsMgr = AdsManager.instance;
     var customAds = adsMgr.customAdvertsForPosition(6, dark: dark);
     // 兼容后台只配置了单一主题的启动页广告
-    if (customAds.isEmpty) customAds = adsMgr.customAdvertsForPosition(6, dark: !dark);
+    if (customAds.isEmpty)
+      customAds = adsMgr.customAdvertsForPosition(6, dark: !dark);
     if (customAds.isEmpty) {
       customAds = <CustomAdvert>[
         ...adsMgr.customAdvertsForPosition(6, dark: false),
@@ -190,7 +200,10 @@ class _SplashPageState extends State<SplashPage> {
       final imgUrl = MobileApi.instance.imageUrl(ad.content);
       if (imgUrl.isEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-        return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+        return const Scaffold(
+          backgroundColor: Colors.black,
+          body: SizedBox.shrink(),
+        );
       }
       return Scaffold(
         backgroundColor: Colors.black,
@@ -205,7 +218,9 @@ class _SplashPageState extends State<SplashPage> {
                   fit: BoxFit.cover,
                   alignment: Alignment.center,
                   errorWidget: (_, _, _) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _goNext(),
+                    );
                     return const SizedBox.shrink();
                   },
                 ),
@@ -217,12 +232,18 @@ class _SplashPageState extends State<SplashPage> {
               child: GestureDetector(
                 onTap: _goNext,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black45,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Text('跳过', style: TextStyle(color: Colors.white, fontSize: 13)),
+                  child: const Text(
+                    '跳过',
+                    style: TextStyle(color: Colors.white, fontSize: 13),
+                  ),
                 ),
               ),
             ),
@@ -231,7 +252,10 @@ class _SplashPageState extends State<SplashPage> {
       );
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-    return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+    return const Scaffold(
+      backgroundColor: Colors.black,
+      body: SizedBox.shrink(),
+    );
   }
 
   @override
@@ -263,7 +287,8 @@ class _SplashPageState extends State<SplashPage> {
           },
         ),
       );
-      final isEmptyAd = ad is SizedBox &&
+      final isEmptyAd =
+          ad is SizedBox &&
           (ad.width == 0.0 && ad.height == 0.0) &&
           ad.child == null;
       if (isEmptyAd) {
@@ -271,7 +296,10 @@ class _SplashPageState extends State<SplashPage> {
           return _buildCustomSplash();
         }
         WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-        return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+        return const Scaffold(
+          backgroundColor: Colors.black,
+          body: SizedBox.shrink(),
+        );
       }
       return Scaffold(
         backgroundColor: Colors.black,

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
 import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/download_service.dart';
@@ -330,18 +331,23 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AspectRatio(
-                    aspectRatio: value.aspectRatio == 0 ? 16 / 9 : value.aspectRatio,
+                    aspectRatio: value.aspectRatio == 0
+                        ? 16 / 9
+                        : value.aspectRatio,
                     child: _controller.buildView(),
                   ),
                   if (dur > 0)
                     Slider(
                       value: pos.toDouble(),
                       max: dur.toDouble(),
-                      onChanged: (v) => _controller.seekTo(Duration(milliseconds: v.toInt())),
+                      onChanged: (v) =>
+                          _controller.seekTo(Duration(milliseconds: v.toInt())),
                     ),
                   IconButton(
                     icon: Icon(
-                      value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                      value.isPlaying
+                          ? Icons.pause_circle_filled
+                          : Icons.play_circle_filled,
                       color: Colors.white,
                       size: 48,
                     ),

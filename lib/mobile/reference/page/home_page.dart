@@ -1,5 +1,6 @@
 import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/api/mobile_api.dart';
 
 import '../widgets/custom_ad_widget.dart';
@@ -572,11 +573,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       controller: _tabController,
       isScrollable: true,
       labelColor: Theme.of(context).colorScheme.onSurface,
-      unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-      labelStyle: const TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w700,
-      ),
+      unselectedLabelColor: Theme.of(context).colorScheme.onSurface
+          .withValues(alpha: 0.65),
+      labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       unselectedLabelStyle: const TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.normal,
@@ -648,9 +647,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           height: 200,
                           onBannerTap: _navigateToVideoDetail,
                           adWidgets: AdsManager.instance.hasBannerAd
-                              ? <Widget>[
-                                  AdsManager.instance.bannerAdWidget(),
-                                ]
+                              ? <Widget>[AdsManager.instance.bannerAdWidget()]
                               : const <Widget>[],
                         ),
                       ),
@@ -661,36 +658,48 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           for (int i = 1; i < _categories.length; i++) {
             if ((_categories[i]['type_pid'] ?? 0) != 0) continue;
             if ((_categories[i]['type_name'] ?? '').toString().contains('电影')) {
-              items.add(FadeInItem(
+              items.add(
+                FadeInItem(
+                  index: i + 1,
+                  child: ClassifyModule(
+                    title: '热播',
+                    typeId: -1,
+                    onItemTap: _navigateToVideoDetail,
+                    onMoreTap: () {
+                      _tabController?.animateTo(i);
+                    },
+                  ),
+                ),
+              );
+              items.add(AdsManager.instance.bannerAdWidget());
+            }
+            if (i % 2 == 1) {
+              items.add(
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: AdsManager.instance.nativeAdWidget(
+                    viewWidth: 360,
+                    viewHeight: 180,
+                  ),
+                ),
+              );
+            }
+            items.add(
+              FadeInItem(
                 index: i + 1,
                 child: ClassifyModule(
-                  title: '热播',
-                  typeId: -1,
+                  title: _categories[i]['type_name'],
+                  typeId: _categories[i]['type_id'],
                   onItemTap: _navigateToVideoDetail,
                   onMoreTap: () {
                     _tabController?.animateTo(i);
                   },
                 ),
-              ));
-              items.add(AdsManager.instance.bannerAdWidget());
-            }
-            if (i % 2 == 1) {
-              items.add(Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: AdsManager.instance.nativeAdWidget(viewWidth: 360, viewHeight: 180),
-              ));
-            }
-            items.add(FadeInItem(
-              index: i + 1,
-              child: ClassifyModule(
-                title: _categories[i]['type_name'],
-                typeId: _categories[i]['type_id'],
-                onItemTap: _navigateToVideoDetail,
-                onMoreTap: () {
-                  _tabController?.animateTo(i);
-                },
               ),
-            ));
+            );
             items.add(AdsManager.instance.bannerAdWidget());
           }
           items.add(const SizedBox(height: 20));

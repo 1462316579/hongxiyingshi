@@ -175,12 +175,18 @@ class Session extends ChangeNotifier {
         if (apiAvatar.isNotEmpty) avatar = apiAvatar;
       } catch (_) {}
     }
-    final resolvedAvatar = avatar.isNotEmpty ? _api.resolveServerUrl(avatar) : avatar;
+    final resolvedAvatar = avatar.isNotEmpty
+        ? _api.resolveServerUrl(avatar)
+        : avatar;
     _user = _user == null
-        ? fresh.copyWith(avatar: resolvedAvatar.isNotEmpty ? resolvedAvatar : avatar)
+        ? fresh.copyWith(
+            avatar: resolvedAvatar.isNotEmpty ? resolvedAvatar : avatar,
+          )
         : fresh.copyWith(
             nickname: fresh.nickname.isEmpty ? _user!.nickname : fresh.nickname,
-            avatar: resolvedAvatar.isNotEmpty ? resolvedAvatar : (avatar.isNotEmpty ? avatar : _user!.avatar),
+            avatar: resolvedAvatar.isNotEmpty
+                ? resolvedAvatar
+                : (avatar.isNotEmpty ? avatar : _user!.avatar),
           );
     await AppStorage.instance.setUserJson(jsonEncode(_user!.toJson()));
     notifyListeners();

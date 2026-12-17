@@ -53,13 +53,14 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
             ),
           ),
         // 3. 加载指示器（使用项目统一 loading.gif）
-        if ((_isPlayerInitializing || (_isLoading && (_currentPlayUrl.isNotEmpty || _videoDetail != null))) && !_isInPip)
+        if ((_isPlayerInitializing ||
+                (_isLoading &&
+                    (_currentPlayUrl.isNotEmpty || _videoDetail != null))) &&
+            !_isInPip)
           const Positioned.fill(
             child: ColoredBox(
               color: Color(0x1F000000),
-              child: Center(
-                child: AppLoadingGif(size: 56),
-              ),
+              child: Center(child: AppLoadingGif(size: 56)),
             ),
           ),
         // 4. 错误提示
@@ -366,7 +367,10 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
                 color: Colors.black26,
                 width: 180,
                 height: 120,
-                child: AdsManager.instance.nativeAdWidget(viewWidth: 180, viewHeight: 120),
+                child: AdsManager.instance.nativeAdWidget(
+                  viewWidth: 180,
+                  viewHeight: 120,
+                ),
               ),
             ),
           ),

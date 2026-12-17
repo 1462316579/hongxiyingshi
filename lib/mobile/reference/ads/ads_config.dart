@@ -165,13 +165,31 @@ class AdsConfig {
     );
     adWatchRewardPoints = i('ad_watch_reward_points', adWatchRewardPoints);
     adWatchRewardTimes = i('ad_watch_reward_times', adWatchRewardTimes);
-    adNovelChapterInterval = i('ad_novel_chapter_interval', adNovelChapterInterval);
-    adComicChapterInterval = i('ad_comic_chapter_interval', adComicChapterInterval);
-    adReadMinIntervalSeconds = i('ad_read_min_interval_seconds', adReadMinIntervalSeconds);
+    adNovelChapterInterval = i(
+      'ad_novel_chapter_interval',
+      adNovelChapterInterval,
+    );
+    adComicChapterInterval = i(
+      'ad_comic_chapter_interval',
+      adComicChapterInterval,
+    );
+    adReadMinIntervalSeconds = i(
+      'ad_read_min_interval_seconds',
+      adReadMinIntervalSeconds,
+    );
     adReadMaxPerSession = i('ad_read_max_per_session', adReadMaxPerSession);
-    adHomeFeedNativeInterval = i('ad_home_feed_native_interval', adHomeFeedNativeInterval);
-    adPlayerPauseAdEnabled = b('ad_player_pause_ad_status', adPlayerPauseAdEnabled);
-    adDetailDownloadRewardEnabled = b('ad_detail_download_reward_status', adDetailDownloadRewardEnabled);
+    adHomeFeedNativeInterval = i(
+      'ad_home_feed_native_interval',
+      adHomeFeedNativeInterval,
+    );
+    adPlayerPauseAdEnabled = b(
+      'ad_player_pause_ad_status',
+      adPlayerPauseAdEnabled,
+    );
+    adDetailDownloadRewardEnabled = b(
+      'ad_detail_download_reward_status',
+      adDetailDownloadRewardEnabled,
+    );
     // 安全下限：避免配置过低导致高频打扰
     if (adNovelChapterInterval < 1) adNovelChapterInterval = 1;
     if (adComicChapterInterval < 1) adComicChapterInterval = 1;

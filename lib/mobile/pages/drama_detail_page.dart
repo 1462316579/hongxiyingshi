@@ -65,10 +65,16 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
       // 本地无有效进度时回退服务端历史（可挽回被 0 覆盖前的记录）
       if (_currentPositionSeconds <= 0) {
         try {
-          final server = await _api.fetchHistoryItem(vodId: widget.vodId, mid: 13, episodeIndex: _activeIndex);
+          final server = await _api.fetchHistoryItem(
+            vodId: widget.vodId,
+            mid: 13,
+            episodeIndex: _activeIndex,
+          );
           if (!mounted) return;
           if (server != null && server.progress > 0) {
-            final newIndex = server.episodeIndex >= 0 ? server.episodeIndex : _activeIndex;
+            final newIndex = server.episodeIndex >= 0
+                ? server.episodeIndex
+                : _activeIndex;
             setState(() {
               _currentPositionSeconds = server.progress;
               _activeIndex = newIndex;
@@ -116,9 +122,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     var sourceIndex = widget.initialSourceIndex ?? 0;
     final wantedFrom = widget.initialPlayFrom ?? histFrom;
     if (wantedFrom != null) {
-      final byCode = detail.playSources.indexWhere(
-        (s) => s.code == wantedFrom,
-      );
+      final byCode = detail.playSources.indexWhere((s) => s.code == wantedFrom);
       if (byCode >= 0) sourceIndex = byCode;
     }
     if (detail.playSources.isEmpty)
@@ -132,7 +136,9 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
       0,
       episodes.isEmpty ? 0 : episodes.length - 1,
     );
-    final initialPos = widget.initialPositionSeconds > 0 ? widget.initialPositionSeconds : histPos;
+    final initialPos = widget.initialPositionSeconds > 0
+        ? widget.initialPositionSeconds
+        : histPos;
     setState(() {
       _detail = detail;
       _sourceIndex = sourceIndex;
@@ -376,7 +382,9 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
           onPageChanged: (i) {
             var pos = 0;
             for (final h in legacy_user.UserStore().watchHistory) {
-              if (h.mid == 13 && h.videoId == widget.vodId.toString() && h.episodeIndex == i) {
+              if (h.mid == 13 &&
+                  h.videoId == widget.vodId.toString() &&
+                  h.episodeIndex == i) {
                 pos = h.positionSeconds;
                 break;
               }
@@ -910,14 +918,21 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         _isPlaying = false;
         _userPaused = false;
       });
-      if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
-        try { await controller.play(); } catch (_) {}
+      if (mounted &&
+          generation == _playGeneration &&
+          widget.isActive &&
+          !_userPaused) {
+        try {
+          await controller.play();
+        } catch (_) {}
       }
       await controller.setPlaybackSpeed(_speed.currentSpeed);
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
         // play 前 seek 在部分内核无效，补一次，并多次重试兜底
-        try { await controller.play(); } catch (_) {}
+        try {
+          await controller.play();
+        } catch (_) {}
         await controller.seekTo(Duration(seconds: seekTo));
         unawaited(() async {
           for (final delayMs in const [400, 1200, 2500, 4500]) {
@@ -927,12 +942,18 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
             if (c == null || !c.value.isInitialized) return;
             final pos = c.value.position.inSeconds;
             if (pos >= (seekTo - 3)) {
-              debugPrint('[Resume][drama-detail:${widget.detail.item.id}] ok delay=${delayMs}ms target=${seekTo}s current=${pos}s');
+              debugPrint(
+                '[Resume][drama-detail:${widget.detail.item.id}] ok delay=${delayMs}ms target=${seekTo}s current=${pos}s',
+              );
               return;
             }
             if (pos < 10 || pos < (seekTo - 10)) {
-              debugPrint('[Resume][drama-detail:${widget.detail.item.id}] retry delay=${delayMs}ms target=${seekTo}s current=${pos}s');
-              try { await c.seekTo(Duration(seconds: seekTo)); } catch (_) {}
+              debugPrint(
+                '[Resume][drama-detail:${widget.detail.item.id}] retry delay=${delayMs}ms target=${seekTo}s current=${pos}s',
+              );
+              try {
+                await c.seekTo(Duration(seconds: seekTo));
+              } catch (_) {}
             }
           }
         }());
@@ -1059,7 +1080,9 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
           if (_controller != null && _controller!.value.isInitialized)
             Positioned.fill(
               child: _controller!.buildView(
-                fit: _controller!.value.aspectRatio >= 1 ? BoxFit.contain : BoxFit.cover,
+                fit: _controller!.value.aspectRatio >= 1
+                    ? BoxFit.contain
+                    : BoxFit.cover,
                 aspectRatio: _controller!.value.aspectRatio,
               ),
             )
@@ -1250,23 +1273,34 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    if (_controller != null && _controller!.value.duration.inMilliseconds > 0)
+                    if (_controller != null &&
+                        _controller!.value.duration.inMilliseconds > 0)
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
                           trackHeight: 2,
-                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 5,
+                          ),
+                          overlayShape: const RoundSliderOverlayShape(
+                            overlayRadius: 10,
+                          ),
                           padding: EdgeInsets.zero,
                         ),
                         child: Slider(
                           value: _controller!.value.position.inMilliseconds
-                              .clamp(0, _controller!.value.duration.inMilliseconds)
+                              .clamp(
+                                0,
+                                _controller!.value.duration.inMilliseconds,
+                              )
                               .toDouble(),
                           min: 0,
-                          max: _controller!.value.duration.inMilliseconds.toDouble(),
+                          max: _controller!.value.duration.inMilliseconds
+                              .toDouble(),
                           activeColor: Colors.white,
                           inactiveColor: Colors.white24,
-                          onChanged: (v) => _controller!.seekTo(Duration(milliseconds: v.toInt())),
+                          onChanged: (v) => _controller!.seekTo(
+                            Duration(milliseconds: v.toInt()),
+                          ),
                         ),
                       )
                     else

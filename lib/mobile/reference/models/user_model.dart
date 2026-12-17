@@ -267,10 +267,12 @@ class UserStore extends ChangeNotifier {
         }
       } catch (_) {}
     }
-    list.removeWhere((e) =>
-        e['vod_id'] == item['vod_id'] &&
-        e['mid'] == item['mid'] &&
-        e['episode_index'] == item['episode_index']);
+    list.removeWhere(
+      (e) =>
+          e['vod_id'] == item['vod_id'] &&
+          e['mid'] == item['mid'] &&
+          e['episode_index'] == item['episode_index'],
+    );
     list.add(item);
     if (list.length > 200) {
       list.removeRange(0, list.length - 200);
@@ -287,7 +289,10 @@ class UserStore extends ChangeNotifier {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is List) {
-        list = decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        list = decoded
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
     } catch (_) {
       return;
@@ -328,7 +333,10 @@ class UserStore extends ChangeNotifier {
         try {
           final client = http.Client();
           _historySseClient = client;
-          final req = http.Request('GET', Uri.parse('${MobileApi.instance.baseUrl}/v1/user/history/stream'));
+          final req = http.Request(
+            'GET',
+            Uri.parse('${MobileApi.instance.baseUrl}/v1/user/history/stream'),
+          );
           req.headers['Authorization'] = 'Bearer $token';
           req.headers['Accept'] = 'text/event-stream';
           final resp = await client.send(req);
@@ -336,7 +344,10 @@ class UserStore extends ChangeNotifier {
             await Future<void>.delayed(const Duration(seconds: 5));
             continue;
           }
-          await for (final line in resp.stream.transform(utf8.decoder).transform(const LineSplitter())) {
+          await for (final line
+              in resp.stream
+                  .transform(utf8.decoder)
+                  .transform(const LineSplitter())) {
             if (!_historySseRunning) break;
             if (line.startsWith('event: history')) {
               // next data line will trigger refresh
@@ -368,7 +379,11 @@ class UserStore extends ChangeNotifier {
       };
       var changed = false;
       for (final mid in mids) {
-        final page = await MobileApi.instance.fetchHistory(mid: mid, page: 1, limit: 50);
+        final page = await MobileApi.instance.fetchHistory(
+          mid: mid,
+          page: 1,
+          limit: 50,
+        );
         for (final h in page.items) {
           final local = WatchHistoryItem(
             mid: mid,
@@ -377,7 +392,9 @@ class UserStore extends ChangeNotifier {
             positionSeconds: h.progress,
             durationSeconds: h.duration,
             playFrom: h.playSource,
-            timestamp: DateTime.fromMillisecondsSinceEpoch((h.time > 0 ? h.time : 0) * 1000),
+            timestamp: DateTime.fromMillisecondsSinceEpoch(
+              (h.time > 0 ? h.time : 0) * 1000,
+            ),
             videoTitle: h.name,
             videoCover: h.pic,
           );
@@ -389,8 +406,10 @@ class UserStore extends ChangeNotifier {
             continue;
           }
           // 取更远进度；时间更新也接受
-          final takeServer = local.positionSeconds > prev.positionSeconds ||
-              (local.positionSeconds == prev.positionSeconds && local.timestamp.isAfter(prev.timestamp));
+          final takeServer =
+              local.positionSeconds > prev.positionSeconds ||
+              (local.positionSeconds == prev.positionSeconds &&
+                  local.timestamp.isAfter(prev.timestamp));
           if (takeServer) {
             merged[key] = local;
             changed = true;

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'models/vlc_video_controller.dart';
 
 import '../services/download_manager.dart';
@@ -42,115 +43,122 @@ class DownloadDetailPage extends StatelessWidget {
                   t.status == 'failed',
             )
             .toList();
-        final completed = allTasks.where((t) => t.status == 'completed').toList();
-        final moduleLabel = allTasks.isEmpty ? '下载' : allTasks.first.moduleLabel;
+        final completed = allTasks
+            .where((t) => t.status == 'completed')
+            .toList();
+        final moduleLabel = allTasks.isEmpty
+            ? '下载'
+            : allTasks.first.moduleLabel;
         return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF14122B)
-          : const Color(0xFFF6F7FB),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black87),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          '$moduleLabel管理',
-          style: const TextStyle(
-            color: Colors.black87,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.black54),
-            onPressed: () {
-              for (var t in List<DownloadTask>.from(allTasks)) {
-                DownloadManager().removeTask(t);
-              }
-              Navigator.of(context).pop();
-            },
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF14122B)
+              : const Color(0xFFF6F7FB),
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.black87),
+              onPressed: () => Navigator.of(context).pop(),
             ),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: CachedNetworkImage(
-                    imageUrl: vodPic,
-                    width: 72,
-                    height: 96,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) =>
-                        Container(color: Colors.grey[200]),
-                    errorWidget: (context, url, error) => Container(
-                      color: Colors.grey[200],
-                      child: const Icon(Icons.broken_image, size: 36),
-                    ),
-                  ),
+            title: Text(
+              '$moduleLabel管理',
+              style: const TextStyle(
+                color: Colors.black87,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            centerTitle: true,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.delete_outline, color: Colors.black54),
+                onPressed: () {
+                  for (var t in List<DownloadTask>.from(allTasks)) {
+                    DownloadManager().removeTask(t);
+                  }
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        vodName,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: CachedNetworkImage(
+                        imageUrl: vodPic,
+                        width: 72,
+                        height: 96,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) =>
+                            Container(color: Colors.grey[200]),
+                        errorWidget: (context, url, error) => Container(
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.broken_image, size: 36),
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '已完成 ${completed.length} · 下载中 ${downloading.length}',
-                        style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            vodName,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black87,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '已完成 ${completed.length} · 下载中 ${downloading.length}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (downloadingOnly) ...[
+                _sectionTitle('下载中'),
+                _taskCard(
+                  children: downloading.isEmpty
+                      ? [_emptyTip('暂无下载中的内容')]
+                      : downloading
+                            .map((task) => _buildDownloadingItem(context, task))
+                            .toList(),
+                ),
+              ] else ...[
+                _sectionTitle('已完成'),
+                _taskCard(
+                  children: completed.isEmpty
+                      ? [_emptyTip('暂无已完成的内容')]
+                      : completed
+                            .map((task) => _buildCompletedItem(context, task))
+                            .toList(),
                 ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: 12),
-          if (downloadingOnly) ...[
-            _sectionTitle('下载中'),
-            _taskCard(
-              children: downloading.isEmpty
-                  ? [_emptyTip('暂无下载中的内容')]
-                  : downloading
-                        .map((task) => _buildDownloadingItem(context, task))
-                        .toList(),
-            ),
-          ] else ...[
-            _sectionTitle('已完成'),
-            _taskCard(
-              children: completed.isEmpty
-                  ? [_emptyTip('暂无已完成的内容')]
-                  : completed
-                        .map((task) => _buildCompletedItem(context, task))
-                        .toList(),
-            ),
-          ],
-        ],
-      ),
-    );
+        );
       },
     );
   }
@@ -386,12 +394,13 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
     _controller
         .initialize(url: Uri.file(widget.path).toString(), play: true)
         .then((_) {
-      if (!mounted) return;
-      setState(() => _ready = true);
-    }).catchError((_) {
-      if (!mounted) return;
-      setState(() => _error = '播放失败');
-    });
+          if (!mounted) return;
+          setState(() => _ready = true);
+        })
+        .catchError((_) {
+          if (!mounted) return;
+          setState(() => _error = '播放失败');
+        });
   }
 
   @override
@@ -430,11 +439,11 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
               child: _error != null
                   ? const Text('播放失败', style: TextStyle(color: Colors.white70))
                   : !_ready
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : AspectRatio(
-                          aspectRatio: v.aspectRatio == 0 ? 16 / 9 : v.aspectRatio,
-                          child: _controller.buildView(),
-                        ),
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : AspectRatio(
+                      aspectRatio: v.aspectRatio == 0 ? 16 / 9 : v.aspectRatio,
+                      child: _controller.buildView(),
+                    ),
             ),
             if (_showControls)
               Positioned(
@@ -451,7 +460,10 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
                       Expanded(
                         child: Text(
                           widget.title,
-                          style: const TextStyle(color: Colors.white, fontSize: 16),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -472,23 +484,49 @@ class _LocalVideoPageState extends State<_LocalVideoPage> {
                     children: [
                       if (dur.inMilliseconds > 0)
                         Slider(
-                          value: pos.inMilliseconds.clamp(0, dur.inMilliseconds).toDouble(),
+                          value: pos.inMilliseconds
+                              .clamp(0, dur.inMilliseconds)
+                              .toDouble(),
                           max: dur.inMilliseconds.toDouble(),
-                          onChanged: (x) => _controller.seekTo(Duration(milliseconds: x.toInt())),
+                          onChanged: (x) => _controller.seekTo(
+                            Duration(milliseconds: x.toInt()),
+                          ),
                         ),
                       Row(
                         children: [
                           IconButton(
                             icon: Icon(
-                              v.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                              v.isPlaying
+                                  ? Icons.pause_circle_filled
+                                  : Icons.play_circle_filled,
                               color: Colors.white,
                               size: 42,
                             ),
-                            onPressed: () => v.isPlaying ? _controller.pause() : _controller.play(),
+                            onPressed: () => v.isPlaying
+                                ? _controller.pause()
+                                : _controller.play(),
                           ),
-                          Text(_fmt(pos), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                          const Text(' / ', style: TextStyle(color: Colors.white38, fontSize: 12)),
-                          Text(_fmt(dur), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                          Text(
+                            _fmt(pos),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const Text(
+                            ' / ',
+                            style: TextStyle(
+                              color: Colors.white38,
+                              fontSize: 12,
+                            ),
+                          ),
+                          Text(
+                            _fmt(dur),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                     ],

@@ -16,7 +16,9 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
+
 import 'dart:io';
+
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
 import 'package:idsfun/mobile/reference/services/media_control_service.dart';
 import 'package:idsfun/mobile/core/api/mobile_api.dart';
@@ -443,7 +445,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (history != null) {
         _initEpisodeIndex = history.episodeIndex;
         _initPlayFrom = history.playFrom;
-        _initPositionSeconds = history.positionSeconds > 0 ? history.positionSeconds : null;
+        _initPositionSeconds = history.positionSeconds > 0
+            ? history.positionSeconds
+            : null;
       } else {
         _initEpisodeIndex = null;
         _initPlayFrom = null;
@@ -452,7 +456,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     } else {
       _initEpisodeIndex = widget.initialEpisodeIndex;
       _initPlayFrom = widget.initialPlayFrom;
-      _initPositionSeconds = (widget.initialPositionSeconds != null && widget.initialPositionSeconds! > 0)
+      _initPositionSeconds =
+          (widget.initialPositionSeconds != null &&
+              widget.initialPositionSeconds! > 0)
           ? widget.initialPositionSeconds
           : null;
       // 传入参数无进度时，回退本地历史（避免旧的 0 秒记录导致从头播）
@@ -467,8 +473,12 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       }
     }
-    _pageController = PageController(initialPage: _currentTab == '简介' ? 0 : (_currentTab == '评论' ? 1 : 2));
-    _tabIndicatorPosition = _currentTab == '简介' ? 0.0 : (_currentTab == '评论' ? 1.0 : 2.0);
+    _pageController = PageController(
+      initialPage: _currentTab == '简介' ? 0 : (_currentTab == '评论' ? 1 : 2),
+    );
+    _tabIndicatorPosition = _currentTab == '简介'
+        ? 0.0
+        : (_currentTab == '评论' ? 1.0 : 2.0);
     _pageController.addListener(() {
       if (!mounted) return;
       final pos = _pageController.page;
@@ -621,7 +631,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (_settingVolume) return;
       final v = volume.clamp(0.0, 1.0).toDouble();
       try {
-        _videoPlayerController?.setVolume((v * 100).clamp(0.0, 100.0).toDouble());
+        _videoPlayerController?.setVolume(
+          (v * 100).clamp(0.0, 100.0).toDouble(),
+        );
       } catch (_) {}
       if (!mounted) return;
       setState(() {
@@ -791,7 +803,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                   if (mounted && _preResolvedNextIndex == nextIndex) {
                     final u = (result['url'] ?? '').toString().trim();
                     _preResolvedNextUrl = u.isEmpty ? null : u;
-                    _preResolvedNextRawUrl = (result['rawUrl'] ?? nextRawUrl).toString();
+                    _preResolvedNextRawUrl = (result['rawUrl'] ?? nextRawUrl)
+                        .toString();
                     final parsedHeaders = result['headers'];
                     if (parsedHeaders is Map<String, String>) {
                       _preResolvedNextHeaders = parsedHeaders;
@@ -931,7 +944,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             _videoPlayerController!.value.position.inSeconds;
         // 避免进入页面后先保存 0 秒覆盖历史进度（旧记录恢复前不写0）
         final pendingRestore = (_initPositionSeconds ?? 0) > 1;
-        if (positionSeconds <= 1 && pendingRestore && !_initialHistorySeekDone) {
+        if (positionSeconds <= 1 &&
+            pendingRestore &&
+            !_initialHistorySeekDone) {
           return;
         }
         final String playFrom =
@@ -993,7 +1008,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             // 若 initState 时历史未加载完成，这里补齐历史定位
             if (widget.initialEpisodeIndex == null &&
                 widget.initialPlayFrom == null &&
-                (widget.initialPositionSeconds == null || widget.initialPositionSeconds == 0) &&
+                (widget.initialPositionSeconds == null ||
+                    widget.initialPositionSeconds == 0) &&
                 _initEpisodeIndex == null &&
                 _initPlayFrom == null &&
                 _initPositionSeconds == null) {
@@ -1004,17 +1020,25 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                 final history = list.first;
                 _initEpisodeIndex ??= history.episodeIndex;
                 _initPlayFrom ??= history.playFrom;
-                _initPositionSeconds ??= history.positionSeconds > 0 ? history.positionSeconds : null;
+                _initPositionSeconds ??= history.positionSeconds > 0
+                    ? history.positionSeconds
+                    : null;
               }
             }
             // 本地无有效进度时回退服务端历史（可挽回被 0 覆盖前的服务端记录）
             if (_initPositionSeconds == null || _initPositionSeconds == 0) {
               try {
-                final server = await MobileApi.instance.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
+                final server = await MobileApi.instance.fetchHistoryItem(
+                  vodId: widget.vodId,
+                  mid: widget.mid,
+                );
                 if (server != null) {
                   _initEpisodeIndex ??= server.episodeIndex;
-                  _initPlayFrom ??= (server.playSource.isNotEmpty ? server.playSource : null);
-                  if ((server.progress ?? 0) > 0) _initPositionSeconds = server.progress;
+                  _initPlayFrom ??= (server.playSource.isNotEmpty
+                      ? server.playSource
+                      : null);
+                  if ((server.progress ?? 0) > 0)
+                    _initPositionSeconds = server.progress;
                 }
               } catch (_) {}
             }
@@ -1119,14 +1143,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
     // 兜底：新 API 返回 play_list / player_list（结构化 episodes）
     if (_playFromList.isEmpty || _playUrlsList.isEmpty) {
-      final dynamic playListRaw = _videoDetail!['play_list'] ?? _videoDetail!['player_list'];
+      final dynamic playListRaw =
+          _videoDetail!['play_list'] ?? _videoDetail!['player_list'];
       if (playListRaw is List) {
         final froms = <String>[];
         final lists = <List<Map<String, String>>>[];
         for (final item in playListRaw) {
           if (item is! Map) continue;
           final map = Map<String, dynamic>.from(item);
-          final name = (map['show'] ?? map['source'] ?? map['player'] ?? '线路').toString();
+          final name = (map['show'] ?? map['source'] ?? map['player'] ?? '线路')
+              .toString();
           final epsRaw = map['episodes'];
           final eps = <Map<String, String>>[];
           if (epsRaw is List) {
@@ -1134,9 +1160,15 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               if (ep is! Map) continue;
               final em = Map<String, dynamic>.from(ep);
               final epName = (em['name'] ?? em['title'] ?? '').toString();
-              final epUrl = (em['url'] ?? '').toString().replaceAll(r'\/', '/').trim();
+              final epUrl = (em['url'] ?? '')
+                  .toString()
+                  .replaceAll(r'\/', '/')
+                  .trim();
               if (epUrl.isEmpty) continue;
-              eps.add({'name': epName.isEmpty ? '第${eps.length + 1}集' : epName, 'url': epUrl});
+              eps.add({
+                'name': epName.isEmpty ? '第${eps.length + 1}集' : epName,
+                'url': epUrl,
+              });
             }
           }
           if (eps.isEmpty) continue;
@@ -1157,12 +1189,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   /// 解析player_list
   void _parsePlayerList() {
     _playerMap.clear();
-    final playerList = _videoDetail?['player_list'] ?? _videoDetail?['play_list'];
+    final playerList =
+        _videoDetail?['player_list'] ?? _videoDetail?['play_list'];
     if (playerList is List) {
       for (var item in playerList) {
         if (item is Map) {
           final map = Map<String, dynamic>.from(item);
-          final key = (map['player'] ?? map['source'] ?? map['show'] ?? '').toString();
+          final key = (map['player'] ?? map['source'] ?? map['show'] ?? '')
+              .toString();
           if (key.isNotEmpty) {
             _playerMap[key] = map;
           }
@@ -1185,7 +1219,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final path = url.split('?').first.split('#').first.toLowerCase();
     return _mediaFileExtensions.any(path.endsWith);
   }
-
 
   /// 根据 player_list 解析播放地址。
   ///
@@ -1224,7 +1257,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         mid: widget.mid,
       );
       final candidate = resolved.url.trim();
-      if (candidate.isNotEmpty && isValidPlayUrl(candidate) && !resolved.sniff) {
+      if (candidate.isNotEmpty &&
+          isValidPlayUrl(candidate) &&
+          !resolved.sniff) {
         final mergedHeaders = <String, String>{...headers, ...resolved.headers};
         return {
           'url': candidate,
@@ -1340,7 +1375,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           url,
           rawUrl: _currentRawUrl,
           headers: _currentHeaders,
-          customSeekSeconds: _videoPlayerController?.value.position.inSeconds ?? 0,
+          customSeekSeconds:
+              _videoPlayerController?.value.position.inSeconds ?? 0,
           autoPlay: true,
         );
       } catch (e) {
@@ -1391,7 +1427,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     children: List.generate(_playFromList.length, (i) {
                       final selected = i == _currentPlayFromIndex;
                       final name = _playFromList[i].toString();
-                      final count = (i < _playUrlsList.length) ? _playUrlsList[i].length : 0;
+                      final count = (i < _playUrlsList.length)
+                          ? _playUrlsList[i].length
+                          : 0;
                       return InkWell(
                         borderRadius: BorderRadius.circular(10),
                         onTap: () {
@@ -1400,14 +1438,23 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                         },
                         child: Container(
                           constraints: const BoxConstraints(minWidth: 84),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
                           decoration: BoxDecoration(
                             color: selected
-                                ? (isDark ? const Color(0xFF2B4E76) : const Color(0xFFEAF2FF))
-                                : (isDark ? const Color(0xFF2A2F3A) : const Color(0xFFF5F6F8)),
+                                ? (isDark
+                                      ? const Color(0xFF2B4E76)
+                                      : const Color(0xFFEAF2FF))
+                                : (isDark
+                                      ? const Color(0xFF2A2F3A)
+                                      : const Color(0xFFF5F6F8)),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: selected ? const Color(0xFF2F7BFF) : Colors.transparent,
+                              color: selected
+                                  ? const Color(0xFF2F7BFF)
+                                  : Colors.transparent,
                             ),
                           ),
                           child: Column(
@@ -1421,7 +1468,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   fontWeight: FontWeight.w600,
                                   color: selected
                                       ? const Color(0xFF2F7BFF)
-                                      : (isDark ? Colors.white : const Color(0xFF333333)),
+                                      : (isDark
+                                            ? Colors.white
+                                            : const Color(0xFF333333)),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -1431,7 +1480,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   fontSize: 12,
                                   color: selected
                                       ? const Color(0xFF5A93FF)
-                                      : (isDark ? Colors.white70 : const Color(0xFF888888)),
+                                      : (isDark
+                                            ? Colors.white70
+                                            : const Color(0xFF888888)),
                                 ),
                               ),
                             ],
@@ -1473,7 +1524,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (realUrl.isEmpty) {
         throw Exception((result['error'] ?? '播放地址解析失败').toString());
       }
-      final headers = (result['headers'] as Map<String, String>?) ?? const <String, String>{};
+      final headers =
+          (result['headers'] as Map<String, String>?) ??
+          const <String, String>{};
       await _initializePlayer(
         realUrl,
         rawUrl: (result['rawUrl'] ?? rawUrl).toString(),
@@ -1543,7 +1596,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (realUrl.isEmpty) {
         throw Exception((result['error'] ?? '播放地址解析失败').toString());
       }
-      final headers = (result['headers'] as Map<String, String>?) ?? const <String, String>{};
+      final headers =
+          (result['headers'] as Map<String, String>?) ??
+          const <String, String>{};
       await _initializePlayer(
         realUrl,
         rawUrl: (result['rawUrl'] ?? rawUrl).toString(),
@@ -1651,14 +1706,26 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         int? ts = _initPositionSeconds;
         if ((ts ?? 0) <= 0) {
           final list = UserStore().watchHistory
-              .where((item) => item.videoId == (widget.vodId.toString()) && (episodeIndex != null ? item.episodeIndex == episodeIndex : true))
+              .where(
+                (item) =>
+                    item.videoId == (widget.vodId.toString()) &&
+                    (episodeIndex != null
+                        ? item.episodeIndex == episodeIndex
+                        : true),
+              )
               .toList();
-          if (list.isNotEmpty && list.first.positionSeconds > 0) ts = list.first.positionSeconds;
+          if (list.isNotEmpty && list.first.positionSeconds > 0)
+            ts = list.first.positionSeconds;
         }
         if ((ts ?? 0) <= 0) {
           try {
-            final server = await MobileApi.instance.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
-            if (server != null && server.progress > 0 && (episodeIndex == null || server.episodeIndex == episodeIndex)) {
+            final server = await MobileApi.instance.fetchHistoryItem(
+              vodId: widget.vodId,
+              mid: widget.mid,
+            );
+            if (server != null &&
+                server.progress > 0 &&
+                (episodeIndex == null || server.episodeIndex == episodeIndex)) {
               ts = server.progress;
             }
           } catch (_) {}
@@ -1762,7 +1829,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       }
       // 播放器音量与手机当前音量保持一致
       try {
-        await selectedController.setVolume((_volumeValue * 100).clamp(0.0, 100.0).toDouble());
+        await selectedController.setVolume(
+          (_volumeValue * 100).clamp(0.0, 100.0).toDouble(),
+        );
       } catch (_) {}
       // 记录实际播放成功的地址/请求头，供一起看/投屏/重试复用，避免复用失败候选。
       if (selectedUrl != null && selectedUrl.isNotEmpty) {
@@ -1849,7 +1918,10 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         // 本地无有效进度时回退服务端历史
         if ((targetSeconds ?? 0) <= 0) {
           try {
-            final server = await MobileApi.instance.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
+            final server = await MobileApi.instance.fetchHistoryItem(
+              vodId: widget.vodId,
+              mid: widget.mid,
+            );
             if (server != null && (server.progress) > 0) {
               // 仅当当前集匹配或未指定集时使用服务端进度
               if (episodeIndex == null || server.episodeIndex == episodeIndex) {
@@ -1886,7 +1958,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         try {
           final target = Duration(seconds: targetSeconds!);
           await c.seekTo(target);
-          appLog('[Resume][video:${widget.vodId}] seek $reason target=${targetSeconds}s');
+          appLog(
+            '[Resume][video:${widget.vodId}] seek $reason target=${targetSeconds}s',
+          );
         } catch (e) {
           appLog('[Resume][video:${widget.vodId}] seek failed $reason: $e');
         }
@@ -1896,7 +1970,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       if (autoPlay) {
         await _videoPlayerController?.play();
         if (!isDesktopPlatform) {
-          try { WakelockPlus.enable(); } catch (_) {}
+          try {
+            WakelockPlus.enable();
+          } catch (_) {}
         }
         // 部分内核在 play 前 seek 无效，播放后补 seek；并多次重试兜底（旧版本仅简单 seek 一次）
         await applyResumeSeek(reason: 'after-play');
@@ -1910,12 +1986,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               if (c == null || !c.value.isInitialized) return;
               final pos = c.value.position.inSeconds;
               if (pos >= (resumeTarget - 3)) {
-                appLog('[Resume][video:${widget.vodId}] ok delay=${delayMs}ms target=${resumeTarget}s current=${pos}s');
+                appLog(
+                  '[Resume][video:${widget.vodId}] ok delay=${delayMs}ms target=${resumeTarget}s current=${pos}s',
+                );
                 return;
               }
               // 仍在开头/明显偏离目标时重试 seek
               if (pos < 10 || pos < (resumeTarget - 10)) {
-                appLog('[Resume][video:${widget.vodId}] retry delay=${delayMs}ms target=${resumeTarget}s current=${pos}s');
+                appLog(
+                  '[Resume][video:${widget.vodId}] retry delay=${delayMs}ms target=${resumeTarget}s current=${pos}s',
+                );
                 try {
                   await c.seekTo(Duration(seconds: resumeTarget));
                 } catch (_) {}
@@ -2090,8 +2170,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             // 尝试解析URL
             final result = await _resolvePlayUrl(url, _playFromList[index]);
             final realUrl = (result['url'] ?? '').toString().trim();
-            if (realUrl.isEmpty) throw Exception((result['error'] ?? '播放地址解析失败').toString());
-            final headers = (result['headers'] as Map<String, String>?) ?? const <String, String>{};
+            if (realUrl.isEmpty)
+              throw Exception((result['error'] ?? '播放地址解析失败').toString());
+            final headers =
+                (result['headers'] as Map<String, String>?) ??
+                const <String, String>{};
             await _initializePlayer(
               realUrl,
               rawUrl: (result['rawUrl'] ?? url).toString(),
@@ -2204,7 +2287,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           if (realUrl.isEmpty) {
             throw Exception((result['error'] ?? '播放地址解析失败').toString());
           }
-          final headers = (result['headers'] as Map<String, String>?) ?? const <String, String>{};
+          final headers =
+              (result['headers'] as Map<String, String>?) ??
+              const <String, String>{};
           if (token != _switchEpisodeToken || !mounted) return;
           int? seekSeconds;
           final list = UserStore().watchHistory
@@ -3194,14 +3279,20 @@ class _VideoDetailPageState extends State<VideoDetailPage>
 
   Future<void> _shareVideo() async {
     final title = (_videoDetail?['vod_name'] ?? '视频分享').toString();
-    final pic = MobileApi.instance.imageUrl((_videoDetail?['vod_pic'] ?? '').toString());
+    final pic = MobileApi.instance.imageUrl(
+      (_videoDetail?['vod_pic'] ?? '').toString(),
+    );
     String downloadUrl = '';
     try {
       final info = await MobileApi.instance.checkUpdate(
-        platform: Platform.isAndroid ? 'android' : (Platform.isIOS ? 'ios' : 'android'),
+        platform: Platform.isAndroid
+            ? 'android'
+            : (Platform.isIOS ? 'ios' : 'android'),
         version: AppConfig.appVersion,
       );
-      downloadUrl = (info['download_url'] ?? info['url'] ?? '').toString().trim();
+      downloadUrl = (info['download_url'] ?? info['url'] ?? '')
+          .toString()
+          .trim();
     } catch (_) {}
     if (downloadUrl.isEmpty) {
       final raw = _apiManager.baseUrl.trim();
@@ -3212,7 +3303,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     try {
       final files = <XFile>[];
       if (pic.isNotEmpty) {
-        final resp = await http.get(Uri.parse(pic)).timeout(const Duration(seconds: 8));
+        final resp = await http
+            .get(Uri.parse(pic))
+            .timeout(const Duration(seconds: 8));
         if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
           final dir = await getTemporaryDirectory();
           final ext = pic.toLowerCase().contains('.png') ? 'png' : 'jpg';
@@ -3230,7 +3323,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     } catch (e) {
       appLog('分享失败: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('分享失败')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('分享失败')));
       }
     }
   }
@@ -3572,7 +3666,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

@@ -123,10 +123,18 @@ class _ClassifyModuleState extends State<ClassifyModule> {
                     children: [
                       Text(
                         '更多',
-                        style: TextStyle(fontSize: 13, color: Colors.grey[600], fontWeight: FontWeight.w500),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey[600],
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(width: 2),
-                      Icon(Icons.chevron_right, size: 18, color: Colors.grey[500]),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: Colors.grey[500],
+                      ),
                     ],
                   ),
                 ),
@@ -265,7 +273,10 @@ class _ClassifyModuleState extends State<ClassifyModule> {
                             left: 6,
                             bottom: 6,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.black.withValues(alpha: 0.45),
                                 borderRadius: BorderRadius.circular(4),
@@ -940,7 +951,10 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
                                 left: 6,
                                 bottom: 6,
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.black.withValues(alpha: 0.45),
                                     borderRadius: BorderRadius.circular(4),

@@ -24,8 +24,13 @@ class _Filters {
       className.isEmpty &&
       (sort.isEmpty || sort == 'new');
 
-  int get activeCount =>
-      [area, year, lang, className, sort == 'new' ? '' : sort].where((e) => e.isNotEmpty).length;
+  int get activeCount => [
+    area,
+    year,
+    lang,
+    className,
+    sort == 'new' ? '' : sort,
+  ].where((e) => e.isNotEmpty).length;
 
   _Filters copy() {
     return _Filters()
