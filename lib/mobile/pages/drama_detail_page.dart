@@ -68,10 +68,14 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
           final server = await _api.fetchHistoryItem(vodId: widget.vodId, mid: 13, episodeIndex: _activeIndex);
           if (!mounted) return;
           if (server != null && server.progress > 0) {
+            final newIndex = server.episodeIndex >= 0 ? server.episodeIndex : _activeIndex;
             setState(() {
               _currentPositionSeconds = server.progress;
-              if (server.episodeIndex >= 0) _activeIndex = server.episodeIndex;
+              _activeIndex = newIndex;
             });
+            if (_pageController.hasClients) {
+              _pageController.jumpToPage(newIndex);
+            }
           }
         } catch (_) {}
       }
@@ -505,6 +509,15 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         oldWidget.episodeIndex != widget.episodeIndex ||
         oldWidget.sourceIndex != widget.sourceIndex) {
       _sync();
+      return;
+    }
+    if (oldWidget.initialPositionSeconds != widget.initialPositionSeconds &&
+        widget.initialPositionSeconds > 0) {
+      final c = _controller;
+      final pos = c?.value.position.inSeconds ?? 0;
+      if (c != null && c.value.isInitialized && pos <= 2) {
+        unawaited(c.seekTo(Duration(seconds: widget.initialPositionSeconds)));
+      }
     }
   }
 
