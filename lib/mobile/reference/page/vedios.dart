@@ -618,6 +618,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   void _initVolumeController() {
     _volumeController = VolumeController.instance;
     _volumeSubscription = _volumeController.addListener((volume) {
+      if (_settingVolume) return;
+      if (!mounted) return;
       setState(() {
         _volumeValue = volume;
       });
@@ -653,16 +655,21 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
   }
 
+  bool _settingVolume = false;
+
   Future<void> _setVolume(double value) async {
     value = value.clamp(0.0, 1.0);
     try {
-      // 同步系统音量与播放器音量，避免某些设备/场景下系统音量接口无效
-      try {
-        await _volumeController.setVolume(value);
-      } catch (_) {}
+      _settingVolume = true;
+      // 先改播放器音量（立即生效），再同步系统音量
       try {
         await _videoPlayerController?.setVolume((value * 100).clamp(0, 100).toDouble());
       } catch (_) {}
+      try {
+        _volumeController.showSystemUI = false;
+        await _volumeController.setVolume(value);
+      } catch (_) {}
+      if (!mounted) return;
       setState(() {
         _volumeValue = value;
         _volumeIndicator = true;
@@ -677,6 +684,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       });
     } catch (e) {
       appLog('设置音量失败: $e');
+    } finally {
+      _settingVolume = false;
     }
   }
 
