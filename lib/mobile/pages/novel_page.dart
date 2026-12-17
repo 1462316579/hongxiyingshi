@@ -584,9 +584,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   Future<void> _handleNativeVolumeKey(MethodCall call) async {
     if (!_canUseVolumeKeyPaging || !mounted) return;
-    final now = DateTime.now();
-    if (now.difference(_lastVolumeTurnAt).inMilliseconds < 220) return;
-    _lastVolumeTurnAt = now;
     if (call.method == 'onVolumeDown') {
       _volumeTurn(next: true);
     } else if (call.method == 'onVolumeUp') {

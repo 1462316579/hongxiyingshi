@@ -499,9 +499,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
 
   Future<void> _handleNativeVolumeKey(MethodCall call) async {
     if (!_volumeKeyPagingActive || !mounted) return;
-    final now = DateTime.now();
-    if (now.difference(_lastVolumeTurnAt).inMilliseconds < 220) return;
-    _lastVolumeTurnAt = now;
     if (call.method == 'onVolumeDown') {
       _volumeTurn(next: true);
     } else if (call.method == 'onVolumeUp') {
