@@ -1218,8 +1218,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         module: 'vod',
         mid: widget.mid,
       );
-      final candidate = resolved.url.isNotEmpty ? resolved.url : resolved.sniffUrl;
-      if (candidate.isNotEmpty && isValidPlayUrl(candidate)) {
+      final candidate = resolved.url.trim();
+      if (candidate.isNotEmpty && isValidPlayUrl(candidate) && !resolved.sniff) {
         final mergedHeaders = <String, String>{...headers, ...resolved.headers};
         return {
           'url': candidate,

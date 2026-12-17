@@ -1085,7 +1085,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       final resolvedUrl = resolved.url.trim();
       if (resolvedUrl.isNotEmpty) return resolvedUrl;
       final sniffUrl = resolved.sniffUrl.trim();
-      if (sniffUrl.isNotEmpty) return sniffUrl;
+      if (sniffUrl.isNotEmpty && !resolved.sniff) return sniffUrl;
     } catch (_) {
       // 解析失败时返回原始加密链接，后续仅尝试 JSON content 提取，不解码去解析目标站。
     }

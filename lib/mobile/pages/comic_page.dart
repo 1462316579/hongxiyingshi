@@ -847,7 +847,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       raw = resolved.content;
     } else if (resolved.url.trim().isNotEmpty) {
       raw = resolved.url;
-    } else if (resolved.sniffUrl.trim().isNotEmpty) {
+    } else if (resolved.sniffUrl.trim().isNotEmpty && !resolved.sniff) {
       raw = resolved.sniffUrl;
     } else {
       raw = chapter.url;
