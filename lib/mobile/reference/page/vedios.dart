@@ -964,10 +964,29 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         });
         // 让详情首帧先渲染后尽快开始解析播放
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          Future<void>.microtask(() {
+          Future<void>.microtask(() async {
             if (!mounted) return;
+            await UserStore().loadWatchHistory();
             _parsePlaySources();
             _parsePlayerList();
+
+            // 若 initState 时历史未加载完成，这里补齐历史定位
+            if (widget.initialEpisodeIndex == null &&
+                widget.initialPlayFrom == null &&
+                (widget.initialPositionSeconds == null || widget.initialPositionSeconds == 0) &&
+                _initEpisodeIndex == null &&
+                _initPlayFrom == null &&
+                _initPositionSeconds == null) {
+              final list = UserStore().watchHistory
+                  .where((item) => item.videoId == widget.vodId.toString())
+                  .toList();
+              if (list.isNotEmpty) {
+                final history = list.first;
+                _initEpisodeIndex ??= history.episodeIndex;
+                _initPlayFrom ??= history.playFrom;
+                _initPositionSeconds ??= history.positionSeconds > 0 ? history.positionSeconds : null;
+              }
+            }
 
             // 支持初始集数/播放源/进度跳转
             int playFromIndex = 0;
