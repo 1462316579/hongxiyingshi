@@ -65,6 +65,11 @@ Future<void> runMobileApp() async {
     } catch (e, st) {
       appLog('UserStore init failed: $e\n$st');
     }
+    try {
+      await UserStore().loadWatchHistory();
+    } catch (e, st) {
+      appLog('WatchHistory load failed: $e\n$st');
+    }
     unawaited(AdsManager.instance.init());
     unawaited(AppDefaultAvatar.instance.refresh());
   }());

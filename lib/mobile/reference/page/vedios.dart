@@ -1740,6 +1740,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       int? targetSeconds;
       // 只在首次播放时用入口参数或历史
       if (_isFirstPlay) {
+        await UserStore().loadWatchHistory();
         if ((_initPositionSeconds ?? 0) > 0) {
           targetSeconds = _initPositionSeconds;
         } else {

@@ -60,6 +60,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     try {
       final detail = await _api.fetchDramaVideoDetail(widget.vodId);
       if (!mounted) return;
+      await legacy_user.UserStore().loadWatchHistory();
       _applyDetail(detail);
     } catch (e) {
       if (!mounted) return;

@@ -163,6 +163,7 @@ class _DramaPageState extends State<DramaPage> {
   @override
   void initState() {
     unawaited(AdsManager.instance.showInterstitialAd());
+    unawaited(legacy_user.UserStore().loadWatchHistory());
     super.initState();
     if (widget.tabActive || !widget.asTab) {
       _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
@@ -259,6 +260,7 @@ class _DramaPageState extends State<DramaPage> {
       if (page == 1) _error = null;
     });
     try {
+      try { await legacy_user.UserStore().loadWatchHistory(); } catch (_) {}
       late final Paged<Map<String, dynamic>> result;
       if (!_isFeedMode && _hasExtendFilter) {
         result = await _api.fetchVodExtendList(

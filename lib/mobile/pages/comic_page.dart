@@ -557,6 +557,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
   }
 
   Future<void> _bootstrap() async {
+    await legacy_user.UserStore().loadWatchHistory();
     if (_sources.isNotEmpty) {
       _load();
       return;

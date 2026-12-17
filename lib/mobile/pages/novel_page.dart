@@ -521,7 +521,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     _currentIndex = widget.initialIndex;
     _chapterProgress = widget.initialProgress.clamp(0.0, 1.0);
     _detailPic = widget.pic;
-    if (widget.sources.isEmpty && widget.initialIndex == 0) {
+    final hasExplicitProgress = widget.initialProgress > 0 || widget.initialIndex > 0;
+    if (widget.sources.isEmpty && !hasExplicitProgress) {
       for (final h in legacy_user.UserStore().watchHistory) {
         if (h.mid == AppConfig.novelMid &&
             h.videoId == widget.artId.toString()) {
@@ -530,6 +531,20 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           break;
         }
       }
+      // 启动期异步加载历史的竞态兜底
+      unawaited(legacy_user.UserStore().loadWatchHistory().then((_) {
+        if (!mounted) return;
+        if (_currentIndex != 0 || _chapterProgress > 0.01) return;
+        for (final h in legacy_user.UserStore().watchHistory) {
+          if (h.mid == AppConfig.novelMid && h.videoId == widget.artId.toString()) {
+            setState(() {
+              _currentIndex = h.episodeIndex;
+              _chapterProgress = (h.positionSeconds / 1000.0).clamp(0.0, 1.0);
+            });
+            break;
+          }
+        }
+      }));
     }
     _enterImmersive();
     try {
