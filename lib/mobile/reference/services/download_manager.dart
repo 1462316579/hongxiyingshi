@@ -602,9 +602,9 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
               task.fileSize = 0;
               task.totalFileSize = 0;
               task.speed = 0;
-              task.error = null;
+              task.error = '';
               notifyListeners();
-              await _downloadTask(task, resume: false);
+              _startDownload(task, resume: false);
               return;
             }
           } catch (_) {}

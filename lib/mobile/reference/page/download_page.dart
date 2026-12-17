@@ -20,7 +20,7 @@ class DownloadTask {
   double progress; // 0~1
   String status; // downloading, paused, completed, failed
   String savePath;
-  final bool isM3U8;
+  bool isM3U8;
   int totalSegments;
   int completedSegments;
   double speed; // 下载速度，单位B/s
