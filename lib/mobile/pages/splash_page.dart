@@ -25,6 +25,7 @@ class _SplashPageState extends State<SplashPage> {
   Future<Map<String, bool>?>? _modulesFuture;
   bool _navigated = false;
   bool _showAd = false;
+  bool _splashIsCustom = false;
   Timer? _adTimeout;
 
   @override
@@ -40,7 +41,7 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _boot() async {
-    // 广告初始化；启动图只来自后端自定义广告 position=6。
+    // SDK 开屏广告 与 自定义启动页广告(position=6) 分开处理。
     // 不在这里阻塞首页：无广告时立即进入 MobileShell，模块配置由 MobileShell 自行加载。
     try {
       await AdsManager.instance.loadConfig().timeout(const Duration(seconds: 3));
@@ -54,14 +55,7 @@ class _SplashPageState extends State<SplashPage> {
 
     if (!mounted || _navigated) return;
 
-    // 自定义开屏（position=6）不依赖 SDK，配置到达后即可展示
-    if (_hasCustomSplashAds()) {
-      setState(() => _showAd = true);
-      _adTimeout = Timer(const Duration(seconds: 6), _goNext);
-      unawaited(AdsManager.instance.init().timeout(const Duration(seconds: 4)).catchError((_) {}));
-      return;
-    }
-
+    // 1) SDK 开屏广告（ad_splash_status + SDK splash_id）
     try {
       await AdsManager.instance.init().timeout(const Duration(seconds: 4));
     } catch (_) {}
@@ -85,8 +79,20 @@ class _SplashPageState extends State<SplashPage> {
         (AdsManager.instance.adMillInitialized || AdsManager.instance.huijingInitialized);
 
     if (canShowYfSplash || canShowPangleSplash || canShowAdMillSplash) {
-      // 配置了开屏广告：直接显示全屏广告覆盖层；无包内启动图。
-      setState(() => _showAd = true);
+      setState(() {
+        _showAd = true;
+        _splashIsCustom = false;
+      });
+      _adTimeout = Timer(const Duration(seconds: 6), _goNext);
+      return;
+    }
+
+    // 2) 自定义启动页广告（position=6），独立于 SDK 开屏
+    if (_hasCustomSplashAds()) {
+      setState(() {
+        _showAd = true;
+        _splashIsCustom = true;
+      });
       _adTimeout = Timer(const Duration(seconds: 6), _goNext);
       return;
     }
@@ -147,65 +153,70 @@ class _SplashPageState extends State<SplashPage> {
   @override
   Widget build(BuildContext context) {
     if (_showAd) {
-      final dark = Theme.of(context).brightness == Brightness.dark;
-      final adsMgr = AdsManager.instance;
-      var customAds = adsMgr.customAdvertsForPosition(6, dark: dark);
-      // 兼容后台只配置了单一主题的启动页广告
-      if (customAds.isEmpty) customAds = adsMgr.customAdvertsForPosition(6, dark: !dark);
-      if (customAds.isEmpty) {
-        customAds = <CustomAdvert>[
-          ...adsMgr.customAdvertsForPosition(6, dark: false),
-          ...adsMgr.customAdvertsForPosition(6, dark: true),
-        ];
-      }
-
-      // 后端 APP 管理 → 自定义广告 → 启动页广告（position=6）。
-      if (customAds.isNotEmpty) {
-        final ad = customAds.first;
-        final imgUrl = MobileApi.instance.imageUrl(ad.content);
-        if (imgUrl.isEmpty) {
-          WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-          return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+      // 自定义启动页广告（position=6）- 独立于 SDK 开屏
+      if (_splashIsCustom) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final adsMgr = AdsManager.instance;
+        var customAds = adsMgr.customAdvertsForPosition(6, dark: dark);
+        // 兼容后台只配置了单一主题的启动页广告
+        if (customAds.isEmpty) customAds = adsMgr.customAdvertsForPosition(6, dark: !dark);
+        if (customAds.isEmpty) {
+          customAds = <CustomAdvert>[
+            ...adsMgr.customAdvertsForPosition(6, dark: false),
+            ...adsMgr.customAdvertsForPosition(6, dark: true),
+          ];
         }
-        return Scaffold(
-          backgroundColor: Colors.black,
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              GestureDetector(
-                onTap: () => _openSplashAdvert(ad),
-                child: SizedBox.expand(
-                  child: CachedNetworkImage(
-                    imageUrl: imgUrl,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
-                    errorWidget: (_, _, _) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-                      return const SizedBox.shrink();
-                    },
-                  ),
-                ),
-              ),
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 12,
-                right: 16,
-                child: GestureDetector(
-                  onTap: _goNext,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.black45,
-                      borderRadius: BorderRadius.circular(16),
+
+        if (customAds.isNotEmpty) {
+          final ad = customAds.first;
+          final imgUrl = MobileApi.instance.imageUrl(ad.content);
+          if (imgUrl.isEmpty) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+            return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+          }
+          return Scaffold(
+            backgroundColor: Colors.black,
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                GestureDetector(
+                  onTap: () => _openSplashAdvert(ad),
+                  child: SizedBox.expand(
+                    child: CachedNetworkImage(
+                      imageUrl: imgUrl,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      errorWidget: (_, _, _) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+                        return const SizedBox.shrink();
+                      },
                     ),
-                    child: const Text('跳过', style: TextStyle(color: Colors.white, fontSize: 13)),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 12,
+                  right: 16,
+                  child: GestureDetector(
+                    onTap: _goNext,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black45,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Text('跳过', style: TextStyle(color: Colors.white, fontSize: 13)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+        return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
       }
 
+      // SDK 开屏广告
       final ad = AdsManager.instance.splashAdWidget(
         callBack: YFSplashCallBack(
           onClose: _goNext,
