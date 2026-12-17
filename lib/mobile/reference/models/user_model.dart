@@ -4,6 +4,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:idsfun/mobile/reference/services/api/ssl_management.dart';
@@ -160,6 +162,8 @@ class UserStore extends ChangeNotifier {
 
   final List<WatchHistoryItem> _watchHistory = [];
   final Set<String> _favorites = {};
+  http.Client? _historySseClient;
+  bool _historySseRunning = false;
   List<WatchHistoryItem> get watchHistory => List.unmodifiable(_watchHistory);
   Listenable get revision => this;
 
@@ -305,6 +309,53 @@ class UserStore extends ChangeNotifier {
       }
     }
     await prefs.setString(_pendingHistorySyncKey, jsonEncode(remaining));
+  }
+
+  void stopHistorySyncStream() {
+    _historySseRunning = false;
+    _historySseClient?.close();
+    _historySseClient = null;
+  }
+
+  Future<void> startHistorySyncStream() async {
+    if (_historySseRunning) return;
+    if (!Session.instance.isLoggedIn) return;
+    final token = Session.instance.token;
+    if (token == null || token.isEmpty) return;
+    _historySseRunning = true;
+    unawaited(() async {
+      while (_historySseRunning) {
+        try {
+          final client = http.Client();
+          _historySseClient = client;
+          final req = http.Request('GET', Uri.parse('${MobileApi.instance.baseUrl}/v1/user/history/stream'));
+          req.headers['Authorization'] = 'Bearer $token';
+          req.headers['Accept'] = 'text/event-stream';
+          final resp = await client.send(req);
+          if (resp.statusCode != 200) {
+            await Future<void>.delayed(const Duration(seconds: 5));
+            continue;
+          }
+          await for (final line in resp.stream.transform(utf8.decoder).transform(const LineSplitter())) {
+            if (!_historySseRunning) break;
+            if (line.startsWith('event: history')) {
+              // next data line will trigger refresh
+            }
+            if (line.startsWith('data:') && line.contains('vod_id')) {
+              await syncWatchHistoryFromServer();
+            }
+          }
+        } catch (_) {
+          // reconnect
+        } finally {
+          _historySseClient?.close();
+          _historySseClient = null;
+        }
+        if (_historySseRunning) {
+          await Future<void>.delayed(const Duration(seconds: 3));
+        }
+      }
+    }());
   }
 
   Future<void> syncWatchHistoryFromServer() async {

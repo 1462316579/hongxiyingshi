@@ -69,6 +69,7 @@ Future<void> runMobileApp() async {
       await UserStore().loadWatchHistory();
       await UserStore().flushPendingHistorySync();
       unawaited(UserStore().syncWatchHistoryFromServer());
+      unawaited(UserStore().startHistorySyncStream());
     } catch (e, st) {
       appLog('WatchHistory load failed: $e\n$st');
     }

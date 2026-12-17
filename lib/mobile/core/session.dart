@@ -73,6 +73,7 @@ class Session extends ChangeNotifier {
     notifyListeners();
     unawaited(UserStore().flushPendingHistorySync());
     unawaited(UserStore().syncWatchHistoryFromServer());
+    unawaited(UserStore().startHistorySyncStream());
   }
 
   /// Restore a legacy page's user payload into the app-wide session.
@@ -86,6 +87,7 @@ class Session extends ChangeNotifier {
     UserStore().onAuthChanged();
     unawaited(UserStore().flushPendingHistorySync());
     unawaited(UserStore().syncWatchHistoryFromServer());
+    unawaited(UserStore().startHistorySyncStream());
   }
 
   Future<void> updateUserFromLegacy(AppUser user) async {
@@ -217,6 +219,7 @@ class Session extends ChangeNotifier {
     _api.setToken(null);
     await AppStorage.instance.clearSession();
     notifyListeners();
+    UserStore().stopHistorySyncStream();
     UserStore().onAuthChanged();
   }
 }
