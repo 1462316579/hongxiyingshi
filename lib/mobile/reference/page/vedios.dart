@@ -1871,33 +1871,47 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       } else {
         targetSeconds = 0;
       }
-      Future<void> applyResumeSeek() async {
+      Future<void> applyResumeSeek({String reason = ''}) async {
         if (targetSeconds == null || targetSeconds <= 0) return;
         final c = _videoPlayerController;
-        if (c == null || !c.value.isInitialized) return;
-        await c.seekTo(Duration(seconds: targetSeconds));
+        if (c == null) return;
+        try {
+          final target = Duration(seconds: targetSeconds!);
+          await c.seekTo(target);
+          appLog('[Resume][video:${widget.vodId}] seek $reason target=${targetSeconds}s');
+        } catch (e) {
+          appLog('[Resume][video:${widget.vodId}] seek failed $reason: $e');
+        }
       }
 
-      await applyResumeSeek();
+      await applyResumeSeek(reason: 'before-play');
       if (autoPlay) {
         await _videoPlayerController?.play();
         if (!isDesktopPlatform) {
           try { WakelockPlus.enable(); } catch (_) {}
         }
-        // 部分内核在 play 前 seek 无效，播放后再补一次；并延迟重试一次兜底
-        await applyResumeSeek();
-        if (targetSeconds != null && targetSeconds > 0) {
+        // 部分内核在 play 前 seek 无效，播放后补 seek；并多次重试兜底（旧版本仅简单 seek 一次）
+        await applyResumeSeek(reason: 'after-play');
+        if (targetSeconds != null && targetSeconds! > 0) {
           final resumeTarget = targetSeconds!;
           unawaited(() async {
-            await Future<void>.delayed(const Duration(milliseconds: 1200));
-            if (!mounted || _isDraggingProgress) return;
-            final c = _videoPlayerController;
-            if (c == null || !c.value.isInitialized) return;
-            final pos = c.value.position.inSeconds;
-            appLog('[Resume][video:${widget.vodId}] check1200 target=${resumeTarget}s current=${pos}s');
-            if (pos < (resumeTarget - 5) && pos < 5) {
-              appLog('[Resume][video:${widget.vodId}] recoverySeek target=${resumeTarget}s current=${pos}s');
-              await c.seekTo(Duration(seconds: resumeTarget));
+            for (final delayMs in const [400, 1200, 2500, 4500]) {
+              await Future<void>.delayed(Duration(milliseconds: delayMs));
+              if (!mounted || _isDraggingProgress) return;
+              final c = _videoPlayerController;
+              if (c == null || !c.value.isInitialized) return;
+              final pos = c.value.position.inSeconds;
+              if (pos >= (resumeTarget - 3)) {
+                appLog('[Resume][video:${widget.vodId}] ok delay=${delayMs}ms target=${resumeTarget}s current=${pos}s');
+                return;
+              }
+              // 仍在开头/明显偏离目标时重试 seek
+              if (pos < 10 || pos < (resumeTarget - 10)) {
+                appLog('[Resume][video:${widget.vodId}] retry delay=${delayMs}ms target=${resumeTarget}s current=${pos}s');
+                try {
+                  await c.seekTo(Duration(seconds: resumeTarget));
+                } catch (_) {}
+              }
             }
           }());
         }

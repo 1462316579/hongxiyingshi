@@ -1022,19 +1022,24 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       if (mounted && generation == _playGeneration && widget.isActive && !_userPaused) {
         try {
           await controller.play();
-          // 部分内核在 play 前 seek 无效，播放后再补一次，并延迟重试
+          // 部分内核在 play 前 seek 无效，播放后再补一次，并多次重试兜底
           if (seekTo > 0) {
             await controller.seekTo(Duration(seconds: seekTo));
             unawaited(() async {
-              await Future<void>.delayed(const Duration(milliseconds: 1200));
-              if (!mounted || generation != _playGeneration) return;
-              final c = _controller;
-              if (c == null || !c.value.isInitialized) return;
-              final pos = c.value.position.inSeconds;
-              debugPrint('[Resume][drama-feed:${widget.detail?.item.id}] check1200 target=${seekTo}s current=${pos}s');
-              if (pos < (seekTo - 5) && pos < 5) {
-                debugPrint('[Resume][drama-feed:${widget.detail?.item.id}] recoverySeek target=${seekTo}s current=${pos}s');
-                await c.seekTo(Duration(seconds: seekTo));
+              for (final delayMs in const [400, 1200, 2500, 4500]) {
+                await Future<void>.delayed(Duration(milliseconds: delayMs));
+                if (!mounted || generation != _playGeneration) return;
+                final c = _controller;
+                if (c == null || !c.value.isInitialized) return;
+                final pos = c.value.position.inSeconds;
+                if (pos >= (seekTo - 3)) {
+                  debugPrint('[Resume][drama-feed:${widget.detail?.item.id}] ok delay=${delayMs}ms target=${seekTo}s current=${pos}s');
+                  return;
+                }
+                if (pos < 10 || pos < (seekTo - 10)) {
+                  debugPrint('[Resume][drama-feed:${widget.detail?.item.id}] retry delay=${delayMs}ms target=${seekTo}s current=${pos}s');
+                  try { await c.seekTo(Duration(seconds: seekTo)); } catch (_) {}
+                }
               }
             }());
           }
