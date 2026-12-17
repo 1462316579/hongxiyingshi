@@ -2685,9 +2685,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                                     padding: EdgeInsets.only(
                                                       right: 4,
                                                     ),
-                                                    child: Icon(
-                                                      Icons.play_arrow_rounded,
-                                                      size: 16,
+                                                    child: _PlayingBars(
+                                                      size: 14,
                                                       color: Colors.white,
                                                     ),
                                                   )

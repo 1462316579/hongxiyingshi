@@ -576,8 +576,7 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                                           padding: const EdgeInsets.only(
                                             right: 4,
                                           ),
-                                          child: Icon(
-                                            Icons.play_arrow_rounded,
+                                          child: _PlayingBars(
                                             size: 14,
                                             color: accent,
                                           ),

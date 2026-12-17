@@ -1,5 +1,77 @@
 part of 'vedios.dart';
 
+class _PlayingBars extends StatefulWidget {
+  final Color color;
+  final double size;
+  const _PlayingBars({this.color = Colors.white, this.size = 14});
+
+  @override
+  State<_PlayingBars> createState() => _PlayingBarsState();
+}
+
+class _PlayingBarsState extends State<_PlayingBars>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = widget.size;
+    final w = widget.size;
+    final barW = (w - 4) / 3;
+    return SizedBox(
+      width: w,
+      height: h,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          double v(double phase) {
+            final t = (_c.value + phase) % 1.0;
+            final wave = t < 0.5 ? (t * 2) : (2 - t * 2); // 0..1..0
+            return 0.25 + 0.75 * wave;
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _bar(barW, h * v(0.0)),
+              const SizedBox(width: 2),
+              _bar(barW, h * v(0.33)),
+              const SizedBox(width: 2),
+              _bar(barW, h * v(0.66)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _bar(double width, double height) {
+    return Container(
+      width: width,
+      height: height.clamp(2.0, widget.size),
+      decoration: BoxDecoration(
+        color: widget.color,
+        borderRadius: BorderRadius.circular(1),
+      ),
+    );
+  }
+}
+
 class IntroPageResult {
   final int? sourceIndex;
   final int? episodeIndex;
