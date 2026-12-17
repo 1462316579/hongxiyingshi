@@ -1824,23 +1824,32 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       } else {
         targetSeconds = 0;
       }
-      if (targetSeconds != null &&
-          targetSeconds > 0 &&
-          _videoPlayerController != null &&
-          _videoPlayerController!.value.isInitialized) {
-        await _videoPlayerController!.seekTo(Duration(seconds: targetSeconds));
+      Future<void> applyResumeSeek() async {
+        if (targetSeconds == null || targetSeconds <= 0) return;
+        final c = _videoPlayerController;
+        if (c == null || !c.value.isInitialized) return;
+        await c.seekTo(Duration(seconds: targetSeconds));
       }
+
+      await applyResumeSeek();
       if (autoPlay) {
         await _videoPlayerController?.play();
         if (!isDesktopPlatform) {
           try { WakelockPlus.enable(); } catch (_) {}
         }
-        // 部分内核在 play 前 seek 无效，播放后再补一次
-        if (targetSeconds != null &&
-            targetSeconds > 0 &&
-            _videoPlayerController != null &&
-            _videoPlayerController!.value.isInitialized) {
-          await _videoPlayerController!.seekTo(Duration(seconds: targetSeconds));
+        // 部分内核在 play 前 seek 无效，播放后再补一次；并延迟重试一次兜底
+        await applyResumeSeek();
+        if (targetSeconds != null && targetSeconds > 0) {
+          unawaited(() async {
+            await Future<void>.delayed(const Duration(milliseconds: 1200));
+            if (!mounted) return;
+            final c = _videoPlayerController;
+            if (c == null || !c.value.isInitialized) return;
+            final pos = c.value.position.inSeconds;
+            if (pos < (targetSeconds! - 5) && pos < 5) {
+              await c.seekTo(Duration(seconds: targetSeconds!));
+            }
+          }());
         }
         if (mounted) setState(() => _isPlaying = true);
       } else {
