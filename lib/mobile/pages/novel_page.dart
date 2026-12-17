@@ -1262,6 +1262,12 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     } finally {
       _loadingChapters.remove(index);
       if (mounted) setState(() {});
+      // 章节内容加载后重试恢复进度（翻页模式需要分页完成）
+      if (mounted && index == _currentIndex && !_initialProgressApplied && (_chapterProgress > 0.01 || widget.initialProgress > 0)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_initialProgressApplied) _restoreInitialProgress();
+        });
+      }
     }
   }
 
@@ -1645,6 +1651,42 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
     }
     void attempt(int triesLeft) {
       if (!mounted || _initialProgressApplied) return;
+
+      // 翻页模式（仿真/横向）：按章节内页码比例恢复
+      if (_turnMode != _ReaderTurnMode.vertical) {
+        final chapterPages = <int>[];
+        for (var i = 0; i < _flatPages.length; i++) {
+          if (_flatPages[i]['chapter'] == _currentIndex) chapterPages.add(i);
+        }
+        if (chapterPages.isEmpty) {
+          if (triesLeft > 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => attempt(triesLeft - 1));
+          }
+          return;
+        }
+        final localIdx = ((chapterPages.length - 1) * target).round().clamp(0, chapterPages.length - 1);
+        final dest = chapterPages[localIdx];
+        if (_turnMode == _ReaderTurnMode.simulation) {
+          if (_turnableController.hasClients) {
+            _turnableController.jumpToPage(dest);
+          } else {
+            _flatPageIndex = dest;
+          }
+        } else {
+          final pc = _pageController;
+          if (pc != null && pc.hasClients) {
+            pc.jumpToPage(dest);
+          } else {
+            _flatPageIndex = dest;
+          }
+        }
+        _initialProgressApplied = true;
+        _chapterProgress = target;
+        _saveHistory(_currentIndex, progress: target);
+        if (mounted) setState(() {});
+        return;
+      }
+
       final ctx = _chapterKeys[_currentIndex]?.currentContext;
       final box = ctx?.findRenderObject() as RenderBox?;
       if (ctx == null ||
@@ -1676,7 +1718,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       if (mounted) setState(() {});
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => attempt(20));
+    WidgetsBinding.instance.addPostFrameCallback((_) => attempt(30));
   }
 
   void _seekChapterProgress(double progress) {

@@ -132,10 +132,16 @@ class _SplashPageState extends State<SplashPage> {
   Widget build(BuildContext context) {
     if (_showAd) {
       final dark = Theme.of(context).brightness == Brightness.dark;
-      final customAds = AdsManager.instance.customAdvertsForPosition(
-        6,
-        dark: dark,
-      );
+      final adsMgr = AdsManager.instance;
+      var customAds = adsMgr.customAdvertsForPosition(6, dark: dark);
+      // 兼容后台只配置了单一主题的启动页广告
+      if (customAds.isEmpty) customAds = adsMgr.customAdvertsForPosition(6, dark: !dark);
+      if (customAds.isEmpty) {
+        customAds = <CustomAdvert>[
+          ...adsMgr.customAdvertsForPosition(6, dark: false),
+          ...adsMgr.customAdvertsForPosition(6, dark: true),
+        ];
+      }
 
       // 后端 APP 管理 → 自定义广告 → 启动页广告（position=6）。
       if (customAds.isNotEmpty) {
@@ -143,10 +149,10 @@ class _SplashPageState extends State<SplashPage> {
         final imgUrl = MobileApi.instance.imageUrl(ad.content);
         if (imgUrl.isEmpty) {
           WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-          return const Scaffold(backgroundColor: Colors.transparent, body: SizedBox.shrink());
+          return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
         }
         return Scaffold(
-          backgroundColor: Colors.transparent,
+          backgroundColor: Colors.black,
           body: Stack(
             fit: StackFit.expand,
             children: [
@@ -194,7 +200,7 @@ class _SplashPageState extends State<SplashPage> {
         ),
       );
       return Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.black,
         body: SizedBox.expand(child: ad),
       );
     }
