@@ -157,82 +157,107 @@ class _SplashPageState extends State<SplashPage> {
     );
   }
 
+  Widget _buildCustomSplash() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final adsMgr = AdsManager.instance;
+    var customAds = adsMgr.customAdvertsForPosition(6, dark: dark);
+    // 兼容后台只配置了单一主题的启动页广告
+    if (customAds.isEmpty) customAds = adsMgr.customAdvertsForPosition(6, dark: !dark);
+    if (customAds.isEmpty) {
+      customAds = <CustomAdvert>[
+        ...adsMgr.customAdvertsForPosition(6, dark: false),
+        ...adsMgr.customAdvertsForPosition(6, dark: true),
+      ];
+    }
+
+    if (customAds.isNotEmpty) {
+      final ad = customAds.first;
+      final imgUrl = MobileApi.instance.imageUrl(ad.content);
+      if (imgUrl.isEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+        return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+      }
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              onTap: () => _openSplashAdvert(ad),
+              child: SizedBox.expand(
+                child: CachedNetworkImage(
+                  imageUrl: imgUrl,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  errorWidget: (_, _, _) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 12,
+              right: 16,
+              child: GestureDetector(
+                onTap: _goNext,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.black45,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Text('跳过', style: TextStyle(color: Colors.white, fontSize: 13)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+    return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_showAd) {
       // 自定义启动页广告（position=6）- 独立于 SDK 开屏
       if (_splashIsCustom) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        final adsMgr = AdsManager.instance;
-        var customAds = adsMgr.customAdvertsForPosition(6, dark: dark);
-        // 兼容后台只配置了单一主题的启动页广告
-        if (customAds.isEmpty) customAds = adsMgr.customAdvertsForPosition(6, dark: !dark);
-        if (customAds.isEmpty) {
-          customAds = <CustomAdvert>[
-            ...adsMgr.customAdvertsForPosition(6, dark: false),
-            ...adsMgr.customAdvertsForPosition(6, dark: true),
-          ];
-        }
-
-        if (customAds.isNotEmpty) {
-          final ad = customAds.first;
-          final imgUrl = MobileApi.instance.imageUrl(ad.content);
-          if (imgUrl.isEmpty) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-            return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
-          }
-          return Scaffold(
-            backgroundColor: Colors.black,
-            body: Stack(
-              fit: StackFit.expand,
-              children: [
-                GestureDetector(
-                  onTap: () => _openSplashAdvert(ad),
-                  child: SizedBox.expand(
-                    child: CachedNetworkImage(
-                      imageUrl: imgUrl,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.center,
-                      errorWidget: (_, _, _) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: MediaQuery.of(context).padding.top + 12,
-                  right: 16,
-                  child: GestureDetector(
-                    onTap: _goNext,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.black45,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Text('跳过', style: TextStyle(color: Colors.white, fontSize: 13)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-        WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
-        return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+        return _buildCustomSplash();
       }
 
-      // SDK 开屏广告
+      // SDK 开屏广告：SDK 渲染失败/空组件时回退到自定义启动图（若有），
+      // 避免黑屏 6 秒后直接进首页。
       final ad = AdsManager.instance.splashAdWidget(
         callBack: YFSplashCallBack(
           onClose: _goNext,
           onError: (code, message) {
             appLog('开屏广告错误: $code $message');
+            if (_hasCustomSplashAds()) {
+              _adTimeout?.cancel();
+              _adTimeout = Timer(const Duration(seconds: 6), _goNext);
+              if (mounted) {
+                setState(() {
+                  _splashIsCustom = true;
+                });
+              }
+              return;
+            }
             _goNext();
           },
         ),
       );
+      final isEmptyAd = ad is SizedBox &&
+          (ad.width == 0.0 && ad.height == 0.0) &&
+          ad.child == null;
+      if (isEmptyAd) {
+        if (_hasCustomSplashAds()) {
+          return _buildCustomSplash();
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
+        return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
+      }
       return Scaffold(
         backgroundColor: Colors.black,
         body: SizedBox.expand(child: ad),
