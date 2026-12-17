@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -5,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/app_config.dart';
 import 'pages/splash_page.dart';
+import 'reference/models/user_model.dart';
 import 'widgets/liquid_glass.dart';
 import 'theme/glass_theme.dart';
 
@@ -103,6 +106,13 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     MobileThemeMode.instance.removeListener(_onThemeChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(UserStore().flushPendingHistorySync());
+    }
   }
 
   void _onThemeChanged() {
