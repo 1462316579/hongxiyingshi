@@ -88,6 +88,7 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     Map<String, String>? headers,
     String? forcedFormat,
     bool play = false,
+    Duration? start,
   }) async {
     if (_disposed) return;
     _currentUrl = url;
@@ -150,7 +151,14 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
 
     try {
       await player
-          .open(Media(url, httpHeaders: headers ?? const <String, String>{}), play: play)
+          .open(
+            Media(
+              url,
+              httpHeaders: headers ?? const <String, String>{},
+              start: (start != null && start.inMilliseconds > 0) ? start : null,
+            ),
+            play: play,
+          )
           .timeout(const Duration(seconds: 4));
       if (_disposed) return;
       _updateAspect();

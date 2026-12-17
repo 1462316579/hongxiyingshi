@@ -987,6 +987,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         return;
       }
       final controller = VlcVideoController();
+      final seekTo = widget.initialPositionSeconds;
       try {
         await controller.open(
           resolvedUrl,
@@ -995,6 +996,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
             'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
           },
           play: false,
+          start: seekTo > 3 ? Duration(seconds: seekTo) : null,
         );
       } catch (_) {
         await controller.disposeSafely();
@@ -1013,7 +1015,6 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         _userPaused = false;
       });
       await controller.setPlaybackSpeed(_speed.currentSpeed);
-      final seekTo = widget.initialPositionSeconds;
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
       }
