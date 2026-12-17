@@ -2551,13 +2551,22 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           final needsJump =
               _turnableController.hasClients &&
               _turnableController.currentPageIndex != targetFlat;
+          final prevPageIndex = _turnableController.hasClients ? _turnableController.currentPageIndex : _flatPageIndex;
           _flatPageIndex = targetFlat;
           if (needsJump) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted || !_turnableController.hasClients) return;
               final p = _flatPageIndex.clamp(0, _flatPages.length - 1);
-              if (_turnableController.currentPageIndex != p) {
-                _turnableController.jumpToPage(p);
+              final cur = _turnableController.currentPageIndex;
+              if (cur != p) {
+                final delta = p - cur;
+                if (delta == 1) {
+                  _turnableController.nextPage();
+                } else if (delta == -1) {
+                  _turnableController.previousPage();
+                } else {
+                  _turnableController.jumpToPage(p);
+                }
               }
             });
           }
@@ -2572,8 +2581,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     _pageController != null &&
                     _pageController!.hasClients) {
                   final p = _flatPageIndex.clamp(0, _flatPages.length - 1);
-                  if ((_pageController!.page?.round() ?? -1) != p)
-                    _pageController!.jumpToPage(p);
+                  final cur = _pageController!.page?.round() ?? -1;
+                  if (cur != p) {
+                    final delta = p - cur;
+                    if (delta == 1 || delta == -1) {
+                      _pageController!.animateToPage(p, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+                    } else {
+                      _pageController!.jumpToPage(p);
+                    }
+                  }
                 }
               });
             } else {
