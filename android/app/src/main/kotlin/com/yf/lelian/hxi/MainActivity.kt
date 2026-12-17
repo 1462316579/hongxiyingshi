@@ -71,13 +71,35 @@ class MainActivity : FlutterActivity() {
             event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
         if (volumeKeyPagingEnabled && isVolumeKey) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                val method = if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) "onVolumeDown" else "onVolumeUp"
-                volumeChannel?.invokeMethod(method, null)
+                val method =
+                    if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) "onVolumeDown" else "onVolumeUp"
+                try {
+                    volumeChannel?.invokeMethod(method, null)
+                } catch (_: Exception) {
+                }
             }
-            // 吞掉 DOWN/UP，避免系统调节音量
+            // 吞掉所有音量键事件（含 UP/MULTIPLE），避免系统调节音量或焦点事件泄漏到 Flutter
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (volumeKeyPagingEnabled &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (volumeKeyPagingEnabled &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     private fun enterPip(args: Map<*, *>?, result: MethodChannel.Result) {
