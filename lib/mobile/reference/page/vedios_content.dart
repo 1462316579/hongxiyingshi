@@ -223,7 +223,10 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
               const SizedBox(width: 6),
               Text('播放源', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textMain)),
               const Spacer(),
-              Text('共$episodesCount集', style: TextStyle(fontSize: 13, color: textSub)),
+              GestureDetector(
+                onTap: _showEpisodeMoreSheet,
+                child: Row(children: [Text('展开', style: TextStyle(fontSize: 13, color: textSub)), Icon(AppIcons.next, size: 18, color: Colors.grey[500])]),
+              ),
             ]),
             const SizedBox(height: 14),
             if (_playFromList.isEmpty)
@@ -401,139 +404,41 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                         ],
                       ),
                     ),
-                    if (_playFromList.isNotEmpty)
-                      SizedBox(
-                        height: 42,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: ListView.separated(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          const Spacer(),
+                          GestureDetector(
+                            onTap: () => setSheet(() => asc = !asc),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  asc ? AppIcons.arrowUp : AppIcons.arrowDown,
+                                  size: 14,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.7),
                                 ),
-                                scrollDirection: Axis.horizontal,
-                                itemCount: _playFromList.length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(width: 10),
-                                itemBuilder: (context, idx) {
-                                  final selected = idx == sheetSourceIndex;
-                                  final count = idx < _playUrlsList.length
-                                      ? _playUrlsList[idx].length
-                                      : 0;
-                                  return GestureDetector(
-                                    onTap: () =>
-                                        setSheet(() => sheetSourceIndex = idx),
-                                    child: Stack(
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        Container(
-                                          margin: const EdgeInsets.only(
-                                            top: 6,
-                                            right: 6,
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: selected
-                                                ? Colors.white
-                                                : const Color(0xFFF3F4F6),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            border: Border.all(
-                                              color: selected
-                                                  ? _primaryColor
-                                                  : Colors.transparent,
-                                              width: 1.2,
-                                            ),
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            _playFromList[idx],
-                                            style: TextStyle(
-                                              color: selected
-                                                  ? Colors.black87
-                                                  : Colors.grey[600],
-                                              fontSize: 13,
-                                              fontWeight: selected
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                            ),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          right: 0,
-                                          top: 0,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                              vertical: 1,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: selected
-                                                  ? _primaryColor
-                                                  : const Color(0xFFE5E7EB),
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              '$count',
-                                              style: TextStyle(
-                                                fontSize: 9,
-                                                color: selected
-                                                    ? Colors.white
-                                                    : Colors.grey[700],
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  asc ? '正序' : '倒序',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                ),
+                              ],
                             ),
-                            GestureDetector(
-                              onTap: () => setSheet(() => asc = !asc),
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                  right: 16,
-                                  left: 4,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      asc
-                                          ? AppIcons.arrowUp
-                                          : AppIcons.arrowDown,
-                                      size: 14,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.7),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      asc ? '正序' : '倒序',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(alpha: 0.7),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
+                    ),
                     const SizedBox(height: 12),
                     Container(
                       constraints: BoxConstraints(
