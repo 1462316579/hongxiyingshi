@@ -873,6 +873,17 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         });
         return;
       }
+      var seekTo = widget.initialPositionSeconds;
+      if (seekTo <= 0) {
+        for (final h in legacy_user.UserStore().watchHistory) {
+          if (h.mid == 13 &&
+              h.videoId == widget.detail.item.id.toString() &&
+              h.episodeIndex == widget.episodeIndex) {
+            if (h.positionSeconds > 0) seekTo = h.positionSeconds;
+            break;
+          }
+        }
+      }
       final controller = VlcVideoController();
       try {
         await controller.open(
@@ -882,6 +893,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
             'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
           },
           play: false,
+          start: seekTo > 3 ? Duration(seconds: seekTo) : null,
         );
       } catch (_) {
         await controller.disposeSafely();
@@ -902,17 +914,6 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         try { await controller.play(); } catch (_) {}
       }
       await controller.setPlaybackSpeed(_speed.currentSpeed);
-      var seekTo = widget.initialPositionSeconds;
-      if (seekTo <= 0) {
-        for (final h in legacy_user.UserStore().watchHistory) {
-          if (h.mid == 13 &&
-              h.videoId == widget.detail.item.id.toString() &&
-              h.episodeIndex == widget.episodeIndex) {
-            if (h.positionSeconds > 0) seekTo = h.positionSeconds;
-            break;
-          }
-        }
-      }
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
         // play 前 seek 在部分内核无效，补一次，并延迟重试

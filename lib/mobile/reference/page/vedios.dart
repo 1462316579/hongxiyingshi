@@ -1621,6 +1621,33 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         throw Exception('URL是HTML页面，无法直接播放');
       }
 
+      // 预取恢复点：优先用于 Media(start)，后续仍保留 seek 兜底
+      Duration? resumeStart;
+      if (_isFirstPlay) {
+        await UserStore().loadWatchHistory();
+        int? ts = _initPositionSeconds;
+        if ((ts ?? 0) <= 0) {
+          final list = UserStore().watchHistory
+              .where((item) => item.videoId == (widget.vodId.toString()) && (episodeIndex != null ? item.episodeIndex == episodeIndex : true))
+              .toList();
+          if (list.isNotEmpty && list.first.positionSeconds > 0) ts = list.first.positionSeconds;
+        }
+        if ((ts ?? 0) <= 0) {
+          try {
+            final server = await MobileApi.instance.fetchHistoryItem(vodId: widget.vodId, mid: widget.mid);
+            if (server != null && server.progress > 0 && (episodeIndex == null || server.episodeIndex == episodeIndex)) {
+              ts = server.progress;
+            }
+          } catch (_) {}
+        }
+        if ((ts ?? 0) > 3) {
+          _initPositionSeconds ??= ts;
+          resumeStart = Duration(seconds: ts!);
+        }
+      } else if (customSeekSeconds != null && customSeekSeconds > 3) {
+        resumeStart = Duration(seconds: customSeekSeconds);
+      }
+
       // 播放内核使用 VLC。源站拒绝 Referer/Cookie 或 URL 含未编码字符
       // 时，依次尝试多种候选组合，任一成功即可播放，避免直接黑屏。
       final candidates = _buildPlayerCandidates(url, headers, rawUrl: rawUrl);
@@ -1645,6 +1672,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
             candidateUrl,
             headers: candidateHeaders,
             forcedFormat: forcedFormat,
+            start: resumeStart,
           );
           if (!mounted) {
             await controller.disposeSafely();
