@@ -1754,6 +1754,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         if (_turnMode == _ReaderTurnMode.simulation) {
           if (_turnableController.hasClients) {
             _turnableController.jumpToPage(dest);
+            _flatPageIndex = dest;
+            _currentPageInChapter =
+                (_flatPages[dest]['pageInChapter'] as int?) ?? localIdx;
             _initialProgressApplied = true;
             _chapterProgress = target;
             _saveHistory(_currentIndex, progress: target);
@@ -1762,6 +1765,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           }
           // 控制器尚未 attach：记录目标页并重试，避免标记已恢复后停在第0页
           _flatPageIndex = dest;
+          _currentPageInChapter =
+              (_flatPages[dest]['pageInChapter'] as int?) ?? localIdx;
           if (triesLeft > 0) {
             WidgetsBinding.instance.addPostFrameCallback(
               (_) => attempt(triesLeft - 1),
@@ -1772,6 +1777,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           final pc = _pageController;
           if (pc != null && pc.hasClients) {
             pc.jumpToPage(dest);
+            _flatPageIndex = dest;
+            _currentPageInChapter =
+                (_flatPages[dest]['pageInChapter'] as int?) ?? localIdx;
             _initialProgressApplied = true;
             _chapterProgress = target;
             _saveHistory(_currentIndex, progress: target);
@@ -1781,6 +1789,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           if (pc == null) {
             // 首次创建 PageController 时会使用 initialPage=_flatPageIndex
             _flatPageIndex = dest;
+            _currentPageInChapter =
+                (_flatPages[dest]['pageInChapter'] as int?) ?? localIdx;
             _initialProgressApplied = true;
             _chapterProgress = target;
             _saveHistory(_currentIndex, progress: target);
@@ -1789,6 +1799,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           }
           // controller 存在但未 attach，重试
           _flatPageIndex = dest;
+          _currentPageInChapter =
+              (_flatPages[dest]['pageInChapter'] as int?) ?? localIdx;
           if (triesLeft > 0) {
             WidgetsBinding.instance.addPostFrameCallback(
               (_) => attempt(triesLeft - 1),
