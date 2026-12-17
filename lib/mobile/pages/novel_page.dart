@@ -1720,7 +1720,41 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
 
   void _seekChapterProgress(double progress) {
     final p = progress.clamp(0.0, 1.0);
-    if (_chapters.isEmpty || !_scrollController.hasClients) return;
+    if (_chapters.isEmpty) return;
+
+    // 翻页模式（仿真/横向）：按本章页码比例跳转
+    if (_turnMode != _ReaderTurnMode.vertical) {
+      final chapterPages = <int>[];
+      for (var i = 0; i < _flatPages.length; i++) {
+        if (_flatPages[i]['chapter'] == _currentIndex) chapterPages.add(i);
+      }
+      if (chapterPages.isEmpty) {
+        setState(() => _chapterProgress = p);
+        return;
+      }
+      final localIdx = ((chapterPages.length - 1) * p).round().clamp(0, chapterPages.length - 1);
+      final dest = chapterPages[localIdx];
+      if (_turnMode == _ReaderTurnMode.simulation) {
+        if (_turnableController.hasClients) {
+          _turnableController.jumpToPage(dest);
+        } else {
+          _flatPageIndex = dest;
+        }
+      } else {
+        final pc = _pageController;
+        if (pc != null && pc.hasClients) {
+          pc.jumpToPage(dest);
+        } else {
+          _flatPageIndex = dest;
+        }
+      }
+      _initialProgressApplied = true;
+      setState(() => _chapterProgress = p);
+      _saveHistory(_currentIndex, progress: p);
+      return;
+    }
+
+    if (!_scrollController.hasClients) return;
     final ctx = _chapterKeys[_currentIndex]?.currentContext;
     final box = ctx?.findRenderObject() as RenderBox?;
     if (ctx == null || box == null || !box.hasSize) return;
@@ -1736,6 +1770,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _scrollController.position.maxScrollExtent,
     );
     _scrollController.jumpTo(dest);
+    _initialProgressApplied = true;
     setState(() => _chapterProgress = p);
     _saveHistory(_currentIndex, progress: p);
   }
