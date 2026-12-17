@@ -24,10 +24,9 @@ class MobileThemeMode extends ChangeNotifier {
 
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
-    final value =
-        preferences.getString(_kModeKey) ??
-        preferences.getString(_kLegacyModeKey);
-    // 默认跟随系统；仅当用户手动设置过才固定日间/夜间。
+    final value = preferences.getString(_kModeKey);
+    // 默认跟随系统；仅当用户在新版本手动设置过才固定日间/夜间。
+    // 不再继承旧版默认值，避免旧版默认 light 导致无法跟随系统深色模式。
     switch (value) {
       case 'light':
         _mode = ThemeMode.light;
@@ -39,6 +38,9 @@ class MobileThemeMode extends ChangeNotifier {
       default:
         _mode = ThemeMode.system;
         break;
+    }
+    if (preferences.containsKey(_kLegacyModeKey)) {
+      await preferences.remove(_kLegacyModeKey);
     }
     notifyListeners();
   }
