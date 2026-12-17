@@ -2945,7 +2945,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
             final labelWidget = Text(
               label,
               style: TextStyle(
-                color: isSelected ? _primaryColor : _secondaryTextColor,
+                color: isSelected ? Colors.black87 : _secondaryTextColor,
                 fontSize: value,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
@@ -2966,7 +2966,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
-                      color: isSelected ? _primaryColor : const Color(0xFF1677FF),
+                      color: isSelected ? Colors.black87 : const Color(0xFF1677FF),
                     ),
                   ),
                 ),
