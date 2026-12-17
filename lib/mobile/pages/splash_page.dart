@@ -79,6 +79,12 @@ class _SplashPageState extends State<SplashPage> {
         (AdsManager.instance.adMillInitialized || AdsManager.instance.huijingInitialized);
 
     if (canShowYfSplash || canShowPangleSplash || canShowAdMillSplash) {
+      appLog(
+        'Splash 显示SDK开屏: yf=$canShowYfSplash(${AdsConfig.yfSplashId}) '
+        'pangle=$canShowPangleSplash(${AdsConfig.pangleSplashId}) '
+        'adMill=$canShowAdMillSplash(${AdsConfig.adMillSplashId}) '
+        'adSplashEnabled=${AdsConfig.adSplashEnabled}',
+      );
       setState(() {
         _showAd = true;
         _splashIsCustom = false;
@@ -89,6 +95,7 @@ class _SplashPageState extends State<SplashPage> {
 
     // 2) 自定义启动页广告（position=6），独立于 SDK 开屏
     if (_hasCustomSplashAds()) {
+      appLog('Splash 显示自定义启动页广告(position=6)');
       setState(() {
         _showAd = true;
         _splashIsCustom = true;
