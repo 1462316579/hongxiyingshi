@@ -204,6 +204,18 @@ class AdsManager {
     return false;
   }
 
+  /// Whether a concrete native/feed (信息流) slot is ready.
+  bool get hasNativeAd {
+    if (isDesktopPlatform) return false;
+    final yfId = AdsConfig.slot(AdsConfig.yfNativeId);
+    if (_yfInitialized && yfId.isNotEmpty) return true;
+    final adMillId = AdsConfig.slot(AdsConfig.adMillNativeId);
+    if (_adMillInitialized && adMillId.isNotEmpty) return true;
+    final pangleId = AdsConfig.slot(AdsConfig.pangleNativeId);
+    if (_initialized && pangleId.isNotEmpty) return true;
+    return false;
+  }
+
   bool get enableReward =>
       !isDesktopPlatform &&
       (AdsConfig.pangleEnabled ||
