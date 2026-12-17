@@ -2537,7 +2537,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           final showTitle = page['showTitle'] == true;
           final isError = page['error'] == true;
           if (text == null && !isError && !_loadingChapters.contains(ci)) {
-            _ensureChapterLoaded(ci);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _ensureChapterLoaded(ci);
+            });
           }
 
           final cacheKey =
@@ -2740,7 +2742,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         final loading =
             content == null &&
             (_loadingChapters.contains(i) || isCurrentOrNext);
-        if (content == null && isCurrentOrNext) _ensureChapterLoaded(i);
+        if (content == null && isCurrentOrNext && !_loadingChapters.contains(i)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _ensureChapterLoaded(i);
+          });
+        }
         return Container(
           key: _chapterKeys[i],
           padding: EdgeInsets.only(bottom: i == _chapters.length - 1 ? 40 : 56),
