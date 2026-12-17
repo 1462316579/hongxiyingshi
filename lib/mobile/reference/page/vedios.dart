@@ -1840,14 +1840,17 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         // 部分内核在 play 前 seek 无效，播放后再补一次；并延迟重试一次兜底
         await applyResumeSeek();
         if (targetSeconds != null && targetSeconds > 0) {
+          final resumeTarget = targetSeconds!;
           unawaited(() async {
             await Future<void>.delayed(const Duration(milliseconds: 1200));
-            if (!mounted) return;
+            if (!mounted || _isDraggingProgress) return;
             final c = _videoPlayerController;
             if (c == null || !c.value.isInitialized) return;
             final pos = c.value.position.inSeconds;
-            if (pos < (targetSeconds! - 5) && pos < 5) {
-              await c.seekTo(Duration(seconds: targetSeconds!));
+            appLog('[Resume][video:${widget.vodId}] check1200 target=${resumeTarget}s current=${pos}s');
+            if (pos < (resumeTarget - 5) && pos < 5) {
+              appLog('[Resume][video:${widget.vodId}] recoverySeek target=${resumeTarget}s current=${pos}s');
+              await c.seekTo(Duration(seconds: resumeTarget));
             }
           }());
         }

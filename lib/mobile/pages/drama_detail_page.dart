@@ -924,7 +924,9 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
           final c = _controller;
           if (c == null || !c.value.isInitialized) return;
           final pos = c.value.position.inSeconds;
+          debugPrint('[Resume][drama-detail:${widget.detail.item.id}] check1200 target=${seekTo}s current=${pos}s');
           if (pos < (seekTo - 5) && pos < 5) {
+            debugPrint('[Resume][drama-detail:${widget.detail.item.id}] recoverySeek target=${seekTo}s current=${pos}s');
             await c.seekTo(Duration(seconds: seekTo));
           }
         }());

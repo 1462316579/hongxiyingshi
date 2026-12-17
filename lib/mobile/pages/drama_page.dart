@@ -1030,7 +1030,9 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
               final c = _controller;
               if (c == null || !c.value.isInitialized) return;
               final pos = c.value.position.inSeconds;
+              debugPrint('[Resume][drama-feed:${widget.detail.item.id}] check1200 target=${seekTo}s current=${pos}s');
               if (pos < (seekTo - 5) && pos < 5) {
+                debugPrint('[Resume][drama-feed:${widget.detail.item.id}] recoverySeek target=${seekTo}s current=${pos}s');
                 await c.seekTo(Duration(seconds: seekTo));
               }
             }());
