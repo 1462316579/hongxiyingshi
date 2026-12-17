@@ -206,11 +206,13 @@ class UserStore extends ChangeNotifier {
   Future<void> addWatchHistory(WatchHistoryItem item) async {
     _watchHistory.removeWhere(
       (previous) =>
-          previous.videoId == item.videoId && previous.mid == item.mid,
+          previous.videoId == item.videoId &&
+          previous.mid == item.mid &&
+          previous.episodeIndex == item.episodeIndex,
     );
     _watchHistory.insert(0, item);
-    if (_watchHistory.length > 100) {
-      _watchHistory.removeRange(100, _watchHistory.length);
+    if (_watchHistory.length > 200) {
+      _watchHistory.removeRange(200, _watchHistory.length);
     }
     final vodId = int.tryParse(item.videoId);
     if (Session.instance.isLoggedIn && vodId != null && vodId > 0) {
@@ -253,11 +255,9 @@ class UserStore extends ChangeNotifier {
         .toList();
     final deduped = <String, WatchHistoryItem>{};
     for (final item in loaded) {
-      final key = '${item.mid}:${item.videoId}';
+      final key = '${item.mid}:${item.videoId}:${item.episodeIndex}';
       final prev = deduped[key];
-      if (prev == null ||
-          !item.timestamp.isBefore(prev.timestamp) ||
-          item.episodeIndex > prev.episodeIndex) {
+      if (prev == null || !item.timestamp.isBefore(prev.timestamp)) {
         deduped[key] = item;
       }
     }

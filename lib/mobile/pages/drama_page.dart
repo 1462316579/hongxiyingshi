@@ -866,6 +866,14 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       _episodeIndexOverride = null;
       _completionOpened = false;
     }
+    if (oldWidget.initialPositionSeconds != widget.initialPositionSeconds &&
+        widget.initialPositionSeconds > 0) {
+      final c = _controller;
+      final pos = c?.value.position.inSeconds ?? 0;
+      if (c != null && c.value.isInitialized && pos <= 2) {
+        unawaited(c.seekTo(Duration(seconds: widget.initialPositionSeconds)));
+      }
+    }
     if (contentChanged) {
       _syncPlayback();
       return;
