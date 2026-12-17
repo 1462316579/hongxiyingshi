@@ -687,6 +687,8 @@ class MobileApi {
     int duration = 0,
     String playSource = '',
   }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final reqId = '${vodId}_${mid}_${episodeIndex}_${progress}_${duration}_$now';
     await _client.post(
       '/v1/user/history',
       data: {
@@ -696,6 +698,8 @@ class MobileApi {
         'play_progress': progress,
         'play_duration': duration,
         'play_source': playSource,
+        'client_ts': now,
+        'req_id': reqId,
       },
     );
   }
