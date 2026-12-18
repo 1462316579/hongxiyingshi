@@ -194,12 +194,27 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
           .timeout(const Duration(seconds: 4));
       if (_disposed) return;
       _updateAspect();
-      if (!value.isInitialized) value = value.copyWith(isInitialized: true);
+      final d = player.state.duration;
+      if (d > Duration.zero) {
+        value = value.copyWith(duration: d, isInitialized: true);
+      } else if (!value.isInitialized) {
+        value = value.copyWith(isInitialized: true);
+      }
+      _scheduleDurationRefresh(player);
     } on TimeoutException {
       if (_disposed) return;
       // 超时但播放器可能仍在缓冲，允许上层继续（不强制报错）
-      if (!value.isInitialized)
-        value = value.copyWith(isInitialized: true, isBuffering: true);
+      final d = player.state.duration;
+      if (!value.isInitialized) {
+        value = value.copyWith(
+          isInitialized: true,
+          isBuffering: true,
+          duration: d > Duration.zero ? d : value.duration,
+        );
+      } else if (d > Duration.zero) {
+        value = value.copyWith(duration: d);
+      }
+      _scheduleDurationRefresh(player);
     } catch (e) {
       if (_disposed) return;
       value = value.copyWith(
@@ -222,6 +237,22 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     final h = _player?.state.height;
     if (w != null && h != null && w > 0 && h > 0) {
       value = value.copyWith(aspectRatio: w / h, isInitialized: true);
+    }
+  }
+
+  void _scheduleDurationRefresh(Player player) {
+    void pick() {
+      if (_disposed || _player != player) return;
+      final d = player.state.duration;
+      if (d > Duration.zero && d != value.duration) {
+        value = value.copyWith(duration: d, isInitialized: true);
+      }
+      _updateAspect();
+    }
+
+    pick();
+    for (final ms in const <int>[300, 800, 1500, 3000, 6000]) {
+      Future<void>.delayed(Duration(milliseconds: ms), pick);
     }
   }
 
