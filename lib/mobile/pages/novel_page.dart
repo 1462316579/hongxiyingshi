@@ -963,12 +963,16 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _loadFavorite();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final hasProgress = widget.initialProgress > 0 || _chapterProgress > 0;
-        _scrollToChapter(
-          _currentIndex,
-          jump: true,
-          resetProgress: !hasProgress,
-        );
-        if (hasProgress) _restoreInitialProgress();
+        if (hasProgress) {
+          // 有恢复进度时直接恢复，避免先跳到章节顶部再跳进度位置
+          _restoreInitialProgress();
+        } else {
+          _scrollToChapter(
+            _currentIndex,
+            jump: true,
+            resetProgress: true,
+          );
+        }
       });
       return;
     }
@@ -1004,12 +1008,16 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       _loadFavorite();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final hasProgress = widget.initialProgress > 0 || _chapterProgress > 0;
-        _scrollToChapter(
-          _currentIndex,
-          jump: true,
-          resetProgress: !hasProgress,
-        );
-        if (hasProgress) _restoreInitialProgress();
+        if (hasProgress) {
+          // 有恢复进度时直接恢复，避免先跳到章节顶部再跳进度位置
+          _restoreInitialProgress();
+        } else {
+          _scrollToChapter(
+            _currentIndex,
+            jump: true,
+            resetProgress: true,
+          );
+        }
       });
     } catch (e) {
       if (!mounted || generation != _detailGeneration) return;
