@@ -469,6 +469,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   double _chapterProgress = 0.0;
   double? _dragChapterProgress; // 拖动时暂存，松手再跳转
   bool _initialProgressApplied = false;
+  // 是否已根据 _chapterProgress 计算出章内目标页（需等真实章节页就绪后）。
+  bool _restoreTargetComputed = false;
   bool _loadingDetail = true;
   String _detailPic = '';
   String? _error;
@@ -1737,12 +1739,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               (_) => attempt(triesLeft - 1),
             );
           } else {
-            // 内容未就绪时不标记完成，等章节加载后重试；
-            // 内容已就绪仍无法定位时放弃，避免卡死导致后续进度无法保存。
-            final contentReady =
-                _contentCache[_currentIndex] != null &&
-                _contentCache[_currentIndex] != _kLoadError;
-            if (contentReady) _initialProgressApplied = true;
+            // 章内容完全未就绪时放弃，不要在此虚设已恢复，
+            // 否则后续流程会认为恢复完成而停在章节开头。
           }
           return;
         }
@@ -1821,12 +1819,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             (_) => attempt(triesLeft - 1),
           );
         } else {
-          // 内容未就绪时不标记完成，等章节加载后重试；
-          // 内容已就绪仍无法定位时放弃，避免卡死导致后续进度无法保存。
-          final contentReady =
-              _contentCache[_currentIndex] != null &&
-              _contentCache[_currentIndex] != _kLoadError;
-          if (contentReady) _initialProgressApplied = true;
+          // 章内容完全未就绪时放弃，不要在此虚设已恢复，
+          // 否则后续流程会认为恢复完成而停在章节开头。
         }
         return;
       }
@@ -1848,7 +1842,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       if (mounted) setState(() {});
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => attempt(30));
+    WidgetsBinding.instance.addPostFrameCallback((_) => attempt(600));
   }
 
   void _seekChapterProgress(double progress) {
@@ -2654,6 +2648,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             );
             if (restoreTarget >= 0) {
               _flatPageIndex = restoreTarget;
+              _restoreTargetComputed = true;
             }
             // 不在 build 中直接标记完成，交给 post-frame 跳转确认
           }
@@ -2699,7 +2694,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           );
           if (firstOfChapter >= 0) targetFlat = firstOfChapter;
         }
-        final restorePending = !_initialProgressApplied && _chapterProgress > 0;
+        final restorePending =
+            !_initialProgressApplied &&
+            _chapterProgress > 0 &&
+            _restoreTargetComputed;
         if (_turnMode == _ReaderTurnMode.simulation) {
           final needsJump =
               _turnableController.hasClients &&
