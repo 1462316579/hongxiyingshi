@@ -734,7 +734,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     final v = c.value;
     if (v.hasError) {
       setState(() {
-        _playerError = '播放失败';
+        _playerError =
+            v.errorDescription == null || v.errorDescription!.isEmpty
+            ? '播放失败'
+            : '播放失败: ${v.errorDescription}';
         _playerLoading = false;
       });
       return;
@@ -900,7 +903,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
                   const Icon(Icons.error_outline, color: Colors.red, size: 42),
                   const SizedBox(height: 8),
                   Text(
-                    '播放失败',
+                    _playerError ?? '播放失败',
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 12.5,
