@@ -2692,7 +2692,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           final firstOfChapter = _flatPages.indexWhere(
             (p) => p['chapter'] == _currentIndex,
           );
-          if (firstOfChapter >= 0) targetFlat = firstOfChapter;
+          if (firstOfChapter >= 0) {
+            // 恢复已应用且 _flatPageIndex 落在当前章节内时，
+            // 保持该页，避免被重置回章节第一页。
+            if (_initialProgressApplied) {
+              targetFlat = _flatPageIndex.clamp(0, _flatPages.length - 1);
+            } else {
+              targetFlat = firstOfChapter;
+            }
+          }
         }
         final restorePending =
             !_initialProgressApplied &&
@@ -2726,6 +2734,10 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     _turnableController.jumpToPage(p);
                   }
                 }
+                // 与目标页对齐，避免后续 build 的 samePage 查找失败，
+                // 从而把位置重置回章节第一页。
+                _currentPageInChapter =
+                    (_flatPages[p]['pageInChapter'] as int?) ?? _currentPageInChapter;
                 if (restorePending && mounted && !_initialProgressApplied) {
                   _initialProgressApplied = true;
                   _saveHistory(_currentIndex, progress: _chapterProgress);
@@ -2762,6 +2774,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     }
                   }
                 }
+                final slideTargetIdx = _flatPageIndex.clamp(
+                  0,
+                  _flatPages.length - 1,
+                );
+                _currentPageInChapter =
+                    (_flatPages[slideTargetIdx]['pageInChapter'] as int?) ??
+                        _currentPageInChapter;
                 if (restorePending && mounted && !_initialProgressApplied) {
                   _initialProgressApplied = true;
                   _saveHistory(_currentIndex, progress: _chapterProgress);
