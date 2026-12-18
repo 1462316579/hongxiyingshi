@@ -137,9 +137,17 @@ class MobileApi {
 
   // ---------------------------------------------------------------- 分类
 
-  Future<List<CategoryItem>> fetchTypes({int mid = AppConfig.videoMid}) async {
+  static final Map<int, List<CategoryItem>> _typesCache = {};
+
+  Future<List<CategoryItem>> fetchTypes({int mid = AppConfig.videoMid, bool forceRefresh = false}) async {
+    if (!forceRefresh) {
+      final cached = _typesCache[mid];
+      if (cached != null) return cached;
+    }
     final data = await _client.get('/v1/types', query: {'type_mid': mid});
-    return CategoryItem.listFrom(data);
+    final list = CategoryItem.listFrom(data);
+    _typesCache[mid] = list;
+    return list;
   }
 
   Future<String> resolveReaderUrl(
@@ -1142,6 +1150,8 @@ class MobileApi {
 
   // ---------------------------------------------------------------- 小说 / 漫画 / 短剧
 
+  static Paged<Map<String, dynamic>>? _novelListCache;
+
   Future<Paged<Map<String, dynamic>>> fetchNovelList({
     int typeId = 0,
     String keyword = '',
@@ -1149,7 +1159,10 @@ class MobileApi {
     String order = '',
     int page = 1,
     int limit = 30,
+    bool forceRefresh = false,
   }) async {
+    final cacheable = !forceRefresh && typeId == 0 && keyword.trim().isEmpty && level.trim().isEmpty && order.trim().isEmpty && page == 1;
+    if (cacheable && _novelListCache != null) return _novelListCache!;
     final data = await _client.get(
       '/v1/novel/list',
       query: {
@@ -1161,7 +1174,9 @@ class MobileApi {
         'limit': limit,
       },
     );
-    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+    final res = Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+    if (cacheable) _novelListCache = res;
+    return res;
   }
 
   Future<Map<String, dynamic>> fetchNovelDetail(int artId) async {
@@ -1185,6 +1200,8 @@ class MobileApi {
         .toList(growable: false);
   }
 
+  static Paged<Map<String, dynamic>>? _comicListCache;
+
   Future<Paged<Map<String, dynamic>>> fetchComicList({
     int typeId = 0,
     String keyword = '',
@@ -1192,7 +1209,10 @@ class MobileApi {
     String order = '',
     int page = 1,
     int limit = 30,
+    bool forceRefresh = false,
   }) async {
+    final cacheable = !forceRefresh && typeId == 0 && keyword.trim().isEmpty && level.trim().isEmpty && order.trim().isEmpty && page == 1;
+    if (cacheable && _comicListCache != null) return _comicListCache!;
     final data = await _client.get(
       '/v1/comic/list',
       query: {
@@ -1204,7 +1224,9 @@ class MobileApi {
         'limit': limit,
       },
     );
-    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+    final res = Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+    if (cacheable) _comicListCache = res;
+    return res;
   }
 
   Future<Map<String, dynamic>> fetchComicDetail(int mangaId) async {
@@ -1228,12 +1250,17 @@ class MobileApi {
         .toList(growable: false);
   }
 
+  static Paged<Map<String, dynamic>>? _dramaListCache;
+
   Future<Paged<Map<String, dynamic>>> fetchDramaList({
     int typeId = 0,
     String keyword = '',
     int page = 1,
     int limit = 30,
+    bool forceRefresh = false,
   }) async {
+    final cacheable = !forceRefresh && typeId == 0 && keyword.trim().isEmpty && page == 1;
+    if (cacheable && _dramaListCache != null) return _dramaListCache!;
     final data = await _client.get(
       '/v1/drama/list',
       query: {
@@ -1243,7 +1270,9 @@ class MobileApi {
         'limit': limit,
       },
     );
-    return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+    final res = Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
+    if (cacheable) _dramaListCache = res;
+    return res;
   }
 
   Future<Map<String, dynamic>> fetchDramaDetail(int vodId) async {

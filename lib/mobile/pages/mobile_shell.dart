@@ -52,7 +52,7 @@ class _NavEntry {
 
 class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
   String _selectedTab = '视频';
-  final Set<String> _activatedTabs = {'视频'};
+  final Set<String> _activatedTabs = {'视频', '短剧', '小说', '漫画', '我的'};
   Map<String, bool> _modules = const {};
   bool _modulesLoaded = false;
   bool _showContinueWatch = true;

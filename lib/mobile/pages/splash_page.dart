@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:yf_plugin/callback/ad_callback.dart';
 
 import '../core/api/mobile_api.dart';
+import '../core/app_config.dart';
 import '../core/session.dart';
 import '../reference/ads/ads_config.dart';
 import '../reference/models/ads_model.dart';
@@ -23,6 +24,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> {
   Map<String, bool>? _modules;
   Future<Map<String, bool>?>? _modulesFuture;
+  Future<void>? _preloadFuture;
   bool _navigated = false;
   bool _showAd = false;
   bool _splashIsCustom = false;
@@ -32,6 +34,32 @@ class _SplashPageState extends State<SplashPage> {
   void initState() {
     super.initState();
     _boot();
+  }
+
+  Future<void> _preloadTabData() async {
+    try {
+      await Session.initReady.timeout(const Duration(seconds: 6));
+    } catch (_) {}
+    final api = MobileApi.instance;
+    Future<void> safe(Future<dynamic> Function() f) async {
+      try {
+        await f().timeout(const Duration(seconds: 6));
+      } catch (_) {}
+    }
+
+    await Future.wait<void>([
+      safe(() async {
+        _modules = await api.fetchModuleConfig();
+      }),
+      safe(() async => api.fetchTypes(mid: AppConfig.videoMid)),
+      safe(() async => api.fetchTypes(mid: AppConfig.dramaMid)),
+      safe(() async => api.fetchTypes(mid: AppConfig.novelMid)),
+      safe(() async => api.fetchTypes(mid: AppConfig.comicMid)),
+      safe(() async => api.fetchDramaList(page: 1, limit: 20)),
+      safe(() async => api.fetchNovelList(page: 1, limit: 20)),
+      safe(() async => api.fetchComicList(page: 1, limit: 20)),
+      safe(() async => api.fetchVodExtends(typeId: 0)),
+    ]);
   }
 
   @override
@@ -51,8 +79,13 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _boot() async {
-    // 并行启动配置加载 + SDK 初始化；轮询就绪状态，尽快展示开屏广告，减少白/黑屏等待。
+    // 并行启动配置加载 + SDK 初始化 + 核心Tab数据预加载；轮询就绪状态，尽快展示开屏广告。
     unawaited(AdsManager.instance.init());
+    _modulesFuture = MobileApi.instance.fetchModuleConfig().then((v) {
+      _modules ??= v;
+      return v;
+    }).catchError((_) => null);
+    _preloadFuture = _preloadTabData();
 
     final deadline = DateTime.now().add(const Duration(seconds: 6));
     while (mounted && !_navigated && DateTime.now().isBefore(deadline)) {
@@ -164,6 +197,11 @@ class _SplashPageState extends State<SplashPage> {
     if (_modules == null && _modulesFuture != null) {
       try {
         _modules = await _modulesFuture!.timeout(const Duration(seconds: 2));
+      } catch (_) {}
+    }
+    if (_preloadFuture != null) {
+      try {
+        await _preloadFuture!.timeout(const Duration(seconds: 3));
       } catch (_) {}
     }
     if (!mounted) return;
