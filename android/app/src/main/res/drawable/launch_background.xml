@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Match mobile home AuroraBackground light top for seamless launch. -->
-    <item android:drawable="@color/launch_background_color" />
+    <!-- Brand dark gradient: seamless before splash ad / home. -->
+    <item android:drawable="@drawable/launch_gradient" />
 </layer-list>

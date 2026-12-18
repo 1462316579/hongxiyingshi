@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
-    <color name="splash_background">#171313</color>
-    <!-- Use black to avoid white flash before splash ad. -->
-    <color name="launch_background_color">#000000</color>
+    <color name="splash_background">#0B1020</color>
+    <!-- Dark brand color to avoid white flash before splash/ad. -->
+    <color name="launch_background_color">#0B1020</color>
 </resources>
