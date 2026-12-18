@@ -435,16 +435,27 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               lower.contains('player-code-') ||
               lower.startsWith('section:') ||
               lower.startsWith('cycani_section:');
-          playUrl = await resolveWithSniff(
-            context,
-            api: _api,
-            rawUrl: raw,
+          final from = source.code.isNotEmpty ? source.code : source.show;
+          final detailed = await _api.resolvePlayDetailed(
+            raw,
             customParseUrl: source.needsParse ? source.parseUrl : null,
             needsParse: needsParse,
-            from: source.code.isNotEmpty ? source.code : source.show,
+            from: from,
             module: 'vod',
             mid: 1,
           );
+          headers.addAll(detailed.headers);
+          if (_isValidPlayUrl(detailed.url) && !detailed.sniff) {
+            playUrl = detailed.url;
+          } else {
+            playUrl = await _api.resolvePlayUrl(
+              raw,
+              customParseUrl: source.needsParse ? source.parseUrl : null,
+              needsParse: needsParse,
+              from: from,
+              module: 'vod',
+            );
+          }
           if (_isValidPlayUrl(playUrl)) {
             _api.setWatchResolvedPlayCache(
               vodId: widget.vodId,

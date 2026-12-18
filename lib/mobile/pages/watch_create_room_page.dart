@@ -5,6 +5,7 @@ import '../core/models/json_utils.dart';
 import '../core/models/video.dart';
 import '../core/session.dart';
 import '../theme/glass_theme.dart';
+import '../utils/sniff_webview.dart';
 import '../widgets/liquid_glass.dart';
 import '../reference/page/watch_room_page.dart';
 import 'search_page.dart';
@@ -67,6 +68,78 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
     });
   }
 
+  Future<({String url, Map<String, String> headers, int sourceIndex, int episodeIndex})>
+      _resolveFirstPlayable(int vodId) async {
+    final detail = await _api.fetchDetail(vodId);
+    if (detail.playSources.isEmpty) {
+      throw Exception('该影片暂无可播放线路');
+    }
+    final source = detail.playSources.first;
+    if (source.episodes.isEmpty) {
+      throw Exception('该线路暂无剧集');
+    }
+    final raw = source.episodes.first.url.trim().replaceAll(r'\/', '/');
+    final headers = <String, String>{
+      'User-Agent':
+          'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+    };
+    if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
+
+    String? playUrl;
+    final cached = await _api.getWatchResolvedPlayCache(
+      vodId: vodId,
+      sourceIndex: 0,
+      episodeIndex: 0,
+      rawUrl: raw,
+    );
+    headers.addAll(cached.headers);
+    if (cached.isValid) playUrl = cached.url;
+    if (!isValidPlayUrl(playUrl)) {
+      final lower = raw.toLowerCase();
+      final needsParse = source.needsParse ||
+          lower.contains('player-code-') ||
+          lower.startsWith('section:') ||
+          lower.startsWith('cycani_section:');
+      final from = source.code.isNotEmpty ? source.code : source.show;
+      final detailed = await _api.resolvePlayDetailed(
+        raw,
+        customParseUrl: source.needsParse ? source.parseUrl : null,
+        needsParse: needsParse,
+        from: from,
+        module: 'vod',
+        mid: 1,
+      );
+      headers.addAll(detailed.headers);
+      if (isValidPlayUrl(detailed.url) && !detailed.sniff) {
+        playUrl = detailed.url;
+      } else {
+        playUrl = await _api.resolvePlayUrl(
+          raw,
+          customParseUrl: source.needsParse ? source.parseUrl : null,
+          needsParse: needsParse,
+          from: from,
+          module: 'vod',
+        );
+      }
+      if (isValidPlayUrl(playUrl)) {
+        _api.setWatchResolvedPlayCache(
+          vodId: vodId,
+          sourceIndex: 0,
+          episodeIndex: 0,
+          rawUrl: raw,
+          url: playUrl!.trim(),
+          headers: headers,
+        );
+      }
+    }
+    return (
+      url: (isValidPlayUrl(playUrl) ? playUrl!.trim() : ''),
+      headers: headers,
+      sourceIndex: 0,
+      episodeIndex: 0,
+    );
+  }
+
   Future<void> _create() async {
     final user = Session.instance.user;
     if (user == null) {
@@ -91,12 +164,18 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
 
     setState(() => _busy = true);
     try {
+      // 与详情页一致：先云端解析出可播地址，再创建房间（不做本地嗅探）。
+      final resolved = await _resolveFirstPlayable(vodId);
       final res = await _api.createWatchRoom(
         roomName: title,
         vodId: vodId,
         vodName: _selectedVodName,
         userName: user.displayName,
         password: pwd.isEmpty ? null : pwd,
+        playUrl: resolved.url.isNotEmpty ? resolved.url : null,
+        playHeaders: resolved.headers.isNotEmpty ? resolved.headers : null,
+        sourceIndex: resolved.sourceIndex,
+        episodeIndex: resolved.episodeIndex,
       );
       if (!mounted) return;
       final room = asMap(res['room']);
@@ -113,6 +192,10 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
             password: pwd,
             vodId: asInt(room['vod_id'], vodId),
             vodName: asString(room['vod_name'], _selectedVodName),
+            playUrl: resolved.url.isNotEmpty ? resolved.url : null,
+            playHeaders: resolved.headers.isNotEmpty ? resolved.headers : null,
+            initialSourceIndex: resolved.sourceIndex,
+            initialEpisodeIndex: resolved.episodeIndex,
           ),
         ),
       );

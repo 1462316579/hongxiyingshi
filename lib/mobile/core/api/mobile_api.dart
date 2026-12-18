@@ -1410,7 +1410,9 @@ class MobileApi {
     int maxUsers = 10,
     String? password,
     String? playUrl,
+    Map<String, String>? playHeaders,
     int? episodeIndex,
+    int? sourceIndex,
   }) async {
     final data = await _client.post(
       '/v1/watch/create',
@@ -1422,7 +1424,11 @@ class MobileApi {
         'max_users': maxUsers,
         if (password != null && password.isNotEmpty) 'password': password,
         if (playUrl != null && playUrl.isNotEmpty) 'play_url': playUrl,
+        if (playHeaders != null && playHeaders.isNotEmpty)
+          'play_headers': jsonEncode(playHeaders),
         if (episodeIndex != null) 'episode_index': episodeIndex,
+        if (episodeIndex != null) 'episode': episodeIndex.toString(),
+        if (sourceIndex != null) 'source_index': sourceIndex,
       },
     );
     final map = asMap(data);
