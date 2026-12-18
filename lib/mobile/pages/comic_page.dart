@@ -919,9 +919,33 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
     _preloadChapterByIndex(_index + 1);
   }
 
-  void _preloadChapterByIndex(int next) {
+  Future<void> _precacheAllImages(List<String> urls) async {
+    if (!mounted || urls.isEmpty) return;
+    const batch = 4;
+    for (var i = 0; i < urls.length; i += batch) {
+      if (!mounted) return;
+      final chunk = urls.skip(i).take(batch).toList(growable: false);
+      await Future.wait(
+        chunk.map(
+          (u) => precacheImage(
+            CachedNetworkImageProvider(u),
+            context,
+          ).catchError((_) {}),
+        ),
+      );
+    }
+  }
+
+  void _preloadChapterByIndex(int next, {bool precacheAll = true}) {
     if (next < 0 || next >= _chapters.length) return;
-    if (_chapterImagesCache.containsKey(next)) return;
+    final cached = _chapterImagesCache[next];
+    if (cached != null && cached.isNotEmpty) {
+      if (precacheAll && mounted) {
+        // ignore: discarded_futures
+        _precacheAllImages(cached);
+      }
+      return;
+    }
     if (_preloadingChapterIndex == next) return;
     _preloadingChapterIndex = next;
     () async {
@@ -932,14 +956,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         if (images.isEmpty) return;
         _chapterImagesCache[next] = images;
         _pruneChapterCache();
-        if (mounted) {
-          for (final u in images.take(3)) {
-            // ignore: discarded_futures
-            precacheImage(
-              CachedNetworkImageProvider(u),
-              context,
-            ).catchError((_) {});
-          }
+        if (mounted && precacheAll) {
+          await _precacheAllImages(images);
         }
       } catch (_) {
       } finally {
@@ -1199,6 +1217,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         });
       }
       _pruneChapterCache();
+      // ignore: discarded_futures
+      _precacheAllImages(cached);
       _preloadChapterByIndex(_index + 1);
       _maybePreloadNextChapter(_verticalIndex);
       return;
@@ -1221,6 +1241,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
         _images = images;
         _loading = false;
       });
+      // ignore: discarded_futures
+      _precacheAllImages(images);
       if (!_initialPageApplied && _initialPage > 0) {
         _initialPageApplied = true;
         final target = _initialPage.clamp(
