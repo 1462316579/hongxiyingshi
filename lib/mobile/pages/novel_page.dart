@@ -1808,9 +1808,15 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
         }
       }
 
+      // 只有真实正文加载完成后才能按比例恢复；否则 loading 占位高度很小，
+      // 会把进度错误地恢复到章节开头并提前标记完成。
+      final contentReady =
+          _contentCache[_currentIndex] != null &&
+          _contentCache[_currentIndex] != _kLoadError;
       final ctx = _chapterKeys[_currentIndex]?.currentContext;
       final box = ctx?.findRenderObject() as RenderBox?;
-      if (ctx == null ||
+      if (!contentReady ||
+          ctx == null ||
           box == null ||
           !box.hasSize ||
           !_scrollController.hasClients) {
@@ -1837,6 +1843,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
       );
       _scrollController.jumpTo(dest);
       _initialProgressApplied = true;
+      _restoreTargetComputed = false;
       _chapterProgress = target;
       _saveHistory(_currentIndex, progress: target);
       if (mounted) setState(() {});
@@ -2687,7 +2694,13 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               )
             : -1;
         if (samePage >= 0) {
-          targetFlat = samePage;
+          // 恢复待应用时，_currentPageInChapter 可能还是旧值(0)，
+          // 不能让它把刚计算出的 restore target 覆盖回第一页。
+          if (_restoreTargetComputed && !_initialProgressApplied) {
+            targetFlat = _flatPageIndex.clamp(0, _flatPages.length - 1);
+          } else {
+            targetFlat = samePage;
+          }
         } else if (_pendingGoToChapterEnd == null) {
           final firstOfChapter = _flatPages.indexWhere(
             (p) => p['chapter'] == _currentIndex,
@@ -2740,6 +2753,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                     (_flatPages[p]['pageInChapter'] as int?) ?? _currentPageInChapter;
                 if (restorePending && mounted && !_initialProgressApplied) {
                   _initialProgressApplied = true;
+                  _restoreTargetComputed = false;
                   _saveHistory(_currentIndex, progress: _chapterProgress);
                 }
               });
@@ -2748,6 +2762,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             jumpWhenReady(20);
           } else if (restorePending && targetFlat == 0) {
             _initialProgressApplied = true;
+            _restoreTargetComputed = false;
           }
         } else {
           if (_pageController != null && _pageController!.hasClients) {
@@ -2783,12 +2798,16 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                         _currentPageInChapter;
                 if (restorePending && mounted && !_initialProgressApplied) {
                   _initialProgressApplied = true;
+                  _restoreTargetComputed = false;
                   _saveHistory(_currentIndex, progress: _chapterProgress);
                 }
               });
             } else {
               _flatPageIndex = targetFlat;
-              if (restorePending) _initialProgressApplied = true;
+              if (restorePending) {
+                _initialProgressApplied = true;
+                _restoreTargetComputed = false;
+              }
             }
           } else if (_pageController != null && !_pageController!.hasClients) {
             // 控制器存在但未 attach，记录目标并等待下一帧重试
@@ -2803,6 +2822,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                 if (!mounted) return;
                 if (!_initialProgressApplied) {
                   _initialProgressApplied = true;
+                  _restoreTargetComputed = false;
                   _saveHistory(_currentIndex, progress: _chapterProgress);
                 }
               });
@@ -2838,23 +2858,27 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           final prevChapter = _currentIndex;
           final chapterAdvanced = ci > prevChapter;
           final restorePendingSameChapter =
-              !_initialProgressApplied &&
+              (!_initialProgressApplied || _restoreTargetComputed) &&
               _chapterProgress > 0.01 &&
               ci == prevChapter;
-          // 恢复未完成时，忽略同章节的初始 0 页事件，避免覆盖待恢复进度
-          if (restorePendingSameChapter && newProgress <= 0.001) {
-            setState(() {
-              _flatPageIndex = i;
-              _currentPageInChapter = inCh;
-              _currentIndex = ci;
-            });
+          // 恢复未完成/刚完成但目标页尚未稳定时，忽略同章节的初始 0 页事件。
+          // 这类事件会把位置和进度都写回 0，表现为“闪到记录位置后回到第一页”。
+          if (restorePendingSameChapter &&
+              newProgress <= 0.001 &&
+              _flatPageIndex != i) {
             _ensureChapterLoaded(ci);
             return;
           }
+          final bool landedRestore =
+              _restoreTargetComputed && ci == prevChapter && newProgress > 0.001;
           setState(() {
             _flatPageIndex = i;
             _currentPageInChapter = inCh;
             _currentIndex = ci;
+            if (landedRestore) {
+              _restoreTargetComputed = false;
+              _initialProgressApplied = true;
+            }
             if (_dragChapterProgress == null) {
               // 恢复未完成时，初始页0不要覆盖待恢复的章节进度；
               // 但切换到新章节时应采用该新章节的页进度。
