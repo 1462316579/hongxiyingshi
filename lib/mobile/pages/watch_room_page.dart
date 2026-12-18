@@ -402,14 +402,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     try {
       // 优先复用房间内已解析直链，避免重复解析
       final suppliedPlayUrl = (widget.playUrl ?? '').trim();
-      if (suppliedPlayUrl.isNotEmpty && !_isValidPlayUrl(suppliedPlayUrl)) {
-        throw Exception('invalid watch play url');
-      }
-      String? playUrl = _isValidPlayUrl(suppliedPlayUrl)
-          ? suppliedPlayUrl
-          : null;
+      String? playUrl = _isValidPlayUrl(suppliedPlayUrl) ? suppliedPlayUrl : null;
       final headers = <String, String>{
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+        'User-Agent':
+            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
       headers.addAll(_roomHeaders);
 
@@ -419,24 +415,20 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         final si = widget.initialSourceIndex.clamp(0, d.playSources.length - 1);
         final source = d.playSources[si];
         if (source.episodes.isEmpty) throw Exception('该线路暂无剧集');
-        final ei = widget.initialEpisodeIndex.clamp(
-          0,
-          source.episodes.length - 1,
-        );
+        final ei = widget.initialEpisodeIndex.clamp(0, source.episodes.length - 1);
         final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
         if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
-        if (playUrl == null || playUrl.isEmpty) {
+        if (playUrl == null) {
           final cached = await _api.getWatchResolvedPlayCache(
             vodId: widget.vodId,
             sourceIndex: si,
             episodeIndex: ei,
             rawUrl: raw,
           );
-          // 缓存的 URL 必须连同请求头一起复用，否则源站会拒绝播放。
           headers.addAll(cached.headers);
           if (cached.isValid) playUrl = cached.url;
         }
-        if (playUrl == null || playUrl.isEmpty) {
+        if (playUrl == null) {
           final lower = raw.toLowerCase();
           final needsParse =
               source.needsParse ||
@@ -475,76 +467,27 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       old?.removeListener(_onPlayerUpdate);
       await old?.disposeSafely();
 
-      // 进房成员只有 URL 时也要尽力还原请求头；逐一尝试找出源站接受的组合。
-      final ua =
-          headers['User-Agent'] ??
-          'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
-      final variants = <MapEntry<String, Map<String, String>>>[
-        MapEntry(urlToPlay, Map<String, String>.from(headers)),
-        MapEntry(urlToPlay, {'User-Agent': ua}),
-        MapEntry(urlToPlay, const <String, String>{}),
-      ];
-      if (headers.containsKey('Referer')) {
-        final noRef = Map<String, String>.from(headers)..remove('Referer');
-        variants.insert(1, MapEntry(urlToPlay, noRef));
-      }
-      final encoded = urlToPlay.replaceAll(' ', '%20');
-      if (encoded != urlToPlay) {
-        variants
-          ..add(MapEntry(encoded, Map<String, String>.from(headers)))
-          ..add(MapEntry(encoded, {'User-Agent': ua}))
-          ..add(MapEntry(encoded, const <String, String>{}));
-      }
-
-      VlcVideoController? chosen;
-      Object? lastError;
-      for (final v in variants) {
-        final candidate = VlcVideoController();
-        try {
-          await candidate.open(v.key, headers: v.value);
-          await candidate.play();
-          // libmpv 的错误可能异步到达，必须确认真的开始播放后再认定该组合可用。
-          final startedAt = DateTime.now();
-          while (mounted &&
-              !_disposed &&
-              DateTime.now().difference(startedAt) <
-                  const Duration(seconds: 2)) {
-            final pv = candidate.value;
-            if (pv.hasError) {
-              throw Exception(pv.errorDescription ?? '播放器错误');
-            }
-            if (pv.isPlaying || pv.position.inMilliseconds > 0) break;
-            await Future.delayed(const Duration(milliseconds: 120));
-          }
-          if (candidate.value.hasError) {
-            throw Exception(candidate.value.errorDescription ?? '播放器错误');
-          }
-          chosen = candidate;
-          break;
-        } catch (e) {
-          lastError = e;
-          await candidate.disposeSafely();
-        }
-      }
-      if (chosen == null) throw lastError ?? Exception('无法打开播放地址');
+      final c = VlcVideoController();
+      await c.open(urlToPlay, headers: headers);
       if (!mounted || _disposed) {
-        await chosen.disposeSafely();
+        await c.disposeSafely();
         return;
       }
-      final chosenPlayer = chosen!;
-      chosenPlayer.addListener(_onPlayerUpdate);
+      c.addListener(_onPlayerUpdate);
       setState(() {
-        _player = chosenPlayer;
+        _player = c;
         _playerLoading = false;
         _playerError = null;
-        _lastPos = chosenPlayer.value.position;
-        _lastPlaying = chosenPlayer.value.isPlaying;
+        _lastPos = c.value.position;
+        _lastPlaying = c.value.isPlaying;
       });
+      await c.play();
     } catch (e) {
       if (!mounted || _disposed) return;
+      final msg = e.toString().trim();
       setState(() {
         _playerLoading = false;
-        _playerError = '播放失败';
+        _playerError = msg.isEmpty ? '播放失败' : '播放失败: $msg';
       });
     }
   }

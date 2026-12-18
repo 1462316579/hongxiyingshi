@@ -475,14 +475,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     });
     try {
       final suppliedPlayUrl = (directPlayUrl ?? widget.playUrl ?? '').trim();
-      String? playUrl =
-          suppliedPlayUrl.isNotEmpty &&
-              (suppliedPlayUrl.startsWith('http://') ||
-                  suppliedPlayUrl.startsWith('https://'))
-          ? suppliedPlayUrl
-          : null;
+      String? playUrl = isValidPlayUrl(suppliedPlayUrl) ? suppliedPlayUrl : null;
       final headers = <String, String>{
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+        'User-Agent':
+            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
       if (widget.headers != null) headers.addAll(widget.headers!);
       headers.addAll(_roomHeaders);
@@ -505,18 +501,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           episodeIndex: ei,
           rawUrl: raw,
         );
-        appLog(
-          '[WatchRoom] resolve cache hit=${cached.isValid} headers=${cached.headers.keys.toList()}',
-        );
-        // 缓存里的请求头与 URL 同等重要，缺了它源站会直接拒绝播放。
         headers.addAll(cached.headers);
         String? resolved = cached.isValid ? cached.url : null;
-        bool looksLikeUrl(String? v) {
-          final s = (v ?? '').trim();
-          return s.startsWith('http://') || s.startsWith('https://');
-        }
-
-        if (!looksLikeUrl(resolved)) {
+        if (!isValidPlayUrl(resolved)) {
           final lower = raw.toLowerCase();
           final needsParse =
               source.needsParse ||
@@ -529,7 +516,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             needsParse: needsParse,
           );
           headers.addAll(detailed.headers);
-          if (detailed.url.isNotEmpty && !detailed.sniff) {
+          if (isValidPlayUrl(detailed.url) && !detailed.sniff) {
             resolved = detailed.url;
           } else {
             resolved = await _api.resolvePlayUrl(
@@ -538,7 +525,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               needsParse: needsParse,
             );
           }
-          if (looksLikeUrl(resolved) && isValidPlayUrl(resolved)) {
+          if (isValidPlayUrl(resolved)) {
             _api.setWatchResolvedPlayCache(
               vodId: _vodId,
               sourceIndex: si,
@@ -549,13 +536,13 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             );
           }
         }
-        final result = looksLikeUrl(resolved) ? resolved!.trim() : null;
+        final result = isValidPlayUrl(resolved) ? resolved!.trim() : null;
         if (result != null) _roomHeaders = Map<String, String>.from(headers);
         return result;
       }
 
       // 有直链时先补齐 Referer（失败不阻断）
-      if (_vodId > 0) {
+      if (playUrl != null && _vodId > 0) {
         try {
           final d = await _api.fetchDetail(_vodId);
           if (d.playSources.isNotEmpty) {
@@ -568,127 +555,55 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         } catch (_) {}
       }
 
-      if (playUrl == null || !isValidPlayUrl((playUrl ?? '').trim())) {
-        // 房间/缓存里的直链无效（如 HTML 页），回退重新解析源地址。
-        final fallback = await resolveFromSource();
-        if (fallback != null && isValidPlayUrl(fallback)) {
-          playUrl = fallback;
-        }
+      if (playUrl == null) {
+        playUrl = await resolveFromSource();
       }
 
       final urlToPlay = (playUrl ?? '').trim();
       if (urlToPlay.isEmpty) throw Exception('该房间未绑定影片，无法播放');
       if (!isValidPlayUrl(urlToPlay)) {
-        throw Exception('invalid play url: $urlToPlay');
+        throw Exception('invalid play url');
       }
       if (!mounted || _disposed) return;
-      appLog(
-        '[WatchRoom] play url=$urlToPlay headers=${headers.keys.toList()}',
-      );
 
-      Future<VlcVideoController> openWithVariants(String url) async {
-        if (!isValidPlayUrl(url)) {
-          throw Exception('invalid play url: $url');
+      Future<VlcVideoController> openController(String url) async {
+        final old = _player;
+        _player = null;
+        old?.removeListener(_onPlayerUpdate);
+        await old?.disposeSafely();
+        final c = VlcVideoController();
+        try {
+          await c.open(url, headers: headers);
+        } catch (_) {
+          await c.disposeSafely();
+          rethrow;
         }
-        final base = Map<String, String>.from(headers);
-        final ua =
-            base['User-Agent'] ??
-            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
-        final variants = <MapEntry<String, Map<String, String>>>[];
-        void add(String u, Map<String, String> h) {
-          final key = '$u\x00${h.keys.join(",")}\x00${h.values.join(",")}';
-          if (variants.any(
-            (v) =>
-                '${v.key}\x00${v.value.keys.join(",")}\x00${v.value.values.join(",")}' ==
-                key,
-          ))
-            return;
-          variants.add(MapEntry(u, Map<String, String>.from(h)));
-        }
-
-        add(url, base);
-        // 去掉 Referer（部分源站会拒绝带 Referer 的请求）
-        if (base.containsKey('Referer')) {
-          final noRef = Map<String, String>.from(base)..remove('Referer');
-          add(url, noRef);
-        }
-        // 仅 UA / 完全无请求头（部分源站会拒绝任何自定义头）
-        add(url, {'User-Agent': ua});
-        add(url, const <String, String>{});
-        // URL 编码变体
-        final encodedUrl = url.replaceAll(' ', '%20');
-        if (encodedUrl != url) add(encodedUrl, base);
-        final uri = Uri.tryParse(url);
-        if (uri != null) {
-          final encoded = uri
-              .replace(
-                pathSegments: uri.pathSegments,
-                queryParameters: uri.queryParameters.isEmpty
-                    ? null
-                    : uri.queryParameters,
-              )
-              .toString();
-          if (encoded != url) {
-            add(encoded, base);
-            if (base.containsKey('Referer')) {
-              final noRef = Map<String, String>.from(base)..remove('Referer');
-              add(encoded, noRef);
-            }
-            add(encoded, {'User-Agent': ua});
-            add(encoded, const <String, String>{});
-          }
-        }
-
-        Object? lastErr;
-        for (final v in variants) {
-          final old = _player;
-          _player = null;
-          old?.removeListener(_onPlayerUpdate);
-          await old?.disposeSafely();
-          final c = VlcVideoController();
-          try {
-            await c.open(v.key, headers: v.value);
-            return c;
-          } catch (e) {
-            lastErr = e;
-            appLog(
-              '[WatchRoom] variant failed url=${v.key} headers=${v.value.keys.toList()}: $e',
-            );
-            await c.disposeSafely();
-          }
-        }
-        throw lastErr ?? Exception('无法打开播放地址');
+        return c;
       }
 
       VlcVideoController c;
       try {
-        c = await openWithVariants(urlToPlay);
+        c = await openController(urlToPlay);
       } catch (e) {
         appLog('[WatchRoom] direct play failed: $e');
-        // 先短暂等待后重试（详情页刚暂停播放器，可能存在资源释放时序）
-        await Future.delayed(const Duration(milliseconds: 500));
+        // 直链可能过期/请求头不匹配，回退重新解析；同 URL 也再试一次（可能是临时状态）
+        final fallback = await resolveFromSource();
+        final retryUrl = (fallback != null && isValidPlayUrl(fallback))
+            ? fallback.trim()
+            : urlToPlay;
         try {
-          c = await openWithVariants(urlToPlay);
+          c = await openController(retryUrl);
         } catch (e2) {
-          appLog('[WatchRoom] direct retry failed: $e2');
-          // 直链可能过期/请求头不匹配，回退重新解析
-          final fallback = await resolveFromSource();
-          final retryUrl = (fallback != null && fallback.trim().isNotEmpty)
-              ? fallback.trim()
-              : urlToPlay;
-          try {
-            c = await openWithVariants(retryUrl);
-          } catch (e3) {
-            appLog('[WatchRoom] resolved retry failed: $e3');
-            // 最后兜底：强制清空 Referer/自定义头仅 UA，再试一次解析地址
-            headers
-              ..clear()
-              ..addAll({
-                'User-Agent':
-                    'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
-              });
-            c = await openWithVariants(retryUrl);
-          }
+          // 最后尝试：去掉自定义请求头仅保留 UA
+          appLog('[WatchRoom] retry play failed: $e2');
+          final uaOnly = <String, String>{
+            'User-Agent': headers['User-Agent'] ??
+                'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+          };
+          headers
+            ..clear()
+            ..addAll(uaOnly);
+          c = await openController(retryUrl);
         }
       }
       if (!mounted || _disposed) {
@@ -704,20 +619,6 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         _lastPlaying = c.value.isPlaying;
       });
       await c.play();
-      // 等待短暂时间确认真正开始播放；若播放器异步报错则抛出给兜底逻辑。
-      final startedAt = DateTime.now();
-      while (mounted && !_disposed && DateTime.now().difference(startedAt) < const Duration(seconds: 3)) {
-        final v = c.value;
-        if (v.hasError) {
-          throw Exception(v.errorDescription ?? '播放器错误');
-        }
-        if (v.isPlaying || v.position.inMilliseconds > 0) break;
-        await Future.delayed(const Duration(milliseconds: 120));
-      }
-      final v = c.value;
-      if (v.hasError) {
-        throw Exception(v.errorDescription ?? '播放器错误');
-      }
     } catch (e) {
       appLog('[WatchRoom] play failed: $e');
       final failedPlayer = _player;
