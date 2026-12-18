@@ -138,6 +138,7 @@ flutter:
     - assets/image/app_icon.png
     - assets/image/loading.gif
     - assets/image/id.jpg
+    - assets/image/launch_image.jpg
   fonts:
     - family: AlibabaPuHuiTi
       fonts:

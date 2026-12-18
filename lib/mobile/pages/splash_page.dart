@@ -300,11 +300,17 @@ class _SplashPageState extends State<SplashPage> {
       );
     }
 
-    // 等待广告配置/初始化期间保持纯黑底，避免亮色底透出；
-    // SDK 开屏就绪后直接显示广告，不显示额外背景。
-    return const Scaffold(
-      backgroundColor: Colors.black,
-      body: SizedBox.expand(),
+    // 默认启动图（无广告/等待广告期间显示），避免纯黑闪屏。
+    return Scaffold(
+      backgroundColor: const Color(0xFF0B1020),
+      body: SizedBox.expand(
+        child: Image.asset(
+          'assets/image/launch_image.jpg',
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          errorBuilder: (_, __, ___) => const SizedBox.expand(),
+        ),
+      ),
     );
   }
 }
