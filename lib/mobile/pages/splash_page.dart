@@ -173,7 +173,9 @@ class _SplashPageState extends State<SplashPage> {
         transitionsBuilder: (_, animation, _, child) {
           // 过渡期间保持不透明底色，避免首页/导航栏在广告结束瞬间透出。
           if (animation.status != AnimationStatus.completed) {
-            final dark = Theme.of(context).brightness == Brightness.dark;
+            final dark =
+                WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark;
             return ColoredBox(
               color: dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
             );
@@ -311,8 +313,10 @@ class _SplashPageState extends State<SplashPage> {
     }
 
     // 等待广告配置/初始化期间保持不透明底色（避免透明窗口影响开屏广告），
-    // 颜色与原生 launch 背景一致，避免进入软件先黑屏。
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    // 颜色与原生 launch 背景一致，避免进入软件先白屏/黑屏闪烁。
+    final dark =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+        Brightness.dark;
     return Scaffold(
       backgroundColor: dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
       body: const SizedBox.expand(),
