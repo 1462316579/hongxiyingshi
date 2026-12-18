@@ -272,13 +272,22 @@ class _SplashPageState extends State<SplashPage> {
         return _buildCustomSplash();
       }
 
-      // SDK 开屏广告：当 SDK 开屏已配置时优先展示 SDK（即使同时配置了自定义启动图），
-      // 避免自定义启动图覆盖/不显示问题；SDK 失败则直接进入首页。
+      // SDK 开屏广告：SDK 优先；SDK 渲染失败/空组件时回退自定义启动图（若有），否则进首页。
       final ad = AdsManager.instance.splashAdWidget(
         callBack: YFSplashCallBack(
           onClose: _goNext,
           onError: (code, message) {
             appLog('开屏广告错误: $code $message');
+            if (_hasCustomSplashAds()) {
+              _adTimeout?.cancel();
+              _adTimeout = Timer(const Duration(seconds: 8), _goNext);
+              if (mounted) {
+                setState(() {
+                  _splashIsCustom = true;
+                });
+              }
+              return;
+            }
             _goNext();
           },
         ),
@@ -288,6 +297,9 @@ class _SplashPageState extends State<SplashPage> {
           (ad.width == 0.0 && ad.height == 0.0) &&
           ad.child == null;
       if (isEmptyAd) {
+        if (_hasCustomSplashAds()) {
+          return _buildCustomSplash();
+        }
         WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
         return const Scaffold(
           backgroundColor: Colors.black,
