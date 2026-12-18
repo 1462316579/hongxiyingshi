@@ -309,14 +309,11 @@ class _SplashPageState extends State<SplashPage> {
       );
     }
 
-    // 等待广告配置/初始化期间保持不透明底色（避免透明窗口影响开屏广告），
-    // 颜色与原生 launch 背景一致，避免进入软件先白屏/黑屏闪烁。
-    final dark =
-        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-        Brightness.dark;
-    return Scaffold(
-      backgroundColor: dark ? const Color(0xFF14122B) : const Color(0xFFF6F7FB),
-      body: const SizedBox.expand(),
+    // 等待广告配置/初始化期间保持纯黑底，避免亮色底透出；
+    // SDK 开屏就绪后直接显示广告，不显示额外背景。
+    return const Scaffold(
+      backgroundColor: Colors.black,
+      body: SizedBox.expand(),
     );
   }
 }

@@ -527,49 +527,88 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       }
       if (!mounted || _disposed) return;
 
-      Future<VlcVideoController> openController(String url) async {
-        final old = _player;
-        _player = null;
-        old?.removeListener(_onPlayerUpdate);
-        await old?.disposeSafely();
-        final c = VlcVideoController();
-        try {
-          await c.open(url, headers: headers);
-        } catch (_) {
-          await c.disposeSafely();
-          rethrow;
+      Future<VlcVideoController> openWithVariants(String url) async {
+        final base = Map<String, String>.from(headers);
+        final ua =
+            base['User-Agent'] ??
+            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
+        final variants = <MapEntry<String, Map<String, String>>>[];
+        void add(String u, Map<String, String> h) {
+          final key = '$u\x00${h.keys.join(",")}\x00${h.values.join(",")}';
+          if (variants.any(
+            (v) =>
+                '${v.key}\x00${v.value.keys.join(",")}\x00${v.value.values.join(",")}' ==
+                key,
+          ))
+            return;
+          variants.add(MapEntry(u, Map<String, String>.from(h)));
         }
-        return c;
+
+        add(url, base);
+        // 去掉 Referer（部分源站会拒绝带 Referer 的请求）
+        if (base.containsKey('Referer')) {
+          final noRef = Map<String, String>.from(base)..remove('Referer');
+          add(url, noRef);
+        }
+        // 仅 UA
+        add(url, {'User-Agent': ua});
+        // URL 编码变体
+        final uri = Uri.tryParse(url);
+        if (uri != null) {
+          final encoded = uri
+              .replace(
+                pathSegments: uri.pathSegments,
+                queryParameters: uri.queryParameters.isEmpty
+                    ? null
+                    : uri.queryParameters,
+              )
+              .toString();
+          if (encoded != url) {
+            add(encoded, base);
+            if (base.containsKey('Referer')) {
+              final noRef = Map<String, String>.from(base)..remove('Referer');
+              add(encoded, noRef);
+            }
+          }
+        }
+
+        Object? lastErr;
+        for (final v in variants) {
+          final old = _player;
+          _player = null;
+          old?.removeListener(_onPlayerUpdate);
+          await old?.disposeSafely();
+          final c = VlcVideoController();
+          try {
+            await c.open(v.key, headers: v.value);
+            return c;
+          } catch (e) {
+            lastErr = e;
+            appLog(
+              '[WatchRoom] variant failed url=${v.key} headers=${v.value.keys.toList()}: $e',
+            );
+            await c.disposeSafely();
+          }
+        }
+        throw lastErr ?? Exception('无法打开播放地址');
       }
 
       VlcVideoController c;
       try {
-        c = await openController(urlToPlay);
+        c = await openWithVariants(urlToPlay);
       } catch (e) {
         appLog('[WatchRoom] direct play failed: $e');
-        // 先短暂等待后重试一次同一地址（详情页刚暂停播放器，可能存在资源释放时序）
+        // 先短暂等待后重试（详情页刚暂停播放器，可能存在资源释放时序）
         await Future.delayed(const Duration(milliseconds: 400));
         try {
-          c = await openController(urlToPlay);
+          c = await openWithVariants(urlToPlay);
         } catch (_) {
-          // 直链可能过期/请求头不匹配，回退重新解析；同 URL 也再试一次（可能是临时状态）
+          // 直链可能过期/请求头不匹配，回退重新解析
           final fallback = await resolveFromSource();
           final retryUrl = (fallback != null && fallback.trim().isNotEmpty)
               ? fallback.trim()
               : urlToPlay;
-          try {
-            c = await openController(retryUrl);
-          } catch (e2) {
-            // 最后尝试：去掉自定义请求头仅保留 UA
-            appLog('[WatchRoom] retry play failed: $e2');
-            final uaOnly = <String, String>{
-              'User-Agent': headers['User-Agent'] ?? 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
-            };
-            headers
-              ..clear()
-              ..addAll(uaOnly);
-            c = await openController(retryUrl);
-          }
+          c = await openWithVariants(retryUrl);
         }
       }
       if (!mounted || _disposed) {

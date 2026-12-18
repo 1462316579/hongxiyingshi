@@ -2,6 +2,6 @@
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
     <color name="splash_background">#171313</color>
-    <!-- Match mobile home AuroraBackground light top for seamless launch. -->
-    <color name="launch_background_color">#F6F7FB</color>
+    <!-- Use black to avoid white flash before splash ad. -->
+    <color name="launch_background_color">#000000</color>
 </resources>

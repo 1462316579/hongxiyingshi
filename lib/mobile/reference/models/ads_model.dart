@@ -735,6 +735,8 @@ class AdsManager {
           callBack?.onError?.call(errCode, msg?.toString() ?? 'Ad-Mill开屏失败');
         },
       );
+      // 返回占位（非 0x0 空组件），避免上层把原生开屏误判为“空广告”而跳过。
+      return const ColoredBox(color: Colors.black, child: SizedBox.expand());
     }
     return const SizedBox.shrink();
   }
