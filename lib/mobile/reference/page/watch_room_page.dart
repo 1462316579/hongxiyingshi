@@ -547,6 +547,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         c = await openController(urlToPlay);
       } catch (e) {
         appLog('[WatchRoom] direct play failed: $e');
+        // 先短暂等待后重试一次同一地址（详情页刚暂停播放器，可能存在资源释放时序）
+        await Future.delayed(const Duration(milliseconds: 400));
+        try {
+          c = await openController(urlToPlay);
+        } catch (_) {
         // 直链可能过期/请求头不匹配，回退重新解析；同 URL 也再试一次（可能是临时状态）
         final fallback = await resolveFromSource();
         final retryUrl = (fallback != null && fallback.trim().isNotEmpty)

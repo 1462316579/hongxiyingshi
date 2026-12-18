@@ -3543,9 +3543,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       final wasPlaying = _videoPlayerController?.value.isPlaying ?? false;
       var shouldResume = false;
       if (mounted) {
-        // 房间页有自己的播放器，先暂停详情页播放器避免双音轨。
+        // 房间页有自己的播放器，先暂停详情页播放器避免双音轨/解码资源冲突。
         if (wasPlaying) {
-          _videoPlayerController?.pause();
+          try {
+            await _videoPlayerController?.pause();
+          } catch (_) {}
           if (mounted) setState(() => _isPlaying = false);
           shouldResume = true;
         }
