@@ -2693,9 +2693,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             (p) => p['chapter'] == _currentIndex,
           );
           if (firstOfChapter >= 0) {
-            // 恢复已应用且 _flatPageIndex 落在当前章节内时，
-            // 保持该页，避免被重置回章节第一页。
-            if (_initialProgressApplied) {
+            // 恢复目标已计算（_restoreTargetComputed）或已应用时，
+            // 保持 _flatPageIndex 指向的页，避免被重置回章节第一页。
+            if (_restoreTargetComputed || _initialProgressApplied) {
               targetFlat = _flatPageIndex.clamp(0, _flatPages.length - 1);
             } else {
               targetFlat = firstOfChapter;
