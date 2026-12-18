@@ -552,23 +552,24 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         try {
           c = await openController(urlToPlay);
         } catch (_) {
-        // 直链可能过期/请求头不匹配，回退重新解析；同 URL 也再试一次（可能是临时状态）
-        final fallback = await resolveFromSource();
-        final retryUrl = (fallback != null && fallback.trim().isNotEmpty)
-            ? fallback.trim()
-            : urlToPlay;
-        try {
-          c = await openController(retryUrl);
-        } catch (e2) {
-          // 最后尝试：去掉自定义请求头仅保留 UA
-          appLog('[WatchRoom] retry play failed: $e2');
-          final uaOnly = <String, String>{
-            'User-Agent': headers['User-Agent'] ?? 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
-          };
-          headers
-            ..clear()
-            ..addAll(uaOnly);
-          c = await openController(retryUrl);
+          // 直链可能过期/请求头不匹配，回退重新解析；同 URL 也再试一次（可能是临时状态）
+          final fallback = await resolveFromSource();
+          final retryUrl = (fallback != null && fallback.trim().isNotEmpty)
+              ? fallback.trim()
+              : urlToPlay;
+          try {
+            c = await openController(retryUrl);
+          } catch (e2) {
+            // 最后尝试：去掉自定义请求头仅保留 UA
+            appLog('[WatchRoom] retry play failed: $e2');
+            final uaOnly = <String, String>{
+              'User-Agent': headers['User-Agent'] ?? 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+            };
+            headers
+              ..clear()
+              ..addAll(uaOnly);
+            c = await openController(retryUrl);
+          }
         }
       }
       if (!mounted || _disposed) {
