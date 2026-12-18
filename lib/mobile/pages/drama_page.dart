@@ -509,12 +509,38 @@ class _DramaPageState extends State<DramaPage> {
             child: _loading && _items.isEmpty
                 ? const GlassLoading()
                 : _error != null && _items.isEmpty
-                ? GlassErrorView(
-                    message: _error!,
-                    onRetry: () => _load(refresh: true),
+                ? RefreshIndicator(
+                    onRefresh: () async {
+                      await _fetchExtends();
+                      await _load(refresh: true);
+                    },
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        const SizedBox(height: 120),
+                        GlassErrorView(
+                          message: _error!,
+                          onRetry: () => _load(refresh: true),
+                        ),
+                      ],
+                    ),
                   )
                 : _items.isEmpty
-                ? GlassEmpty(message: _keyword.isEmpty ? '暂无短剧' : '没有找到相关短剧')
+                ? RefreshIndicator(
+                    onRefresh: () async {
+                      await _fetchExtends();
+                      await _load(refresh: true);
+                    },
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        const SizedBox(height: 120),
+                        GlassEmpty(
+                          message: _keyword.isEmpty ? '暂无短剧' : '没有找到相关短剧',
+                        ),
+                      ],
+                    ),
+                  )
                 : RefreshIndicator(
                     onRefresh: () async {
                       await _fetchExtends();
@@ -532,6 +558,7 @@ class _DramaPageState extends State<DramaPage> {
                       },
                       child: GridView.builder(
                         cacheExtent: 800,
+                        physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(

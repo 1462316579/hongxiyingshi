@@ -564,17 +564,38 @@ class _ModuleContentListState extends State<ModuleContentList>
   Widget _body() {
     if (_loading && _items.isEmpty) return const GlassLoading();
     if (_error != null && _items.isEmpty) {
-      return GlassErrorView(
-        message: _error!,
-        onRetry: () => _load(refresh: true),
+      return RefreshIndicator(
+        onRefresh: () => _load(refresh: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 120),
+            GlassErrorView(
+              message: _error!,
+              onRetry: () => _load(refresh: true),
+            ),
+          ],
+        ),
       );
     }
-    if (_items.isEmpty) return GlassEmpty(message: '暂无${widget.title}数据');
+    if (_items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _load(refresh: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 120),
+            GlassEmpty(message: '暂无${widget.title}数据'),
+          ],
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: () => _load(refresh: true),
       child: CustomScrollView(
         controller: _scrollController,
         cacheExtent: 900,
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           if (_items.isEmpty)
             SliverToBoxAdapter(

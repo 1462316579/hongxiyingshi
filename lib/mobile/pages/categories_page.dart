@@ -538,16 +538,36 @@ class _CategoriesPageState extends State<CategoriesPage>
     if (_loading) return const GlassLoading(label: '正在加载片单');
 
     if (_error != null && _items.isEmpty) {
-      return GlassErrorView(
-        message: _error!,
-        onRetry: () => _fetch(type.id, page: 1),
+      return RefreshIndicator(
+        onRefresh: () => _fetch(type.id, page: 1),
+        color: GlassPalette.accent,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 120),
+            GlassErrorView(
+              message: _error!,
+              onRetry: () => _fetch(type.id, page: 1),
+            ),
+          ],
+        ),
       );
     }
 
     if (_items.isEmpty) {
-      return GlassEmpty(
-        message: '「${type.name}」暂时没有片源',
-        icon: Icons.video_library_outlined,
+      return RefreshIndicator(
+        onRefresh: () => _fetch(type.id, page: 1),
+        color: GlassPalette.accent,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 120),
+            GlassEmpty(
+              message: '「${type.name}」暂时没有片源',
+              icon: Icons.video_library_outlined,
+            ),
+          ],
+        ),
       );
     }
 
