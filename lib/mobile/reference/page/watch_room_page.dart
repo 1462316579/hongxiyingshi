@@ -580,15 +580,17 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       });
       await c.play();
     } catch (e) {
+      appLog('[WatchRoom] play failed: $e');
       final failedPlayer = _player;
       _player = null;
       _lastPlaying = false;
       failedPlayer?.removeListener(_onPlayerUpdate);
       await failedPlayer?.disposeSafely();
       if (!mounted || _disposed) return;
+      final msg = e.toString().trim();
       setState(() {
         _playerLoading = false;
-        _playerError = '播放失败';
+        _playerError = msg.isEmpty ? '播放失败' : '播放失败: $msg';
       });
     }
   }
