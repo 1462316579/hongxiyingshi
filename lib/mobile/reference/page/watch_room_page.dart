@@ -568,15 +568,18 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         } catch (_) {}
       }
 
-      if (playUrl == null) {
-        playUrl = await resolveFromSource();
+      if (playUrl == null || !isValidPlayUrl((playUrl ?? '').trim())) {
+        // 房间/缓存里的直链无效（如 HTML 页），回退重新解析源地址。
+        final fallback = await resolveFromSource();
+        if (fallback != null && isValidPlayUrl(fallback)) {
+          playUrl = fallback;
+        }
       }
 
       final urlToPlay = (playUrl ?? '').trim();
       if (urlToPlay.isEmpty) throw Exception('该房间未绑定影片，无法播放');
-      if (!(urlToPlay.startsWith('http://') ||
-          urlToPlay.startsWith('https://'))) {
-        throw Exception('invalid play url');
+      if (!isValidPlayUrl(urlToPlay)) {
+        throw Exception('invalid play url: $urlToPlay');
       }
       if (!mounted || _disposed) return;
       appLog(
@@ -584,6 +587,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       );
 
       Future<VlcVideoController> openWithVariants(String url) async {
+        if (!isValidPlayUrl(url)) {
+          throw Exception('invalid play url: $url');
+        }
         final base = Map<String, String>.from(headers);
         final ua =
             base['User-Agent'] ??
