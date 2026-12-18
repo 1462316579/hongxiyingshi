@@ -80,12 +80,13 @@ class _ModuleContentListState extends State<ModuleContentList>
   String _selectedSort = 'new';
   bool _sortExplicitlySelected = false;
 
-  bool get _showExtendAreaLangYear => widget.mid != 12 && widget.mid != 2;
+  bool get _showExtendArea => true;
+  bool get _showExtendLangYear => widget.mid != 12 && widget.mid != 2;
 
   bool get _hasExtendFilter =>
-      (_showExtendAreaLangYear && _selectedArea != '全部') ||
-      (_showExtendAreaLangYear && _selectedLang != '全部') ||
-      (_showExtendAreaLangYear && _selectedYear != '全部') ||
+      (_showExtendArea && _selectedArea != '全部') ||
+      (_showExtendLangYear && _selectedLang != '全部') ||
+      (_showExtendLangYear && _selectedYear != '全部') ||
       _selectedClass != '全部' ||
       _selectedSort != 'new';
 
@@ -220,13 +221,13 @@ class _ModuleContentListState extends State<ModuleContentList>
           mid: widget.mid,
           page: requestedPage,
           limit: 20,
-          area: (_showExtendAreaLangYear && _selectedArea != '全部')
+          area: (_showExtendArea && _selectedArea != '全部')
               ? _selectedArea
               : '',
-          lang: (_showExtendAreaLangYear && _selectedLang != '全部')
+          lang: (_showExtendLangYear && _selectedLang != '全部')
               ? _selectedLang
               : '',
-          year: (_showExtendAreaLangYear && _selectedYear != '全部')
+          year: (_showExtendLangYear && _selectedYear != '全部')
               ? _selectedYear
               : '',
           className: _selectedClass == '全部' ? '' : _selectedClass,
