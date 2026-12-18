@@ -28,6 +28,7 @@ class WatchRoomPage extends StatefulWidget {
     this.password = '',
     this.playUrl,
     this.headers,
+    this.playHeaders,
     this.initialSourceIndex = 0,
     this.initialEpisodeIndex = 0,
   });
@@ -42,6 +43,8 @@ class WatchRoomPage extends StatefulWidget {
   final String password;
   final String? playUrl;
   final Map<String, String>? headers;
+  /// 房间记录里的复用请求头，进房成员据此还原 Referer/Cookie 等。
+  final Map<String, String>? playHeaders;
   final int initialSourceIndex;
   final int initialEpisodeIndex;
 
@@ -85,10 +88,14 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   late String _vodName = widget.vodName;
   late int _episodeIndex = widget.initialEpisodeIndex;
   late int _sourceIndex = widget.initialSourceIndex;
+  Map<String, String> _roomHeaders = <String, String>{};
 
   @override
   void initState() {
     super.initState();
+    _roomHeaders = Map<String, String>.from(
+      widget.playHeaders ?? widget.headers ?? const <String, String>{},
+    );
     _connect();
     _initPlayer();
   }
@@ -227,6 +234,30 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     } catch (_) {}
   }
 
+  /// 后端 change 消息里的请求头可能是 map，也可能是 JSON 字符串。
+  Map<String, String> _parseRoomHeaders(dynamic value) {
+    final result = <String, String>{};
+    if (value is Map) {
+      value.forEach((key, v) {
+        final k = asString(key).trim();
+        if (k.isNotEmpty) result[k] = asString(v).trim();
+      });
+      return result;
+    }
+    final text = asString(value).trim();
+    if (text.isEmpty) return result;
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map) {
+        decoded.forEach((key, v) {
+          final k = asString(key).trim();
+          if (k.isNotEmpty) result[k] = asString(v).trim();
+        });
+      }
+    } catch (_) {}
+    return result;
+  }
+
   void _onMsg(String raw) {
     Map<String, dynamic> data;
     try {
@@ -291,6 +322,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         final playUrl = asString(data['play_url']);
         final vid = asInt(data['vod_id']);
         final ei = asInt(data['episode_index']);
+        final incomingHeaders = _parseRoomHeaders(data['play_headers']);
+        if (incomingHeaders.isNotEmpty) _roomHeaders = incomingHeaders;
         _sys(
           '${asString(data['user_name'], '成员')} 切换了影片${name.isNotEmpty ? '：$name' : ''}',
         );
@@ -452,6 +485,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
       if (widget.headers != null) headers.addAll(widget.headers!);
+      headers.addAll(_roomHeaders);
 
       Future<String?> resolveFromSource() async {
         if (_vodId <= 0) return null;
@@ -465,12 +499,18 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         if (source.referer.isNotEmpty && !headers.containsKey('Referer')) {
           headers['Referer'] = source.referer;
         }
-        var resolved = await _api.getWatchResolvedPlayCache(
+        final cached = await _api.getWatchResolvedPlayCache(
           vodId: _vodId,
           sourceIndex: si,
           episodeIndex: ei,
           rawUrl: raw,
         );
+        appLog(
+          '[WatchRoom] resolve cache hit=${cached.isValid} headers=${cached.headers.keys.toList()}',
+        );
+        // 缓存里的请求头与 URL 同等重要，缺了它源站会直接拒绝播放。
+        headers.addAll(cached.headers);
+        String? resolved = cached.isValid ? cached.url : null;
         bool looksLikeUrl(String? v) {
           final s = (v ?? '').trim();
           return s.startsWith('http://') || s.startsWith('https://');
@@ -488,6 +528,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             customParseUrl: source.needsParse ? source.parseUrl : null,
             needsParse: needsParse,
           );
+          headers.addAll(detailed.headers);
           if (detailed.url.isNotEmpty && !detailed.sniff) {
             resolved = detailed.url;
           } else {
@@ -504,10 +545,13 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               episodeIndex: ei,
               rawUrl: raw,
               url: resolved!.trim(),
+              headers: headers,
             );
           }
         }
-        return looksLikeUrl(resolved) ? resolved!.trim() : null;
+        final result = looksLikeUrl(resolved) ? resolved!.trim() : null;
+        if (result != null) _roomHeaders = Map<String, String>.from(headers);
+        return result;
       }
 
       // 有直链时先补齐 Referer（失败不阻断）
@@ -535,6 +579,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         throw Exception('invalid play url');
       }
       if (!mounted || _disposed) return;
+      appLog(
+        '[WatchRoom] play url=$urlToPlay headers=${headers.keys.toList()}',
+      );
 
       Future<VlcVideoController> openWithVariants(String url) async {
         final base = Map<String, String>.from(headers);
@@ -559,9 +606,12 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           final noRef = Map<String, String>.from(base)..remove('Referer');
           add(url, noRef);
         }
-        // 仅 UA
+        // 仅 UA / 完全无请求头（部分源站会拒绝任何自定义头）
         add(url, {'User-Agent': ua});
+        add(url, const <String, String>{});
         // URL 编码变体
+        final encodedUrl = url.replaceAll(' ', '%20');
+        if (encodedUrl != url) add(encodedUrl, base);
         final uri = Uri.tryParse(url);
         if (uri != null) {
           final encoded = uri
@@ -578,6 +628,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               final noRef = Map<String, String>.from(base)..remove('Referer');
               add(encoded, noRef);
             }
+            add(encoded, {'User-Agent': ua});
+            add(encoded, const <String, String>{});
           }
         }
 
@@ -1421,12 +1473,14 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           lower.contains('player-code-') ||
           lower.startsWith('section:') ||
           lower.startsWith('cycani_section:');
-      String? playUrl = await _api.getWatchResolvedPlayCache(
+      final cached = await _api.getWatchResolvedPlayCache(
         vodId: vodId,
         sourceIndex: 0,
         episodeIndex: 0,
         rawUrl: raw,
       );
+      headers.addAll(cached.headers);
+      String? playUrl = cached.isValid ? cached.url : null;
       playUrl ??= await _api.resolvePlayUrl(
         raw,
         customParseUrl: source.needsParse ? source.parseUrl : null,
@@ -1439,12 +1493,15 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           episodeIndex: 0,
           rawUrl: raw,
           url: playUrl,
+          headers: headers,
         );
+        _roomHeaders = Map<String, String>.from(headers);
       }
       _send('change', {
         'vod_id': vodId,
         'vod_name': vodName.isNotEmpty ? vodName : d.item.name,
         'play_url': playUrl ?? '',
+        'play_headers': _roomHeaders,
         'episode_index': 0,
       });
       if (mounted) {

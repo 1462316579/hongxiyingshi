@@ -199,6 +199,7 @@ class OvoApiManager {
     String password = '',
     int userId = 0,
     String? playUrl,
+    Map<String, String>? headers,
     int? episodeIndex,
     int? sourceIndex,
     String? rawUrl,
@@ -214,6 +215,9 @@ class OvoApiManager {
         if (userId > 0) 'user_id': userId,
         // 房主解析一次后缓存直链，其他人进房直接复用，不再二次解析
         if (playUrl != null && playUrl.isNotEmpty) 'play_url': playUrl,
+        // 没有请求头的直链在别人手机上大概率放不出来。
+        if (headers != null && headers.isNotEmpty)
+          'play_headers': jsonEncode(headers),
         if (episodeIndex != null) 'episode_index': episodeIndex,
         if (sourceIndex != null) 'source_index': sourceIndex,
         if (rawUrl != null && rawUrl.isNotEmpty) 'raw_url': rawUrl,

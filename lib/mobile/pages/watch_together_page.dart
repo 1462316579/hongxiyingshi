@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -10,6 +12,29 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/state_views.dart';
 import 'watch_room_page.dart';
 import 'watch_create_room_page.dart';
+
+Map<String, String> _roomHeaderMap(dynamic value) {
+  final result = <String, String>{};
+  if (value is Map) {
+    value.forEach((key, v) {
+      final k = asString(key).trim();
+      if (k.isNotEmpty) result[k] = asString(v).trim();
+    });
+    return result;
+  }
+  final text = asString(value).trim();
+  if (text.isEmpty) return result;
+  try {
+    final decoded = jsonDecode(text);
+    if (decoded is Map) {
+      decoded.forEach((key, v) {
+        final k = asString(key).trim();
+        if (k.isNotEmpty) result[k] = asString(v).trim();
+      });
+    }
+  } catch (_) {}
+  return result;
+}
 
 class WatchTogetherPage extends StatefulWidget {
   const WatchTogetherPage({
@@ -280,8 +305,9 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
         vodName: asString(r['vod_name'], asString(room['vod_name'])),
         sourceIndex: asInt(room['source_index']),
         episodeIndex: asInt(r['episode_index'], asInt(room['episode_index'])),
-        // 复用房间记录里的已解析直链，进房不再重复解析
+        // 复用房间记录里的已解析直链和请求头，进房不再重复解析
         playUrl: asString(res['play_url'], asString(room['play_url'])),
+        playHeaders: _roomHeaderMap(res['play_headers']),
       );
       _loadRooms();
     } catch (e) {
@@ -303,6 +329,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
     required int sourceIndex,
     required int episodeIndex,
     String playUrl = '',
+    Map<String, String>? playHeaders,
   }) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -316,6 +343,7 @@ class _WatchTogetherPageState extends State<WatchTogetherPage> {
           vodId: vodId,
           vodName: vodName,
           playUrl: playUrl.isNotEmpty ? playUrl : null,
+          playHeaders: playHeaders,
           initialSourceIndex: sourceIndex,
           initialEpisodeIndex: episodeIndex,
         ),

@@ -1853,6 +1853,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               episodeIndex: cacheEp,
               rawUrl: cacheRaw,
               url: _currentPlayUrl,
+              headers: _currentHeaders,
             )
             .catchError((_) {});
       }
@@ -3484,6 +3485,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         }
       }
       // 播放后创建房间：优先复用内存直链；缺失时从 Redis 缓存取回（详情页播放成功已写入）。
+      Map<String, String>? cachedHeaders;
       if (safePlayUrl == null) {
         final cached = await MobileApi.instance.getWatchResolvedPlayCache(
           vodId: widget.vodId,
@@ -3491,8 +3493,26 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           episodeIndex: _currentEpisodeIndex,
           rawUrl: currentRawUrl,
         );
-        if (cached != null && cached.trim().isNotEmpty) {
-          safePlayUrl = cached.trim();
+        if (cached.isValid) {
+          safePlayUrl = cached.url;
+          if (cached.headers.isNotEmpty) cachedHeaders = cached.headers;
+        }
+      }
+
+      // 把当前实际播放成功的请求头带给房间播放器（优先），避免复用失败候选导致播放失败。
+      final headers = <String, String>{
+        ...?cachedHeaders,
+        ..._currentHeaders,
+      };
+      if (_playFromList.isNotEmpty &&
+          _currentPlayFromIndex < _playFromList.length) {
+        final referer =
+            _playerMap[_playFromList[_currentPlayFromIndex]]?['referer']
+                ?.toString() ??
+            '';
+        // 仅在没有更具体的 Referer 时补充来源配置
+        if (referer.isNotEmpty && !headers.containsKey('Referer')) {
+          headers['Referer'] = referer;
         }
       }
 
@@ -3505,25 +3525,13 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         userId: resolvedUserId,
         // 复用详情页已解析的直链，其他人进房无需再次解析
         playUrl: safePlayUrl,
+        headers: headers.isNotEmpty ? headers : null,
         episodeIndex: _currentEpisodeIndex,
         sourceIndex: _currentPlayFromIndex,
         rawUrl: currentRawUrl,
       );
       if (!mounted) return;
 
-      // 把当前实际播放成功的请求头带给房间播放器（优先），避免复用失败候选导致播放失败。
-      final headers = <String, String>{..._currentHeaders};
-      if (_playFromList.isNotEmpty &&
-          _currentPlayFromIndex < _playFromList.length) {
-        final referer =
-            _playerMap[_playFromList[_currentPlayFromIndex]]?['referer']
-                ?.toString() ??
-            '';
-        // 仅在没有更具体的 Referer 时补充来源配置
-        if (referer.isNotEmpty && !headers.containsKey('Referer')) {
-          headers['Referer'] = referer;
-        }
-      }
       final route = MaterialPageRoute<void>(
         builder: (_) => WatchRoomPage(
           roomId: int.tryParse(info['room_id']?.toString() ?? '') ?? 0,

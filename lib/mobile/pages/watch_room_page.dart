@@ -27,6 +27,7 @@ class WatchRoomPage extends StatefulWidget {
     this.tcpPort = 0,
     this.password = '',
     this.playUrl,
+    this.playHeaders,
     this.initialSourceIndex = 0,
     this.initialEpisodeIndex = 0,
   });
@@ -40,6 +41,8 @@ class WatchRoomPage extends StatefulWidget {
   final int tcpPort;
   final String password;
   final String? playUrl;
+  /// 房间记录里的复用请求头（Referer/Cookie 等）。
+  final Map<String, String>? playHeaders;
   final int initialSourceIndex;
   final int initialEpisodeIndex;
 
@@ -75,6 +78,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   Duration _lastPos = Duration.zero;
   bool _lastPlaying = false;
   bool _isHost = false;
+  final Map<String, String> _roomHeaders = <String, String>{};
 
   bool _danmakuOn = true;
   final List<Map<String, dynamic>> _danmakuQueue = [];
@@ -83,6 +87,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
   @override
   void initState() {
     super.initState();
+    _roomHeaders.addAll(widget.playHeaders ?? const <String, String>{});
     _connect();
     _initPlayer();
   }
@@ -406,6 +411,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       final headers = <String, String>{
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
+      headers.addAll(_roomHeaders);
 
       if (widget.vodId > 0) {
         final d = await _api.fetchDetail(widget.vodId);
@@ -420,12 +426,15 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
         if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
         if (playUrl == null || playUrl.isEmpty) {
-          playUrl = await _api.getWatchResolvedPlayCache(
+          final cached = await _api.getWatchResolvedPlayCache(
             vodId: widget.vodId,
             sourceIndex: si,
             episodeIndex: ei,
             rawUrl: raw,
           );
+          // 缓存的 URL 必须连同请求头一起复用，否则源站会拒绝播放。
+          headers.addAll(cached.headers);
+          if (cached.isValid) playUrl = cached.url;
         }
         if (playUrl == null || playUrl.isEmpty) {
           final lower = raw.toLowerCase();
@@ -449,7 +458,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               episodeIndex: ei,
               rawUrl: raw,
               url: playUrl!,
+              headers: headers,
             );
+            _roomHeaders.addAll(headers);
           }
         }
       }
@@ -464,21 +475,71 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       old?.removeListener(_onPlayerUpdate);
       await old?.disposeSafely();
 
-      final c = VlcVideoController();
-      await c.open(urlToPlay, headers: headers);
+      // 进房成员只有 URL 时也要尽力还原请求头；逐一尝试找出源站接受的组合。
+      final ua =
+          headers['User-Agent'] ??
+          'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
+      final variants = <MapEntry<String, Map<String, String>>>[
+        MapEntry(urlToPlay, Map<String, String>.from(headers)),
+        MapEntry(urlToPlay, {'User-Agent': ua}),
+        MapEntry(urlToPlay, const <String, String>{}),
+      ];
+      if (headers.containsKey('Referer')) {
+        final noRef = Map<String, String>.from(headers)..remove('Referer');
+        variants.insert(1, MapEntry(urlToPlay, noRef));
+      }
+      final encoded = urlToPlay.replaceAll(' ', '%20');
+      if (encoded != urlToPlay) {
+        variants
+          ..add(MapEntry(encoded, Map<String, String>.from(headers)))
+          ..add(MapEntry(encoded, {'User-Agent': ua}))
+          ..add(MapEntry(encoded, const <String, String>{}));
+      }
+
+      VlcVideoController? chosen;
+      Object? lastError;
+      for (final v in variants) {
+        final candidate = VlcVideoController();
+        try {
+          await candidate.open(v.key, headers: v.value);
+          await candidate.play();
+          // libmpv 的错误可能异步到达，必须确认真的开始播放后再认定该组合可用。
+          final startedAt = DateTime.now();
+          while (mounted &&
+              !_disposed &&
+              DateTime.now().difference(startedAt) <
+                  const Duration(seconds: 2)) {
+            final pv = candidate.value;
+            if (pv.hasError) {
+              throw Exception(pv.errorDescription ?? '播放器错误');
+            }
+            if (pv.isPlaying || pv.position.inMilliseconds > 0) break;
+            await Future.delayed(const Duration(milliseconds: 120));
+          }
+          if (candidate.value.hasError) {
+            throw Exception(candidate.value.errorDescription ?? '播放器错误');
+          }
+          chosen = candidate;
+          break;
+        } catch (e) {
+          lastError = e;
+          await candidate.disposeSafely();
+        }
+      }
+      if (chosen == null) throw lastError ?? Exception('无法打开播放地址');
       if (!mounted || _disposed) {
-        await c.disposeSafely();
+        await chosen.disposeSafely();
         return;
       }
-      c.addListener(_onPlayerUpdate);
+      final chosenPlayer = chosen!;
+      chosenPlayer.addListener(_onPlayerUpdate);
       setState(() {
-        _player = c;
+        _player = chosenPlayer;
         _playerLoading = false;
         _playerError = null;
-        _lastPos = c.value.position;
-        _lastPlaying = c.value.isPlaying;
+        _lastPos = chosenPlayer.value.position;
+        _lastPlaying = chosenPlayer.value.isPlaying;
       });
-      await c.play();
     } catch (e) {
       if (!mounted || _disposed) return;
       setState(() {
@@ -1059,6 +1120,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       'vod_pic': picked.pic,
       'source_index': 0,
       'episode_index': 0,
+      'play_headers': _roomHeaders,
     });
     showGlassMessage(context, '已切换到 ${picked.name}');
   }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../app_config.dart';
@@ -33,6 +35,20 @@ class ResolvedPlay {
   final String exclude;
   final Map<String, String> headers;
   final String content;
+}
+
+/// 一起看解析结果缓存：除直链外还必须携带复用该地址所需的请求头。
+class WatchResolvedPlayCache {
+  const WatchResolvedPlayCache({
+    this.url = '',
+    this.headers = const <String, String>{},
+  });
+
+  final String url;
+  final Map<String, String> headers;
+
+  bool get isValid =>
+      url.startsWith('http://') || url.startsWith('https://');
 }
 
 /// 面向业务层封装的 maccms-go APP 接口。
@@ -1456,7 +1472,8 @@ class MobileApi {
     await _client.post('/v1/watch/close', data: {'room_id': roomId});
   }
 
-  Future<String?> getWatchResolvedPlayCache({
+  /// ApiClient 已经拆过一次 data 信封，这里再兼容一次后端直接返回 data 的情况。
+  Future<WatchResolvedPlayCache> getWatchResolvedPlayCache({
     required int vodId,
     required int sourceIndex,
     required int episodeIndex,
@@ -1471,10 +1488,18 @@ class MobileApi {
         'raw_url': rawUrl,
       },
     );
-    final map = asMap(data);
-    final inner = asMap(map['data']);
-    final url = asString(inner['url']);
-    return url.isEmpty ? null : url;
+    final outer = asMap(data);
+    final map = outer.containsKey('url') ? outer : asMap(outer['data']);
+    final url = asString(map['url']).trim();
+    final rawHeaders = map['headers'];
+    final headers = <String, String>{};
+    if (rawHeaders is Map) {
+      rawHeaders.forEach((key, value) {
+        final k = asString(key).trim();
+        if (k.isNotEmpty) headers[k] = asString(value).trim();
+      });
+    }
+    return WatchResolvedPlayCache(url: url, headers: headers);
   }
 
   Future<void> setWatchResolvedPlayCache({
@@ -1483,6 +1508,7 @@ class MobileApi {
     required int episodeIndex,
     required String rawUrl,
     required String url,
+    Map<String, String>? headers,
   }) async {
     await _client.post(
       '/v1/watch/resolve_cache',
@@ -1492,6 +1518,8 @@ class MobileApi {
         'episode_index': episodeIndex,
         'raw_url': rawUrl,
         'url': url,
+        // 请求头决定源站是否放行，必须与 URL 一起缓存。
+        'headers': jsonEncode(headers ?? const <String, String>{}),
       },
     );
   }
