@@ -483,11 +483,20 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               lower.contains('player-code-') ||
               lower.startsWith('section:') ||
               lower.startsWith('cycani_section:');
-          resolved = await _api.resolvePlayUrl(
+          final detailed = await _api.resolvePlayDetailed(
             raw,
             customParseUrl: source.needsParse ? source.parseUrl : null,
             needsParse: needsParse,
           );
+          if (detailed.url.isNotEmpty && !detailed.sniff) {
+            resolved = detailed.url;
+          } else {
+            resolved = await _api.resolvePlayUrl(
+              raw,
+              customParseUrl: source.needsParse ? source.parseUrl : null,
+              needsParse: needsParse,
+            );
+          }
           if (looksLikeUrl(resolved)) {
             _api.setWatchResolvedPlayCache(
               vodId: _vodId,
@@ -502,7 +511,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       }
 
       // 有直链时先补齐 Referer（失败不阻断）
-      if (playUrl != null && _vodId > 0) {
+      if (_vodId > 0) {
         try {
           final d = await _api.fetchDetail(_vodId);
           if (d.playSources.isNotEmpty) {
@@ -599,16 +608,29 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       } catch (e) {
         appLog('[WatchRoom] direct play failed: $e');
         // 先短暂等待后重试（详情页刚暂停播放器，可能存在资源释放时序）
-        await Future.delayed(const Duration(milliseconds: 400));
+        await Future.delayed(const Duration(milliseconds: 500));
         try {
           c = await openWithVariants(urlToPlay);
-        } catch (_) {
+        } catch (e2) {
+          appLog('[WatchRoom] direct retry failed: $e2');
           // 直链可能过期/请求头不匹配，回退重新解析
           final fallback = await resolveFromSource();
           final retryUrl = (fallback != null && fallback.trim().isNotEmpty)
               ? fallback.trim()
               : urlToPlay;
-          c = await openWithVariants(retryUrl);
+          try {
+            c = await openWithVariants(retryUrl);
+          } catch (e3) {
+            appLog('[WatchRoom] resolved retry failed: $e3');
+            // 最后兜底：强制清空 Referer/自定义头仅 UA，再试一次解析地址
+            headers
+              ..clear()
+              ..addAll({
+                'User-Agent':
+                    'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+              });
+            c = await openWithVariants(retryUrl);
+          }
         }
       }
       if (!mounted || _disposed) {
@@ -624,6 +646,20 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         _lastPlaying = c.value.isPlaying;
       });
       await c.play();
+      // 等待短暂时间确认真正开始播放；若播放器异步报错则抛出给兜底逻辑。
+      final startedAt = DateTime.now();
+      while (mounted && !_disposed && DateTime.now().difference(startedAt) < const Duration(seconds: 3)) {
+        final v = c.value;
+        if (v.hasError) {
+          throw Exception(v.errorDescription ?? '播放器错误');
+        }
+        if (v.isPlaying || v.position.inMilliseconds > 0) break;
+        await Future.delayed(const Duration(milliseconds: 120));
+      }
+      final v = c.value;
+      if (v.hasError) {
+        throw Exception(v.errorDescription ?? '播放器错误');
+      }
     } catch (e) {
       appLog('[WatchRoom] play failed: $e');
       final failedPlayer = _player;
