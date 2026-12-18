@@ -1753,6 +1753,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           lastError = Exception('URL是HTML页面，无法直接播放');
           return null;
         }
+        if (!isValidPlayUrl(candidateUrl)) {
+          // 脏 URL（HTML 片段、控制字符等）不可能是可播放直链。
+          lastError = Exception('播放地址无效：$candidateUrl');
+          return null;
+        }
         final formatHint = forcedFormat == null ? '' : '，强制格式 $forcedFormat';
         appLog('初始化播放器url: $candidateUrl$formatHint');
         appLog('初始化播放器headers: $candidateHeaders');
