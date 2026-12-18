@@ -2283,6 +2283,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           customSeekSeconds: seekSeconds,
         );
       } else if (rawUrl.isNotEmpty) {
+        var playOk = true;
         try {
           if (token != _switchEpisodeToken || !mounted) return;
           final result = await _resolvePlayUrl(
@@ -2318,11 +2319,14 @@ class _VideoDetailPageState extends State<VideoDetailPage>
           );
         } catch (e) {
           appLog('初始化播放器失败: $e');
+          playOk = false;
           if (token != _switchEpisodeToken || !mounted) return;
           setState(() {
+            _isLoading = false;
             _errorMessage = '播放地址解析失败';
           });
         }
+        if (!playOk) return;
       }
       if (_preResolvedNextIndex == index) {
         _preResolvedNextUrl = null;
@@ -2973,9 +2977,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                                   onPressed: () {
                                     Navigator.pop(context);
                                     if (_currentEpisodeIndex != actualIndex) {
-                                      this.setState(() {
-                                        _currentEpisodeIndex = actualIndex;
-                                      });
                                       _switchEpisode(actualIndex);
                                     }
                                   },
