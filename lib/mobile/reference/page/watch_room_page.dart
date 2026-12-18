@@ -510,10 +510,14 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               lower.contains('player-code-') ||
               lower.startsWith('section:') ||
               lower.startsWith('cycani_section:');
+          final from = source.code.isNotEmpty ? source.code : source.show;
           final detailed = await _api.resolvePlayDetailed(
             raw,
             customParseUrl: source.needsParse ? source.parseUrl : null,
             needsParse: needsParse,
+            from: from,
+            module: 'vod',
+            mid: 1,
           );
           headers.addAll(detailed.headers);
           if (isValidPlayUrl(detailed.url) && !detailed.sniff) {
@@ -523,6 +527,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               raw,
               customParseUrl: source.needsParse ? source.parseUrl : null,
               needsParse: needsParse,
+              from: from,
+              module: 'vod',
             );
           }
           if (isValidPlayUrl(resolved)) {
@@ -1391,11 +1397,29 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
       );
       headers.addAll(cached.headers);
       String? playUrl = cached.isValid ? cached.url : null;
-      playUrl ??= await _api.resolvePlayUrl(
-        raw,
-        customParseUrl: source.needsParse ? source.parseUrl : null,
-        needsParse: needsParse,
-      );
+      if (!isValidPlayUrl(playUrl)) {
+        final from = source.code.isNotEmpty ? source.code : source.show;
+        final detailed = await _api.resolvePlayDetailed(
+          raw,
+          customParseUrl: source.needsParse ? source.parseUrl : null,
+          needsParse: needsParse,
+          from: from,
+          module: 'vod',
+          mid: 1,
+        );
+        headers.addAll(detailed.headers);
+        if (isValidPlayUrl(detailed.url) && !detailed.sniff) {
+          playUrl = detailed.url;
+        } else {
+          playUrl = await _api.resolvePlayUrl(
+            raw,
+            customParseUrl: source.needsParse ? source.parseUrl : null,
+            needsParse: needsParse,
+            from: from,
+            module: 'vod',
+          );
+        }
+      }
       if (playUrl != null &&
           playUrl.isNotEmpty &&
           isValidPlayUrl(playUrl)) {

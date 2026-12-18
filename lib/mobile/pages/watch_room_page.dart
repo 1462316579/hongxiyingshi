@@ -442,6 +442,8 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
             customParseUrl: source.needsParse ? source.parseUrl : null,
             needsParse: needsParse,
             from: source.code.isNotEmpty ? source.code : source.show,
+            module: 'vod',
+            mid: 1,
           );
           if (_isValidPlayUrl(playUrl)) {
             _api.setWatchResolvedPlayCache(
