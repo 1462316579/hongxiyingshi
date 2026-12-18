@@ -40,6 +40,16 @@ class _SplashPageState extends State<SplashPage> {
     super.dispose();
   }
 
+  bool _hasSdkSplashConfig() {
+    return AdsConfig.adSplashEnabled &&
+        ((AdsConfig.yfEnabled &&
+                AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty) ||
+            (AdsConfig.pangleEnabled &&
+                AdsConfig.slot(AdsConfig.pangleSplashId).isNotEmpty) ||
+            (AdsConfig.adMillEnabled &&
+                AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty));
+  }
+
   Future<void> _boot() async {
     // 并行启动配置加载 + SDK 初始化；轮询就绪状态，尽快展示开屏广告，减少白/黑屏等待。
     unawaited(AdsManager.instance.init());
@@ -49,14 +59,7 @@ class _SplashPageState extends State<SplashPage> {
       await Future.delayed(const Duration(milliseconds: 200));
       if (!AdsConfig.loaded) continue;
 
-      final hasSdkSplashConfig =
-          AdsConfig.adSplashEnabled &&
-          ((AdsConfig.yfEnabled &&
-                  AdsConfig.slot(AdsConfig.yfSplashId).isNotEmpty) ||
-              (AdsConfig.pangleEnabled &&
-                  AdsConfig.slot(AdsConfig.pangleSplashId).isNotEmpty) ||
-              (AdsConfig.adMillEnabled &&
-                  AdsConfig.slot(AdsConfig.adMillSplashId).isNotEmpty));
+      final hasSdkSplashConfig = _hasSdkSplashConfig();
 
       if (!hasSdkSplashConfig) {
         break; // 无 SDK 开屏配置，不再等待
@@ -97,8 +100,9 @@ class _SplashPageState extends State<SplashPage> {
 
     if (!mounted || _navigated) return;
 
-    // 自定义启动页广告（position=6）：无 SDK 开屏或 SDK 未就绪时兜底
-    if (_hasCustomSplashAds()) {
+    // 自定义启动页广告（position=6）仅在无 SDK 开屏配置时展示；
+    // 配置了 SDK 开屏时优先 SDK（避免自定义图不显示/覆盖异常）。
+    if (!_hasSdkSplashConfig() && _hasCustomSplashAds()) {
       appLog('Splash 显示自定义启动页广告(position=6)');
       setState(() {
         _showAd = true;
@@ -116,7 +120,7 @@ class _SplashPageState extends State<SplashPage> {
         );
       } catch (_) {}
       if (!mounted || _navigated) return;
-      if (_hasCustomSplashAds()) {
+      if (!_hasSdkSplashConfig() && _hasCustomSplashAds()) {
         appLog('Splash 延迟后显示自定义启动页广告(position=6)');
         setState(() {
           _showAd = true;
@@ -268,23 +272,13 @@ class _SplashPageState extends State<SplashPage> {
         return _buildCustomSplash();
       }
 
-      // SDK 开屏广告：SDK 渲染失败/空组件时回退到自定义启动图（若有），
-      // 避免黑屏 6 秒后直接进首页。
+      // SDK 开屏广告：当 SDK 开屏已配置时优先展示 SDK（即使同时配置了自定义启动图），
+      // 避免自定义启动图覆盖/不显示问题；SDK 失败则直接进入首页。
       final ad = AdsManager.instance.splashAdWidget(
         callBack: YFSplashCallBack(
           onClose: _goNext,
           onError: (code, message) {
             appLog('开屏广告错误: $code $message');
-            if (_hasCustomSplashAds()) {
-              _adTimeout?.cancel();
-              _adTimeout = Timer(const Duration(seconds: 8), _goNext);
-              if (mounted) {
-                setState(() {
-                  _splashIsCustom = true;
-                });
-              }
-              return;
-            }
             _goNext();
           },
         ),
@@ -294,9 +288,6 @@ class _SplashPageState extends State<SplashPage> {
           (ad.width == 0.0 && ad.height == 0.0) &&
           ad.child == null;
       if (isEmptyAd) {
-        if (_hasCustomSplashAds()) {
-          return _buildCustomSplash();
-        }
         WidgetsBinding.instance.addPostFrameCallback((_) => _goNext());
         return const Scaffold(
           backgroundColor: Colors.black,
