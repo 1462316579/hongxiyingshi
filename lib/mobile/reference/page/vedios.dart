@@ -1847,7 +1847,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         _currentHeaders = selectedHeaders;
       }
       // 详情页解析成功后将直链临时缓存到 Redis，创建一起看房间时可直接复用。
-      if (_currentPlayUrl.trim().isNotEmpty) {
+      if (isValidPlayUrl(_currentPlayUrl)) {
         final cacheRaw = (rawUrl ?? _currentRawUrl ?? '').trim();
         final cacheEp = episodeIndex ?? _currentEpisodeIndex;
         final cacheSrc = playFromIndex ?? _currentPlayFromIndex;

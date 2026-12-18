@@ -538,7 +538,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
               needsParse: needsParse,
             );
           }
-          if (looksLikeUrl(resolved)) {
+          if (looksLikeUrl(resolved) && isValidPlayUrl(resolved)) {
             _api.setWatchResolvedPlayCache(
               vodId: _vodId,
               sourceIndex: si,
@@ -1495,7 +1495,9 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         customParseUrl: source.needsParse ? source.parseUrl : null,
         needsParse: needsParse,
       );
-      if (playUrl != null && playUrl.isNotEmpty) {
+      if (playUrl != null &&
+          playUrl.isNotEmpty &&
+          isValidPlayUrl(playUrl)) {
         _api.setWatchResolvedPlayCache(
           vodId: vodId,
           sourceIndex: 0,
