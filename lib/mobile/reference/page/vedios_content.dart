@@ -80,9 +80,6 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                     _builtTabs.contains(2)
                         ? Column(
                             children: [
-                              AdsManager.instance.bannerAdWidget(
-                                enabled: AdsConfig.adDetailBannerEnabled,
-                              ),
                               Expanded(child: _buildReviews()),
                             ],
                           )

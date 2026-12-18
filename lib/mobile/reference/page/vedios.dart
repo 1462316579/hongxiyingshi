@@ -2385,6 +2385,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               'comment_score': item.score,
               'user_portrait': item.avatar,
               'user_id': item.userId,
+              'replies': item.replies
+                  .map((r) => <String, dynamic>{
+                        'comment_id': r.id,
+                        'comment_name': r.name,
+                        'comment_content': r.content,
+                        'comment_time': r.time,
+                        'comment_up': r.likes,
+                        'user_portrait': r.avatar,
+                        'user_id': r.userId,
+                        'comment_pid': r.pid,
+                      })
+                  .toList(),
             },
           )
           .toList();

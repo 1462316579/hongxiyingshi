@@ -2505,7 +2505,11 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               children: [
                 _buildReviewSummaryCard(),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                AdsManager.instance.bannerAdWidget(
+                  enabled: AdsConfig.adDetailBannerEnabled,
+                ),
+                const SizedBox(height: 4),
                 if (_isLoadingReviews && _reviewList.isEmpty)
                   Center(
                     child: CircularProgressIndicator(

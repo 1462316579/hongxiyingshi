@@ -35,7 +35,9 @@ class CommentItem {
       time: asInt(json['comment_time']),
       likes: asInt(json['comment_up']),
       score: asInt(json['comment_score']),
-      avatar: asString(json['user_portrait']),
+      avatar: asString(
+        json['user_portrait'] ?? json['user_avatar'] ?? json['avatar'],
+      ),
       userId: asInt(json['user_id']),
       pid: asInt(json['comment_pid']),
       replies: repliesRaw is List
