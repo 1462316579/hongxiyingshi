@@ -103,7 +103,7 @@ List<ContentChapter> parseChapterString(String raw, String fallbackUnit) {
 List<String> parseChapterImages(String raw) {
   final normalized = raw.replaceAll('\r', '').replaceAll(r'\/', '/').trim();
   if (normalized.isEmpty) return const [];
-  final parts = normalized.split(RegExp(r'[\n#\$\$]'));
+  final parts = normalized.split(RegExp(r'[\n#,]|\$\$'));
   return parts
       .map((e) => e.trim())
       .where((e) => e.isNotEmpty)
