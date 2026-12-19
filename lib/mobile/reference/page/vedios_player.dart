@@ -348,32 +348,7 @@ extension _VideoDetailPagePlayerUi on _VideoDetailPageState {
             !_isInPip &&
             _errorMessage == null)
           Positioned(top: 0, left: 0, right: 0, child: _buildPlayerTopBar()),
-        // 暂停广告（非侵入式，小窗）
-        if (AdsConfig.adPlayerPauseAdEnabled &&
-            !_isLocked &&
-            _showControls &&
-            !_isLoading &&
-            !_isInPip &&
-            _errorMessage == null &&
-            hasPlayer &&
-            !(_videoPlayerController?.value.isPlaying ?? true) &&
-            !(_videoPlayerController?.value.isCompleted ?? false))
-          Positioned(
-            right: 12,
-            bottom: 96,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                color: Colors.black26,
-                width: 180,
-                height: 120,
-                child: AdsManager.instance.nativeAdWidget(
-                  viewWidth: 180,
-                  viewHeight: 120,
-                ),
-              ),
-            ),
-          ),
+
         // 底部控制栏（横屏两行/竖屏一行）
         if (!_isLocked &&
             _showControls &&

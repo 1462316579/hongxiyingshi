@@ -1298,24 +1298,23 @@ class _PlayerPageState extends State<DramaPlayerPage> {
 
   /// 根据 _aspectMode 渲染视频画面。
   Widget _buildVideoSurface(VlcVideoController controller) {
-    final rawAspect = controller.value.aspectRatio <= 0
-        ? 16 / 9
-        : controller.value.aspectRatio;
+    final rawAspect = controller.value.aspectRatio;
+    final validAspect = (rawAspect.isFinite && rawAspect > 0) ? rawAspect : null;
     switch (_aspectMode) {
       case PlayerAspectMode.auto:
         return controller.buildView(
           fit: BoxFit.contain,
-          aspectRatio: rawAspect,
+          aspectRatio: validAspect,
         );
       case PlayerAspectMode.fill:
         return SizedBox.expand(
-          child: controller.buildView(fit: BoxFit.fill, aspectRatio: rawAspect),
+          child: controller.buildView(fit: BoxFit.fill, aspectRatio: validAspect),
         );
       case PlayerAspectMode.cover:
         return SizedBox.expand(
           child: controller.buildView(
             fit: BoxFit.cover,
-            aspectRatio: rawAspect,
+            aspectRatio: validAspect,
           ),
         );
       case PlayerAspectMode.ratio169:

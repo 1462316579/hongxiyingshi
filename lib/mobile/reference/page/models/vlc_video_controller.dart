@@ -313,11 +313,11 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     bool showBuffering = false,
   }) {
     var ratio = aspectRatio ?? value.aspectRatio;
-    if (!ratio.isFinite || ratio <= 0) ratio = 16 / 9;
+    final validRatio = (ratio.isFinite && ratio > 0) ? ratio : null;
     final vc = _videoController;
     if (vc == null) {
       return AspectRatio(
-        aspectRatio: ratio,
+        aspectRatio: validRatio ?? 16 / 9,
         child: const ColoredBox(color: Colors.black),
       );
     }
@@ -329,7 +329,7 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
           child: Video(
             controller: vc,
             fit: fit,
-            aspectRatio: ratio,
+            aspectRatio: validRatio,
             controls: NoVideoControls,
           ),
         ),

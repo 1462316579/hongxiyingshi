@@ -646,17 +646,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           banners: _banners,
                           height: 200,
                           onBannerTap: _navigateToVideoDetail,
-                          adWidgets: AdsManager.instance.hasNativeAd
-                              ? <Widget>[
-                                  LayoutBuilder(
-                                    builder: (context, c) =>
-                                        AdsManager.instance.nativeAdWidget(
-                                          viewWidth: c.maxWidth,
-                                          viewHeight: 200,
-                                        ),
-                                  ),
-                                ]
-                              : const <Widget>[],
+                          adWidgets: const <Widget>[],
                         ),
                       ),
               ),
@@ -681,20 +671,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               );
               items.add(AdsManager.instance.bannerAdWidget());
             }
-            if (i % 2 == 1) {
-              items.add(
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: AdsManager.instance.nativeAdWidget(
-                    viewWidth: 360,
-                    viewHeight: 180,
-                  ),
-                ),
-              );
-            }
+            // 推荐页不插入信息流广告
             items.add(
               FadeInItem(
                 index: i + 1,
