@@ -462,6 +462,16 @@ class MobileApi {
     final t = int.tryParse('${v ?? ''}') ?? 0;
     if (t > 0) AdsConfig.userNoadEndTime = t;
     if (t == 0 && map.containsKey('user_noad_end_time')) AdsConfig.userNoadEndTime = 0;
+
+    final ve = map['user_end_time'] ?? map['vip_expire_time'] ?? map['end_time'];
+    final vt = int.tryParse('${ve ?? ''}') ?? 0;
+    if (map.containsKey('user_end_time') || map.containsKey('vip_expire_time') || map.containsKey('end_time')) {
+      AdsConfig.userVipEndTime = vt;
+    }
+    final gid = map['group_id'] ?? map['groupId'];
+    if (gid != null) {
+      AdsConfig.userGroupId = int.tryParse('$gid') ?? AdsConfig.userGroupId;
+    }
   }
 
   Future<LoginResult> login(String username, String password) async {

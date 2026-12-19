@@ -60,7 +60,10 @@ class AdsConfig {
   static int adWatchRewardTimes = 0;
   static int adWatchRewardVipDays = 0;
   static int adWatchRewardNoadMinutes = 0;
+  static int adWatchRewardVipMinutes = 0;
   static int userNoadEndTime = 0; // unix seconds, per-user
+  static int userVipEndTime = 0; // unix seconds, per-user
+  static int userGroupId = 0;
   static bool memberMode = false;
   static int vodPointsType = 0; // 0=按集 1=按部
   static int artPointsType = 0;
@@ -68,9 +71,12 @@ class AdsConfig {
   static int dramaPointsType = 0;
 
   static bool get noAdActive {
-    final t = userNoadEndTime;
-    if (t <= 0) return false;
-    return DateTime.now().millisecondsSinceEpoch < t * 1000;
+    final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    if (userNoadEndTime > nowSec) return true;
+    if (userVipEndTime > nowSec) return true;
+    // 永久/无到期时间的 VIP 组（group_id>1）也视为免广告
+    if (userGroupId > 1 && userVipEndTime <= 0) return true;
+    return false;
   }
   // 阅读插页广告（小说/漫画）
   static int adNovelChapterInterval = 3; // 每N章触发一次待展示
@@ -180,6 +186,7 @@ class AdsConfig {
     adWatchRewardPoints = i('ad_watch_reward_points', adWatchRewardPoints);
     adWatchRewardTimes = i('ad_watch_reward_times', adWatchRewardTimes);
     adWatchRewardVipDays = i('ad_watch_reward_vip_days', adWatchRewardVipDays);
+    adWatchRewardVipMinutes = i('ad_watch_reward_vip_minutes', adWatchRewardVipMinutes);
     adWatchRewardNoadMinutes = i('ad_watch_reward_noad_minutes', adWatchRewardNoadMinutes);
     memberMode = b('member_mode', memberMode);
     vodPointsType = i('vod_points_type', vodPointsType);

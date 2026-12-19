@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api/api_client.dart';
 import 'api/mobile_api.dart';
+import '../reference/ads/ads_config.dart';
 import 'app_storage.dart';
 import 'models/app_user.dart';
 import '../reference/models/user_model.dart';
@@ -224,6 +225,13 @@ class Session extends ChangeNotifier {
     _user = null;
     _api.setToken(null);
     await AppStorage.instance.clearSession();
+    // 清理广告免广告状态（避免切换账号后残留）
+    try {
+      // lazy import via global state
+      AdsConfig.userNoadEndTime = 0;
+      AdsConfig.userVipEndTime = 0;
+      AdsConfig.userGroupId = 0;
+    } catch (_) {}
     notifyListeners();
     UserStore().stopHistorySyncStream();
     UserStore().onAuthChanged();
