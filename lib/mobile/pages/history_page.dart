@@ -285,31 +285,39 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Future<void> _remove(HistoryItem item) async {
     if (_removingIds.contains(item.id)) return;
-    setState(() => _removingIds.add(item.id));
+    final prevItems = List<HistoryItem>.from(_items);
+    final prevAll = List<legacy_user.WatchHistoryItem>.from(_allHistory);
+    final localHistory = legacy_user.UserStore().watchHistory
+        .where(
+          (local) =>
+              !(local.mid == item.mid &&
+                  local.videoId == item.vodId.toString()),
+        )
+        .toList();
+    await legacy_user.UserStore().saveWatchHistoryList(localHistory);
+    if (!mounted) return;
+    setState(() {
+      _removingIds.add(item.id);
+      _items = _items.where((it) => it.id != item.id).toList(growable: false);
+      _allHistory = localHistory;
+    });
+    showGlassMessage(context, '已删除记录');
+
     try {
       if (item.id > 0) await _api.deleteHistory(item.id);
-      final localHistory = legacy_user.UserStore().watchHistory
-          .where(
-            (local) =>
-                !(local.mid == item.mid &&
-                    local.videoId == item.vodId.toString()),
-          )
-          .toList();
-      await legacy_user.UserStore().saveWatchHistoryList(localHistory);
+    } catch (_) {
+      // 本地已删除；服务端同步失败时恢复
       if (!mounted) return;
       setState(() {
-        _items = _items.where((it) => it.id != item.id).toList(growable: false);
-        _allHistory = localHistory;
-        _removingIds.remove(item.id);
+        _items = prevItems;
+        _allHistory = prevAll;
       });
-      showGlassMessage(context, '已删除记录');
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _removingIds.remove(item.id));
-      showGlassMessage(
-        context,
-        error.toString().replaceFirst('Exception: ', ''),
-      );
+      await legacy_user.UserStore().saveWatchHistoryList(prevAll);
+      showGlassMessage(context, '删除同步失败，已恢复');
+    } finally {
+      if (mounted) {
+        setState(() => _removingIds.remove(item.id));
+      }
     }
   }
 
@@ -356,17 +364,6 @@ class _HistoryPageState extends State<HistoryPage> {
     );
     if (confirmed != true) return;
     final selectedMid = _selectedMid;
-    var failed = false;
-    try {
-      if (selectedMid == 0) {
-        await _api.clearHistory();
-      } else {
-        await _api.clearHistory(mid: selectedMid);
-      }
-    } catch (error) {
-      if (mounted) showGlassMessage(context, '清空历史失败：$error');
-      failed = true;
-    }
 
     final remaining = legacy_user.UserStore().watchHistory.where((item) {
       if (selectedMid == 0) return false;
@@ -380,18 +377,30 @@ class _HistoryPageState extends State<HistoryPage> {
     // 清空内存缓存，避免后续页面读到旧缓存
     _historyCache.clear();
     if (!mounted) return;
-    if (!failed) {
-      setState(() {
-        _items = const [];
-        _allHistory = remaining;
-        _page = 0;
-        _pages = 0;
-      });
-      showGlassMessage(context, '历史记录已清空');
-    } else {
-      await _fetch(1);
-      await _loadAllHistory();
-      if (mounted) showGlassMessage(context, '部分历史记录删除失败，请重试');
+    setState(() {
+      _items = selectedMid == 0
+          ? const []
+          : _items.where((it) {
+              if (selectedMid == AppConfig.dramaMid) {
+                return it.mid != AppConfig.dramaMid && it.mid != AppConfig.videoMid;
+              }
+              return it.mid != selectedMid;
+            }).toList();
+      _allHistory = remaining;
+      _page = 0;
+      _pages = 0;
+    });
+    showGlassMessage(context, '历史记录已清空');
+
+    // 本地先清除，再后台同步到服务端
+    try {
+      if (selectedMid == 0) {
+        await _api.clearHistory();
+      } else {
+        await _api.clearHistory(mid: selectedMid);
+      }
+    } catch (_) {
+      // 本地已清除；服务端同步失败时下次刷新可能恢复
     }
   }
 

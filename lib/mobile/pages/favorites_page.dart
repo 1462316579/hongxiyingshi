@@ -210,7 +210,14 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   Future<void> _remove(FavoriteItem item) async {
     if (_removingIds.contains(item.favoriteId)) return;
-    setState(() => _removingIds.add(item.favoriteId));
+    final previous = List<FavoriteItem>.from(_items);
+    setState(() {
+      _removingIds.add(item.favoriteId);
+      _items = _items
+          .where((it) => it.favoriteId != item.favoriteId)
+          .toList(growable: false);
+    });
+    showGlassMessage(context, '已取消收藏');
     try {
       await _api.toggleFavorite(
         vodId: item.vodId,
@@ -218,21 +225,17 @@ class _FavoritesPageState extends State<FavoritesPage> {
         mid: item.mid > 0 ? item.mid : (_selectedMid == 0 ? 1 : _selectedMid),
         favoriteId: item.favoriteId,
       );
+    } catch (_) {
+      // 本地已删除；服务端同步失败时下次刷新可能恢复
       if (!mounted) return;
       setState(() {
-        _items = _items
-            .where((it) => it.favoriteId != item.favoriteId)
-            .toList(growable: false);
-        _removingIds.remove(item.favoriteId);
+        _items = previous;
       });
-      showGlassMessage(context, '已取消收藏');
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _removingIds.remove(item.favoriteId));
-      showGlassMessage(
-        context,
-        error.toString().replaceFirst('Exception: ', ''),
-      );
+      showGlassMessage(context, '取消收藏同步失败，已恢复');
+    } finally {
+      if (mounted) {
+        setState(() => _removingIds.remove(item.favoriteId));
+      }
     }
   }
 
