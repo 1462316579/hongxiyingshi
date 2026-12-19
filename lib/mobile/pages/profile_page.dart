@@ -1,5 +1,6 @@
 import 'package:idsfun/mobile/core/app_log.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app.dart';
@@ -43,12 +44,14 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isLoading = false;
   late final AdsManager _ads = AdsManager.instance;
   int _historyRequestGeneration = 0;
+  String _bgImage = '';
 
   @override
   void initState() {
     super.initState();
     _loadUserData();
     _loadCustomMenus();
+    _loadBgConfig();
     UserStore().revision.addListener(_onUserChanged);
     Session.instance.addListener(_onUserChanged);
     _ads.revision.addListener(_onUserChanged);
@@ -59,6 +62,17 @@ class _ProfilePageState extends State<ProfilePage> {
       final list = await MobileApi.instance.fetchCustomMenus();
       if (!mounted) return;
       setState(() => _customMenus = list);
+    } catch (_) {}
+  }
+
+  Future<void> _loadBgConfig() async {
+    try {
+      final data = await MobileApi.instance.fetchAdvertConfig(platform: 'mobile');
+      final cfg = data['config'];
+      final map = cfg is Map ? Map<String, dynamic>.from(cfg) : <String, dynamic>{};
+      final bg = (map['bg_image'] ?? data['bg_image'] ?? '').toString().trim();
+      if (!mounted) return;
+      setState(() => _bgImage = bg);
     } catch (_) {}
   }
 
@@ -268,16 +282,17 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Widget _buildAppBar() {
-    final iconColor = Theme.of(context).iconTheme.color ?? Colors.black87;
+  Widget _buildAppBar({Color? iconColor}) {
+    final color = iconColor ?? (Theme.of(context).iconTheme.color ?? Colors.black87);
     return SafeArea(
+      bottom: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
             const Expanded(child: SizedBox()),
             IconButton(
-              icon: Icon(AppIcons.notifications, color: iconColor),
+              icon: Icon(AppIcons.notifications, color: color),
               tooltip: '消息中心',
               onPressed: _goMessageCenter,
             ),
@@ -285,7 +300,7 @@ class _ProfilePageState extends State<ProfilePage> {
               icon: CustomIcons.icon(
                 'ui_mine_1',
                 AppIcons.scan,
-                color: iconColor,
+                color: color,
               ),
               tooltip: '扫一扫',
               onPressed: _goScan,
@@ -295,7 +310,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 Theme.of(context).brightness == Brightness.dark
                     ? Icons.light_mode_outlined
                     : Icons.dark_mode_outlined,
-                color: iconColor,
+                color: color,
               ),
               tooltip: '切换日间/夜间模式',
               onPressed: () {
@@ -311,91 +326,163 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildUserBlock() {
-    return Column(
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _goProfileEdit,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-            child: Row(
-              children: [
-                // 头像
-                GestureDetector(
-                  onTap: _goProfileEdit,
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: const BoxDecoration(shape: BoxShape.circle),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
-                      child:
-                          (_user != null &&
-                              _user!.avatar != null &&
-                              _user!.avatar!.isNotEmpty)
-                          ? Image.network(
-                              MobileApi.instance.imageUrl(_user!.avatar!),
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return const DefaultAvatarImage();
-                              },
-                            )
-                          : (_user != null &&
-                                (_user!.avatar == null ||
-                                    _user!.avatar!.isEmpty) &&
-                                _user!.qq != null &&
-                                _user!.qq!.isNotEmpty)
-                          ? Image.network(
-                              'https://q1.qlogo.cn/g?b=qq&nk=${_user!.qq}&s=100',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return const DefaultAvatarImage();
-                              },
-                            )
-                          : const DefaultAvatarImage(),
+  Widget _buildProfileHeader() {
+    final bgUrl = MobileApi.instance.imageUrl(_bgImage);
+    final hasBg = bgUrl.isNotEmpty;
+    final onBg = hasBg ? Colors.white : (Theme.of(context).textTheme.titleLarge?.color ?? Colors.black87);
+    final onBgSub = hasBg ? Colors.white.withValues(alpha: 0.85) : Colors.grey;
+
+    final header = Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: hasBg
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF2B3245), Color(0xFF4A556F)],
+              ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          if (hasBg)
+            Positioned.fill(
+              child: Image.network(
+                bgUrl,
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF2B3245), Color(0xFF4A556F)],
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
-                // 用户名和状态
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _user != null && _user!.nickname.isNotEmpty
-                            ? _user!.nickname
-                            : (_user != null && _user!.username.isNotEmpty
-                                  ? _user!.username
-                                  : '登录'),
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).textTheme.titleLarge?.color,
-                        ),
-                      ),
-                      if (_user != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4.0),
-                          child: Text(
-                            _user!.groupLabel,
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                        ),
-                    ],
-                  ),
+              ),
+            ),
+          // 暗化渐变遮罩，保证白字/状态栏可读
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: hasBg ? 0.28 : 0.10),
+                    Colors.black.withValues(alpha: hasBg ? 0.10 : 0.05),
+                    Colors.black.withValues(alpha: hasBg ? 0.45 : 0.20),
+                  ],
                 ),
-                // 右侧：编辑资料
-                IconButton(
-                  icon: const Icon(Icons.chevron_right, color: Colors.grey),
-                  onPressed: _goProfileEdit,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildAppBar(iconColor: hasBg ? Colors.white : null),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: _goProfileEdit,
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.92), width: 2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.18),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: (_user != null && _user!.avatar != null && _user!.avatar!.isNotEmpty)
+                              ? Image.network(
+                                  MobileApi.instance.imageUrl(_user!.avatar!),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => const DefaultAvatarImage(),
+                                )
+                              : (_user != null && (_user!.avatar == null || _user!.avatar!.isEmpty) && _user!.qq != null && _user!.qq!.isNotEmpty)
+                                  ? Image.network(
+                                      'https://q1.qlogo.cn/g?b=qq&nk=${_user!.qq}&s=100',
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) => const DefaultAvatarImage(),
+                                    )
+                                  : const DefaultAvatarImage(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _user != null && _user!.nickname.isNotEmpty
+                                ? _user!.nickname
+                                : (_user != null && _user!.username.isNotEmpty ? _user!.username : '登录'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: onBg,
+                              shadows: hasBg ? const [Shadow(color: Colors.black38, blurRadius: 6)] : null,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _user != null ? _user!.groupLabel : '点击登录账号',
+                            style: TextStyle(fontSize: 12, color: onBgSub),
+                          ),
+                          const SizedBox(height: 10),
+                          GestureDetector(
+                            onTap: _goProfileEdit,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: hasBg ? Colors.white.withValues(alpha: 0.20) : Colors.white.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+                              ),
+                              child: Text(
+                                '编辑个人信息',
+                                style: TextStyle(fontSize: 12, color: onBg, fontWeight: FontWeight.w500),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (!hasBg) return header;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: header,
     );
   }
 
@@ -871,8 +958,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.only(bottom: isDesktopPlatform ? 0 : 78),
                   children: [
-                    _buildAppBar(),
-                    _buildUserBlock(),
+                    _buildProfileHeader(),
                     _buildAccountAssetBlock(),
                     _buildSponsorCard(),
                     _buildHistoryBlock(),
