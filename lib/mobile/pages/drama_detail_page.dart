@@ -846,7 +846,26 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     } catch (_) {}
   }
 
+  bool _memberAllowed() {
+    if (!AdsConfig.memberMode) return true;
+    if (!Session.instance.isLoggedIn) return false;
+    final u = Session.instance.user;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    if ((u?.endTime ?? 0) > now) return true;
+    if ((u?.groupId ?? 0) > 1) return true;
+    return false;
+  }
+
   Future<void> _sync() async {
+    if (!_memberAllowed()) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = Session.instance.isLoggedIn ? '会员模式已开启，请先开通会员或观看广告获取会员' : '会员模式已开启，请先登录后观看';
+        });
+      }
+      return;
+    }
     final generation = ++_playGeneration;
     final old = _controller;
     _controller = null;

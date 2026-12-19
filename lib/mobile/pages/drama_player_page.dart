@@ -16,6 +16,7 @@ import '../core/session.dart';
 import '../reference/models/user_model.dart' as legacy_user;
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
+import '../reference/ads/ads_config.dart';
 import '../reference/models/ads_model.dart';
 import '../reference/page/download_page.dart';
 import '../reference/services/download_manager.dart';
@@ -151,7 +152,25 @@ class _PlayerPageState extends State<DramaPlayerPage> {
     super.dispose();
   }
 
+  bool _memberAllowed() {
+    if (!AdsConfig.memberMode) return true;
+    if (!Session.instance.isLoggedIn) return false;
+    final u = Session.instance.user;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    if ((u?.endTime ?? 0) > now) return true;
+    if ((u?.groupId ?? 0) > 1) return true;
+    // 会员模式开启时，默认需要会员（可通过观看广告获取会员任务/奖励获得）
+    return false;
+  }
+
   Future<void> _load() async {
+    if (!_memberAllowed()) {
+      setState(() {
+        _initializing = false;
+        _error = Session.instance.isLoggedIn ? '会员模式已开启，请先开通会员或观看广告获取会员后观看' : '会员模式已开启，请先登录后观看';
+      });
+      return;
+    }
     final generation = ++_loadGeneration;
     final source = _source;
     final episode = _episode;

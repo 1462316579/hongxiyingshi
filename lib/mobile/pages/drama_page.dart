@@ -19,6 +19,7 @@ import '../core/models/video.dart';
 import '../core/navigation.dart';
 import '../reference/models/ads_model.dart';
 import '../core/app_config.dart';
+import '../reference/ads/ads_config.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/filter_edge_fade.dart';
 import '../widgets/liquid_glass.dart';
@@ -986,7 +987,26 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     } catch (_) {}
   }
 
+  bool _memberAllowed() {
+    if (!AdsConfig.memberMode) return true;
+    if (!Session.instance.isLoggedIn) return false;
+    final u = Session.instance.user;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    if ((u?.endTime ?? 0) > now) return true;
+    if ((u?.groupId ?? 0) > 1) return true;
+    return false;
+  }
+
   Future<void> _syncPlayback() async {
+    if (!_memberAllowed()) {
+      if (mounted) {
+        setState(() {
+          _videoLoading = false;
+          _videoError = Session.instance.isLoggedIn ? '会员模式已开启，请先开通会员或观看广告获取会员' : '会员模式已开启，请先登录后观看';
+        });
+      }
+      return;
+    }
     final generation = ++_playGeneration;
     _completionOpened = false;
     final oldController = _controller;

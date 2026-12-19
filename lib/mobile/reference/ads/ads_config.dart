@@ -61,6 +61,11 @@ class AdsConfig {
   static int adWatchRewardVipDays = 0;
   static int adWatchRewardNoadMinutes = 0;
   static int userNoadEndTime = 0; // unix seconds, per-user
+  static bool memberMode = false;
+  static int vodPointsType = 0; // 0=按集 1=按部
+  static int artPointsType = 0;
+  static int mangaPointsType = 0;
+  static int dramaPointsType = 0;
 
   static bool get noAdActive {
     final t = userNoadEndTime;
@@ -176,6 +181,11 @@ class AdsConfig {
     adWatchRewardTimes = i('ad_watch_reward_times', adWatchRewardTimes);
     adWatchRewardVipDays = i('ad_watch_reward_vip_days', adWatchRewardVipDays);
     adWatchRewardNoadMinutes = i('ad_watch_reward_noad_minutes', adWatchRewardNoadMinutes);
+    memberMode = b('member_mode', memberMode);
+    vodPointsType = i('vod_points_type', vodPointsType);
+    artPointsType = i('art_points_type', artPointsType);
+    mangaPointsType = i('manga_points_type', mangaPointsType);
+    dramaPointsType = i('drama_points_type', dramaPointsType);
     adNovelChapterInterval = i(
       'ad_novel_chapter_interval',
       adNovelChapterInterval,
