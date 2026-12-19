@@ -331,7 +331,7 @@ class _DramaPageState extends State<DramaPage> {
       backgroundColor: feedMode ? Colors.black : Colors.transparent,
       body: feedMode
           ? ColoredBox(color: Colors.black, child: _buildFeed(context))
-          : _buildCategoryGrid(context),
+          : AuroraBackground(child: _buildCategoryGrid(context)),
     );
   }
 
