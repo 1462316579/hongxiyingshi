@@ -1058,7 +1058,60 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
               )]
               .episodes[widget.episodeIndex.clamp(0, total - 1)]
               .name;
+    void showSpeedMenu() {
+      final c = _controller;
+      if (c == null || !c.value.isInitialized) return;
+      final options = <double>[0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
+      double current = c.value.playbackSpeed;
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) {
+          return StatefulBuilder(builder: (ctx, setSheet) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF7F8FA),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2)))),
+                    const SizedBox(height: 14),
+                    const Center(child: Text('播放设置', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87))),
+                    const SizedBox(height: 16),
+                    const Text('倍速播放', style: TextStyle(fontSize: 14, color: Colors.black87)),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: options.map((s) {
+                        final selected = (s - current).abs() < 0.01;
+                        return ChoiceChip(
+                          label: Text('${s}x'),
+                          selected: selected,
+                          onSelected: (_) async {
+                            setSheet(() => current = s);
+                            await c.setPlaybackSpeed(s);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          });
+        },
+      );
+    }
+
     return GestureDetector(
+      onLongPress: showSpeedMenu,
       onTap: () {
         final c = _controller;
         if (c == null || !c.value.isInitialized) {
