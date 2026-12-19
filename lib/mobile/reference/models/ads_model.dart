@@ -1064,6 +1064,21 @@ class AdsManager {
             ),
           );
         }
+        final pangleId = AdsConfig.slot(AdsConfig.pangleNativeId);
+        if (_initialized && pangleId.isNotEmpty) {
+          return SizedBox(
+            width: viewWidth,
+            height: viewHeight,
+            child: FlutterUnionad.bannerAdView(
+              androidCodeId: pangleId,
+              iosCodeId: pangleId,
+              expressViewWidth: viewWidth,
+              expressViewHeight: viewHeight,
+              expressAdNum: 1,
+              expressTime: 30,
+            ),
+          );
+        }
         return const SizedBox.shrink();
       },
     );
