@@ -104,6 +104,16 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     _player = player;
     _videoController = vc;
 
+    // Allow disguised HLS segments (e.g. .png/.jpg in m3u8 playlists).
+    // Some sources return m3u8 whose segments use image extensions.
+    try {
+      final platform = player.platform;
+      if (platform != null) {
+        final dynamic p = platform;
+        await p.setProperty('demuxer-lavf-o', 'allowed_extensions=ALL');
+      }
+    } catch (_) {}
+
     _subs.add(
       player.stream.playing.listen((v) {
         if (_disposed) return;
