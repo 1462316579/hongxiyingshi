@@ -58,6 +58,15 @@ class AdsConfig {
   static int adCuigengRewardIntervalSeconds = -1;
   static int adWatchRewardPoints = 0;
   static int adWatchRewardTimes = 0;
+  static int adWatchRewardVipDays = 0;
+  static int adWatchRewardNoadMinutes = 0;
+  static int userNoadEndTime = 0; // unix seconds, per-user
+
+  static bool get noAdActive {
+    final t = userNoadEndTime;
+    if (t <= 0) return false;
+    return DateTime.now().millisecondsSinceEpoch < t * 1000;
+  }
   // 阅读插页广告（小说/漫画）
   static int adNovelChapterInterval = 3; // 每N章触发一次待展示
   static int adComicChapterInterval = 3;
@@ -165,6 +174,8 @@ class AdsConfig {
     );
     adWatchRewardPoints = i('ad_watch_reward_points', adWatchRewardPoints);
     adWatchRewardTimes = i('ad_watch_reward_times', adWatchRewardTimes);
+    adWatchRewardVipDays = i('ad_watch_reward_vip_days', adWatchRewardVipDays);
+    adWatchRewardNoadMinutes = i('ad_watch_reward_noad_minutes', adWatchRewardNoadMinutes);
     adNovelChapterInterval = i(
       'ad_novel_chapter_interval',
       adNovelChapterInterval,

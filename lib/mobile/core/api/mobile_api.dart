@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../app_config.dart';
 import '../models/app_user.dart';
+import '../../reference/ads/ads_config.dart';
 import '../models/content_models.dart';
 import '../models/json_utils.dart';
 import '../session.dart';
@@ -456,6 +457,13 @@ class MobileApi {
 
   // ---------------------------------------------------------------- 用户
 
+  void _syncUserAdState(Map<String, dynamic> map) {
+    final v = map['user_noad_end_time'] ?? map['noad_end_time'] ?? map['userNoadEndTime'];
+    final t = int.tryParse('${v ?? ''}') ?? 0;
+    if (t > 0) AdsConfig.userNoadEndTime = t;
+    if (t == 0 && map.containsKey('user_noad_end_time')) AdsConfig.userNoadEndTime = 0;
+  }
+
   Future<LoginResult> login(String username, String password) async {
     final data = await _client.post(
       '/v1/user/login',
@@ -464,6 +472,7 @@ class MobileApi {
     final map = asMap(data);
     final token = asString(map['token']);
     if (token.isEmpty) throw ApiException('登录失败：服务端未返回令牌');
+    _syncUserAdState(map);
     final user = AppUser.fromJson({
       ...map,
       'user_name': map['user_name'] ?? map['username'],
@@ -595,7 +604,9 @@ class MobileApi {
         if (birthday != null) 'birthday': birthday.trim(),
       },
     );
-    return AppUser.fromJson(asMap(data));
+    final map = asMap(data);
+    _syncUserAdState(map);
+    return AppUser.fromJson(map);
   }
 
   Future<Map<String, dynamic>> fetchOAuthConfig() async {
