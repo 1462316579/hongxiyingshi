@@ -326,20 +326,12 @@ class _DramaPageState extends State<DramaPage> {
   @override
   Widget build(BuildContext context) {
     final feedMode = _isFeedMode;
-    const dramaGradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFF2B1F5C), Color(0xFF1B2F5E), Color(0xFF183B5A)],
-    );
     return Scaffold(
-      // 推荐页纯黑背景（全屏播放器）；分类页保留短剧渐变背景。
+      // 推荐页纯黑背景（全屏播放器）；分类页跟随全局背景。
       backgroundColor: feedMode ? Colors.black : Colors.transparent,
       body: feedMode
           ? ColoredBox(color: Colors.black, child: _buildFeed(context))
-          : DecoratedBox(
-              decoration: const BoxDecoration(gradient: dramaGradient),
-              child: _buildCategoryGrid(context),
-            ),
+          : _buildCategoryGrid(context),
     );
   }
 
@@ -1581,9 +1573,9 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF2B1F5C),
-                  Color(0xFF1B2F5E),
-                  Color(0xFF183B5A),
+                  Color(0xFF1A1A1A),
+                  Color(0xFF111111),
+                  Color(0xFF0A0A0A),
                 ],
               ),
             ),
