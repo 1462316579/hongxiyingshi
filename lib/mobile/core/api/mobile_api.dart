@@ -763,6 +763,12 @@ class MobileApi {
     await _client.delete('/v1/user/history/$historyId');
   }
 
+  Future<void> clearHistory({int mid = 0}) async {
+    final query = <String, dynamic>{};
+    if (mid > 0) query['mid'] = mid;
+    await _client.delete('/v1/user/history/all', query: query.isEmpty ? null : query);
+  }
+
   Future<void> reportPlayFail({
     required int vodId,
     String vodName = '',

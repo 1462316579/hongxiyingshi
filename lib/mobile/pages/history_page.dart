@@ -358,28 +358,10 @@ class _HistoryPageState extends State<HistoryPage> {
     final selectedMid = _selectedMid;
     var failed = false;
     try {
-      final mids = selectedMid == 0
-          ? _modules.map((e) => e.$1).toList()
-          : <int>[selectedMid];
-      for (final mid in mids) {
-        var page = 1;
-        var pages = 1;
-        while (page <= pages) {
-          final all = await _api.fetchHistoryForModule(
-            mid: mid,
-            page: page,
-            limit: 100,
-          );
-          pages = all.pages;
-          for (final record in all.items) {
-            try {
-              if (record.id > 0) await _api.deleteHistory(record.id);
-            } catch (_) {
-              failed = true;
-            }
-          }
-          page++;
-        }
+      if (selectedMid == 0) {
+        await _api.clearHistory();
+      } else {
+        await _api.clearHistory(mid: selectedMid);
       }
     } catch (error) {
       if (mounted) showGlassMessage(context, '清空历史失败：$error');
