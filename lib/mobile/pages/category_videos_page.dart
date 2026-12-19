@@ -342,7 +342,6 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
       child: Column(
         children: [
           _buildTitleBar(),
-          _buildFilterBar(),
           Expanded(child: _buildBody()),
         ],
       ),
@@ -423,15 +422,27 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
   }
 
   Widget _buildBody() {
-    if (_loading) {
-      return const GlassLoading(label: '正在加载片单');
+    if (_loading && _items.isEmpty) {
+      return Column(children: [_buildFilterBar(), const Expanded(child: GlassLoading(label: '正在加载片单'))]);
     }
     if (_error != null && _items.isEmpty) {
-      return GlassErrorView(message: _error!, onRetry: () => _fetch(1));
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          _buildFilterBar(),
+          const SizedBox(height: 120),
+          GlassErrorView(message: _error!, onRetry: () => _fetch(1)),
+        ],
+      );
     }
     if (_items.isEmpty) {
-      return const Column(
-        children: [Expanded(child: GlassEmpty(message: '该分类暂时没有片源'))],
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          _buildFilterBar(),
+          const SizedBox(height: 120),
+          const GlassEmpty(message: '该分类暂时没有片源'),
+        ],
       );
     }
 
@@ -453,6 +464,7 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
+              SliverToBoxAdapter(child: _buildFilterBar()),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
                 sliver: SliverGrid(

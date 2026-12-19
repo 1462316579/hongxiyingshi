@@ -247,14 +247,7 @@ class _CategoriesPageState extends State<CategoriesPage>
             child: _buildRail(),
           ),
         ),
-        Expanded(
-          child: Column(
-            children: [
-              _buildExtendSelector(),
-              Expanded(child: _buildGridArea()),
-            ],
-          ),
-        ),
+        Expanded(child: _buildGridArea()),
       ],
     );
   }
@@ -544,6 +537,7 @@ class _CategoriesPageState extends State<CategoriesPage>
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
+            _buildExtendSelector(),
             const SizedBox(height: 120),
             GlassErrorView(
               message: _error!,
@@ -561,6 +555,7 @@ class _CategoriesPageState extends State<CategoriesPage>
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
+            _buildExtendSelector(),
             const SizedBox(height: 120),
             GlassEmpty(
               message: '「${type.name}」暂时没有片源',
@@ -580,44 +575,53 @@ class _CategoriesPageState extends State<CategoriesPage>
           final columns = constraints.maxWidth >= 560
               ? 4
               : (constraints.maxWidth >= 330 ? 3 : 2);
-          return GridView.builder(
+          return CustomScrollView(
             controller: _gridController,
             cacheExtent: 800,
-            padding: const EdgeInsets.fromLTRB(8, 2, 18, 120),
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
             ),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 16,
-              childAspectRatio: 0.55,
-            ),
-            itemCount: _items.length + (_loadingMore ? 2 : 0),
-            itemBuilder: (context, index) {
-              if (index >= _items.length) {
-                return const Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+            slivers: [
+              SliverToBoxAdapter(child: _buildExtendSelector()),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(8, 2, 18, 120),
+                sliver: SliverGrid(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: 0.55,
                   ),
-                );
-              }
-              final video = _items[index];
-              final isDrama =
-                  video.typeId == AppConfig.dramaMid ||
-                  (_selected?.mid == AppConfig.dramaMid);
-              return PosterCard(
-                video: video,
-                onTap: () => openGlassPage(
-                  context,
-                  isDrama
-                      ? DramaDetailPage(vodId: video.id)
-                      : DetailPage(vodId: video.id),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      if (index >= _items.length) {
+                        return const Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        );
+                      }
+                      final video = _items[index];
+                      final isDrama =
+                          video.typeId == AppConfig.dramaMid ||
+                          (_selected?.mid == AppConfig.dramaMid);
+                      return PosterCard(
+                        video: video,
+                        onTap: () => openGlassPage(
+                          context,
+                          isDrama
+                              ? DramaDetailPage(vodId: video.id)
+                              : DetailPage(vodId: video.id),
+                        ),
+                      );
+                    },
+                    childCount: _items.length + (_loadingMore ? 2 : 0),
+                  ),
                 ),
-              );
-            },
+              ),
+            ],
           );
         },
       ),

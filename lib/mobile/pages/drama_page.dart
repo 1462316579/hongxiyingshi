@@ -500,10 +500,16 @@ class _DramaPageState extends State<DramaPage> {
         children: [
           _buildTopBar(dark: dark),
           _buildCategoryTabs(dark: dark),
-          if (_selectedCategory > 0) _buildExtendSelector(),
           Expanded(
             child: _loading && _items.isEmpty
-                ? const GlassLoading()
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      if (_selectedCategory > 0) _buildExtendSelector(),
+                      const SizedBox(height: 120),
+                      const GlassLoading(),
+                    ],
+                  )
                 : _error != null && _items.isEmpty
                 ? RefreshIndicator(
                     onRefresh: () async {
@@ -513,6 +519,7 @@ class _DramaPageState extends State<DramaPage> {
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
+                        if (_selectedCategory > 0) _buildExtendSelector(),
                         const SizedBox(height: 120),
                         GlassErrorView(
                           message: _error!,
@@ -530,6 +537,7 @@ class _DramaPageState extends State<DramaPage> {
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
+                        if (_selectedCategory > 0) _buildExtendSelector(),
                         const SizedBox(height: 120),
                         GlassEmpty(
                           message: _keyword.isEmpty ? '暂无短剧' : '没有找到相关短剧',
@@ -552,33 +560,43 @@ class _DramaPageState extends State<DramaPage> {
                         }
                         return false;
                       },
-                      child: GridView.builder(
+                      child: CustomScrollView(
                         cacheExtent: 800,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 12,
-                              crossAxisSpacing: 10,
-                              childAspectRatio: 0.55,
+                        slivers: [
+                          if (_selectedCategory > 0)
+                            SliverToBoxAdapter(child: _buildExtendSelector()),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                            sliver: SliverGrid(
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 10,
+                                childAspectRatio: 0.55,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  if (index >= _items.length) {
+                                    return const Center(
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    );
+                                  }
+                                  final item = VideoItem.fromJson(_items[index]);
+                                  return PosterCard(
+                                    video: item,
+                                    onTap: () => openGlassPage(
+                                      context,
+                                      DramaDetailPage(vodId: item.id),
+                                    ),
+                                  );
+                                },
+                                childCount: _items.length + (_loadingMore ? 1 : 0),
+                              ),
                             ),
-                        itemCount: _items.length + (_loadingMore ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index >= _items.length) {
-                            return const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            );
-                          }
-                          final item = VideoItem.fromJson(_items[index]);
-                          return PosterCard(
-                            video: item,
-                            onTap: () => openGlassPage(
-                              context,
-                              DramaDetailPage(vodId: item.id),
-                            ),
-                          );
-                        },
+                          ),
+                        ],
                       ),
                     ),
                   ),

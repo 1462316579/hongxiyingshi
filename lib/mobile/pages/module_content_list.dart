@@ -417,7 +417,6 @@ class _ModuleContentListState extends State<ModuleContentList>
                   ],
                 ),
               ),
-              _buildExtendSelector(),
               Expanded(child: _body()),
             ],
           ),
@@ -570,6 +569,7 @@ class _ModuleContentListState extends State<ModuleContentList>
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
+            _buildExtendSelector(),
             const SizedBox(height: 120),
             GlassErrorView(
               message: _error!,
@@ -585,6 +585,7 @@ class _ModuleContentListState extends State<ModuleContentList>
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
+            _buildExtendSelector(),
             const SizedBox(height: 120),
             GlassEmpty(message: '暂无${widget.title}数据'),
           ],
@@ -598,6 +599,7 @@ class _ModuleContentListState extends State<ModuleContentList>
         cacheExtent: 900,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
+          SliverToBoxAdapter(child: _buildExtendSelector()),
           if (_items.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
