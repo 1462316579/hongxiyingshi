@@ -1063,43 +1063,83 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       if (c == null || !c.value.isInitialized) return;
       final options = <double>[0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
       double current = c.value.playbackSpeed;
+      bool miniWindow = false;
       showModalBottomSheet<void>(
         context: context,
         backgroundColor: Colors.transparent,
+        isScrollControlled: true,
         builder: (ctx) {
           return StatefulBuilder(builder: (ctx, setSheet) {
+            Widget buildSettingItem({required IconData icon, required String title, Widget? trailing, VoidCallback? onTap}) {
+              return ListTile(
+                onTap: onTap,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: Icon(icon, color: Colors.black87, size: 24),
+                title: Text(title, style: const TextStyle(fontSize: 16, color: Colors.black87)),
+                trailing: trailing,
+              );
+            }
             return Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFFF7F8FA),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              decoration: const BoxDecoration(color: Color(0xFFF7F8FA), borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+              padding: const EdgeInsets.only(top: 12, bottom: 32),
               child: SafeArea(
                 top: false,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2)))),
-                    const SizedBox(height: 14),
-                    const Center(child: Text('播放设置', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87))),
+                    Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2))),
                     const SizedBox(height: 16),
-                    const Text('倍速播放', style: TextStyle(fontSize: 14, color: Colors.black87)),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: options.map((s) {
-                        final selected = (s - current).abs() < 0.01;
-                        return ChoiceChip(
-                          label: Text('${s}x'),
-                          selected: selected,
-                          onSelected: (_) async {
-                            setSheet(() => current = s);
-                            await c.setPlaybackSpeed(s);
-                          },
-                        );
-                      }).toList(),
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Row(children: [Icon(Icons.speed, color: Colors.black87, size: 22), SizedBox(width: 8), Text('倍速', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500))]),
+                        const SizedBox(height: 12),
+                        Wrap(spacing: 8, runSpacing: 8, children: options.map((s) {
+                          final selected = (s - current).abs() < 0.01;
+                          return GestureDetector(
+                            onTap: () async { setSheet(() => current = s); await c.setPlaybackSpeed(s); },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              decoration: BoxDecoration(color: selected ? Colors.white : const Color(0xFFF2F3F5), borderRadius: BorderRadius.circular(6), border: Border.all(color: selected ? Colors.black87 : Colors.transparent)),
+                              child: Text('$s', style: TextStyle(color: selected ? Colors.black : Colors.black54, fontWeight: selected ? FontWeight.bold : FontWeight.normal, fontSize: 14)),
+                            ),
+                          );
+                        }).toList()),
+                      ]),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                      child: Column(children: [
+                        buildSettingItem(icon: Icons.fullscreen_exit, title: '清屏播放', onTap: () { Navigator.pop(ctx); showGlassMessage(context, '清屏模式请在播放页使用'); }),
+                        const Divider(height: 1, indent: 50),
+                        buildSettingItem(
+                          icon: Icons.picture_in_picture_alt,
+                          title: '小窗模式',
+                          trailing: Switch(value: miniWindow, activeColor: Colors.white, activeTrackColor: Colors.redAccent, onChanged: (value) async {
+                            setSheet(() => miniWindow = value);
+                            Navigator.pop(ctx);
+                            if (value) {
+                              final ok = await MediaControlService.supportsPictureInPicture();
+                              if (!ok) { if (mounted) showGlassMessage(context, '当前设备不支持小窗播放'); return; }
+                              await MediaControlService.enterPictureInPicture(aspectRatio: c.value.aspectRatio);
+                            }
+                          }),
+                        ),
+                        const Divider(height: 1, indent: 50),
+                        buildSettingItem(icon: Icons.download_outlined, title: '离线缓存', trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black26), onTap: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DramaPlayerPage(detail: widget.detail, initialSourceIndex: widget.sourceIndex, initialEpisodeIndex: widget.episodeIndex)));
+                        }),
+                        const Divider(height: 1, indent: 50),
+                        buildSettingItem(icon: Icons.cast, title: '投屏', trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black26), onTap: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DramaPlayerPage(detail: widget.detail, initialSourceIndex: widget.sourceIndex, initialEpisodeIndex: widget.episodeIndex)));
+                        }),
+                      ]),
                     ),
                   ],
                 ),
