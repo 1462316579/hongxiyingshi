@@ -20,6 +20,7 @@ class MainActivity : FlutterActivity() {
     private var volumeChannel: MethodChannel? = null
     private var multicastLock: WifiManager.MulticastLock? = null
     @Volatile private var volumeKeyPagingEnabled: Boolean = false
+    private var interceptedVolumeDownKeyCode: Int? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -69,24 +70,44 @@ class MainActivity : FlutterActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val isVolumeKey = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
             event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
-        if (volumeKeyPagingEnabled && isVolumeKey) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                val method =
-                    if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) "onVolumeDown" else "onVolumeUp"
-                try {
-                    volumeChannel?.invokeMethod(method, null)
-                } catch (_: Exception) {
-                }
-            }
-            // 吞掉所有音量键事件（含 UP/MULTIPLE），避免系统调节音量或焦点事件泄漏到 Flutter
+        if (!isVolumeKey) return super.dispatchKeyEvent(event)
+
+        // 已拦截的 DOWN，对应 UP 也必须吞掉（即使此时开关已关闭），避免系统弹音量条
+        if (event.action == KeyEvent.ACTION_UP &&
+            interceptedVolumeDownKeyCode == event.keyCode
+        ) {
+            interceptedVolumeDownKeyCode = null
             return true
         }
+
+        if (volumeKeyPagingEnabled) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0) {
+                    interceptedVolumeDownKeyCode = event.keyCode
+                    val method =
+                        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) "onVolumeDown" else "onVolumeUp"
+                    try {
+                        volumeChannel?.invokeMethod(method, null)
+                    } catch (_: Exception) {
+                    }
+                }
+                return true
+            }
+            if (event.action == KeyEvent.ACTION_UP) {
+                interceptedVolumeDownKeyCode = null
+                return true
+            }
+            // MULTIPLE 等其他动作也吞掉
+            return true
+        }
+
         return super.dispatchKeyEvent(event)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (volumeKeyPagingEnabled &&
-            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        if (interceptedVolumeDownKeyCode == keyCode ||
+            (volumeKeyPagingEnabled &&
+                (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN))
         ) {
             return true
         }
@@ -94,8 +115,9 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (volumeKeyPagingEnabled &&
-            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        if (interceptedVolumeDownKeyCode == keyCode ||
+            (volumeKeyPagingEnabled &&
+                (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN))
         ) {
             return true
         }
