@@ -426,7 +426,7 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                                 ),
                                 alignment: Alignment.center,
                                 child: Text(
-                                  _playFromList[idx],
+                                  _playFromDisplayName(_playFromList[idx]),
                                   style: TextStyle(
                                     color: selected
                                         ? accent

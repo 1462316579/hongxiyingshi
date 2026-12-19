@@ -1205,6 +1205,16 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
   }
 
+  String _playFromDisplayName(String code) {
+    final p = _playerMap[code];
+    if (p is Map) {
+      final show = (p['show'] ?? p['name'] ?? '').toString().trim();
+      if (show.isNotEmpty) return show;
+    }
+    return code;
+  }
+  }
+
   /// 只接受 http/https；其它协议由播放器自行处理。
   bool _isHttpUrl(String url) {
     final uri = Uri.tryParse(url.trim().replaceAll(r'\/', '/'));
@@ -1426,7 +1436,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     runSpacing: 12,
                     children: List.generate(_playFromList.length, (i) {
                       final selected = i == _currentPlayFromIndex;
-                      final name = _playFromList[i].toString();
+                      final name = _playFromDisplayName(_playFromList[i].toString());
                       final count = (i < _playUrlsList.length)
                           ? _playUrlsList[i].length
                           : 0;
