@@ -197,7 +197,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
         _resolvedUrl = null;
         final previous = _controller;
         _controller = null;
-        await previous?.dispose();
+        await previous?.disposeSafely();
       }
       if (!isValidPlayUrl(resolvedUrl)) {
         setState(() {
@@ -243,7 +243,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
       }
       final old = _controller;
       _controller = controller;
-      await old?.dispose();
+      await old?.disposeSafely();
       // 切集重置片头片尾跳过标记
       _introSkipped = _skipRange.intro == 0;
       _outroTriggered = false;
@@ -1058,7 +1058,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
     });
     final old = _controller;
     _controller = null;
-    await old?.dispose();
+    await old?.disposeSafely();
     await _load();
   }
 
