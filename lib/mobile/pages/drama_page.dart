@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:castscreen/castscreen.dart';
 
 import '../reference/page/models/vlc_video_controller.dart';
 
@@ -1020,9 +1021,11 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         setState(() {
           _videoLoading = false;
           _videoError = '播放失败';
+          _resolvedPlayUrl = null;
         });
         return;
       }
+      _resolvedPlayUrl = resolvedUrl;
       final controller = VlcVideoController();
       final seekTo = widget.initialPositionSeconds;
       try {
@@ -1257,6 +1260,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   double _feedRate = 1.0;
   bool _clearScreen = false;
   bool _pipBusy = false;
+  String? _resolvedPlayUrl;
+  Device? _castDevice;
 
   void _showSpeedMenu() {
     final c = _controller;
@@ -1405,7 +1410,30 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   }
 
   Future<void> _openCastDialog() async {
-    if (mounted) showGlassMessage(context, '请在播放页使用投屏功能');
+    final url = _resolvedPlayUrl;
+    if (url == null || url.isEmpty) {
+      if (mounted) showGlassMessage(context, '当前未获取到播放地址');
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return _FeedCastDeviceSheet(
+          url: url,
+          onCast: (device) async {
+            _castDevice = device;
+            try {
+              await MediaControlService.castToDevice(device, url);
+              final name = device.spec.friendlyName.trim().isEmpty ? 'DLNA设备' : device.spec.friendlyName.trim();
+              if (mounted) showGlassMessage(context, '已发送投屏：$name');
+            } catch (e) {
+              if (mounted) showGlassMessage(context, '投屏失败：$e');
+            }
+          },
+        );
+      },
+    );
   }
 
   Future<void> _openDownload() async {
@@ -2261,6 +2289,138 @@ class _DrawFeedAdPageState extends State<_DrawFeedAdPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+class _FeedCastDeviceSheet extends StatefulWidget {
+  const _FeedCastDeviceSheet({required this.url, required this.onCast});
+  final String url;
+  final ValueChanged<Device> onCast;
+
+  @override
+  State<_FeedCastDeviceSheet> createState() => _FeedCastDeviceSheetState();
+}
+
+class _FeedCastDeviceSheetState extends State<_FeedCastDeviceSheet> {
+  bool _loading = true;
+  String? _error;
+  List<Device> _devices = const [];
+  String? _busyId;
+
+  @override
+  void initState() {
+    super.initState();
+    _discover();
+  }
+
+  String _deviceId(Device device) {
+    final udn = device.spec.udn.trim();
+    return udn.isEmpty ? device.spec.URLBase : udn;
+  }
+
+  String _deviceName(Device device) {
+    final name = device.spec.friendlyName.trim();
+    return name.isEmpty ? 'DLNA 设备' : name;
+  }
+
+  Future<void> _discover() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final devices = await MediaControlService.discoverCastDevices();
+      if (!mounted) return;
+      setState(() {
+        _devices = devices;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _cast(Device device) async {
+    if (_busyId != null) return;
+    setState(() => _busyId = _deviceId(device));
+    try {
+      await MediaControlService.castToDevice(device, widget.url);
+      if (!mounted) return;
+      Navigator.pop(context);
+      widget.onCast(device);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busyId = null;
+        _error = '$e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFF7F8FA),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 14),
+            const Text('选择投屏设备', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87)),
+            const SizedBox(height: 12),
+            if (_loading)
+              const Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())
+            else if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(children: [
+                  Text('搜索/投屏失败：$_error', style: const TextStyle(color: Colors.black54)),
+                  const SizedBox(height: 8),
+                  TextButton(onPressed: _discover, child: const Text('重试')),
+                ]),
+              )
+            else if (_devices.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(children: [
+                  const Text('未发现可投屏设备', style: TextStyle(color: Colors.black54)),
+                  const SizedBox(height: 8),
+                  TextButton(onPressed: _discover, child: const Text('重新搜索')),
+                ]),
+              )
+            else
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: _devices.length,
+                  itemBuilder: (ctx, i) {
+                    final d = _devices[i];
+                    final busy = _busyId == _deviceId(d);
+                    return ListTile(
+                      leading: busy
+                          ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.cast, color: Colors.black87),
+                      title: Text(_deviceName(d), style: const TextStyle(color: Colors.black87)),
+                      subtitle: Text(d.spec.URLBase, style: const TextStyle(color: Colors.black45, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      onTap: busy ? null : () => _cast(d),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
