@@ -31,23 +31,38 @@ class BannerWidget extends StatefulWidget {
 }
 
 class _BannerWidgetState extends State<BannerWidget> {
-  late final PageController _pageController = PageController(viewportFraction: 0.88);
+  late PageController _pageController = PageController(viewportFraction: 0.88, initialPage: 5000);
   Timer? _autoScrollTimer;
   int _autoScrollRun = 0;
-  double _currentPage = 0;
+  double _currentPage = 5000;
+  int _virtualPage = 5000;
 
   int get _itemCount => widget.banners.length + widget.adWidgets.length;
+  int get _virtualItemCount => _itemCount <= 0 ? 0 : 10000;
+  int _realIndex(int index) => _itemCount <= 0 ? 0 : index % _itemCount;
 
   @override
   void initState() {
     super.initState();
+    _syncPageController();
     _pageController.addListener(() {
-      if (!mounted || _pageController.page == null) return;
+      if (!mounted || !_pageController.hasClients) return;
+      final p = _pageController.page;
+      if (p == null) return;
       setState(() {
-        _currentPage = _pageController.page!;
+        _currentPage = p;
+        _virtualPage = p.round();
       });
     });
     _restartAutoScroll();
+  }
+
+  void _syncPageController() {
+    final vf = _itemCount <= 1 ? 1.0 : 0.88;
+    if (_pageController.viewportFraction == vf) return;
+    final old = _pageController;
+    _pageController = PageController(viewportFraction: vf, initialPage: _itemCount > 1 ? _virtualPage : 0);
+    old.dispose();
   }
 
   @override
@@ -57,12 +72,13 @@ class _BannerWidgetState extends State<BannerWidget> {
     if (oldCount != _itemCount ||
         oldWidget.autoScroll != widget.autoScroll ||
         oldWidget.autoScrollInterval != widget.autoScrollInterval) {
+      _syncPageController();
+      if (_pageController.hasClients && _itemCount > 1) {
+        _pageController.jumpToPage(_virtualPage);
+      } else if (_pageController.hasClients && _itemCount <= 1) {
+        _pageController.jumpToPage(0);
+      }
       _restartAutoScroll();
-    }
-    if (_currentPage.round() >= _itemCount &&
-        _pageController.hasClients &&
-        _itemCount > 0) {
-      _pageController.jumpToPage(0);
     }
   }
 
@@ -75,15 +91,15 @@ class _BannerWidgetState extends State<BannerWidget> {
 
   void _scheduleAutoScroll(int run) {
     if (run != _autoScrollRun) return;
-    if (!widget.autoScroll || _itemCount < 2) return;
+    if (!widget.autoScroll || _itemCount < 1) return;
     if (widget.autoScrollInterval <= Duration.zero) return;
 
     _autoScrollTimer = Timer(widget.autoScrollInterval, () async {
       _autoScrollTimer = null;
       if (run != _autoScrollRun) return;
-      if (!mounted || !_pageController.hasClients || _itemCount < 2) return;
-      final currentPage = _pageController.page?.round() ?? _currentPage.round();
-      final nextPage = (currentPage + 1) % _itemCount;
+      if (!mounted || !_pageController.hasClients || _itemCount < 1) return;
+      final currentPage = _pageController.page?.round() ?? _virtualPage;
+      final nextPage = currentPage + 1;
       try {
         await _pageController.animateToPage(
           nextPage,
@@ -116,26 +132,27 @@ class _BannerWidgetState extends State<BannerWidget> {
         children: [
           PageView.builder(
             controller: _pageController,
-            itemCount: _itemCount,
+            itemCount: _virtualItemCount,
             itemBuilder: (context, index) {
+              final realIndex = _realIndex(index);
               final delta = (index - _currentPage).abs().clamp(0.0, 1.0);
-              final scale = 1.0 - (delta * 0.06);
-              final opacity = 1.0 - (delta * 0.15);
+              final scale = _itemCount <= 1 ? 1.0 : (1.0 - (delta * 0.06));
+              final opacity = _itemCount <= 1 ? 1.0 : (1.0 - (delta * 0.15));
 
               Widget content;
               VoidCallback? onTap;
               String? title;
               bool isAd = false;
 
-              if (index >= widget.banners.length) {
+              if (realIndex >= widget.banners.length) {
                 isAd = true;
                 content = Container(
                   color: const Color(0xFFF2F3F5),
                   alignment: Alignment.center,
-                  child: widget.adWidgets[index - widget.banners.length],
+                  child: widget.adWidgets[realIndex - widget.banners.length],
                 );
               } else {
-                final banner = widget.banners[index];
+                final banner = widget.banners[realIndex];
                 final String imageUrl = Uri.decodeFull(
                   banner.imageUrl.replaceAll(r'\/', '/'),
                 );
