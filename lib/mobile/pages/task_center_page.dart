@@ -197,7 +197,11 @@ class _TaskCenterPageState extends State<TaskCenterPage> {
                         const SizedBox(height: 14),
                         _buildSignCard(),
                         if (AdsConfig.adWatchRewardPoints > 0 &&
-                            AdsConfig.adWatchRewardTimes > 0) ...[
+                            AdsConfig.adWatchRewardTimes > 0 &&
+                            _tasks.any((t) {
+                              final action = asString(t['action'] ?? t['task_action']);
+                              return action == 'watch_ad_points' || (action.startsWith('watch_ad') && action != 'watch_ad_member');
+                            })) ...[
                           const SizedBox(height: 14),
                           _buildWatchRewardCard(),
                         ],
