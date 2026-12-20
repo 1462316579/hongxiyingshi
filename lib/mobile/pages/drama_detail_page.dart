@@ -30,6 +30,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
   VideoDetail? _detail;
 
   // Danmaku settings (aligned with video player)
+  bool _danmakuOn = true;
   double _danmakuOpacity = 1.0;
   double _danmakuArea = 1.0;
   double _danmakuFontSize = 18.0;
@@ -381,6 +382,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
         double sizeValue = _danmakuFontSize;
         double strokeValue = _danmakuStrokeWidth;
         double speedValue = _danmakuDuration;
+        bool danmakuOn = _danmakuOn;
         return StatefulBuilder(builder: (ctx, setSheet) {
           Widget sliderRow(String label, double value, double min, double max, ValueChanged<double> onChanged, {String? suffix}) {
             return Padding(
@@ -434,7 +436,21 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
             padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + MediaQuery.of(ctx).padding.bottom),
             child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Center(child: Container(width: 36, height: 4, margin: const EdgeInsets.only(bottom: 12), decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
-              const Text('弹幕设置', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+              Row(children: [
+                const Expanded(child: Text('弹幕设置', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+                GestureDetector(
+                  onTap: () { setSheet(() => danmakuOn = !danmakuOn); setState(() => _danmakuOn = !_danmakuOn); },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180), width: 44, height: 24, padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(color: danmakuOn ? const Color(0xFFFF6B2C) : const Color(0xFFD8DCE1), borderRadius: BorderRadius.circular(12)),
+                    child: AnimatedAlign(
+                      duration: const Duration(milliseconds: 180),
+                      alignment: danmakuOn ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(width: 20, height: 20, decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 2, offset: const Offset(0,1))])),
+                    ),
+                  ),
+                ),
+              ]),
               const SizedBox(height: 8),
               stepRow('显示区域', areaValues, areaLabels, areaValue, (v) { setSheet(() => areaValue = v); setState(() => _danmakuArea = v); }),
               sliderRow('不透明度', opacity, 0.2, 1.0, (v) { setSheet(() => opacity = v); setState(() => _danmakuOpacity = v); }, suffix: '${(opacity * 100).toInt()}%'),
@@ -625,6 +641,12 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
               },
               onOpenEpisodes: _showEpisodePicker,
               onSwitchSource: _switchSource,
+              danmakuOn: _danmakuOn,
+              danmakuOpacity: _danmakuOpacity,
+              danmakuArea: _danmakuArea,
+              danmakuFontSize: _danmakuFontSize,
+              danmakuStrokeWidth: _danmakuStrokeWidth,
+              danmakuDuration: _danmakuDuration,
             );
           },
         ),
@@ -688,6 +710,12 @@ class _DramaEpisodeView extends StatefulWidget {
     required this.onNext,
     required this.onOpenEpisodes,
     this.onSwitchSource,
+    this.danmakuOn = true,
+    this.danmakuOpacity = 1.0,
+    this.danmakuArea = 1.0,
+    this.danmakuFontSize = 18.0,
+    this.danmakuStrokeWidth = 1.0,
+    this.danmakuDuration = 10.0,
   });
 
   final VideoDetail detail;
@@ -700,6 +728,12 @@ class _DramaEpisodeView extends StatefulWidget {
   final VoidCallback onNext;
   final VoidCallback onOpenEpisodes;
   final VoidCallback? onSwitchSource;
+  final bool danmakuOn;
+  final double danmakuOpacity;
+  final double danmakuArea;
+  final double danmakuFontSize;
+  final double danmakuStrokeWidth;
+  final double danmakuDuration;
 
   @override
   State<_DramaEpisodeView> createState() => _DramaEpisodeViewState();
@@ -707,6 +741,7 @@ class _DramaEpisodeView extends StatefulWidget {
 
 class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   VlcVideoController? _controller;
+  DanmakuController? _danmakuController;
   int _playGeneration = 0;
   bool _loading = false;
   String? _error;
@@ -736,6 +771,32 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   @override
   void didUpdateWidget(covariant _DramaEpisodeView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.danmakuOpacity != widget.danmakuOpacity ||
+        oldWidget.danmakuFontSize != widget.danmakuFontSize ||
+        oldWidget.danmakuDuration != widget.danmakuDuration ||
+        oldWidget.danmakuStrokeWidth != widget.danmakuStrokeWidth ||
+        oldWidget.danmakuArea != widget.danmakuArea ||
+        oldWidget.danmakuOn != widget.danmakuOn ||
+        oldWidget.isActive != widget.isActive) {
+      final dc = _danmakuController;
+      if (dc != null) {
+        dc.updateOption(
+          dc.option.copyWith(
+            fontSize: widget.danmakuFontSize,
+            duration: widget.danmakuDuration,
+            strokeWidth: widget.danmakuStrokeWidth,
+            lineHeight: widget.danmakuArea,
+          ),
+        );
+      }
+      final canShow = widget.isActive && widget.danmakuOn && _danmaku;
+      if (!canShow) {
+        _danmakuController?.pause();
+        _danmakuController?.clear();
+      } else if (_isPlaying) {
+        _danmakuController?.resume();
+      }
+    }
     if (oldWidget.isActive != widget.isActive ||
         oldWidget.episodeIndex != widget.episodeIndex ||
         oldWidget.sourceIndex != widget.sourceIndex) {
@@ -1272,6 +1333,11 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     final pos = c.value.position.inSeconds;
     if (playing != _isPlaying) {
       setState(() => _isPlaying = playing);
+      if (playing && _danmaku && widget.danmakuOn) {
+        _danmakuController?.resume();
+      } else {
+        _danmakuController?.pause();
+      }
     }
     widget.onPositionChanged?.call(pos);
     if (pos - _lastHistorySaveSecond >= 5 || c.value.isCompleted) {
@@ -1430,6 +1496,30 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
               imageUrl: widget.api.imageUrl(widget.detail.item.pic),
               fit: BoxFit.cover,
               errorWidget: (_, _, _) => const ColoredBox(color: Colors.black),
+            ),
+          if (_danmaku && widget.danmakuOn)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: widget.danmakuOpacity.clamp(0.2, 1.0),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return DanmakuScreen(
+                        createdController: (DanmakuController e) {
+                          _danmakuController = e;
+                        },
+                        option: DanmakuOption(
+                          fontSize: widget.danmakuFontSize,
+                          duration: widget.danmakuDuration,
+                          strokeWidth: widget.danmakuStrokeWidth,
+                          lineHeight: widget.danmakuArea,
+                        ),
+                        size: constraints.biggest,
+                      );
+                    },
+                  ),
+                ),
+              ),
             ),
           if (_controller == null || !_controller!.value.isInitialized)
             Center(

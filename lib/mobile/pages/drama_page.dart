@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:castscreen/castscreen.dart';
 
@@ -909,6 +910,7 @@ class _DramaFeedCard extends StatefulWidget {
 
 class _DramaFeedCardState extends State<_DramaFeedCard> {
   VlcVideoController? _controller;
+  DanmakuController? _danmakuController;
   int _playGeneration = 0;
   bool _videoLoading = false;
   String? _videoError;
@@ -977,12 +979,15 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
           if (!_userPaused) {
             c.play();
             if (mounted) setState(() => _isPlaying = true);
+            if (_danmaku && _danmakuOn && !_clearScreen) _danmakuController?.resume();
           }
         } else {
           _syncPlayback();
         }
       } else {
         _controller?.pause();
+        _danmakuController?.pause();
+        _danmakuController?.clear();
         if (mounted) setState(() => _isPlaying = false);
       }
     }
@@ -1239,6 +1244,11 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     final pos = controller.value.position.inSeconds;
     if (playing != _isPlaying) {
       setState(() => _isPlaying = playing);
+      if (playing && _danmaku && _danmakuOn && !_clearScreen) {
+        _danmakuController?.resume();
+      } else {
+        _danmakuController?.pause();
+      }
     }
     if (pos - _lastHistorySaveSecond >= 5 || controller.value.isCompleted) {
       _saveWatchProgress(controller);
@@ -1310,11 +1320,29 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   Device? _castDevice;
 
   // Danmaku settings (aligned with video player)
+  bool _danmakuOn = true;
   double _danmakuOpacity = 1.0;
   double _danmakuArea = 1.0; // 0,0.25,0.5,0.75,1.0
   double _danmakuFontSize = 18.0;
   double _danmakuStrokeWidth = 1.0;
   double _danmakuDuration = 10.0;
+
+  void _syncDanmakuOption() {
+    final dc = _danmakuController;
+    if (dc == null) return;
+    dc.updateOption(dc.option.copyWith(
+      fontSize: _danmakuFontSize,
+      duration: _danmakuDuration,
+      strokeWidth: _danmakuStrokeWidth,
+      lineHeight: _danmakuArea,
+    ));
+    final canShow = _danmaku && _danmakuOn && !_clearScreen && (_controller?.value.isPlaying ?? false);
+    if (canShow) {
+      dc.resume();
+    } else {
+      dc.pause();
+    }
+  }
 
   void _showDanmakuSettings() {
     final areaValues = [0.0, 0.25, 0.5, 0.75, 1.0];
@@ -1399,15 +1427,16 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
               Center(child: Container(width: 36, height: 4, margin: const EdgeInsets.only(bottom: 12), decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
               const Text('弹幕设置', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              stepRow('显示区域', areaValues, areaLabels, areaValue, (v) { setSheet(() => areaValue = v); setState(() => _danmakuArea = v); }),
-              sliderRow('不透明度', opacity, 0.2, 1.0, (v) { setSheet(() => opacity = v); setState(() => _danmakuOpacity = v); }, suffix: '${(opacity * 100).toInt()}%'),
-              stepRow('弹幕大小', sizeValues, sizeLabels, sizeValue, (v) { setSheet(() => sizeValue = v); setState(() => _danmakuFontSize = v); }),
-              stepRow('弹幕粗细', strokeValues, strokeLabels, strokeValue, (v) { setSheet(() => strokeValue = v); setState(() => _danmakuStrokeWidth = v); }),
-              stepRow('弹幕速度', speedValues, speedLabels, speedValue, (v) { setSheet(() => speedValue = v); setState(() => _danmakuDuration = v); }),
+              stepRow('显示区域', areaValues, areaLabels, areaValue, (v) { setSheet(() => areaValue = v); setState(() => _danmakuArea = v); _syncDanmakuOption(); }),
+              sliderRow('不透明度', opacity, 0.2, 1.0, (v) { setSheet(() => opacity = v); setState(() => _danmakuOpacity = v); _syncDanmakuOption(); }, suffix: '${(opacity * 100).toInt()}%'),
+              stepRow('弹幕大小', sizeValues, sizeLabels, sizeValue, (v) { setSheet(() => sizeValue = v); setState(() => _danmakuFontSize = v); _syncDanmakuOption(); }),
+              stepRow('弹幕粗细', strokeValues, strokeLabels, strokeValue, (v) { setSheet(() => strokeValue = v); setState(() => _danmakuStrokeWidth = v); _syncDanmakuOption(); }),
+              stepRow('弹幕速度', speedValues, speedLabels, speedValue, (v) { setSheet(() => speedValue = v); setState(() => _danmakuDuration = v); _syncDanmakuOption(); }),
               const SizedBox(height: 8),
               Center(child: TextButton(onPressed: () {
                 setSheet(() { opacity = 1.0; areaValue = 1.0; sizeValue = 18.0; strokeValue = 1.0; speedValue = 10.0; });
                 setState(() { _danmakuOpacity = 1.0; _danmakuArea = 1.0; _danmakuFontSize = 18.0; _danmakuStrokeWidth = 1.0; _danmakuDuration = 10.0; });
+                _syncDanmakuOption();
               }, child: const Text('恢复默认', style: TextStyle(color: Color(0xFF8C9199), fontSize: 15)))),
             ])),
           );
@@ -1426,7 +1455,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       isScrollControlled: true,
       builder: (ctx) {
         double current = _feedRate;
-        bool danmakuOn = true;
+        bool danmakuOn = _danmakuOn;
         return StatefulBuilder(builder: (ctx, setSheet) {
           Widget row({
             required IconData icon,
@@ -1595,8 +1624,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                           row(
                             icon: Icons.subtitles_outlined,
                             title: '弹幕',
-                            trailing: switcher(danmakuOn, (v) => setSheet(() => danmakuOn = v)),
-                            onTap: () => setSheet(() => danmakuOn = !danmakuOn),
+                            trailing: switcher(danmakuOn, (v) { setSheet(() => danmakuOn = v); setState(() => _danmakuOn = v); _syncDanmakuOption(); }),
+                            onTap: () { final nv = !danmakuOn; setSheet(() => danmakuOn = nv); setState(() => _danmakuOn = nv); _syncDanmakuOption(); },
                           ),
                           row(
                             icon: Icons.settings_outlined,
@@ -2059,6 +2088,30 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 fit: BoxFit.cover,
                 aspectRatio: 0,
                 showBuffering: false,
+              ),
+            ),
+          if (_danmaku && _danmakuOn && !_clearScreen)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: _danmakuOpacity.clamp(0.2, 1.0),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return DanmakuScreen(
+                        createdController: (DanmakuController e) {
+                          _danmakuController = e;
+                        },
+                        option: DanmakuOption(
+                          fontSize: _danmakuFontSize,
+                          duration: _danmakuDuration,
+                          strokeWidth: _danmakuStrokeWidth,
+                          lineHeight: _danmakuArea,
+                        ),
+                        size: constraints.biggest,
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           if (_controller == null ||
