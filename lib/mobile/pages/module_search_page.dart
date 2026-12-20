@@ -6,6 +6,7 @@ import '../core/models/video.dart';
 import '../core/navigation.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
+import '../widgets/search_result_card.dart';
 import 'comic_page.dart';
 import 'drama_page.dart';
 import 'novel_page.dart';
@@ -178,15 +179,6 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
                     item['name'] ??
                     item['title'],
               );
-              final pic = _api.imageUrl(
-                asString(
-                  item['vod_pic'] ??
-                      item['art_pic'] ??
-                      item['manga_pic'] ??
-                      item['pic'] ??
-                      item['cover'],
-                ),
-              );
               final id = asInt(
                 item['vod_id'] ??
                     item['art_id'] ??
@@ -338,17 +330,10 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
                         style: TextStyle(color: fg.withValues(alpha: 0.55)),
                       ),
                     )
-                  : GridView.builder(
+                  : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.fromLTRB(0, 4, 0, 120),
                       itemCount: _items.length + (_loadingMore ? 1 : 0),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.55,
-                          ),
                       itemBuilder: (context, index) {
                         if (index >= _items.length) {
                           return const Center(
@@ -359,9 +344,32 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
                           );
                         }
                         final item = _items[index];
-                        final video = _toVideoItem(item);
-                        return PosterCard(
-                          video: video,
+                        final title = asString(
+                          item['vod_name'] ?? item['art_name'] ?? item['manga_name'] ?? item['name'] ?? item['title'],
+                          '未命名',
+                        );
+                        final pic = _api.imageUrl(asString(
+                          item['vod_pic'] ?? item['art_pic'] ?? item['manga_pic'] ?? item['pic'] ?? item['cover'],
+                        ));
+                        final remarks = asString(
+                          item['vod_remarks'] ?? item['art_remarks'] ?? item['manga_remarks'] ?? item['remarks'] ?? item['note'],
+                        );
+                        final area = asString(item['vod_area'] ?? item['area'] ?? item['type_name']);
+                        final year = asString(item['vod_year'] ?? item['year']);
+                        final typeName = asString(item['type_name']);
+                        final director = asString(item['vod_director'] ?? item['director'] ?? item['art_author'] ?? item['manga_author'] ?? item['author']);
+                        final actor = asString(item['vod_actor'] ?? item['actor']);
+                        return SearchResultCard(
+                          title: title,
+                          imageUrl: pic,
+                          keyword: _keyword,
+                          remarks: remarks,
+                          area: area,
+                          year: year,
+                          typeName: (widget.mid == 1 || widget.mid == 13) ? typeName : '',
+                          director: director,
+                          actor: actor,
+                          actionLabel: widget.mid == 2 ? '立即阅读' : (widget.mid == 12 ? '立即阅读' : '立即播放'),
                           onTap: () => _openItem(item),
                         );
                       },
@@ -373,28 +381,5 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
     );
   }
 
-  VideoItem _toVideoItem(Map<String, dynamic> item) {
-    switch (widget.mid) {
-      case 2:
-        return VideoItem(
-          id: asInt(item['art_id'] ?? item['id']),
-          name: asString(item['art_name'] ?? item['name'], '未命名小说'),
-          pic: asString(item['art_pic'] ?? item['pic'] ?? item['cover']),
-          remarks: asString(item['art_remarks'] ?? item['remarks']),
-          score: asDouble(item['art_score'] ?? item['score']),
-          area: asString(item['type_name'] ?? item['area']),
-        );
-      case 12:
-        return VideoItem(
-          id: asInt(item['manga_id'] ?? item['id']),
-          name: asString(item['manga_name'] ?? item['name'], '未命名漫画'),
-          pic: asString(item['manga_pic'] ?? item['pic'] ?? item['cover']),
-          remarks: asString(item['manga_remarks'] ?? item['remarks']),
-          score: asDouble(item['manga_score'] ?? item['score']),
-          area: asString(item['type_name'] ?? item['area']),
-        );
-      default:
-        return VideoItem.fromJson(item);
-    }
-  }
 }
+

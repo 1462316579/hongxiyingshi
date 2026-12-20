@@ -6,6 +6,7 @@ import '../core/navigation.dart';
 import '../theme/glass_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
+import '../widgets/search_result_card.dart';
 import '../widgets/state_views.dart';
 import 'detail_page.dart';
 
@@ -269,10 +270,6 @@ class _SearchPageState extends State<SearchPage> {
                 final name =
                     (item['vod_name'] ?? item['name'] ?? item['title'] ?? '')
                         .toString();
-                final pic = _api.imageUrl(
-                  (item['vod_pic'] ?? item['pic'] ?? item['cover'] ?? '')
-                      .toString(),
-                );
                 final id =
                     int.tryParse(
                       (item['vod_id'] ?? item['id'] ?? '0').toString(),
@@ -333,28 +330,33 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
         Expanded(
-          child: GridView.builder(
+          child: ListView.builder(
             controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 120),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 16,
-              childAspectRatio: 0.55,
-            ),
-            itemCount: _results.length + (_loadingMore ? 3 : 0),
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 120),
+            itemCount: _results.length + (_loadingMore ? 1 : 0),
             itemBuilder: (context, index) {
               if (index >= _results.length) {
                 return const Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   ),
                 );
               }
               final video = _results[index];
-              return PosterCard(video: video, onTap: () => _openDetail(video));
+              return SearchResultCard(
+                title: video.name,
+                imageUrl: _api.imageUrl(video.pic),
+                keyword: _query,
+                remarks: video.remarks,
+                area: video.area,
+                year: video.year,
+                onTap: () => _openDetail(video),
+              );
             },
           ),
         ),
