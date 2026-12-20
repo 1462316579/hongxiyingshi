@@ -169,22 +169,71 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _replyToCommentId = commentId;
-                            _replyToName = name;
-                          });
-                          FocusScope.of(context)
-                              .requestFocus(_commentFocusNode);
-                        },
-                        child: Text(
-                          '回复',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: _secondaryTextColor,
+                      Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _replyToCommentId = commentId;
+                                _replyToName = name;
+                              });
+                              FocusScope.of(context)
+                                  .requestFocus(_commentFocusNode);
+                            },
+                            child: Text(
+                              '回复',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _secondaryTextColor,
+                              ),
+                            ),
                           ),
-                        ),
+                          const Spacer(),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () async {
+                              if (commentId <= 0) return;
+                              final liked = comment['_liked_local'] == true;
+                              if (liked) return;
+                              final up = int.tryParse((comment['comment_up'] ?? comment['up'] ?? 0).toString()) ?? 0;
+                              setState(() {
+                                comment['_liked_local'] = true;
+                                comment['comment_up'] = up + 1;
+                              });
+                              try {
+                                await MobileApi.instance.likeComment(commentId);
+                              } catch (_) {
+                                if (!mounted) return;
+                                setState(() {
+                                  comment['_liked_local'] = false;
+                                  comment['comment_up'] = up;
+                                });
+                              }
+                            },
+                            child: Builder(builder: (context) {
+                              final liked = comment['_liked_local'] == true;
+                              final up = int.tryParse((comment['comment_up'] ?? comment['up'] ?? 0).toString()) ?? 0;
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                    size: 16,
+                                    color: liked ? const Color(0xFFFF4D6A) : _secondaryTextColor,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    up > 0 ? '$up' : '点赞',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: liked ? const Color(0xFFFF4D6A) : _secondaryTextColor,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }),
+                          ),
+                        ],
                       ),
                       if (replies.isNotEmpty)
                         Container(
