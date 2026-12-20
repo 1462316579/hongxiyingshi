@@ -154,7 +154,11 @@ class _SearchPageState extends State<SearchPage> {
                   child: SizedBox(
                     width: 24,
                     height: 24,
-                    child: Icon(Icons.arrow_back_ios_new_rounded, color: fg, size: 20),
+                    child: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: fg,
+                      size: 20,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -162,13 +166,21 @@ class _SearchPageState extends State<SearchPage> {
                   child: Container(
                     height: 36,
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFECEEF1),
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : const Color(0xFFECEEF1),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
                       children: [
-                        Icon(Icons.search_rounded, size: 18, color: isDark ? Colors.white54 : const Color(0xFF8A8F99)),
+                        Icon(
+                          Icons.search_rounded,
+                          size: 18,
+                          color: isDark
+                              ? Colors.white54
+                              : const Color(0xFF8A8F99),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: TextField(
@@ -179,7 +191,10 @@ class _SearchPageState extends State<SearchPage> {
                             style: TextStyle(color: fg, fontSize: 16),
                             decoration: InputDecoration(
                               hintText: '搜索你想看的影片',
-                              hintStyle: TextStyle(color: fg.withValues(alpha: 0.45), fontSize: 16),
+                              hintStyle: TextStyle(
+                                color: fg.withValues(alpha: 0.45),
+                                fontSize: 16,
+                              ),
                               isDense: true,
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.zero,
@@ -206,11 +221,17 @@ class _SearchPageState extends State<SearchPage> {
                                     width: 18,
                                     height: 18,
                                     decoration: BoxDecoration(
-                                      color: isDark ? Colors.white38 : const Color(0xFF9A9FA8),
+                                      color: isDark
+                                          ? Colors.white38
+                                          : const Color(0xFF9A9FA8),
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,
-                                    child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                    child: const Icon(
+                                      Icons.close,
+                                      size: 12,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                         ),
@@ -222,7 +243,14 @@ class _SearchPageState extends State<SearchPage> {
                 GestureDetector(
                   onTap: () => _submit(),
                   behavior: HitTestBehavior.opaque,
-                  child: const Text('搜索', style: TextStyle(color: Color(0xFF2E76F5), fontSize: 15, fontWeight: FontWeight.w500)),
+                  child: const Text(
+                    '搜索',
+                    style: TextStyle(
+                      color: Color(0xFF2E76F5),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ],
             ),

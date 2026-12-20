@@ -1445,7 +1445,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
                     runSpacing: 12,
                     children: List.generate(_playFromList.length, (i) {
                       final selected = i == _currentPlayFromIndex;
-                      final name = _playFromDisplayName(_playFromList[i].toString());
+                      final name = _playFromDisplayName(
+                        _playFromList[i].toString(),
+                      );
                       final count = (i < _playUrlsList.length)
                           ? _playUrlsList[i].length
                           : 0;
@@ -2409,16 +2411,18 @@ class _VideoDetailPageState extends State<VideoDetailPage>
               'user_portrait': item.avatar,
               'user_id': item.userId,
               'replies': item.replies
-                  .map((r) => <String, dynamic>{
-                        'comment_id': r.id,
-                        'comment_name': r.name,
-                        'comment_content': r.content,
-                        'comment_time': r.time,
-                        'comment_up': r.likes,
-                        'user_portrait': r.avatar,
-                        'user_id': r.userId,
-                        'comment_pid': r.pid,
-                      })
+                  .map(
+                    (r) => <String, dynamic>{
+                      'comment_id': r.id,
+                      'comment_name': r.name,
+                      'comment_content': r.content,
+                      'comment_time': r.time,
+                      'comment_up': r.likes,
+                      'user_portrait': r.avatar,
+                      'user_id': r.userId,
+                      'comment_pid': r.pid,
+                    },
+                  )
                   .toList(),
             },
           )
@@ -3537,10 +3541,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
       }
 
       // 把当前实际播放成功的请求头带给房间播放器（优先），避免复用失败候选导致播放失败。
-      final headers = <String, String>{
-        ...?cachedHeaders,
-        ..._currentHeaders,
-      };
+      final headers = <String, String>{...?cachedHeaders, ..._currentHeaders};
       if (_playFromList.isNotEmpty &&
           _currentPlayFromIndex < _playFromList.length) {
         final referer =

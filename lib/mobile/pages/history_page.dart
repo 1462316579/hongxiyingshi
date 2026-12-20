@@ -382,7 +382,8 @@ class _HistoryPageState extends State<HistoryPage> {
           ? const []
           : _items.where((it) {
               if (selectedMid == AppConfig.dramaMid) {
-                return it.mid != AppConfig.dramaMid && it.mid != AppConfig.videoMid;
+                return it.mid != AppConfig.dramaMid &&
+                    it.mid != AppConfig.videoMid;
               }
               return it.mid != selectedMid;
             }).toList();

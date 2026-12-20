@@ -41,6 +41,7 @@ class WatchRoomPage extends StatefulWidget {
   final int tcpPort;
   final String password;
   final String? playUrl;
+
   /// 房间记录里的复用请求头（Referer/Cookie 等）。
   final Map<String, String>? playHeaders;
   final int initialSourceIndex;
@@ -402,10 +403,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     try {
       // 优先复用房间内已解析直链，避免重复解析
       final suppliedPlayUrl = (widget.playUrl ?? '').trim();
-      String? playUrl = _isValidPlayUrl(suppliedPlayUrl) ? suppliedPlayUrl : null;
+      String? playUrl = _isValidPlayUrl(suppliedPlayUrl)
+          ? suppliedPlayUrl
+          : null;
       final headers = <String, String>{
-        'User-Agent':
-            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
       headers.addAll(_roomHeaders);
 
@@ -415,7 +417,10 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
         final si = widget.initialSourceIndex.clamp(0, d.playSources.length - 1);
         final source = d.playSources[si];
         if (source.episodes.isEmpty) throw Exception('该线路暂无剧集');
-        final ei = widget.initialEpisodeIndex.clamp(0, source.episodes.length - 1);
+        final ei = widget.initialEpisodeIndex.clamp(
+          0,
+          source.episodes.length - 1,
+        );
         final raw = source.episodes[ei].url.trim().replaceAll(r'\/', '/');
         if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
         if (playUrl == null) {
@@ -511,8 +516,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     final v = c.value;
     if (v.hasError) {
       setState(() {
-        _playerError =
-            v.errorDescription == null || v.errorDescription!.isEmpty
+        _playerError = v.errorDescription == null || v.errorDescription!.isEmpty
             ? '播放失败'
             : '播放失败: ${v.errorDescription}';
         _playerLoading = false;

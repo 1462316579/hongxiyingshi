@@ -78,6 +78,7 @@ class AdsConfig {
     if (userGroupId > 1 && userVipEndTime <= 0) return true;
     return false;
   }
+
   // 阅读插页广告（小说/漫画）
   static int adNovelChapterInterval = 3; // 每N章触发一次待展示
   static int adComicChapterInterval = 3;
@@ -186,8 +187,14 @@ class AdsConfig {
     adWatchRewardPoints = i('ad_watch_reward_points', adWatchRewardPoints);
     adWatchRewardTimes = i('ad_watch_reward_times', adWatchRewardTimes);
     adWatchRewardVipDays = i('ad_watch_reward_vip_days', adWatchRewardVipDays);
-    adWatchRewardVipMinutes = i('ad_watch_reward_vip_minutes', adWatchRewardVipMinutes);
-    adWatchRewardNoadMinutes = i('ad_watch_reward_noad_minutes', adWatchRewardNoadMinutes);
+    adWatchRewardVipMinutes = i(
+      'ad_watch_reward_vip_minutes',
+      adWatchRewardVipMinutes,
+    );
+    adWatchRewardNoadMinutes = i(
+      'ad_watch_reward_noad_minutes',
+      adWatchRewardNoadMinutes,
+    );
     memberMode = b('member_mode', memberMode);
     vodPointsType = i('vod_points_type', vodPointsType);
     artPointsType = i('art_points_type', artPointsType);

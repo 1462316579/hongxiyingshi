@@ -35,7 +35,8 @@ class YFPlugin {
         AdAreaSDKiOsPlugin.adInit(appId, onAuthorizationMsg: (id, msg) {
           if (completer.isCompleted) return;
           timer?.cancel();
-          completer.complete(msg.contains('成功') || msg.toLowerCase().contains('success'));
+          completer.complete(
+              msg.contains('成功') || msg.toLowerCase().contains('success'));
         });
       } catch (e) {
         timer.cancel();

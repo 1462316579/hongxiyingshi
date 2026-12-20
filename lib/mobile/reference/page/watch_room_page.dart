@@ -43,6 +43,7 @@ class WatchRoomPage extends StatefulWidget {
   final String password;
   final String? playUrl;
   final Map<String, String>? headers;
+
   /// 房间记录里的复用请求头，进房成员据此还原 Referer/Cookie 等。
   final Map<String, String>? playHeaders;
   final int initialSourceIndex;
@@ -475,10 +476,11 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     });
     try {
       final suppliedPlayUrl = (directPlayUrl ?? widget.playUrl ?? '').trim();
-      String? playUrl = isValidPlayUrl(suppliedPlayUrl) ? suppliedPlayUrl : null;
+      String? playUrl = isValidPlayUrl(suppliedPlayUrl)
+          ? suppliedPlayUrl
+          : null;
       final headers = <String, String>{
-        'User-Agent':
-            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
       };
       if (widget.headers != null) headers.addAll(widget.headers!);
       headers.addAll(_roomHeaders);
@@ -603,8 +605,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           // 最后尝试：去掉自定义请求头仅保留 UA
           appLog('[WatchRoom] retry play failed: $e2');
           final uaOnly = <String, String>{
-            'User-Agent': headers['User-Agent'] ??
-                'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+            'User-Agent': headers['User-Agent'] ?? 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
           };
           headers
             ..clear()
@@ -647,8 +648,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
     final v = c.value;
     if (v.hasError) {
       setState(() {
-        _playerError =
-            v.errorDescription == null || v.errorDescription!.isEmpty
+        _playerError = v.errorDescription == null || v.errorDescription!.isEmpty
             ? '播放失败'
             : '播放失败: ${v.errorDescription}';
         _playerLoading = false;
@@ -1420,9 +1420,7 @@ class _WatchRoomPageState extends State<WatchRoomPage> {
           );
         }
       }
-      if (playUrl != null &&
-          playUrl.isNotEmpty &&
-          isValidPlayUrl(playUrl)) {
+      if (playUrl != null && playUrl.isNotEmpty && isValidPlayUrl(playUrl)) {
         _api.setWatchResolvedPlayCache(
           vodId: vodId,
           sourceIndex: 0,

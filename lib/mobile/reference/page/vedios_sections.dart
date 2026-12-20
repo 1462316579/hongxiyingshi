@@ -192,7 +192,14 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                               if (commentId <= 0) return;
                               final liked = comment['_liked_local'] == true;
                               if (liked) return;
-                              final up = int.tryParse((comment['comment_up'] ?? comment['up'] ?? 0).toString()) ?? 0;
+                              final up =
+                                  int.tryParse(
+                                    (comment['comment_up'] ??
+                                            comment['up'] ??
+                                            0)
+                                        .toString(),
+                                  ) ??
+                                  0;
                               setState(() {
                                 comment['_liked_local'] = true;
                                 comment['comment_up'] = up + 1;
@@ -207,28 +214,43 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                 });
                               }
                             },
-                            child: Builder(builder: (context) {
-                              final liked = comment['_liked_local'] == true;
-                              final up = int.tryParse((comment['comment_up'] ?? comment['up'] ?? 0).toString()) ?? 0;
-                              return Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                    size: 16,
-                                    color: liked ? const Color(0xFFFF4D6A) : _secondaryTextColor,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    up > 0 ? '$up' : '点赞',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: liked ? const Color(0xFFFF4D6A) : _secondaryTextColor,
+                            child: Builder(
+                              builder: (context) {
+                                final liked = comment['_liked_local'] == true;
+                                final up =
+                                    int.tryParse(
+                                      (comment['comment_up'] ??
+                                              comment['up'] ??
+                                              0)
+                                          .toString(),
+                                    ) ??
+                                    0;
+                                return Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      liked
+                                          ? Icons.favorite_rounded
+                                          : Icons.favorite_border_rounded,
+                                      size: 16,
+                                      color: liked
+                                          ? const Color(0xFFFF4D6A)
+                                          : _secondaryTextColor,
                                     ),
-                                  ),
-                                ],
-                              );
-                            }),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      up > 0 ? '$up' : '点赞',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: liked
+                                            ? const Color(0xFFFF4D6A)
+                                            : _secondaryTextColor,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -1586,7 +1608,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 );
                                               });
                                             },
-                                            activeColor: const Color(0xFFFF6B2C),
+                                            activeColor: const Color(
+                                              0xFFFF6B2C,
+                                            ),
                                             inactiveColor: Colors.white24,
                                             thumbColor: const Color(0xFFFF6B2C),
                                           ),
@@ -1652,7 +1676,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 );
                                               });
                                             },
-                                            activeColor: const Color(0xFFFF6B2C),
+                                            activeColor: const Color(
+                                              0xFFFF6B2C,
+                                            ),
                                             inactiveColor: Colors.white24,
                                             thumbColor: const Color(0xFFFF6B2C),
                                           ),
@@ -1707,7 +1733,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 );
                                               });
                                             },
-                                            activeColor: const Color(0xFFFF6B2C),
+                                            activeColor: const Color(
+                                              0xFFFF6B2C,
+                                            ),
                                             inactiveColor: Colors.white24,
                                             thumbColor: const Color(0xFFFF6B2C),
                                           ),
@@ -1761,7 +1789,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 );
                                               });
                                             },
-                                            activeColor: const Color(0xFFFF6B2C),
+                                            activeColor: const Color(
+                                              0xFFFF6B2C,
+                                            ),
                                             inactiveColor: Colors.white24,
                                             thumbColor: const Color(0xFFFF6B2C),
                                           ),
@@ -3282,7 +3312,8 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                         final episode = episodeList[index];
                         return GestureDetector(
                           onTap: () async {
-                            if (UserStore().user == null && !Session.instance.isLoggedIn) {
+                            if (UserStore().user == null &&
+                                !Session.instance.isLoggedIn) {
                               if (!mounted) return;
                               LoginPage.open(context);
                               return;

@@ -91,7 +91,11 @@ class _ProfilePageState extends State<ProfilePage> {
     final generation = ++_historyRequestGeneration;
     // 未登录时直接展示登录入口，不阻塞页面
     if (!Session.instance.isLoggedIn) {
-      if (mounted) setState(() { _isLoading = false; _unreadMsgCount = 0; });
+      if (mounted)
+        setState(() {
+          _isLoading = false;
+          _unreadMsgCount = 0;
+        });
       try {
         await UserStore().loadWatchHistory();
       } catch (_) {}
@@ -302,13 +306,24 @@ class _ProfilePageState extends State<ProfilePage> {
                       right: -6,
                       top: -4,
                       child: Container(
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
                         padding: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(color: const Color(0xFFFF3B30), borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF3B30),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                         alignment: Alignment.center,
                         child: Text(
                           _unreadMsgCount > 99 ? '99+' : '$_unreadMsgCount',
-                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, height: 1),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            height: 1,
+                          ),
                         ),
                       ),
                     ),
@@ -363,19 +378,28 @@ class _ProfilePageState extends State<ProfilePage> {
                   decoration: const BoxDecoration(shape: BoxShape.circle),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(28),
-                    child: (_user != null && _user!.avatar != null && _user!.avatar!.isNotEmpty)
+                    child:
+                        (_user != null &&
+                            _user!.avatar != null &&
+                            _user!.avatar!.isNotEmpty)
                         ? Image.network(
                             MobileApi.instance.imageUrl(_user!.avatar!),
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => const DefaultAvatarImage(),
+                            errorBuilder: (context, error, stackTrace) =>
+                                const DefaultAvatarImage(),
                           )
-                        : (_user != null && (_user!.avatar == null || _user!.avatar!.isEmpty) && _user!.qq != null && _user!.qq!.isNotEmpty)
-                            ? Image.network(
-                                'https://q1.qlogo.cn/g?b=qq&nk=${_user!.qq}&s=100',
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => const DefaultAvatarImage(),
-                              )
-                            : const DefaultAvatarImage(),
+                        : (_user != null &&
+                              (_user!.avatar == null ||
+                                  _user!.avatar!.isEmpty) &&
+                              _user!.qq != null &&
+                              _user!.qq!.isNotEmpty)
+                        ? Image.network(
+                            'https://q1.qlogo.cn/g?b=qq&nk=${_user!.qq}&s=100',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const DefaultAvatarImage(),
+                          )
+                        : const DefaultAvatarImage(),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -386,15 +410,24 @@ class _ProfilePageState extends State<ProfilePage> {
                       Text(
                         _user != null && _user!.nickname.isNotEmpty
                             ? _user!.nickname
-                            : (_user != null && _user!.username.isNotEmpty ? _user!.username : '登录'),
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: titleColor),
+                            : (_user != null && _user!.username.isNotEmpty
+                                  ? _user!.username
+                                  : '登录'),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: titleColor,
+                        ),
                       ),
                       if (_user != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 4.0),
                           child: Text(
                             _user!.groupLabel,
-                            style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
                           ),
                         ),
                     ],

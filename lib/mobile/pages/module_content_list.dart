@@ -221,9 +221,7 @@ class _ModuleContentListState extends State<ModuleContentList>
           mid: widget.mid,
           page: requestedPage,
           limit: 20,
-          area: (_showExtendArea && _selectedArea != '全部')
-              ? _selectedArea
-              : '',
+          area: (_showExtendArea && _selectedArea != '全部') ? _selectedArea : '',
           lang: (_showExtendLangYear && _selectedLang != '全部')
               ? _selectedLang
               : '',

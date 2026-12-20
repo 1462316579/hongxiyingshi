@@ -184,7 +184,9 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
             borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
           ),
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.7,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -193,7 +195,11 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
                   child: Text(
                     '选择播放源',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF999999), fontSize: 15, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      color: Color(0xFF999999),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
                 const Divider(height: 1, color: Color(0xFFF0F0F0)),
@@ -201,17 +207,24 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: detail.playSources.length,
-                    separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1, color: Color(0xFFF0F0F0)),
                     itemBuilder: (_, i) {
                       final source = detail.playSources[i];
                       final active = i == current;
-                      final name = (source.show.isNotEmpty && source.show != source.code)
+                      final name =
+                          (source.show.isNotEmpty && source.show != source.code)
                           ? source.show
-                          : (source.note.isNotEmpty ? source.note : '线路${i + 1}');
+                          : (source.note.isNotEmpty
+                                ? source.note
+                                : '线路${i + 1}');
                       return InkWell(
                         onTap: () => Navigator.of(ctx).pop(i),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -220,15 +233,22 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 16,
-                                  color: active ? const Color(0xFF1677FF) : const Color(0xFF222222),
-                                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                                  color: active
+                                      ? const Color(0xFF1677FF)
+                                      : const Color(0xFF222222),
+                                  fontWeight: active
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 '共${source.episodes.length}集',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 13, color: Color(0xFF888888)),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF888888),
+                                ),
                               ),
                             ],
                           ),
@@ -353,7 +373,6 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     Navigator.of(context).pop(_result());
   }
 
-
   void _showDanmakuSettings() {
     final areaValues = [0.0, 0.25, 0.5, 0.75, 1.0];
     final areaLabels = ['0%', '1/4', '1/2', '3/4', '全屏'];
@@ -368,10 +387,14 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
       double minDiff = double.infinity;
       for (int i = 0; i < values.length; i++) {
         final d = (values[i] - v).abs();
-        if (d < minDiff) { minDiff = d; idx = i; }
+        if (d < minDiff) {
+          minDiff = d;
+          idx = i;
+        }
       }
       return idx;
     }
+
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -383,91 +406,239 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
         double strokeValue = _danmakuStrokeWidth;
         double speedValue = _danmakuDuration;
         bool danmakuOn = _danmakuOn;
-        return StatefulBuilder(builder: (ctx, setSheet) {
-          Widget sliderRow(String label, double value, double min, double max, ValueChanged<double> onChanged, {String? suffix}) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(children: [
-                SizedBox(width: 80, child: Text(label, style: const TextStyle(color: Colors.white))),
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(ctx).copyWith(
-                      activeTrackColor: const Color(0xFFFF6B2C),
-                      inactiveTrackColor: Colors.white24,
-                      thumbColor: const Color(0xFFFF6B2C),
-                      overlayColor: const Color(0x33FF6B2C),
+        return StatefulBuilder(
+          builder: (ctx, setSheet) {
+            Widget sliderRow(
+              String label,
+              double value,
+              double min,
+              double max,
+              ValueChanged<double> onChanged, {
+              String? suffix,
+            }) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 80,
+                      child: Text(
+                        label,
+                        style: const TextStyle(color: Colors.white),
+                      ),
                     ),
-                    child: Slider(value: value, min: min, max: max, onChanged: onChanged),
-                  ),
+                    Expanded(
+                      child: SliderTheme(
+                        data: SliderTheme.of(ctx).copyWith(
+                          activeTrackColor: const Color(0xFFFF6B2C),
+                          inactiveTrackColor: Colors.white24,
+                          thumbColor: const Color(0xFFFF6B2C),
+                          overlayColor: const Color(0x33FF6B2C),
+                        ),
+                        child: Slider(
+                          value: value,
+                          min: min,
+                          max: max,
+                          onChanged: onChanged,
+                        ),
+                      ),
+                    ),
+                    if (suffix != null)
+                      Text(suffix, style: const TextStyle(color: Colors.white)),
+                  ],
                 ),
-                if (suffix != null) Text(suffix, style: const TextStyle(color: Colors.white)),
-              ]),
+              );
+            }
+
+            Widget stepRow(
+              String label,
+              List<double> values,
+              List<String> labels,
+              double current,
+              ValueChanged<double> onPick,
+            ) {
+              final idx = nearestIndex(values, current);
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 80,
+                      child: Text(
+                        label,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    Expanded(
+                      child: SliderTheme(
+                        data: SliderTheme.of(ctx).copyWith(
+                          activeTrackColor: const Color(0xFFFF6B2C),
+                          inactiveTrackColor: Colors.white24,
+                          thumbColor: const Color(0xFFFF6B2C),
+                          overlayColor: const Color(0x33FF6B2C),
+                        ),
+                        child: Slider(
+                          value: idx.toDouble(),
+                          min: 0,
+                          max: (values.length - 1).toDouble(),
+                          divisions: values.length - 1,
+                          onChanged: (v) => onPick(values[v.round()]),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      labels[idx],
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            return Container(
+              decoration: const BoxDecoration(
+                color: Color(0xF21C1C1E),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                10,
+                20,
+                16 + MediaQuery.of(ctx).padding.bottom,
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white24,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            '弹幕设置',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () {
+                            setSheet(() => danmakuOn = !danmakuOn);
+                            setState(() => _danmakuOn = !_danmakuOn);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 44,
+                            height: 24,
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: danmakuOn
+                                  ? const Color(0xFFFF6B2C)
+                                  : const Color(0xFFD8DCE1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: AnimatedAlign(
+                              duration: const Duration(milliseconds: 180),
+                              alignment: danmakuOn
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              child: Container(
+                                width: 20,
+                                height: 20,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.15,
+                                      ),
+                                      blurRadius: 2,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    stepRow('显示区域', areaValues, areaLabels, areaValue, (v) {
+                      setSheet(() => areaValue = v);
+                      setState(() => _danmakuArea = v);
+                    }),
+                    sliderRow('不透明度', opacity, 0.2, 1.0, (v) {
+                      setSheet(() => opacity = v);
+                      setState(() => _danmakuOpacity = v);
+                    }, suffix: '${(opacity * 100).toInt()}%'),
+                    stepRow('弹幕大小', sizeValues, sizeLabels, sizeValue, (v) {
+                      setSheet(() => sizeValue = v);
+                      setState(() => _danmakuFontSize = v);
+                    }),
+                    stepRow('弹幕粗细', strokeValues, strokeLabels, strokeValue, (
+                      v,
+                    ) {
+                      setSheet(() => strokeValue = v);
+                      setState(() => _danmakuStrokeWidth = v);
+                    }),
+                    stepRow('弹幕速度', speedValues, speedLabels, speedValue, (v) {
+                      setSheet(() => speedValue = v);
+                      setState(() => _danmakuDuration = v);
+                    }),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed: () {
+                          setSheet(() {
+                            opacity = 1.0;
+                            areaValue = 1.0;
+                            sizeValue = 18.0;
+                            strokeValue = 1.0;
+                            speedValue = 10.0;
+                          });
+                          setState(() {
+                            _danmakuOpacity = 1.0;
+                            _danmakuArea = 1.0;
+                            _danmakuFontSize = 18.0;
+                            _danmakuStrokeWidth = 1.0;
+                            _danmakuDuration = 10.0;
+                          });
+                        },
+                        child: const Text(
+                          '恢复默认',
+                          style: TextStyle(
+                            color: Color(0xFF8C9199),
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             );
-          }
-          Widget stepRow(String label, List<double> values, List<String> labels, double current, ValueChanged<double> onPick) {
-            final idx = nearestIndex(values, current);
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(children: [
-                SizedBox(width: 80, child: Text(label, style: const TextStyle(color: Colors.white))),
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(ctx).copyWith(
-                      activeTrackColor: const Color(0xFFFF6B2C),
-                      inactiveTrackColor: Colors.white24,
-                      thumbColor: const Color(0xFFFF6B2C),
-                      overlayColor: const Color(0x33FF6B2C),
-                    ),
-                    child: Slider(
-                      value: idx.toDouble(),
-                      min: 0,
-                      max: (values.length - 1).toDouble(),
-                      divisions: values.length - 1,
-                      onChanged: (v) => onPick(values[v.round()]),
-                    ),
-                  ),
-                ),
-                Text(labels[idx], style: const TextStyle(color: Colors.white)),
-              ]),
-            );
-          }
-          return Container(
-            decoration: const BoxDecoration(color: Color(0xF21C1C1E), borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-            padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + MediaQuery.of(ctx).padding.bottom),
-            child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Center(child: Container(width: 36, height: 4, margin: const EdgeInsets.only(bottom: 12), decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
-              Row(children: [
-                const Expanded(child: Text('弹幕设置', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
-                GestureDetector(
-                  onTap: () { setSheet(() => danmakuOn = !danmakuOn); setState(() => _danmakuOn = !_danmakuOn); },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180), width: 44, height: 24, padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(color: danmakuOn ? const Color(0xFFFF6B2C) : const Color(0xFFD8DCE1), borderRadius: BorderRadius.circular(12)),
-                    child: AnimatedAlign(
-                      duration: const Duration(milliseconds: 180),
-                      alignment: danmakuOn ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Container(width: 20, height: 20, decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 2, offset: const Offset(0,1))])),
-                    ),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 8),
-              stepRow('显示区域', areaValues, areaLabels, areaValue, (v) { setSheet(() => areaValue = v); setState(() => _danmakuArea = v); }),
-              sliderRow('不透明度', opacity, 0.2, 1.0, (v) { setSheet(() => opacity = v); setState(() => _danmakuOpacity = v); }, suffix: '${(opacity * 100).toInt()}%'),
-              stepRow('弹幕大小', sizeValues, sizeLabels, sizeValue, (v) { setSheet(() => sizeValue = v); setState(() => _danmakuFontSize = v); }),
-              stepRow('弹幕粗细', strokeValues, strokeLabels, strokeValue, (v) { setSheet(() => strokeValue = v); setState(() => _danmakuStrokeWidth = v); }),
-              stepRow('弹幕速度', speedValues, speedLabels, speedValue, (v) { setSheet(() => speedValue = v); setState(() => _danmakuDuration = v); }),
-              const SizedBox(height: 8),
-              Center(child: TextButton(onPressed: () {
-                setSheet(() { opacity = 1.0; areaValue = 1.0; sizeValue = 18.0; strokeValue = 1.0; speedValue = 10.0; });
-                setState(() { _danmakuOpacity = 1.0; _danmakuArea = 1.0; _danmakuFontSize = 18.0; _danmakuStrokeWidth = 1.0; _danmakuDuration = 10.0; });
-              }, child: const Text('恢复默认', style: TextStyle(color: Color(0xFF8C9199), fontSize: 15)))),
-            ])),
-          );
-        });
+          },
+        );
       },
     );
   }
+
   Future<void> _showTopMenu() async {
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -485,8 +656,14 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.swap_horiz_rounded, color: Colors.white),
-                title: const Text('切换播放源', style: TextStyle(color: Colors.white)),
+                leading: const Icon(
+                  Icons.swap_horiz_rounded,
+                  color: Colors.white,
+                ),
+                title: const Text(
+                  '切换播放源',
+                  style: TextStyle(color: Colors.white),
+                ),
                 onTap: () => Navigator.of(ctx).pop('source'),
               ),
               const Divider(height: 1, color: Colors.white12),
@@ -503,8 +680,14 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
               ),
               const Divider(height: 1, color: Colors.white12),
               ListTile(
-                leading: const Icon(Icons.subtitles_outlined, color: Colors.white),
-                title: const Text('弹幕设置', style: TextStyle(color: Colors.white)),
+                leading: const Icon(
+                  Icons.subtitles_outlined,
+                  color: Colors.white,
+                ),
+                title: const Text(
+                  '弹幕设置',
+                  style: TextStyle(color: Colors.white),
+                ),
                 onTap: () => Navigator.of(ctx).pop('danmaku'),
               ),
             ],
@@ -523,7 +706,9 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
       case 'share':
         final detail = _detail;
         if (detail == null) return;
-        Share.share('${detail.item.name} ${_api.baseUrl}/v1/drama/detail?vod_id=${detail.item.id}');
+        Share.share(
+          '${detail.item.name} ${_api.baseUrl}/v1/drama/detail?vod_id=${detail.item.id}',
+        );
         break;
       case 'danmaku':
         _showDanmakuSettings();
@@ -948,7 +1133,9 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       if (!mounted) return;
       int tabIndex = 0;
       final likedIds = <int>{};
-      final likeCounts = <int, int>{for (final c in comments.items) c.id: c.likes};
+      final likeCounts = <int, int>{
+        for (final c in comments.items) c.id: c.likes,
+      };
       final reviewItems = <Map<String, dynamic>>[];
       final likedReviewIds = <int>{};
       bool reviewsLoaded = false;
@@ -962,7 +1149,12 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         loadingReviews = true;
         setSheet(() {});
         try {
-          final page = await widget.api.fetchReviews(widget.detail.item.id, page: 1, limit: 30, mid: AppConfig.dramaMid);
+          final page = await widget.api.fetchReviews(
+            widget.detail.item.id,
+            page: 1,
+            limit: 30,
+            mid: AppConfig.dramaMid,
+          );
           reviewItems
             ..clear()
             ..addAll(page.items.map((e) => Map<String, dynamic>.from(e)));
@@ -977,235 +1169,615 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (sheetContext) => StatefulBuilder(builder: (sheetContext, setSheet) {
-          Widget buildCommentList() {
-            if (comments.items.isEmpty) {
-              return const Center(child: Text('暂无评论', style: TextStyle(color: Color(0xFF999999), fontSize: 14)));
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              itemCount: comments.items.length,
-              itemBuilder: (context, index) {
-                final comment = comments.items[index];
-                final avatar = widget.api.imageUrl(comment.avatar);
-                final timeText = _formatCommentTime(comment.time);
-                final liked = likedIds.contains(comment.id);
-                final count = likeCounts[comment.id] ?? comment.likes;
-                final likeText = count > 0 ? '$count' : '点赞';
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipOval(
-                        child: avatar.isNotEmpty
-                            ? Image.network(avatar, width: 38, height: 38, fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(width: 38, height: 38, color: const Color(0xFFEDEDED), child: const Icon(Icons.person, color: Color(0xFFBDBDBD), size: 20)))
-                            : Container(width: 38, height: 38, color: const Color(0xFFEDEDED), child: const Icon(Icons.person, color: Color(0xFFBDBDBD), size: 20)),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(comment.name.isNotEmpty ? comment.name : '匿名用户', style: const TextStyle(fontSize: 13, color: Color(0xFF999999), height: 1.2)),
-                          const SizedBox(height: 4),
-                          Text(comment.content, style: const TextStyle(fontSize: 16, color: Color(0xFF111111), height: 1.45)),
-                          const SizedBox(height: 8),
-                          Row(children: [
-                            if (timeText.isNotEmpty) Text(timeText, style: const TextStyle(fontSize: 13, color: Color(0xFF999999))),
-                            if (timeText.isNotEmpty) const SizedBox(width: 10),
-                            const Text('回复', style: TextStyle(fontSize: 13, color: Color(0xFF999999))),
-                            const Spacer(),
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () async {
-                                if (likedIds.contains(comment.id)) return;
-                                setSheet(() { likedIds.add(comment.id); likeCounts[comment.id] = (likeCounts[comment.id] ?? comment.likes) + 1; });
-                                try { await widget.api.likeComment(comment.id); } catch (_) {
-                                  if (sheetContext.mounted) setSheet(() { likedIds.remove(comment.id); likeCounts[comment.id] = ((likeCounts[comment.id] ?? (comment.likes + 1)) - 1).clamp(0, 1 << 30); });
-                                }
-                              },
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 18, color: liked ? const Color(0xFFFF4D6A) : const Color(0xFF999999)),
-                                const SizedBox(width: 4),
-                                Text(likeText, style: TextStyle(fontSize: 13, color: liked ? const Color(0xFFFF4D6A) : const Color(0xFF999999))),
-                              ]),
-                            ),
-                          ]),
-                        ]),
-                      ),
-                    ],
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (sheetContext, setSheet) {
+            Widget buildCommentList() {
+              if (comments.items.isEmpty) {
+                return const Center(
+                  child: Text(
+                    '暂无评论',
+                    style: TextStyle(color: Color(0xFF999999), fontSize: 14),
                   ),
                 );
-              },
-            );
-          }
-
-          Widget buildReviewList() {
-            if (loadingReviews && reviewItems.isEmpty) {
-              return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-            }
-            if (reviewItems.isEmpty) {
-              return const Center(child: Text('暂无剧评，快来写下第一条吧', style: TextStyle(color: Color(0xFF999999), fontSize: 14)));
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              itemCount: reviewItems.length,
-              itemBuilder: (context, index) {
-                final item = reviewItems[index];
-                final reviewId = int.tryParse('${item['review_id'] ?? 0}') ?? 0;
-                final name = (item['user_name'] ?? item['comment_name'] ?? item['user_nick_name'] ?? item['nickname'] ?? '匿名用户').toString().trim();
-                final content = (item['content'] ?? '').toString();
-                final time = _formatCommentTime(int.tryParse('${item['create_time'] ?? 0}') ?? 0);
-                final score = int.tryParse('${item['score'] ?? 0}') ?? 0;
-                final up = int.tryParse('${item['up_count'] ?? item['comment_up'] ?? 0}') ?? 0;
-                final liked = likedReviewIds.contains(reviewId) || item['liked'] == true;
-                final avatar = widget.api.imageUrl((item['user_portrait'] ?? item['avatar'] ?? item['user_avatar'] ?? '').toString());
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    ClipOval(
-                      child: avatar.isNotEmpty
-                          ? Image.network(avatar, width: 38, height: 38, fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(width: 38, height: 38, color: const Color(0xFFEDEDED), child: const Icon(Icons.person, color: Color(0xFFBDBDBD), size: 20)))
-                          : Container(width: 38, height: 38, color: const Color(0xFFEDEDED), child: const Icon(Icons.person, color: Color(0xFFBDBDBD), size: 20)),
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                itemCount: comments.items.length,
+                itemBuilder: (context, index) {
+                  final comment = comments.items[index];
+                  final avatar = widget.api.imageUrl(comment.avatar);
+                  final timeText = _formatCommentTime(comment.time);
+                  final liked = likedIds.contains(comment.id);
+                  final count = likeCounts[comment.id] ?? comment.likes;
+                  final likeText = count > 0 ? '$count' : '点赞';
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipOval(
+                          child: avatar.isNotEmpty
+                              ? Image.network(
+                                  avatar,
+                                  width: 38,
+                                  height: 38,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    width: 38,
+                                    height: 38,
+                                    color: const Color(0xFFEDEDED),
+                                    child: const Icon(
+                                      Icons.person,
+                                      color: Color(0xFFBDBDBD),
+                                      size: 20,
+                                    ),
+                                  ),
+                                )
+                              : Container(
+                                  width: 38,
+                                  height: 38,
+                                  color: const Color(0xFFEDEDED),
+                                  child: const Icon(
+                                    Icons.person,
+                                    color: Color(0xFFBDBDBD),
+                                    size: 20,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                comment.name.isNotEmpty ? comment.name : '匿名用户',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF999999),
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                comment.content,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Color(0xFF111111),
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  if (timeText.isNotEmpty)
+                                    Text(
+                                      timeText,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Color(0xFF999999),
+                                      ),
+                                    ),
+                                  if (timeText.isNotEmpty)
+                                    const SizedBox(width: 10),
+                                  const Text(
+                                    '回复',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF999999),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () async {
+                                      if (likedIds.contains(comment.id)) return;
+                                      setSheet(() {
+                                        likedIds.add(comment.id);
+                                        likeCounts[comment.id] =
+                                            (likeCounts[comment.id] ??
+                                                comment.likes) +
+                                            1;
+                                      });
+                                      try {
+                                        await widget.api.likeComment(
+                                          comment.id,
+                                        );
+                                      } catch (_) {
+                                        if (sheetContext.mounted)
+                                          setSheet(() {
+                                            likedIds.remove(comment.id);
+                                            likeCounts[comment.id] =
+                                                ((likeCounts[comment.id] ??
+                                                            (comment.likes +
+                                                                1)) -
+                                                        1)
+                                                    .clamp(0, 1 << 30);
+                                          });
+                                      }
+                                    },
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          liked
+                                              ? Icons.favorite_rounded
+                                              : Icons.favorite_border_rounded,
+                                          size: 18,
+                                          color: liked
+                                              ? const Color(0xFFFF4D6A)
+                                              : const Color(0xFF999999),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          likeText,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: liked
+                                                ? const Color(0xFFFF4D6A)
+                                                : const Color(0xFF999999),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Expanded(child: Text(name.isEmpty ? '匿名用户' : name, style: const TextStyle(fontSize: 13, color: Color(0xFF999999), height: 1.2))),
-                        if (score > 0) Text('${score}分', style: const TextStyle(fontSize: 12, color: Color(0xFFFFA726), fontWeight: FontWeight.w600)),
-                      ]),
-                      const SizedBox(height: 4),
-                      Text(content, style: const TextStyle(fontSize: 16, color: Color(0xFF111111), height: 1.45)),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        if (time.isNotEmpty) Text(time, style: const TextStyle(fontSize: 13, color: Color(0xFF999999))),
-                        const Spacer(),
+                  );
+                },
+              );
+            }
+
+            Widget buildReviewList() {
+              if (loadingReviews && reviewItems.isEmpty) {
+                return const Center(
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                );
+              }
+              if (reviewItems.isEmpty) {
+                return const Center(
+                  child: Text(
+                    '暂无剧评，快来写下第一条吧',
+                    style: TextStyle(color: Color(0xFF999999), fontSize: 14),
+                  ),
+                );
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                itemCount: reviewItems.length,
+                itemBuilder: (context, index) {
+                  final item = reviewItems[index];
+                  final reviewId =
+                      int.tryParse('${item['review_id'] ?? 0}') ?? 0;
+                  final name =
+                      (item['user_name'] ??
+                              item['comment_name'] ??
+                              item['user_nick_name'] ??
+                              item['nickname'] ??
+                              '匿名用户')
+                          .toString()
+                          .trim();
+                  final content = (item['content'] ?? '').toString();
+                  final time = _formatCommentTime(
+                    int.tryParse('${item['create_time'] ?? 0}') ?? 0,
+                  );
+                  final score = int.tryParse('${item['score'] ?? 0}') ?? 0;
+                  final up =
+                      int.tryParse(
+                        '${item['up_count'] ?? item['comment_up'] ?? 0}',
+                      ) ??
+                      0;
+                  final liked =
+                      likedReviewIds.contains(reviewId) ||
+                      item['liked'] == true;
+                  final avatar = widget.api.imageUrl(
+                    (item['user_portrait'] ??
+                            item['avatar'] ??
+                            item['user_avatar'] ??
+                            '')
+                        .toString(),
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipOval(
+                          child: avatar.isNotEmpty
+                              ? Image.network(
+                                  avatar,
+                                  width: 38,
+                                  height: 38,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    width: 38,
+                                    height: 38,
+                                    color: const Color(0xFFEDEDED),
+                                    child: const Icon(
+                                      Icons.person,
+                                      color: Color(0xFFBDBDBD),
+                                      size: 20,
+                                    ),
+                                  ),
+                                )
+                              : Container(
+                                  width: 38,
+                                  height: 38,
+                                  color: const Color(0xFFEDEDED),
+                                  child: const Icon(
+                                    Icons.person,
+                                    color: Color(0xFFBDBDBD),
+                                    size: 20,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      name.isEmpty ? '匿名用户' : name,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Color(0xFF999999),
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                  if (score > 0)
+                                    Text(
+                                      '${score}分',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFFFFA726),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                content,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Color(0xFF111111),
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  if (time.isNotEmpty)
+                                    Text(
+                                      time,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Color(0xFF999999),
+                                      ),
+                                    ),
+                                  const Spacer(),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () async {
+                                      if (reviewId <= 0 ||
+                                          likedReviewIds.contains(reviewId))
+                                        return;
+                                      setSheet(() {
+                                        likedReviewIds.add(reviewId);
+                                        item['up_count'] = up + 1;
+                                        item['liked'] = true;
+                                      });
+                                      try {
+                                        await widget.api.likeReview(
+                                          reviewId: reviewId,
+                                          like: true,
+                                        );
+                                      } catch (_) {
+                                        if (sheetContext.mounted)
+                                          setSheet(() {
+                                            likedReviewIds.remove(reviewId);
+                                            item['up_count'] = up;
+                                            item['liked'] = false;
+                                          });
+                                      }
+                                    },
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          liked
+                                              ? Icons.favorite_rounded
+                                              : Icons.favorite_border_rounded,
+                                          size: 18,
+                                          color: liked
+                                              ? const Color(0xFFFF4D6A)
+                                              : const Color(0xFF999999),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          (int.tryParse(
+                                                        '${item['up_count'] ?? up}',
+                                                      ) ??
+                                                      up) >
+                                                  0
+                                              ? '${int.tryParse('${item['up_count'] ?? up}') ?? up}'
+                                              : '点赞',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: liked
+                                                ? const Color(0xFFFF4D6A)
+                                                : const Color(0xFF999999),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            }
+
+            return Container(
+              height: MediaQuery.of(sheetContext).size.height * 0.68,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 52,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned(
+                          left: 8,
+                          child: IconButton(
+                            icon: const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: Color(0xFF111111),
+                              size: 26,
+                            ),
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              onTap: () => setSheet(() => tabIndex = 0),
+                              child: Text(
+                                '评论 ${comments.total}',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  color: tabIndex == 0
+                                      ? const Color(0xFF111111)
+                                      : const Color(0xFF999999),
+                                  fontWeight: tabIndex == 0
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 24),
+                            GestureDetector(
+                              onTap: () {
+                                setSheet(() => tabIndex = 1);
+                                loadReviews(setSheet);
+                              },
+                              child: Text(
+                                '剧评 ${reviewTotal > 0 ? reviewTotal : ''}'
+                                    .trim(),
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  color: tabIndex == 1
+                                      ? const Color(0xFF111111)
+                                      : const Color(0xFF999999),
+                                  fontWeight: tabIndex == 1
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: tabIndex == 0
+                        ? buildCommentList()
+                        : buildReviewList(),
+                  ),
+                  Container(
+                    padding: EdgeInsets.fromLTRB(
+                      14,
+                      10,
+                      14,
+                      10 + MediaQuery.of(sheetContext).padding.bottom,
+                    ),
+                    decoration: const BoxDecoration(color: Colors.white),
+                    child: Row(
+                      children: [
+                        if (tabIndex == 1)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: GestureDetector(
+                              onTap: () async {
+                                final v = await showModalBottomSheet<double>(
+                                  context: sheetContext,
+                                  backgroundColor: Colors.white,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(16),
+                                    ),
+                                  ),
+                                  builder: (ctx) => SafeArea(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const SizedBox(height: 12),
+                                        const Text(
+                                          '选择评分',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        for (final s0 in [
+                                          10.0,
+                                          8.0,
+                                          6.0,
+                                          4.0,
+                                          2.0,
+                                        ])
+                                          ListTile(
+                                            title: Text('${s0.toInt()} 分'),
+                                            onTap: () => Navigator.pop(ctx, s0),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                                if (v != null) setSheet(() => reviewScore = v);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF7E6),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Text(
+                                  reviewScore == null
+                                      ? '评分'
+                                      : '${reviewScore!.toInt()}分',
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFA726),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Expanded(
+                          child: Container(
+                            height: 40,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF4F5F7),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            alignment: Alignment.centerLeft,
+                            child: TextField(
+                              controller: tabIndex == 0
+                                  ? _commentController
+                                  : reviewController,
+                              style: const TextStyle(
+                                color: Color(0xFF111111),
+                                fontSize: 15,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: tabIndex == 0
+                                    ? '有趣评论千千万，不如你也来一条？'
+                                    : '写下你的剧评...',
+                                hintStyle: const TextStyle(
+                                  color: Color(0xFF9A9FA8),
+                                  fontSize: 15,
+                                ),
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                         GestureDetector(
-                          behavior: HitTestBehavior.opaque,
                           onTap: () async {
-                            if (reviewId <= 0 || likedReviewIds.contains(reviewId)) return;
-                            setSheet(() { likedReviewIds.add(reviewId); item['up_count'] = up + 1; item['liked'] = true; });
-                            try { await widget.api.likeReview(reviewId: reviewId, like: true); } catch (_) {
-                              if (sheetContext.mounted) setSheet(() { likedReviewIds.remove(reviewId); item['up_count'] = up; item['liked'] = false; });
+                            if (tabIndex == 0) {
+                              final text = _commentController.text.trim();
+                              if (text.isEmpty) return;
+                              try {
+                                await widget.api.addComment(
+                                  widget.detail.item.id,
+                                  text,
+                                  mid: AppConfig.dramaMid,
+                                );
+                                _commentController.clear();
+                                if (mounted) showGlassMessage(context, '评论已提交');
+                              } catch (e) {
+                                if (mounted)
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('评论失败：$e')),
+                                  );
+                              }
+                            } else {
+                              final text = reviewController.text.trim();
+                              if (text.isEmpty) return;
+                              if (reviewScore == null) {
+                                if (mounted)
+                                  showGlassMessage(context, '请先选择评分');
+                                return;
+                              }
+                              try {
+                                await widget.api.submitScoreResult(
+                                  vodId: widget.detail.item.id,
+                                  score: reviewScore!,
+                                  content: text,
+                                  mid: AppConfig.dramaMid,
+                                );
+                                reviewController.clear();
+                                reviewScore = null;
+                                reviewsLoaded = false;
+                                await loadReviews(setSheet);
+                                if (mounted) showGlassMessage(context, '剧评已提交');
+                              } catch (e) {
+                                if (mounted)
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('剧评失败：$e')),
+                                  );
+                              }
                             }
                           },
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 18, color: liked ? const Color(0xFFFF4D6A) : const Color(0xFF999999)),
-                            const SizedBox(width: 4),
-                            Text((int.tryParse('${item['up_count'] ?? up}') ?? up) > 0 ? '${int.tryParse('${item['up_count'] ?? up}') ?? up}' : '点赞',
-                              style: TextStyle(fontSize: 13, color: liked ? const Color(0xFFFF4D6A) : const Color(0xFF999999))),
-                          ]),
+                          child: const Icon(
+                            Icons.send_rounded,
+                            color: Color(0xFF111111),
+                            size: 22,
+                          ),
                         ),
-                      ]),
-                    ])),
-                  ]),
-                );
-              },
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             );
-          }
-
-          return Container(
-            height: MediaQuery.of(sheetContext).size.height * 0.68,
-            decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-            child: Column(children: [
-              SizedBox(
-                height: 52,
-                child: Stack(alignment: Alignment.center, children: [
-                  Positioned(left: 8, child: IconButton(icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF111111), size: 26), onPressed: () => Navigator.of(sheetContext).pop())),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    GestureDetector(onTap: () => setSheet(() => tabIndex = 0), child: Text('评论 ${comments.total}', style: TextStyle(fontSize: 17, color: tabIndex == 0 ? const Color(0xFF111111) : const Color(0xFF999999), fontWeight: tabIndex == 0 ? FontWeight.w600 : FontWeight.w400))),
-                    const SizedBox(width: 24),
-                    GestureDetector(onTap: () { setSheet(() => tabIndex = 1); loadReviews(setSheet); }, child: Text('剧评 ${reviewTotal > 0 ? reviewTotal : ''}'.trim(), style: TextStyle(fontSize: 17, color: tabIndex == 1 ? const Color(0xFF111111) : const Color(0xFF999999), fontWeight: tabIndex == 1 ? FontWeight.w600 : FontWeight.w400))),
-                  ]),
-                ]),
-              ),
-              Expanded(child: tabIndex == 0 ? buildCommentList() : buildReviewList()),
-              Container(
-                padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + MediaQuery.of(sheetContext).padding.bottom),
-                decoration: const BoxDecoration(color: Colors.white),
-                child: Row(children: [
-                  if (tabIndex == 1)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: GestureDetector(
-                        onTap: () async {
-                          final v = await showModalBottomSheet<double>(
-                            context: sheetContext,
-                            backgroundColor: Colors.white,
-                            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-                            builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              const SizedBox(height: 12),
-                              const Text('选择评分', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                              for (final s0 in [10.0, 8.0, 6.0, 4.0, 2.0])
-                                ListTile(title: Text('${s0.toInt()} 分'), onTap: () => Navigator.pop(ctx, s0)),
-                            ])),
-                          );
-                          if (v != null) setSheet(() => reviewScore = v);
-                        },
-                        child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFFFF7E6), borderRadius: BorderRadius.circular(16)), child: Text(reviewScore == null ? '评分' : '${reviewScore!.toInt()}分', style: const TextStyle(color: Color(0xFFFFA726), fontSize: 13, fontWeight: FontWeight.w600))),
-                      ),
-                    ),
-                  Expanded(
-                    child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(color: const Color(0xFFF4F5F7), borderRadius: BorderRadius.circular(20)),
-                      alignment: Alignment.centerLeft,
-                      child: TextField(
-                        controller: tabIndex == 0 ? _commentController : reviewController,
-                        style: const TextStyle(color: Color(0xFF111111), fontSize: 15),
-                        decoration: InputDecoration(
-                          hintText: tabIndex == 0 ? '有趣评论千千万，不如你也来一条？' : '写下你的剧评...',
-                          hintStyle: const TextStyle(color: Color(0xFF9A9FA8), fontSize: 15),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () async {
-                      if (tabIndex == 0) {
-                        final text = _commentController.text.trim();
-                        if (text.isEmpty) return;
-                        try {
-                          await widget.api.addComment(widget.detail.item.id, text, mid: AppConfig.dramaMid);
-                          _commentController.clear();
-                          if (mounted) showGlassMessage(context, '评论已提交');
-                        } catch (e) {
-                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('评论失败：$e')));
-                        }
-                      } else {
-                        final text = reviewController.text.trim();
-                        if (text.isEmpty) return;
-                        if (reviewScore == null) { if (mounted) showGlassMessage(context, '请先选择评分'); return; }
-                        try {
-                          await widget.api.submitScoreResult(vodId: widget.detail.item.id, score: reviewScore!, content: text, mid: AppConfig.dramaMid);
-                          reviewController.clear();
-                          reviewScore = null;
-                          reviewsLoaded = false;
-                          await loadReviews(setSheet);
-                          if (mounted) showGlassMessage(context, '剧评已提交');
-                        } catch (e) {
-                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('剧评失败：$e')));
-                        }
-                      }
-                    },
-                    child: const Icon(Icons.send_rounded, color: Color(0xFF111111), size: 22),
-                  ),
-                ]),
-              ),
-            ]),
-          );
-        }),
+          },
+        ),
       );
       reviewController.dispose();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('加载评论失败：$e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('加载评论失败：$e')));
       }
     }
   }
@@ -1244,7 +1816,10 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         vodName: widget.detail.item.name,
         vodPic: widget.detail.item.pic,
         url: resolvedUrl,
-        referer: resolvedPlay.headers['Referer'] ?? resolvedPlay.headers['referer'] ?? source.referer,
+        referer:
+            resolvedPlay.headers['Referer'] ??
+            resolvedPlay.headers['referer'] ??
+            source.referer,
         episode: ep.name.isNotEmpty ? ep.name : '第${widget.episodeIndex + 1}集',
         forceFormat:
             resolvedUrl.toLowerCase().split('?').first.endsWith('.m3u8')
@@ -1314,13 +1889,19 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
 
   Future<void> _fetchDanmaku() async {
     try {
-      final raw = await widget.api.fetchDanmaku(widget.detail.item.id, episodeIndex: widget.episodeIndex, mid: AppConfig.dramaMid);
+      final raw = await widget.api.fetchDanmaku(
+        widget.detail.item.id,
+        episodeIndex: widget.episodeIndex,
+        mid: AppConfig.dramaMid,
+      );
       final items = <Map<String, dynamic>>[];
       for (final item in raw) {
         final text = (item['content'] ?? item['text'] ?? '').toString();
         if (text.trim().isEmpty) continue;
         final t = item['time'];
-        final sec = t is num ? t.toInt() : int.tryParse(t?.toString() ?? '') ?? 0;
+        final sec = t is num
+            ? t.toInt()
+            : int.tryParse(t?.toString() ?? '') ?? 0;
         items.add({
           'time': sec,
           'text': text,
@@ -1353,11 +1934,13 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       final text = (item['text'] ?? '').toString();
       if (text.isEmpty) continue;
       try {
-        dc.addDanmaku(DanmakuContentItem(
-          text,
-          color: (item['color'] as Color?) ?? Colors.white,
-          type: (item['type'] as DanmakuItemType?) ?? DanmakuItemType.scroll,
-        ));
+        dc.addDanmaku(
+          DanmakuContentItem(
+            text,
+            color: (item['color'] as Color?) ?? Colors.white,
+            type: (item['type'] as DanmakuItemType?) ?? DanmakuItemType.scroll,
+          ),
+        );
       } catch (_) {}
     }
   }
@@ -1367,7 +1950,9 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = Session.instance.isLoggedIn ? '会员模式已开启，请先开通会员或观看广告获取会员' : '会员模式已开启，请先登录后观看';
+          _error = Session.instance.isLoggedIn
+              ? '会员模式已开启，请先开通会员或观看广告获取会员'
+              : '会员模式已开启，请先登录后观看';
         });
       }
       return;
@@ -1607,83 +2192,221 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         backgroundColor: Colors.transparent,
         isScrollControlled: true,
         builder: (ctx) {
-          return StatefulBuilder(builder: (ctx, setSheet) {
-            Widget buildSettingItem({required IconData icon, required String title, Widget? trailing, VoidCallback? onTap}) {
-              return ListTile(
-                onTap: onTap,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: Icon(icon, color: Colors.black87, size: 24),
-                title: Text(title, style: const TextStyle(fontSize: 16, color: Colors.black87)),
-                trailing: trailing,
-              );
-            }
-            return Container(
-              decoration: const BoxDecoration(color: Color(0xFFF7F8FA), borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-              padding: const EdgeInsets.only(top: 12, bottom: 32),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2))),
-                    const SizedBox(height: 16),
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Row(children: [Icon(Icons.speed, color: Colors.black87, size: 22), SizedBox(width: 8), Text('倍速', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500))]),
-                        const SizedBox(height: 12),
-                        Wrap(spacing: 8, runSpacing: 8, children: options.map((s) {
-                          final selected = (s - current).abs() < 0.01;
-                          return GestureDetector(
-                            onTap: () async { setSheet(() => current = s); await c.setPlaybackSpeed(s); },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              decoration: BoxDecoration(color: selected ? Colors.white : const Color(0xFFF2F3F5), borderRadius: BorderRadius.circular(6), border: Border.all(color: selected ? Colors.black87 : Colors.transparent)),
-                              child: Text('$s', style: TextStyle(color: selected ? Colors.black : Colors.black54, fontWeight: selected ? FontWeight.bold : FontWeight.normal, fontSize: 14)),
-                            ),
-                          );
-                        }).toList()),
-                      ]),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                      child: Column(children: [
-                        buildSettingItem(icon: Icons.fullscreen_exit, title: '清屏播放', onTap: () { Navigator.pop(ctx); showGlassMessage(context, '清屏模式请在播放页使用'); }),
-                        const Divider(height: 1, indent: 50),
-                        buildSettingItem(
-                          icon: Icons.picture_in_picture_alt,
-                          title: '小窗模式',
-                          trailing: Switch(value: miniWindow, activeColor: Colors.white, activeTrackColor: Colors.redAccent, onChanged: (value) async {
-                            setSheet(() => miniWindow = value);
-                            Navigator.pop(ctx);
-                            if (value) {
-                              final ok = await MediaControlService.supportsPictureInPicture();
-                              if (!ok) { if (mounted) showGlassMessage(context, '当前设备不支持小窗播放'); return; }
-                              await MediaControlService.enterPictureInPicture(aspectRatio: c.value.aspectRatio);
-                            }
-                          }),
-                        ),
-                        const Divider(height: 1, indent: 50),
-                        buildSettingItem(icon: Icons.download_outlined, title: '离线缓存', trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black26), onTap: () {
-                          Navigator.pop(ctx);
-                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DramaPlayerPage(detail: widget.detail, initialSourceIndex: widget.sourceIndex, initialEpisodeIndex: widget.episodeIndex)));
-                        }),
-                        const Divider(height: 1, indent: 50),
-                        buildSettingItem(icon: Icons.cast, title: '投屏', trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black26), onTap: () {
-                          Navigator.pop(ctx);
-                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DramaPlayerPage(detail: widget.detail, initialSourceIndex: widget.sourceIndex, initialEpisodeIndex: widget.episodeIndex)));
-                        }),
-                      ]),
-                    ),
-                  ],
+          return StatefulBuilder(
+            builder: (ctx, setSheet) {
+              Widget buildSettingItem({
+                required IconData icon,
+                required String title,
+                Widget? trailing,
+                VoidCallback? onTap,
+              }) {
+                return ListTile(
+                  onTap: onTap,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  leading: Icon(icon, color: Colors.black87, size: 24),
+                  title: Text(
+                    title,
+                    style: const TextStyle(fontSize: 16, color: Colors.black87),
+                  ),
+                  trailing: trailing,
+                );
+              }
+
+              return Container(
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF7F8FA),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                 ),
-              ),
-            );
-          });
+                padding: const EdgeInsets.only(top: 12, bottom: 32),
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[400],
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.speed,
+                                  color: Colors.black87,
+                                  size: 22,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  '倍速',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: options.map((s) {
+                                final selected = (s - current).abs() < 0.01;
+                                return GestureDetector(
+                                  onTap: () async {
+                                    setSheet(() => current = s);
+                                    await c.setPlaybackSpeed(s);
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? Colors.white
+                                          : const Color(0xFFF2F3F5),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: selected
+                                            ? Colors.black87
+                                            : Colors.transparent,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '$s',
+                                      style: TextStyle(
+                                        color: selected
+                                            ? Colors.black
+                                            : Colors.black54,
+                                        fontWeight: selected
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          children: [
+                            buildSettingItem(
+                              icon: Icons.fullscreen_exit,
+                              title: '清屏播放',
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                showGlassMessage(context, '清屏模式请在播放页使用');
+                              },
+                            ),
+                            const Divider(height: 1, indent: 50),
+                            buildSettingItem(
+                              icon: Icons.picture_in_picture_alt,
+                              title: '小窗模式',
+                              trailing: Switch(
+                                value: miniWindow,
+                                activeColor: Colors.white,
+                                activeTrackColor: Colors.redAccent,
+                                onChanged: (value) async {
+                                  setSheet(() => miniWindow = value);
+                                  Navigator.pop(ctx);
+                                  if (value) {
+                                    final ok =
+                                        await MediaControlService.supportsPictureInPicture();
+                                    if (!ok) {
+                                      if (mounted)
+                                        showGlassMessage(
+                                          context,
+                                          '当前设备不支持小窗播放',
+                                        );
+                                      return;
+                                    }
+                                    await MediaControlService.enterPictureInPicture(
+                                      aspectRatio: c.value.aspectRatio,
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                            const Divider(height: 1, indent: 50),
+                            buildSettingItem(
+                              icon: Icons.download_outlined,
+                              title: '离线缓存',
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                                color: Colors.black26,
+                              ),
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => DramaPlayerPage(
+                                      detail: widget.detail,
+                                      initialSourceIndex: widget.sourceIndex,
+                                      initialEpisodeIndex: widget.episodeIndex,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const Divider(height: 1, indent: 50),
+                            buildSettingItem(
+                              icon: Icons.cast,
+                              title: '投屏',
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                                color: Colors.black26,
+                              ),
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => DramaPlayerPage(
+                                      detail: widget.detail,
+                                      initialSourceIndex: widget.sourceIndex,
+                                      initialEpisodeIndex: widget.episodeIndex,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
         },
       );
     }
@@ -1715,7 +2438,9 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                     ? BoxFit.contain
                     : BoxFit.cover,
                 // 竖屏短剧不强制默认16:9比例，避免压扁；横屏按真实比例contain
-                aspectRatio: _controller!.value.aspectRatio >= 1 ? _controller!.value.aspectRatio : 0,
+                aspectRatio: _controller!.value.aspectRatio >= 1
+                    ? _controller!.value.aspectRatio
+                    : 0,
               ),
             )
           else

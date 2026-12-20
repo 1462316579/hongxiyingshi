@@ -423,7 +423,12 @@ class _CategoryVideosPageState extends State<CategoryVideosPage> {
 
   Widget _buildBody() {
     if (_loading && _items.isEmpty) {
-      return Column(children: [_buildFilterBar(), const Expanded(child: GlassLoading(label: '正在加载片单'))]);
+      return Column(
+        children: [
+          _buildFilterBar(),
+          const Expanded(child: GlassLoading(label: '正在加载片单')),
+        ],
+      );
     }
     if (_error != null && _items.isEmpty) {
       return ListView(

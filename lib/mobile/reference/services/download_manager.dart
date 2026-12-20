@@ -228,7 +228,8 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
       // 优先公共下载目录（有权限时）
       if (granted) {
         try {
-          if (!await publicRoot.exists()) await publicRoot.create(recursive: true);
+          if (!await publicRoot.exists())
+            await publicRoot.create(recursive: true);
           final test = File('${publicRoot.path}/.write_test');
           await test.writeAsString('ok');
           await test.delete();
@@ -257,7 +258,8 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
 
       final retried = await _ensureAndroidStorageAccess();
       if (retried) {
-        if (!await publicRoot.exists()) await publicRoot.create(recursive: true);
+        if (!await publicRoot.exists())
+          await publicRoot.create(recursive: true);
         return publicRoot.path;
       }
       throw StateError('未获得存储权限，无法写入下载目录。请在系统设置中允许存储/文件权限后重试');

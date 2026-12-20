@@ -78,11 +78,7 @@ extension _VideoDetailPageContent on _VideoDetailPageState {
                           )
                         : const SizedBox.shrink(),
                     _builtTabs.contains(2)
-                        ? Column(
-                            children: [
-                              Expanded(child: _buildReviews()),
-                            ],
-                          )
+                        ? Column(children: [Expanded(child: _buildReviews())])
                         : const SizedBox.shrink(),
                   ],
                 ),

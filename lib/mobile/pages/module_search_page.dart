@@ -344,20 +344,44 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
                         }
                         final item = _items[index];
                         final title = asString(
-                          item['vod_name'] ?? item['art_name'] ?? item['manga_name'] ?? item['name'] ?? item['title'],
+                          item['vod_name'] ??
+                              item['art_name'] ??
+                              item['manga_name'] ??
+                              item['name'] ??
+                              item['title'],
                           '未命名',
                         );
-                        final pic = _api.imageUrl(asString(
-                          item['vod_pic'] ?? item['art_pic'] ?? item['manga_pic'] ?? item['pic'] ?? item['cover'],
-                        ));
-                        final remarks = asString(
-                          item['vod_remarks'] ?? item['art_remarks'] ?? item['manga_remarks'] ?? item['remarks'] ?? item['note'],
+                        final pic = _api.imageUrl(
+                          asString(
+                            item['vod_pic'] ??
+                                item['art_pic'] ??
+                                item['manga_pic'] ??
+                                item['pic'] ??
+                                item['cover'],
+                          ),
                         );
-                        final area = asString(item['vod_area'] ?? item['area'] ?? item['type_name']);
+                        final remarks = asString(
+                          item['vod_remarks'] ??
+                              item['art_remarks'] ??
+                              item['manga_remarks'] ??
+                              item['remarks'] ??
+                              item['note'],
+                        );
+                        final area = asString(
+                          item['vod_area'] ?? item['area'] ?? item['type_name'],
+                        );
                         final year = asString(item['vod_year'] ?? item['year']);
                         final typeName = asString(item['type_name']);
-                        final director = asString(item['vod_director'] ?? item['director'] ?? item['art_author'] ?? item['manga_author'] ?? item['author']);
-                        final actor = asString(item['vod_actor'] ?? item['actor']);
+                        final director = asString(
+                          item['vod_director'] ??
+                              item['director'] ??
+                              item['art_author'] ??
+                              item['manga_author'] ??
+                              item['author'],
+                        );
+                        final actor = asString(
+                          item['vod_actor'] ?? item['actor'],
+                        );
                         return SearchResultCard(
                           title: title,
                           imageUrl: pic,
@@ -365,10 +389,14 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
                           remarks: remarks,
                           area: area,
                           year: year,
-                          typeName: (widget.mid == 1 || widget.mid == 13) ? typeName : '',
+                          typeName: (widget.mid == 1 || widget.mid == 13)
+                              ? typeName
+                              : '',
                           director: director,
                           actor: actor,
-                          actionLabel: widget.mid == 2 ? '立即阅读' : (widget.mid == 12 ? '立即阅读' : '立即播放'),
+                          actionLabel: widget.mid == 2
+                              ? '立即阅读'
+                              : (widget.mid == 12 ? '立即阅读' : '立即播放'),
                           onTap: () => _openItem(item),
                         );
                       },
@@ -379,6 +407,4 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
       ),
     );
   }
-
 }
-

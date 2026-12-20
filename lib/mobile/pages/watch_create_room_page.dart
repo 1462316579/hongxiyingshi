@@ -68,8 +68,15 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
     });
   }
 
-  Future<({String url, Map<String, String> headers, int sourceIndex, int episodeIndex})>
-      _resolveFirstPlayable(int vodId) async {
+  Future<
+    ({
+      String url,
+      Map<String, String> headers,
+      int sourceIndex,
+      int episodeIndex,
+    })
+  >
+  _resolveFirstPlayable(int vodId) async {
     final detail = await _api.fetchDetail(vodId);
     if (detail.playSources.isEmpty) {
       throw Exception('该影片暂无可播放线路');
@@ -80,8 +87,7 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
     }
     final raw = source.episodes.first.url.trim().replaceAll(r'\/', '/');
     final headers = <String, String>{
-      'User-Agent':
-          'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
     };
     if (source.referer.isNotEmpty) headers['Referer'] = source.referer;
 
@@ -96,7 +102,8 @@ class _WatchCreateRoomPageState extends State<WatchCreateRoomPage> {
     if (cached.isValid) playUrl = cached.url;
     if (!isValidPlayUrl(playUrl)) {
       final lower = raw.toLowerCase();
-      final needsParse = source.needsParse ||
+      final needsParse =
+          source.needsParse ||
           lower.contains('player-code-') ||
           lower.startsWith('section:') ||
           lower.startsWith('cycani_section:');

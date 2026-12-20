@@ -452,7 +452,8 @@ class AdsManager {
 
   /// 横幅广告位。未配置或未启用时返回空组件，不影响布局。
   Widget bannerAdWidget({bool enabled = true}) {
-    if (isDesktopPlatform || !enabled || AdsConfig.noAdActive) return const SizedBox.shrink();
+    if (isDesktopPlatform || !enabled || AdsConfig.noAdActive)
+      return const SizedBox.shrink();
     return ValueListenableBuilder<int>(
       valueListenable: revision,
       builder: (context, _, __) {
@@ -616,7 +617,9 @@ class AdsManager {
 
   /// 开屏广告。未配置或后端关闭时返回空。
   Widget splashAdWidget({YFSplashCallBack? callBack}) {
-    if (isDesktopPlatform || !AdsConfig.adSplashEnabled || AdsConfig.noAdActive) {
+    if (isDesktopPlatform ||
+        !AdsConfig.adSplashEnabled ||
+        AdsConfig.noAdActive) {
       return const SizedBox.shrink();
     }
     final yfId = AdsConfig.slot(AdsConfig.yfSplashId);
@@ -1037,7 +1040,8 @@ class AdsManager {
     double viewHeight = 200,
     YFExpressCallBack? callBack,
   }) {
-    if (isDesktopPlatform || AdsConfig.noAdActive) return const SizedBox.shrink();
+    if (isDesktopPlatform || AdsConfig.noAdActive)
+      return const SizedBox.shrink();
     return ValueListenableBuilder<int>(
       valueListenable: revision,
       builder: (context, _, __) {
@@ -1248,7 +1252,8 @@ class AdsManager {
 
   /// 短视频内容广告位（ksContentId），无原生专用组件时兜底到信息流/原生。
   Widget contentAdWidget({double width = 360, double height = 220}) {
-    if (isDesktopPlatform || AdsConfig.noAdActive) return const SizedBox.shrink();
+    if (isDesktopPlatform || AdsConfig.noAdActive)
+      return const SizedBox.shrink();
     return ValueListenableBuilder<int>(
       valueListenable: revision,
       builder: (context, _, __) {

@@ -8,7 +8,8 @@ abstract class AdareasdkIosPluginPlatform extends PlatformInterface {
 
   static final Object _token = Object();
 
-  static AdareasdkIosPluginPlatform _instance = MethodChannelAdareasdkIosPlugin();
+  static AdareasdkIosPluginPlatform _instance =
+      MethodChannelAdareasdkIosPlugin();
 
   /// The default instance of [AdareasdkIosPluginPlatform] to use.
   ///

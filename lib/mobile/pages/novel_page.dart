@@ -974,11 +974,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           // 有恢复进度时直接恢复，避免先跳到章节顶部再跳进度位置
           _restoreInitialProgress();
         } else {
-          _scrollToChapter(
-            _currentIndex,
-            jump: true,
-            resetProgress: true,
-          );
+          _scrollToChapter(_currentIndex, jump: true, resetProgress: true);
         }
       });
       return;
@@ -1019,11 +1015,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
           // 有恢复进度时直接恢复，避免先跳到章节顶部再跳进度位置
           _restoreInitialProgress();
         } else {
-          _scrollToChapter(
-            _currentIndex,
-            jump: true,
-            resetProgress: true,
-          );
+          _scrollToChapter(_currentIndex, jump: true, resetProgress: true);
         }
       });
     } catch (e) {
@@ -2042,7 +2034,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       textAlign: TextAlign.center,
                       style: TextStyle(color: sheetSub, fontSize: 12),
                     ),
-                      onTap: () => Navigator.of(ctx).pop(i),
+                    onTap: () => Navigator.of(ctx).pop(i),
                   );
                 },
               ),
@@ -2775,7 +2767,8 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                 // 与目标页对齐，避免后续 build 的 samePage 查找失败，
                 // 从而把位置重置回章节第一页。
                 _currentPageInChapter =
-                    (_flatPages[p]['pageInChapter'] as int?) ?? _currentPageInChapter;
+                    (_flatPages[p]['pageInChapter'] as int?) ??
+                    _currentPageInChapter;
                 if (restorePending && mounted && !_initialProgressApplied) {
                   _initialProgressApplied = true;
                   _restoreTargetComputed = false;
@@ -2820,7 +2813,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                 );
                 _currentPageInChapter =
                     (_flatPages[slideTargetIdx]['pageInChapter'] as int?) ??
-                        _currentPageInChapter;
+                    _currentPageInChapter;
                 if (restorePending && mounted && !_initialProgressApplied) {
                   _initialProgressApplied = true;
                   _restoreTargetComputed = false;
@@ -2895,7 +2888,9 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
             return;
           }
           final bool landedRestore =
-              _restoreTargetComputed && ci == prevChapter && newProgress > 0.001;
+              _restoreTargetComputed &&
+              ci == prevChapter &&
+              newProgress > 0.001;
           setState(() {
             _flatPageIndex = i;
             _currentPageInChapter = inCh;

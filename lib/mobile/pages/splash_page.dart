@@ -81,10 +81,13 @@ class _SplashPageState extends State<SplashPage> {
   Future<void> _boot() async {
     // 并行启动配置加载 + SDK 初始化 + 核心Tab数据预加载；轮询就绪状态，尽快展示开屏广告。
     unawaited(AdsManager.instance.init());
-    _modulesFuture = MobileApi.instance.fetchModuleConfig().then((v) {
-      _modules ??= v;
-      return v;
-    }).catchError((_) => null);
+    _modulesFuture = MobileApi.instance
+        .fetchModuleConfig()
+        .then((v) {
+          _modules ??= v;
+          return v;
+        })
+        .catchError((_) => null);
     _preloadFuture = _preloadTabData();
 
     final deadline = DateTime.now().add(const Duration(seconds: 6));

@@ -6,8 +6,9 @@ import 'package:flutter/services.dart';
 typedef AdCallBackMSG = void Function(String id, String msg);
 
 class AdAreaSDKiOsPlugin {
-  static const MethodChannel _methodChannel =
-      MethodChannel('com.adareasdk.channel');
+  static const MethodChannel _methodChannel = MethodChannel(
+    'com.adareasdk.channel',
+  );
   static const EventChannel _eventChannel = EventChannel('com.adareasdk/event');
 
   static StreamSubscription<dynamic>? _sub;
@@ -43,7 +44,9 @@ class AdAreaSDKiOsPlugin {
     _sub ??= _eventChannel.receiveBroadcastStream().listen((event) {
       if (event is! Map) return;
       final name = (event['event'] ?? '').toString();
-      final msg = (event['authorization'] ?? event['error'] ?? event['eCPM'] ?? '').toString();
+      final msg =
+          (event['authorization'] ?? event['error'] ?? event['eCPM'] ?? '')
+              .toString();
       switch (name) {
         case 'adInit':
           _onAuth?.call('onAuthorizationMsg', msg.isEmpty ? '未知授权' : msg);
@@ -120,7 +123,7 @@ class AdAreaSDKiOsPlugin {
     _methodChannel.invokeMethod('adInit', {'appId': appId});
   }
 
-//开屏广告
+  //开屏广告
   static void showSplashAd(
     String adId,
     int timeoutInterval, {
@@ -170,7 +173,7 @@ class AdAreaSDKiOsPlugin {
     });
   }
 
-//插屏广告
+  //插屏广告
   static void showInterstitialAd(
     String adId, {
     AdCallBackMSG? onAdVideoReady,
@@ -192,7 +195,7 @@ class AdAreaSDKiOsPlugin {
     _methodChannel.invokeMethod('showInterstitialAd', {'adId': adId});
   }
 
-//全屏广告
+  //全屏广告
   static void showFullScreenAd(
     String adId, {
     AdCallBackMSG? onAdVideoReady,
@@ -226,11 +229,7 @@ class AdAreaSDKiOsPlugin {
   }) async {
     final List<dynamic> result = await _methodChannel.invokeMethod(
       'loadFeedAd',
-      {
-        'posId': posId,
-        'width': width,
-        'count': count,
-      },
+      {'posId': posId, 'width': width, 'count': count},
     );
     return List<int>.from(result);
   }
@@ -238,12 +237,9 @@ class AdAreaSDKiOsPlugin {
   /// 清除信息流广告列表
   /// [list] 信息流广告 id 列表
   static Future<bool> clearFeedAd(List<int> list) async {
-    final bool result = await _methodChannel.invokeMethod(
-      'clearFeedAd',
-      {
-        'list': list,
-      },
-    );
+    final bool result = await _methodChannel.invokeMethod('clearFeedAd', {
+      'list': list,
+    });
     return result;
   }
 }
@@ -277,9 +273,7 @@ class _AdFeedWidgetState extends State<AdFeedWidget>
   void initState() {
     width = widget.width;
     height = widget.height;
-    creationParams = <String, dynamic>{
-      'posId': widget.posId,
-    };
+    creationParams = <String, dynamic>{'posId': widget.posId};
     super.initState();
   }
 
@@ -299,10 +293,7 @@ class _AdFeedWidgetState extends State<AdFeedWidget>
       },
     );
 
-    return SizedBox.fromSize(
-      size: Size(width, height),
-      child: view,
-    );
+    return SizedBox.fromSize(size: Size(width, height), child: view);
   }
 
   @override

@@ -54,7 +54,11 @@ class SearchResultCard extends StatelessWidget {
   String _normalizePeople(String raw) {
     var t = raw.trim();
     if (t.isEmpty) return '';
-    t = t.replaceAll('；', ',').replaceAll(';', ',').replaceAll('、', ',').replaceAll('/', ',');
+    t = t
+        .replaceAll('；', ',')
+        .replaceAll(';', ',')
+        .replaceAll('、', ',')
+        .replaceAll('/', ',');
     final parts = t
         .split(',')
         .map((e) => e.trim())
@@ -79,10 +83,12 @@ class SearchResultCard extends StatelessWidget {
       if (idx > start) {
         spans.add(TextSpan(text: text.substring(start, idx), style: base));
       }
-      spans.add(TextSpan(
-        text: text.substring(idx, idx + q.length),
-        style: base.copyWith(color: highlight, fontWeight: FontWeight.w700),
-      ));
+      spans.add(
+        TextSpan(
+          text: text.substring(idx, idx + q.length),
+          style: base.copyWith(color: highlight, fontWeight: FontWeight.w700),
+        ),
+      );
       start = idx + q.length;
     }
     return spans;
@@ -97,7 +103,9 @@ class SearchResultCard extends StatelessWidget {
     final subColor = isDark ? Colors.white70 : const Color(0xFF8E939A);
     final tagBg = isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF2F3F5);
     final tagColor = isDark ? Colors.white70 : const Color(0xFF7A7F87);
-    final downloadBg = isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF4F5F7);
+    final downloadBg = isDark
+        ? const Color(0xFF2A2A2A)
+        : const Color(0xFFF4F5F7);
     final downloadFg = isDark ? Colors.white : const Color(0xFF1A1A1A);
     const accent = Color(0xFF3276F5);
     final remark = _normalizeRemarks(remarks);
@@ -131,16 +139,17 @@ class SearchResultCard extends StatelessWidget {
               backgroundColor: bg,
               foregroundColor: fg,
               padding: EdgeInsets.zero,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-              textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                icon,
-                const SizedBox(width: 6),
-                Text(label),
-              ],
+              children: [icon, const SizedBox(width: 6), Text(label)],
             ),
           ),
         ),
@@ -181,8 +190,11 @@ class SearchResultCard extends StatelessWidget {
                                 errorWidget: (_, __, ___) => Container(
                                   color: tagBg,
                                   alignment: Alignment.center,
-                                  child: Icon(Icons.image_not_supported_outlined,
-                                      color: subColor, size: 28),
+                                  child: Icon(
+                                    Icons.image_not_supported_outlined,
+                                    color: subColor,
+                                    size: 28,
+                                  ),
                                 ),
                               )
                             else
@@ -201,8 +213,16 @@ class SearchResultCard extends StatelessWidget {
                                     fontWeight: FontWeight.w500,
                                     height: 1,
                                     shadows: [
-                                      Shadow(color: Color(0xD9000000), blurRadius: 3, offset: Offset(0, 1)),
-                                      Shadow(color: Color(0xE6000000), blurRadius: 1, offset: Offset(0, 0)),
+                                      Shadow(
+                                        color: Color(0xD9000000),
+                                        blurRadius: 3,
+                                        offset: Offset(0, 1),
+                                      ),
+                                      Shadow(
+                                        color: Color(0xE6000000),
+                                        blurRadius: 1,
+                                        offset: Offset(0, 0),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -220,7 +240,12 @@ class SearchResultCard extends StatelessWidget {
                             TextSpan(
                               children: _highlight(
                                 title,
-                                TextStyle(color: titleColor, fontSize: 16, fontWeight: FontWeight.w500, height: 1.35),
+                                TextStyle(
+                                  color: titleColor,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.35,
+                                ),
                                 accent,
                               ),
                             ),
@@ -233,29 +258,55 @@ class SearchResultCard extends StatelessWidget {
                               spacing: 6,
                               runSpacing: 6,
                               children: tags
-                                  .map((t) => Container(
-                                        height: 22,
-                                        padding: const EdgeInsets.symmetric(horizontal: 7),
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(color: tagBg, borderRadius: BorderRadius.circular(4)),
-                                        child: Text(t, style: TextStyle(color: tagColor, fontSize: 12, height: 1.1)),
-                                      ))
+                                  .map(
+                                    (t) => Container(
+                                      height: 22,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                      ),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: tagBg,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        t,
+                                        style: TextStyle(
+                                          color: tagColor,
+                                          fontSize: 12,
+                                          height: 1.1,
+                                        ),
+                                      ),
+                                    ),
+                                  )
                                   .toList(),
                             ),
                           ],
                           if (directorText.isNotEmpty) ...[
                             const SizedBox(height: 6),
-                            Text('导演：$directorText',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: subColor, fontSize: 13, height: 1.5)),
+                            Text(
+                              '导演：$directorText',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: subColor,
+                                fontSize: 13,
+                                height: 1.5,
+                              ),
+                            ),
                           ],
                           if (actorText.isNotEmpty) ...[
                             const SizedBox(height: 2),
-                            Text('主演：$actorText',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: subColor, fontSize: 13, height: 1.5)),
+                            Text(
+                              '主演：$actorText',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: subColor,
+                                fontSize: 13,
+                                height: 1.5,
+                              ),
+                            ),
                           ],
                         ],
                       ),
@@ -270,7 +321,11 @@ class SearchResultCard extends StatelessWidget {
                       onPressed: onAction ?? onTap,
                       bg: accent,
                       fg: Colors.white,
-                      icon: const Icon(Icons.play_arrow_rounded, size: 20, color: Colors.white),
+                      icon: const Icon(
+                        Icons.play_arrow_rounded,
+                        size: 20,
+                        color: Colors.white,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     pillButton(
@@ -278,7 +333,11 @@ class SearchResultCard extends StatelessWidget {
                       onPressed: onDownload ?? onTap,
                       bg: downloadBg,
                       fg: downloadFg,
-                      icon: Icon(Icons.download_rounded, size: 18, color: downloadFg),
+                      icon: Icon(
+                        Icons.download_rounded,
+                        size: 18,
+                        color: downloadFg,
+                      ),
                     ),
                   ],
                 ),

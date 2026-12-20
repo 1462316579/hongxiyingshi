@@ -43,7 +43,12 @@ class MessagesPage extends StatefulWidget {
 
 class _MessagesPageState extends State<MessagesPage> {
   final _api = MobileApi.instance;
-  Map<String, int> _unread = const {'total': 0, 'reply': 0, 'like': 0, 'system': 0};
+  Map<String, int> _unread = const {
+    'total': 0,
+    'reply': 0,
+    'like': 0,
+    'system': 0,
+  };
 
   @override
   void initState() {
@@ -63,7 +68,9 @@ class _MessagesPageState extends State<MessagesPage> {
     try {
       await _api.markAllMessagesRead();
       if (!mounted) return;
-      setState(() => _unread = const {'total': 0, 'reply': 0, 'like': 0, 'system': 0});
+      setState(
+        () => _unread = const {'total': 0, 'reply': 0, 'like': 0, 'system': 0},
+      );
       showGlassMessage(context, '已全部标记为已读');
     } catch (e) {
       if (!mounted) return;
@@ -155,7 +162,14 @@ class _MessagesPageState extends State<MessagesPage> {
                 ),
                 TextButton(
                   onPressed: _markAllRead,
-                  child: const Text('一键已读', style: TextStyle(color: GlassPalette.accent, fontSize: 14, fontWeight: FontWeight.w600)),
+                  child: const Text(
+                    '一键已读',
+                    style: TextStyle(
+                      color: GlassPalette.accent,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -205,8 +219,13 @@ class _MessagesPageState extends State<MessagesPage> {
                                   right: -6,
                                   top: -6,
                                   child: Container(
-                                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 18,
+                                      minHeight: 18,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFFF3B30),
                                       borderRadius: BorderRadius.circular(9),
@@ -214,7 +233,12 @@ class _MessagesPageState extends State<MessagesPage> {
                                     alignment: Alignment.center,
                                     child: Text(
                                       badgeText,
-                                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, height: 1),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -254,7 +278,11 @@ class _MessagesPageState extends State<MessagesPage> {
                               padding: const EdgeInsets.only(right: 6),
                               child: Text(
                                 badgeText,
-                                style: const TextStyle(color: Color(0xFFFF3B30), fontSize: 12, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  color: Color(0xFFFF3B30),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           Icon(

@@ -31,7 +31,10 @@ class BannerWidget extends StatefulWidget {
 }
 
 class _BannerWidgetState extends State<BannerWidget> {
-  late PageController _pageController = PageController(viewportFraction: 0.88, initialPage: 5000);
+  late PageController _pageController = PageController(
+    viewportFraction: 0.88,
+    initialPage: 5000,
+  );
   Timer? _autoScrollTimer;
   int _autoScrollRun = 0;
   double _currentPage = 5000;
@@ -61,7 +64,10 @@ class _BannerWidgetState extends State<BannerWidget> {
     final vf = _itemCount <= 1 ? 1.0 : 0.88;
     if (_pageController.viewportFraction == vf) return;
     final old = _pageController;
-    _pageController = PageController(viewportFraction: vf, initialPage: _itemCount > 1 ? _virtualPage : 0);
+    _pageController = PageController(
+      viewportFraction: vf,
+      initialPage: _itemCount > 1 ? _virtualPage : 0,
+    );
     old.dispose();
   }
 
@@ -209,14 +215,20 @@ class _BannerWidgetState extends State<BannerWidget> {
                                 left: 12,
                                 top: 12,
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.black.withValues(alpha: 0.35),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: const Text(
                                     '广告',
-                                    style: TextStyle(color: Colors.white, fontSize: 10),
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -234,7 +246,12 @@ class _BannerWidgetState extends State<BannerWidget> {
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                     height: 1.2,
-                                    shadows: [Shadow(color: Colors.black38, blurRadius: 4)],
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black38,
+                                        blurRadius: 4,
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -260,9 +277,13 @@ class _BannerWidgetState extends State<BannerWidget> {
                   width: active ? 14 : 4,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: active ? Colors.white : Colors.white.withValues(alpha: 0.45),
+                    color: active
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(2),
-                    boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 2)],
+                    boxShadow: const [
+                      BoxShadow(color: Colors.black26, blurRadius: 2),
+                    ],
                   ),
                 );
               }),

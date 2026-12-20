@@ -48,8 +48,7 @@ class WatchResolvedPlayCache {
   final String url;
   final Map<String, String> headers;
 
-  bool get isValid =>
-      url.startsWith('http://') || url.startsWith('https://');
+  bool get isValid => url.startsWith('http://') || url.startsWith('https://');
 }
 
 /// 面向业务层封装的 maccms-go APP 接口。
@@ -140,7 +139,10 @@ class MobileApi {
 
   static final Map<int, List<CategoryItem>> _typesCache = {};
 
-  Future<List<CategoryItem>> fetchTypes({int mid = AppConfig.videoMid, bool forceRefresh = false}) async {
+  Future<List<CategoryItem>> fetchTypes({
+    int mid = AppConfig.videoMid,
+    bool forceRefresh = false,
+  }) async {
     if (!forceRefresh) {
       final cached = _typesCache[mid];
       if (cached != null) return cached;
@@ -458,14 +460,21 @@ class MobileApi {
   // ---------------------------------------------------------------- 用户
 
   void _syncUserAdState(Map<String, dynamic> map) {
-    final v = map['user_noad_end_time'] ?? map['noad_end_time'] ?? map['userNoadEndTime'];
+    final v =
+        map['user_noad_end_time'] ??
+        map['noad_end_time'] ??
+        map['userNoadEndTime'];
     final t = int.tryParse('${v ?? ''}') ?? 0;
     if (t > 0) AdsConfig.userNoadEndTime = t;
-    if (t == 0 && map.containsKey('user_noad_end_time')) AdsConfig.userNoadEndTime = 0;
+    if (t == 0 && map.containsKey('user_noad_end_time'))
+      AdsConfig.userNoadEndTime = 0;
 
-    final ve = map['user_end_time'] ?? map['vip_expire_time'] ?? map['end_time'];
+    final ve =
+        map['user_end_time'] ?? map['vip_expire_time'] ?? map['end_time'];
     final vt = int.tryParse('${ve ?? ''}') ?? 0;
-    if (map.containsKey('user_end_time') || map.containsKey('vip_expire_time') || map.containsKey('end_time')) {
+    if (map.containsKey('user_end_time') ||
+        map.containsKey('vip_expire_time') ||
+        map.containsKey('end_time')) {
       AdsConfig.userVipEndTime = vt;
     }
     final gid = map['group_id'] ?? map['groupId'];
@@ -766,7 +775,10 @@ class MobileApi {
   Future<void> clearHistory({int mid = 0}) async {
     final query = <String, dynamic>{};
     if (mid > 0) query['mid'] = mid;
-    await _client.delete('/v1/user/history/all', query: query.isEmpty ? null : query);
+    await _client.delete(
+      '/v1/user/history/all',
+      query: query.isEmpty ? null : query,
+    );
   }
 
   Future<void> reportPlayFail({
@@ -1209,7 +1221,13 @@ class MobileApi {
     int limit = 30,
     bool forceRefresh = false,
   }) async {
-    final cacheable = !forceRefresh && typeId == 0 && keyword.trim().isEmpty && level.trim().isEmpty && order.trim().isEmpty && page == 1;
+    final cacheable =
+        !forceRefresh &&
+        typeId == 0 &&
+        keyword.trim().isEmpty &&
+        level.trim().isEmpty &&
+        order.trim().isEmpty &&
+        page == 1;
     if (cacheable && _novelListCache != null) return _novelListCache!;
     final data = await _client.get(
       '/v1/novel/list',
@@ -1259,7 +1277,13 @@ class MobileApi {
     int limit = 30,
     bool forceRefresh = false,
   }) async {
-    final cacheable = !forceRefresh && typeId == 0 && keyword.trim().isEmpty && level.trim().isEmpty && order.trim().isEmpty && page == 1;
+    final cacheable =
+        !forceRefresh &&
+        typeId == 0 &&
+        keyword.trim().isEmpty &&
+        level.trim().isEmpty &&
+        order.trim().isEmpty &&
+        page == 1;
     if (cacheable && _comicListCache != null) return _comicListCache!;
     final data = await _client.get(
       '/v1/comic/list',
@@ -1307,7 +1331,8 @@ class MobileApi {
     int limit = 30,
     bool forceRefresh = false,
   }) async {
-    final cacheable = !forceRefresh && typeId == 0 && keyword.trim().isEmpty && page == 1;
+    final cacheable =
+        !forceRefresh && typeId == 0 && keyword.trim().isEmpty && page == 1;
     if (cacheable && _dramaListCache != null) return _dramaListCache!;
     final data = await _client.get(
       '/v1/drama/list',

@@ -167,7 +167,9 @@ class _PlayerPageState extends State<DramaPlayerPage> {
     if (!_memberAllowed()) {
       setState(() {
         _initializing = false;
-        _error = Session.instance.isLoggedIn ? '会员模式已开启，请先开通会员或观看广告获取会员后观看' : '会员模式已开启，请先登录后观看';
+        _error = Session.instance.isLoggedIn
+            ? '会员模式已开启，请先开通会员或观看广告获取会员后观看'
+            : '会员模式已开启，请先登录后观看';
       });
       return;
     }
@@ -1299,7 +1301,9 @@ class _PlayerPageState extends State<DramaPlayerPage> {
   /// 根据 _aspectMode 渲染视频画面。
   Widget _buildVideoSurface(VlcVideoController controller) {
     final rawAspect = controller.value.aspectRatio;
-    final validAspect = (rawAspect.isFinite && rawAspect > 0) ? rawAspect : null;
+    final validAspect = (rawAspect.isFinite && rawAspect > 0)
+        ? rawAspect
+        : null;
     switch (_aspectMode) {
       case PlayerAspectMode.auto:
         return controller.buildView(

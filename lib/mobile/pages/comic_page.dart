@@ -1508,13 +1508,18 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                   color: i == _sourceIndex
                       ? GlassPalette.accent
                       : GlassPalette.ink,
-                  fontWeight: i == _sourceIndex ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: i == _sourceIndex
+                      ? FontWeight.w700
+                      : FontWeight.w500,
                 ),
               ),
               subtitle: Text(
                 '${_sources[i].chapters.length}话',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: GlassPalette.inkSoft, fontSize: 12),
+                style: const TextStyle(
+                  color: GlassPalette.inkSoft,
+                  fontSize: 12,
+                ),
               ),
               onTap: () => Navigator.of(context).pop(i),
             ),

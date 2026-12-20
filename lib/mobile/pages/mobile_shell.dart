@@ -525,12 +525,20 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(
                           color: const Color(0xFF2A2F3A),
-                          child: const Icon(Icons.movie_rounded, color: Colors.white54, size: 22),
+                          child: const Icon(
+                            Icons.movie_rounded,
+                            color: Colors.white54,
+                            size: 22,
+                          ),
                         ),
                       )
                     : Container(
                         color: const Color(0xFF2A2F3A),
-                        child: const Icon(Icons.movie_rounded, color: Colors.white54, size: 22),
+                        child: const Icon(
+                          Icons.movie_rounded,
+                          color: Colors.white54,
+                          size: 22,
+                        ),
                       ),
               ),
               Expanded(
@@ -544,7 +552,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                         children: [
                           Text(
                             '上次看到',
-                            style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.62), height: 1.2),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.white.withValues(alpha: 0.62),
+                              height: 1.2,
+                            ),
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -552,7 +564,12 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                               ep.isNotEmpty ? '$title $ep' : title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w600, height: 1.2),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                height: 1.2,
+                              ),
                             ),
                           ),
                         ],
@@ -564,8 +581,12 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 3,
-                            backgroundColor: Colors.white.withValues(alpha: 0.14),
-                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4EA3FF)),
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.14,
+                            ),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFF4EA3FF),
+                            ),
                           ),
                         )
                       else
@@ -573,7 +594,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                           '点击继续播放',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.45), height: 1.2),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white.withValues(alpha: 0.45),
+                            height: 1.2,
+                          ),
                         ),
                     ],
                   ),
@@ -589,9 +614,16 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                       height: 34,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.4),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          width: 1.4,
+                        ),
                       ),
-                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 4),
                     GestureDetector(
@@ -600,7 +632,11 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
                       child: SizedBox(
                         width: 32,
                         height: 32,
-                        child: Icon(Icons.close_rounded, color: Colors.white.withValues(alpha: 0.55), size: 18),
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: Colors.white.withValues(alpha: 0.55),
+                          size: 18,
+                        ),
                       ),
                     ),
                   ],

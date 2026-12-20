@@ -429,9 +429,17 @@ class _DownloadPageState extends State<DownloadPage> {
                         onPressed: () async {
                           final action = await showDeleteDownloadSheet(context);
                           if (action == 'list') {
-                            DownloadManager().removeTasksByVodId(task.vodId, mid: task.mid, deleteFile: false);
+                            DownloadManager().removeTasksByVodId(
+                              task.vodId,
+                              mid: task.mid,
+                              deleteFile: false,
+                            );
                           } else if (action == 'all') {
-                            DownloadManager().removeTasksByVodId(task.vodId, mid: task.mid, deleteFile: true);
+                            DownloadManager().removeTasksByVodId(
+                              task.vodId,
+                              mid: task.mid,
+                              deleteFile: true,
+                            );
                           }
                         },
                         padding: EdgeInsets.zero,

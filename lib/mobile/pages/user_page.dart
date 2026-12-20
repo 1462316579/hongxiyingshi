@@ -70,7 +70,9 @@ class _UserPageState extends State<UserPage> {
     try {
       final data = await _api.fetchAdvertConfig(platform: 'mobile');
       final cfg = data['config'];
-      final map = cfg is Map ? Map<String, dynamic>.from(cfg) : <String, dynamic>{};
+      final map = cfg is Map
+          ? Map<String, dynamic>.from(cfg)
+          : <String, dynamic>{};
       final bg = (map['bg_image'] ?? data['bg_image'] ?? '').toString().trim();
       if (!mounted) return;
       setState(() => _bgImage = bg);
@@ -456,7 +458,9 @@ class _UserPageState extends State<UserPage> {
     final birthday = user?.birthday ?? '';
     final bgUrl = _api.imageUrl(_bgImage);
     final hasBg = bgUrl.isNotEmpty;
-    final topColor = hasBg ? Colors.white : Theme.of(context).colorScheme.onSurface;
+    final topColor = hasBg
+        ? Colors.white
+        : Theme.of(context).colorScheme.onSurface;
 
     return GlassScaffold(
       child: Column(
@@ -489,7 +493,8 @@ class _UserPageState extends State<UserPage> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Theme.of(context).colorScheme.primary.withValues(alpha: 0.18),
+                          Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.18),
                           Theme.of(context).colorScheme.surface,
                         ],
                       ),
@@ -517,14 +522,22 @@ class _UserPageState extends State<UserPage> {
                         child: Row(
                           children: [
                             IconButton(
-                              icon: Icon(Icons.arrow_back_ios, color: topColor, size: 22),
+                              icon: Icon(
+                                Icons.arrow_back_ios,
+                                color: topColor,
+                                size: 22,
+                              ),
                               onPressed: () => Navigator.of(context).pop(),
                             ),
                             Expanded(
                               child: Center(
                                 child: Text(
                                   '账户与安全',
-                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: topColor),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: topColor,
+                                  ),
                                 ),
                               ),
                             ),
@@ -543,9 +556,16 @@ class _UserPageState extends State<UserPage> {
                               height: 84,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.92), width: 2),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  width: 2,
+                                ),
                                 boxShadow: [
-                                  BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 4)),
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.18),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
                                 ],
                               ),
                               child: ClipOval(
@@ -554,7 +574,11 @@ class _UserPageState extends State<UserPage> {
                                     : Image.network(
                                         _api.imageUrl(avatar),
                                         fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => const DefaultAvatarImage(),
+                                        errorBuilder: (
+                                          context,
+                                          error,
+                                          stackTrace,
+                                        ) => const DefaultAvatarImage(),
                                       ),
                               ),
                             ),
@@ -562,19 +586,30 @@ class _UserPageState extends State<UserPage> {
                               const SizedBox(
                                 width: 84,
                                 height: 84,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
                               ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        nickname.isNotEmpty ? nickname : (user?.username ?? '未登录'),
+                        nickname.isNotEmpty
+                            ? nickname
+                            : (user?.username ?? '未登录'),
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: hasBg ? Colors.white : Theme.of(context).colorScheme.onSurface,
-                          shadows: hasBg ? const [Shadow(color: Colors.black38, blurRadius: 6)] : null,
+                          color: hasBg
+                              ? Colors.white
+                              : Theme.of(context).colorScheme.onSurface,
+                          shadows: hasBg
+                              ? const [
+                                  Shadow(color: Colors.black38, blurRadius: 6),
+                                ]
+                              : null,
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -600,7 +635,8 @@ class _UserPageState extends State<UserPage> {
                       _tile(
                         '性别',
                         gender.isEmpty ? '保密' : gender,
-                        onTap: () => _editGender(gender.isEmpty ? '保密' : gender),
+                        onTap: () =>
+                            _editGender(gender.isEmpty ? '保密' : gender),
                       ),
                       _divider(),
                       _tile(
@@ -614,7 +650,9 @@ class _UserPageState extends State<UserPage> {
                           '手机号',
                           phone.isEmpty ? '未绑定' : phone,
                           trailingText: phone.isEmpty ? '绑定' : '已绑定',
-                          trailingColor: phone.isEmpty ? Colors.blue : Colors.grey,
+                          trailingColor: phone.isEmpty
+                              ? Colors.blue
+                              : Colors.grey,
                           onTap: () => _bindField(
                             title: '手机号',
                             field: 'phone',
@@ -628,7 +666,9 @@ class _UserPageState extends State<UserPage> {
                           '邮箱',
                           email.isEmpty ? '未绑定' : email,
                           trailingText: email.isEmpty ? '绑定' : '已绑定',
-                          trailingColor: email.isEmpty ? Colors.blue : Colors.grey,
+                          trailingColor: email.isEmpty
+                              ? Colors.blue
+                              : Colors.grey,
                           onTap: () => _bindField(
                             title: '邮箱',
                             field: 'email',
@@ -654,9 +694,13 @@ class _UserPageState extends State<UserPage> {
                               onPressed: () async {
                                 await Session.instance.logout();
                                 if (!context.mounted) return;
-                                Navigator.of(context).popUntil((route) => route.isFirst);
+                                Navigator.of(context)
+                                    .popUntil((route) => route.isFirst);
                               },
-                              child: const Text('退出登录', style: TextStyle(fontSize: 16)),
+                              child: const Text(
+                                '退出登录',
+                                style: TextStyle(fontSize: 16),
+                              ),
                             ),
                           ),
                         ),

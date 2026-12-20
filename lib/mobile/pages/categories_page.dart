@@ -592,33 +592,30 @@ class _CategoriesPageState extends State<CategoriesPage>
                     mainAxisSpacing: 16,
                     childAspectRatio: 0.55,
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      if (index >= _items.length) {
-                        return const Center(
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        );
-                      }
-                      final video = _items[index];
-                      final isDrama =
-                          video.typeId == AppConfig.dramaMid ||
-                          (_selected?.mid == AppConfig.dramaMid);
-                      return PosterCard(
-                        video: video,
-                        onTap: () => openGlassPage(
-                          context,
-                          isDrama
-                              ? DramaDetailPage(vodId: video.id)
-                              : DetailPage(vodId: video.id),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    if (index >= _items.length) {
+                      return const Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                       );
-                    },
-                    childCount: _items.length + (_loadingMore ? 2 : 0),
-                  ),
+                    }
+                    final video = _items[index];
+                    final isDrama =
+                        video.typeId == AppConfig.dramaMid ||
+                        (_selected?.mid == AppConfig.dramaMid);
+                    return PosterCard(
+                      video: video,
+                      onTap: () => openGlassPage(
+                        context,
+                        isDrama
+                            ? DramaDetailPage(vodId: video.id)
+                            : DetailPage(vodId: video.id),
+                      ),
+                    );
+                  }, childCount: _items.length + (_loadingMore ? 2 : 0)),
                 ),
               ),
             ],

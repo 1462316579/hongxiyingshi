@@ -181,7 +181,9 @@ class PlaySource {
     final code = asString(json['source'] ?? json['player']);
     final note = asString(json['note']);
     final showRaw = asString(json['show'] ?? json['name']);
-    String show = showRaw.isNotEmpty ? showRaw : (note.isNotEmpty ? note : code);
+    String show = showRaw.isNotEmpty
+        ? showRaw
+        : (note.isNotEmpty ? note : code);
     // Avoid exposing raw source codes when no friendly name exists.
     if (show.isNotEmpty && show == code && note.isEmpty) {
       show = '';
