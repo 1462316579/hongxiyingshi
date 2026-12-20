@@ -560,6 +560,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   }
 
   Future<void> _toggleFavorite() async {
+    if (UserStore().user == null && !Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     final vodId = int.tryParse(_videoDetail?['vod_id']?.toString() ?? '') ?? 0;
     if (vodId == 0) return;
     bool success = false;
@@ -576,6 +581,11 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   }
 
   Future<void> _toggleLike() async {
+    if (UserStore().user == null && !Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     final vodId = int.tryParse(_videoDetail?['vod_id']?.toString() ?? '') ?? 0;
     if (vodId <= 0) return;
     final next = !_isLiked;
@@ -3388,9 +3398,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   /// 弹出创建房间输入框。房间名可修改，密码允许为空。
   Future<void> _showCreateWatchRoomDialog() async {
     final user = UserStore().user;
-    if (user == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('请先登录后再使用一起看')));
+    if (user == null && !Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
       return;
     }
     if (_isCreatingWatchRoom) return;
@@ -3470,8 +3480,8 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final legacyUser = UserStore().user;
     final sessionUser = Session.instance.user;
     if (legacyUser == null && sessionUser == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('请先登录后再使用一起看')));
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
       return;
     }
 

@@ -13,6 +13,8 @@ import '../core/reader_settings.dart';
 import '../core/models/content_chapters.dart';
 import '../core/models/json_utils.dart';
 import '../core/navigation.dart';
+import '../core/session.dart';
+import 'login_page.dart';
 import '../reference/models/ads_model.dart';
 import '../reference/models/user_model.dart' as legacy_user;
 import '../reference/services/download_manager.dart';
@@ -135,6 +137,11 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
   }
 
   Future<void> _downloadComic() async {
+    if (!Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     var added = 0;
     final source = _sources.isNotEmpty
         ? _sources[_sourceIndex.clamp(0, _sources.length - 1)]

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'login_page.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:castscreen/castscreen.dart';
@@ -1307,6 +1308,11 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   }
 
   Future<void> _toggleFavorite() async {
+    if (!Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -1326,6 +1332,11 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   }
 
   Future<void> _toggleLike() async {
+    if (!Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -1809,6 +1820,11 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   }
 
   Future<void> _downloadCurrent() async {
+    if (!Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     final detail = widget.detail;
     if (detail == null || detail.playSources.isEmpty) {
       if (mounted)

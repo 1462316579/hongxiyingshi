@@ -674,8 +674,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
 
   /// 上报任务进度；未登录或接口失败静默忽略。
   void _reportTaskProgress(String action) {
-    if (UserStore().user == null) {
-      Navigator.of(context).push(GlassPageRoute(page: const LoginPage()));
+    if (UserStore().user == null && !Session.instance.isLoggedIn) {
       return;
     }
     _apiManager.reportTask(action).catchError((_) {});
@@ -3240,6 +3239,11 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                         final episode = episodeList[index];
                         return GestureDetector(
                           onTap: () async {
+                            if (UserStore().user == null && !Session.instance.isLoggedIn) {
+                              if (!mounted) return;
+                              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+                              return;
+                            }
                             final episodeName =
                                 episode['name'] ?? '第${index + 1}集';
                             final rawUrl = episode['url'] ?? '';
@@ -3408,6 +3412,11 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     List<Map<String, String>> episodeList,
   ) async {
     if (episodeList.isEmpty) return;
+    if (UserStore().user == null && !Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     final allowDownload = await AdsManager.instance.maybeShowDownloadRewardAd();
     if (!allowDownload) {
       _showDownloadOverlay('请先观看激励视频后再下载', error: true);

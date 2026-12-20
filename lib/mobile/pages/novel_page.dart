@@ -13,6 +13,8 @@ import '../reference/ads/ads_config.dart';
 import '../core/models/content_chapters.dart';
 import '../core/models/json_utils.dart';
 import '../core/navigation.dart';
+import '../core/session.dart';
+import 'login_page.dart';
 import '../reference/models/ads_model.dart';
 import '../reference/models/user_model.dart' as legacy_user;
 import '../reference/services/download_manager.dart';
@@ -155,6 +157,11 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
   }
 
   Future<void> _downloadNovel() async {
+    if (!Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     var added = 0;
     for (final chapter in _chapters) {
       if (chapter.url.trim().isEmpty) continue;
@@ -1036,6 +1043,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   Future<void> _toggleFavorite() async {
+    if (!Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     if (_favoriteBusy) return;
     setState(() => _favoriteBusy = true);
     final next = !_favorite;
@@ -1054,6 +1066,11 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   }
 
   Future<void> _downloadNovel() async {
+    if (!Session.instance.isLoggedIn) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
     if (_chapters.isEmpty) {
       showGlassMessage(context, '暂无可下载章节');
       return;
