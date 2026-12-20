@@ -807,13 +807,14 @@ class _ClassifyMorePageState extends State<ClassifyMorePage> {
                   _fetchVideos();
                 }),
             ]),
-          row([
-            for (final e in sorts.entries)
-              tag(e.value, _selectedSort == e.key, () {
-                setState(() => _selectedSort = e.key);
-                _fetchVideos();
-              }),
-          ]),
+          if (showClass || showArea || showYear || showLang)
+            row([
+              for (final e in sorts.entries)
+                tag(e.value, _selectedSort == e.key, () {
+                  setState(() => _selectedSort = e.key);
+                  _fetchVideos();
+                }),
+            ]),
         ],
       ),
     );
@@ -1576,13 +1577,14 @@ class _ClassifyWithFilterModuleState extends State<ClassifyWithFilterModule>
                   _fetchVideos();
                 }),
             ]),
-          row([
-            for (final e in sorts.entries)
-              tag(e.value, _selectedSort == e.key, () {
-                setState(() => _selectedSort = e.key);
-                _fetchVideos();
-              }),
-          ]),
+          if (showClass || showArea || showYear || showLang)
+            row([
+              for (final e in sorts.entries)
+                tag(e.value, _selectedSort == e.key, () {
+                  setState(() => _selectedSort = e.key);
+                  _fetchVideos();
+                }),
+            ]),
         ],
       ),
     );
