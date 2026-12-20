@@ -1309,6 +1309,113 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   String? _resolvedPlayUrl;
   Device? _castDevice;
 
+  // Danmaku settings (aligned with video player)
+  double _danmakuOpacity = 1.0;
+  double _danmakuArea = 1.0; // 0,0.25,0.5,0.75,1.0
+  double _danmakuFontSize = 18.0;
+  double _danmakuStrokeWidth = 1.0;
+  double _danmakuDuration = 10.0;
+
+  void _showDanmakuSettings() {
+    final areaValues = [0.0, 0.25, 0.5, 0.75, 1.0];
+    final areaLabels = ['0%', '1/4', '1/2', '3/4', '全屏'];
+    final sizeValues = [16.0, 17.0, 18.0, 19.0, 20.0, 21.0];
+    final sizeLabels = ['16', '17', '18', '19', '20', '21'];
+    final strokeValues = [0.8, 1.0, 1.5];
+    final strokeLabels = ['纤细', '适中', '粗体'];
+    final speedValues = [18.0, 14.0, 10.0, 7.0, 5.0];
+    final speedLabels = ['缓慢', '较慢', '适中', '较快', '极快'];
+    int nearestIndex(List<double> values, double v) {
+      int idx = 0;
+      double minDiff = double.infinity;
+      for (int i = 0; i < values.length; i++) {
+        final d = (values[i] - v).abs();
+        if (d < minDiff) { minDiff = d; idx = i; }
+      }
+      return idx;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        double opacity = _danmakuOpacity;
+        double areaValue = _danmakuArea;
+        double sizeValue = _danmakuFontSize;
+        double strokeValue = _danmakuStrokeWidth;
+        double speedValue = _danmakuDuration;
+        return StatefulBuilder(builder: (ctx, setSheet) {
+          Widget sliderRow(String label, double value, double min, double max, ValueChanged<double> onChanged, {String? suffix}) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                SizedBox(width: 80, child: Text(label, style: const TextStyle(color: Colors.white))),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(ctx).copyWith(
+                      activeTrackColor: const Color(0xFFFF6B2C),
+                      inactiveTrackColor: Colors.white24,
+                      thumbColor: const Color(0xFFFF6B2C),
+                      overlayColor: const Color(0x33FF6B2C),
+                    ),
+                    child: Slider(value: value, min: min, max: max, onChanged: onChanged),
+                  ),
+                ),
+                if (suffix != null) Text(suffix, style: const TextStyle(color: Colors.white)),
+              ]),
+            );
+          }
+          Widget stepRow(String label, List<double> values, List<String> labels, double current, ValueChanged<double> onPick) {
+            final idx = nearestIndex(values, current);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                SizedBox(width: 80, child: Text(label, style: const TextStyle(color: Colors.white))),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(ctx).copyWith(
+                      activeTrackColor: const Color(0xFFFF6B2C),
+                      inactiveTrackColor: Colors.white24,
+                      thumbColor: const Color(0xFFFF6B2C),
+                      overlayColor: const Color(0x33FF6B2C),
+                    ),
+                    child: Slider(
+                      value: idx.toDouble(),
+                      min: 0,
+                      max: (values.length - 1).toDouble(),
+                      divisions: values.length - 1,
+                      onChanged: (v) => onPick(values[v.round()]),
+                    ),
+                  ),
+                ),
+                Text(labels[idx], style: const TextStyle(color: Colors.white)),
+              ]),
+            );
+          }
+          return Container(
+            decoration: const BoxDecoration(color: Color(0xF21C1C1E), borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+            padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + MediaQuery.of(ctx).padding.bottom),
+            child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Center(child: Container(width: 36, height: 4, margin: const EdgeInsets.only(bottom: 12), decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
+              const Text('弹幕设置', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              stepRow('显示区域', areaValues, areaLabels, areaValue, (v) { setSheet(() => areaValue = v); setState(() => _danmakuArea = v); }),
+              sliderRow('不透明度', opacity, 0.2, 1.0, (v) { setSheet(() => opacity = v); setState(() => _danmakuOpacity = v); }, suffix: '${(opacity * 100).toInt()}%'),
+              stepRow('弹幕大小', sizeValues, sizeLabels, sizeValue, (v) { setSheet(() => sizeValue = v); setState(() => _danmakuFontSize = v); }),
+              stepRow('弹幕粗细', strokeValues, strokeLabels, strokeValue, (v) { setSheet(() => strokeValue = v); setState(() => _danmakuStrokeWidth = v); }),
+              stepRow('弹幕速度', speedValues, speedLabels, speedValue, (v) { setSheet(() => speedValue = v); setState(() => _danmakuDuration = v); }),
+              const SizedBox(height: 8),
+              Center(child: TextButton(onPressed: () {
+                setSheet(() { opacity = 1.0; areaValue = 1.0; sizeValue = 18.0; strokeValue = 1.0; speedValue = 10.0; });
+                setState(() { _danmakuOpacity = 1.0; _danmakuArea = 1.0; _danmakuFontSize = 18.0; _danmakuStrokeWidth = 1.0; _danmakuDuration = 10.0; });
+              }, child: const Text('恢复默认', style: TextStyle(color: Color(0xFF8C9199), fontSize: 15)))),
+            ])),
+          );
+        });
+      },
+    );
+  }
+
   void _showSpeedMenu() {
     final c = _controller;
     if (c == null || !c.value.isInitialized) return;
@@ -1495,7 +1602,10 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                             icon: Icons.settings_outlined,
                             title: '弹幕设置',
                             trailing: arrow(),
-                            onTap: () => Navigator.pop(ctx),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _showDanmakuSettings();
+                            },
                           ),
                         ],
                       ),
