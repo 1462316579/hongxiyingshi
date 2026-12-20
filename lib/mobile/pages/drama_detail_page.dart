@@ -947,12 +947,13 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       );
       if (!mounted) return;
       int tabIndex = 0;
+      final likedIds = <int>{};
+      final likeCounts = <int, int>{for (final c in comments.items) c.id: c.likes};
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder: (sheetContext) => StatefulBuilder(builder: (sheetContext, setSheet) {
-          final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
           return Container(
             height: MediaQuery.of(sheetContext).size.height * 0.68,
             decoration: const BoxDecoration(
@@ -1016,7 +1017,9 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                                 final comment = comments.items[index];
                                 final avatar = widget.api.imageUrl(comment.avatar);
                                 final timeText = _formatCommentTime(comment.time);
-                                final likeText = comment.likes > 0 ? '${comment.likes}' : '点赞';
+                                final liked = likedIds.contains(comment.id);
+                                final count = likeCounts[comment.id] ?? comment.likes;
+                                final likeText = count > 0 ? '$count' : '点赞';
                                 return Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 12),
                                   child: Row(
@@ -1046,9 +1049,35 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                                                 if (timeText.isNotEmpty) const SizedBox(width: 10),
                                                 const Text('回复', style: TextStyle(fontSize: 13, color: Color(0xFF999999))),
                                                 const Spacer(),
-                                                const Icon(Icons.favorite_border_rounded, size: 18, color: Color(0xFF999999)),
-                                                const SizedBox(width: 4),
-                                                Text(likeText, style: const TextStyle(fontSize: 13, color: Color(0xFF999999))),
+                                                GestureDetector(
+                                                  behavior: HitTestBehavior.opaque,
+                                                  onTap: () async {
+                                                    if (likedIds.contains(comment.id)) return;
+                                                    setSheet(() {
+                                                      likedIds.add(comment.id);
+                                                      likeCounts[comment.id] = (likeCounts[comment.id] ?? comment.likes) + 1;
+                                                    });
+                                                    try {
+                                                      await widget.api.likeComment(comment.id);
+                                                    } catch (_) {
+                                                      if (sheetContext.mounted) {
+                                                        setSheet(() {
+                                                          likedIds.remove(comment.id);
+                                                          likeCounts[comment.id] = ((likeCounts[comment.id] ?? (comment.likes + 1)) - 1).clamp(0, 1 << 30);
+                                                        });
+                                                      }
+                                                    }
+                                                  },
+                                                  child: Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                                          size: 18, color: liked ? const Color(0xFFFF4D6A) : const Color(0xFF999999)),
+                                                      const SizedBox(width: 4),
+                                                      Text(likeText, style: TextStyle(fontSize: 13, color: liked ? const Color(0xFFFF4D6A) : const Color(0xFF999999))),
+                                                    ],
+                                                  ),
+                                                ),
                                               ],
                                             ),
                                           ],
