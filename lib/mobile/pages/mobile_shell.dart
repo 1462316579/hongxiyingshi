@@ -463,9 +463,7 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
 
   Future<void> _goFavorites() async {
     if (UserStore().user == null) {
-      final loggedIn = await context.pushSafe<bool>(
-        MaterialPageRoute(builder: (_) => const LoginPage()),
-      );
+      final loggedIn = await LoginPage.open<bool>(context);
       if (loggedIn != true || !mounted) return;
     }
     if (!mounted) return;

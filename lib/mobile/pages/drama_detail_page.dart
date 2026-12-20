@@ -855,7 +855,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   Future<void> _toggleFavorite() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     if (_busy) return;
@@ -879,7 +879,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   Future<void> _toggleLike() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     if (_busy) return;
@@ -1059,7 +1059,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   Future<void> _downloadCurrent() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     final sources = widget.detail.playSources;

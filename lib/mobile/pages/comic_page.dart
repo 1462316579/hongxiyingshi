@@ -139,7 +139,7 @@ class _ComicDetailPageState extends State<ComicDetailPage> {
   Future<void> _downloadComic() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     var added = 0;

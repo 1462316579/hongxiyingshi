@@ -144,9 +144,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _navigateToLogin() async {
-    final result = await context.pushSafe(
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-    );
+    final result = await LoginPage.open<bool>(context);
     if (result == true && mounted) {
       _loadUserData();
     }

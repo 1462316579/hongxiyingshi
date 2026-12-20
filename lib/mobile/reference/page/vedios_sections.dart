@@ -3241,7 +3241,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                           onTap: () async {
                             if (UserStore().user == null && !Session.instance.isLoggedIn) {
                               if (!mounted) return;
-                              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+                              LoginPage.open(context);
                               return;
                             }
                             final episodeName =
@@ -3414,7 +3414,7 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
     if (episodeList.isEmpty) return;
     if (UserStore().user == null && !Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     final allowDownload = await AdsManager.instance.maybeShowDownloadRewardAd();

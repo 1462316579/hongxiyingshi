@@ -11,6 +11,25 @@ import 'reset_password_page.dart';
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
+  static bool _opening = false;
+
+  static Future<T?> open<T>(BuildContext context) async {
+    if (_opening) return null;
+    final route = ModalRoute.of(context);
+    if (route is PageRoute && route.settings.name == '/login') return null;
+    _opening = true;
+    try {
+      return await Navigator.of(context).push<T>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/login'),
+          builder: (_) => const LoginPage(),
+        ),
+      );
+    } finally {
+      _opening = false;
+    }
+  }
+
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -81,6 +100,8 @@ class _LoginPageState extends State<LoginPage> {
                 'assets/image/app_icon.png',
                 width: 64,
                 height: 64,
+                cacheWidth: 128,
+                cacheHeight: 128,
                 fit: BoxFit.cover,
               ),
             ),
@@ -106,7 +127,7 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(height: 30),
             LiquidGlass(
               radius: GlassPalette.radiusLg,
-              blur: 22,
+              blur: 10,
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -159,7 +159,7 @@ class _NovelDetailPageState extends State<NovelDetailPage> {
   Future<void> _downloadNovel() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     var added = 0;
@@ -1045,7 +1045,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   Future<void> _toggleFavorite() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     if (_favoriteBusy) return;
@@ -1068,7 +1068,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
   Future<void> _downloadNovel() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     if (_chapters.isEmpty) {

@@ -562,7 +562,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Future<void> _toggleFavorite() async {
     if (UserStore().user == null && !Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     final vodId = int.tryParse(_videoDetail?['vod_id']?.toString() ?? '') ?? 0;
@@ -583,7 +583,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
   Future<void> _toggleLike() async {
     if (UserStore().user == null && !Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     final vodId = int.tryParse(_videoDetail?['vod_id']?.toString() ?? '') ?? 0;
@@ -3400,7 +3400,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final user = UserStore().user;
     if (user == null && !Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     if (_isCreatingWatchRoom) return;
@@ -3481,7 +3481,7 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     final sessionUser = Session.instance.user;
     if (legacyUser == null && sessionUser == null) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
 

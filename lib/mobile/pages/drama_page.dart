@@ -1310,7 +1310,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   Future<void> _toggleFavorite() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     if (_busy) return;
@@ -1334,7 +1334,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   Future<void> _toggleLike() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     if (_busy) return;
@@ -1822,7 +1822,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   Future<void> _downloadCurrent() async {
     if (!Session.instance.isLoggedIn) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      LoginPage.open(context);
       return;
     }
     final detail = widget.detail;
