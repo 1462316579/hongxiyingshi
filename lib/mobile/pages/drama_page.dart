@@ -1914,7 +1914,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       bool reviewsLoaded = false;
       bool loadingReviews = false;
       int reviewTotal = 0;
-      double reviewScore = 8.0;
+      double? reviewScore;
       final reviewController = TextEditingController();
 
       Future<void> loadReviews(StateSetter setSheet) async {
@@ -2067,7 +2067,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                         final v = await showModalBottomSheet<double>(context: sheetContext, backgroundColor: Colors.white, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))), builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [const SizedBox(height: 12), const Text('选择评分', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)), for (final s0 in [10.0, 8.0, 6.0, 4.0, 2.0]) ListTile(title: Text('${s0.toInt()} 分'), onTap: () => Navigator.pop(ctx, s0))])));
                         if (v != null) setSheet(() => reviewScore = v);
                       },
-                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFFFF7E6), borderRadius: BorderRadius.circular(16)), child: Text('${reviewScore.toInt()}分', style: const TextStyle(color: Color(0xFFFFA726), fontSize: 13, fontWeight: FontWeight.w600))),
+                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFFFF7E6), borderRadius: BorderRadius.circular(16)), child: Text(reviewScore == null ? '评分' : '${reviewScore!.toInt()}分', style: const TextStyle(color: Color(0xFFFFA726), fontSize: 13, fontWeight: FontWeight.w600))),
                     )),
                   Expanded(child: Container(height: 40, padding: const EdgeInsets.symmetric(horizontal: 14), decoration: BoxDecoration(color: const Color(0xFFF4F5F7), borderRadius: BorderRadius.circular(20)), alignment: Alignment.centerLeft, child: TextField(controller: tabIndex == 0 ? _commentController : reviewController, style: const TextStyle(color: Color(0xFF111111), fontSize: 15), decoration: InputDecoration(hintText: tabIndex == 0 ? '有趣评论千千万，不如你也来一条？' : '写下你的剧评...', hintStyle: const TextStyle(color: Color(0xFF9A9FA8), fontSize: 15), border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero)))),
                   const SizedBox(width: 10),
@@ -2079,7 +2079,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                     } else {
                       final text = reviewController.text.trim();
                       if (text.isEmpty) return;
-                      try { await widget.api.submitScoreResult(vodId: widget.item.id, score: reviewScore, content: text, mid: AppConfig.dramaMid); reviewController.clear(); reviewsLoaded = false; await loadReviews(setSheet); if (mounted) showGlassMessage(context, '剧评已提交'); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('剧评失败：$e'))); }
+                      if (reviewScore == null) { if (mounted) showGlassMessage(context, '请先选择评分'); return; }
+                      try { await widget.api.submitScoreResult(vodId: widget.item.id, score: reviewScore!, content: text, mid: AppConfig.dramaMid); reviewController.clear(); reviewScore = null; reviewsLoaded = false; await loadReviews(setSheet); if (mounted) showGlassMessage(context, '剧评已提交'); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('剧评失败：$e'))); }
                     }
                   }, child: const Icon(Icons.send_rounded, color: Color(0xFF111111), size: 22)),
                 ]),

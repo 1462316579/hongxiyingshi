@@ -954,7 +954,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       bool reviewsLoaded = false;
       bool loadingReviews = false;
       int reviewTotal = 0;
-      double reviewScore = 8.0;
+      double? reviewScore;
       final reviewController = TextEditingController();
 
       Future<void> loadReviews(StateSetter setSheet) async {
@@ -1143,7 +1143,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                           );
                           if (v != null) setSheet(() => reviewScore = v);
                         },
-                        child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFFFF7E6), borderRadius: BorderRadius.circular(16)), child: Text('${reviewScore.toInt()}分', style: const TextStyle(color: Color(0xFFFFA726), fontSize: 13, fontWeight: FontWeight.w600))),
+                        child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFFFF7E6), borderRadius: BorderRadius.circular(16)), child: Text(reviewScore == null ? '评分' : '${reviewScore!.toInt()}分', style: const TextStyle(color: Color(0xFFFFA726), fontSize: 13, fontWeight: FontWeight.w600))),
                       ),
                     ),
                   Expanded(
