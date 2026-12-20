@@ -1829,9 +1829,8 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
           if (_controller != null && _controller!.value.isInitialized)
             Positioned.fill(
               child: _controller!.buildView(
-                fit: _controller!.value.aspectRatio >= 1
-                    ? BoxFit.contain
-                    : BoxFit.cover,
+                // 竖屏短剧流始终铺满屏幕，避免元数据宽高比异常时被压成横条
+                fit: BoxFit.cover,
                 aspectRatio: _controller!.value.aspectRatio,
                 showBuffering: false,
               ),
