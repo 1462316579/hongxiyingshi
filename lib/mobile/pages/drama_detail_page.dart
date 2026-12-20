@@ -345,6 +345,60 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     Navigator.of(context).pop(_result());
   }
 
+  Future<void> _showTopMenu() async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          decoration: BoxDecoration(
+            color: const Color(0xF21A1A1A),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.swap_horiz_rounded, color: Colors.white),
+                title: const Text('切换播放源', style: TextStyle(color: Colors.white)),
+                onTap: () => Navigator.of(ctx).pop('source'),
+              ),
+              const Divider(height: 1, color: Colors.white12),
+              ListTile(
+                leading: const Icon(Icons.list_rounded, color: Colors.white),
+                title: const Text('选集', style: TextStyle(color: Colors.white)),
+                onTap: () => Navigator.of(ctx).pop('episodes'),
+              ),
+              const Divider(height: 1, color: Colors.white12),
+              ListTile(
+                leading: const Icon(Icons.share_rounded, color: Colors.white),
+                title: const Text('分享', style: TextStyle(color: Colors.white)),
+                onTap: () => Navigator.of(ctx).pop('share'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'source':
+        await _switchSource();
+        break;
+      case 'episodes':
+        await _showEpisodePicker();
+        break;
+      case 'share':
+        final detail = _detail;
+        if (detail == null) return;
+        Share.share('${detail.item.name} ${_api.baseUrl}/v1/drama/detail?vod_id=${detail.item.id}');
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -462,6 +516,23 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
           top: MediaQuery.paddingOf(context).top + 8,
           left: 8,
           child: _backButton(),
+        ),
+        Positioned(
+          top: MediaQuery.paddingOf(context).top + 8,
+          right: 8,
+          child: Material(
+            color: Colors.black.withValues(alpha: 0.35),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _showTopMenu,
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(Icons.more_vert, color: Colors.white, size: 22),
+              ),
+            ),
+          ),
         ),
       ],
     );
