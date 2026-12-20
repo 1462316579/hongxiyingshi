@@ -973,12 +973,13 @@ class MobileApi {
   Future<List<Map<String, dynamic>>> fetchDanmaku(
     int vodId, {
     int episodeIndex = 0,
+    int? mid,
   }) async {
     final data = await _client.get(
       '/v1/user/danmaku',
       query: {
         'vod_id': vodId,
-        'mid': AppConfig.videoMid,
+        'mid': mid ?? AppConfig.videoMid,
         'episode_index': episodeIndex,
       },
     );
@@ -998,12 +999,13 @@ class MobileApi {
     required String text,
     String? color,
     int mode = 0,
+    int? mid,
   }) async {
     await _client.post(
       '/v1/user/danmaku',
       data: {
         'vod_id': vodId,
-        'mid': AppConfig.videoMid,
+        'mid': mid ?? AppConfig.videoMid,
         'episode_index': episodeIndex,
         'time': time,
         'text': text,

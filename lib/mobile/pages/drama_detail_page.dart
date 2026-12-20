@@ -1145,7 +1145,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
 
   Future<void> _fetchDanmaku() async {
     try {
-      final raw = await widget.api.fetchDanmaku(widget.detail.item.id, episodeIndex: widget.episodeIndex);
+      final raw = await widget.api.fetchDanmaku(widget.detail.item.id, episodeIndex: widget.episodeIndex, mid: AppConfig.dramaMid);
       final items = <Map<String, dynamic>>[];
       for (final item in raw) {
         final text = (item['content'] ?? item['text'] ?? '').toString();

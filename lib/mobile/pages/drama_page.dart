@@ -1362,7 +1362,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
 
   Future<void> _fetchDanmaku() async {
     try {
-      final raw = await widget.api.fetchDanmaku(widget.item.id, episodeIndex: (_episodeIndexOverride ?? widget.initialEpisodeIndex));
+      final raw = await widget.api.fetchDanmaku(widget.item.id, episodeIndex: (_episodeIndexOverride ?? widget.initialEpisodeIndex), mid: AppConfig.dramaMid);
       final items = <Map<String, dynamic>>[];
       for (final item in raw) {
         final text = (item['content'] ?? item['text'] ?? '').toString();
