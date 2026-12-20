@@ -111,6 +111,14 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
       if (platform != null) {
         final dynamic p = platform;
         await p.setProperty('demuxer-lavf-o', 'allowed_extensions=ALL');
+        // 更激进的缓冲/网络参数，减少“00:00 久等/播1秒卡住”
+        await p.setProperty('cache', 'yes');
+        await p.setProperty('cache-secs', '30');
+        await p.setProperty('demuxer-max-bytes', '67108864');
+        await p.setProperty('demuxer-max-back-bytes', '33554432');
+        await p.setProperty('demuxer-readahead-secs', '20');
+        await p.setProperty('network-timeout', '20');
+        await p.setProperty('stream-reconnect', 'yes');
       }
     } catch (_) {}
 
@@ -133,8 +141,9 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     _subs.add(
       player.stream.duration.listen((v) {
         if (_disposed) return;
-        if (v > Duration.zero)
+        if (v > Duration.zero) {
           value = value.copyWith(duration: v, isInitialized: true);
+        }
       }),
     );
     _subs.add(
@@ -192,16 +201,21 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
     );
 
     try {
-      await player
-          .open(
-            Media(
-              url,
-              httpHeaders: headers ?? const <String, String>{},
-              start: (start != null && start.inMilliseconds > 0) ? start : null,
-            ),
-            play: play,
-          )
-          .timeout(const Duration(seconds: 4));
+      final mergedHeaders = <String, String>{
+        'User-Agent':
+            'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
+        'Accept': '*/*',
+        'Connection': 'keep-alive',
+        ...?headers,
+      };
+      await player.open(
+        Media(
+          url,
+          httpHeaders: mergedHeaders,
+          start: (start != null && start.inMilliseconds > 0) ? start : null,
+        ),
+        play: play,
+      );
       if (_disposed) return;
       _updateAspect();
       final d = player.state.duration;
@@ -211,28 +225,21 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
         value = value.copyWith(isInitialized: true);
       }
       _scheduleDurationRefresh(player);
-    } on TimeoutException {
-      if (_disposed) return;
-      // 超时但播放器可能仍在缓冲，允许上层继续（不强制报错）
-      final d = player.state.duration;
-      if (!value.isInitialized) {
-        value = value.copyWith(
-          isInitialized: true,
-          isBuffering: true,
-          duration: d > Duration.zero ? d : value.duration,
-        );
-      } else if (d > Duration.zero) {
-        value = value.copyWith(duration: d);
-      }
-      _scheduleDurationRefresh(player);
     } catch (e) {
       if (_disposed) return;
-      value = value.copyWith(
-        hasError: true,
-        errorDescription: e.toString(),
-        isBuffering: false,
-      );
-      rethrow;
+      // open 失败时保留错误信息给上层，但不要把已缓冲可播状态误判成致命错误
+      final msg = e.toString();
+      final alreadyPlaying = player.state.playing;
+      if (alreadyPlaying) {
+        value = value.copyWith(isInitialized: true, isBuffering: false);
+      } else {
+        value = value.copyWith(
+          hasError: true,
+          errorDescription: msg,
+          isBuffering: false,
+        );
+        rethrow;
+      }
     }
   }
 
@@ -395,5 +402,6 @@ class VlcVideoController extends ValueNotifier<PlayerValue> {
   @override
   void dispose() {
     unawaited(disposeSafely());
+    super.dispose();
   }
 }
