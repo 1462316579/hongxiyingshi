@@ -189,13 +189,16 @@ class _DramaPageState extends State<DramaPage> {
   void didUpdateWidget(covariant DramaPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.tabActive && !oldWidget.tabActive) {
-      // 每次进入短剧页都重新加载分类和列表
-      setState(() {
-        _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
-        _page = 1;
-        _items = const [];
-      });
-      _load(refresh: true);
+      // 返回短剧页时保留当前列表和播放位置，避免从头开始
+      if (!_initialLoaded || _items.isEmpty) {
+        setState(() {
+          _categoriesFuture = _api.fetchTypes(mid: AppConfig.dramaMid);
+          _page = 1;
+          _items = const [];
+        });
+        _load(refresh: true);
+        _initialLoaded = true;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) => _notifyFeedMode());
     }
   }
