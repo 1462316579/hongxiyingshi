@@ -1033,18 +1033,18 @@ class MobileApi {
 
   // ---------------------------------------------------------------- 评分 / 影评
 
-  Future<Map<String, dynamic>> fetchScoreAverage(int vodId) async {
+  Future<Map<String, dynamic>> fetchScoreAverage(int vodId, {int? mid}) async {
     final data = await _client.get(
       '/v1/score/average',
-      query: {'vod_id': vodId, 'mid': AppConfig.videoMid},
+      query: {'vod_id': vodId, 'mid': mid ?? AppConfig.videoMid},
     );
     return asMap(data);
   }
 
-  Future<Map<String, dynamic>> fetchScoreDetails(int vodId) async {
+  Future<Map<String, dynamic>> fetchScoreDetails(int vodId, {int? mid}) async {
     final data = await _client.get(
       '/v1/score/details',
-      query: {'vod_id': vodId, 'mid': AppConfig.videoMid},
+      query: {'vod_id': vodId, 'mid': mid ?? AppConfig.videoMid},
     );
     return asMap(data);
   }
@@ -1053,12 +1053,13 @@ class MobileApi {
     required int vodId,
     required double score,
     String? content,
+    int? mid,
   }) async {
     await _client.post(
       '/v1/score/add',
       data: {
         'vod_id': vodId,
-        'mid': AppConfig.videoMid,
+        'mid': mid ?? AppConfig.videoMid,
         'score': score,
         if (content != null && content.isNotEmpty) 'content': content,
       },
@@ -1069,12 +1070,13 @@ class MobileApi {
     required int vodId,
     required double score,
     String? content,
+    int? mid,
   }) async {
     final data = await _client.post(
       '/v1/score/add',
       data: {
         'vod_id': vodId,
-        'mid': AppConfig.videoMid,
+        'mid': mid ?? AppConfig.videoMid,
         'score': score,
         if (content != null && content.isNotEmpty) 'content': content,
       },
@@ -1088,12 +1090,13 @@ class MobileApi {
     int vodId, {
     int page = 1,
     int limit = 20,
+    int? mid,
   }) async {
     final data = await _client.get(
       '/v1/score/list',
       query: {
         'vod_id': vodId,
-        'mid': AppConfig.videoMid,
+        'mid': mid ?? AppConfig.videoMid,
         'page': page,
         'limit': limit,
       },
