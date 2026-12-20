@@ -1319,120 +1319,213 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       isScrollControlled: true,
       builder: (ctx) {
         double current = _feedRate;
-        bool miniWindow = false;
+        bool muteOnEnter = false;
+        bool danmakuOn = true;
         return StatefulBuilder(builder: (ctx, setSheet) {
-          Widget buildSettingItem({required IconData icon, required String title, Widget? trailing, VoidCallback? onTap}) {
-            return ListTile(
+          Widget row({
+            required IconData icon,
+            required String title,
+            Widget? trailing,
+            VoidCallback? onTap,
+          }) {
+            return InkWell(
               onTap: onTap,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-              leading: Icon(icon, color: Colors.white, size: 22),
-              title: Text(title, style: const TextStyle(fontSize: 15, color: Colors.white)),
-              trailing: trailing,
+              child: SizedBox(
+                height: 52,
+                child: Row(
+                  children: [
+                    SizedBox(width: 22, child: Icon(icon, color: const Color(0xFF1F2329), size: 20)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(title, style: const TextStyle(fontSize: 16, color: Color(0xFF1F2329), fontWeight: FontWeight.w400)),
+                    ),
+                    if (trailing != null) trailing,
+                  ],
+                ),
+              ),
             );
           }
-          return Container(
-            decoration: const BoxDecoration(
-              color: Color(0xF21C1C1E),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-            ),
-            padding: const EdgeInsets.only(top: 10, bottom: 20),
-            child: SafeArea(
-              top: false,
-              child: Column(
+
+          Widget arrow() => const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFFB8BDC4));
+          Widget rightText(String t, {bool withArrow = false}) => Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(width: 36, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
-                  const SizedBox(height: 14),
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: const Color(0xFF2C2C2E), borderRadius: BorderRadius.circular(14)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Row(children: [Icon(Icons.speed, color: Colors.white, size: 20), SizedBox(width: 8), Text('倍速', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white))]),
-                      const SizedBox(height: 12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: options.map((s) {
-                            final selected = (s - current).abs() < 0.01;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: GestureDetector(
-                                onTap: () async {
-                                  setSheet(() => current = s);
-                                  _feedRate = s;
-                                  await c.setPlaybackSpeed(s);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: selected ? Colors.white : const Color(0xFF3A3A3C),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text('${s}x', style: TextStyle(color: selected ? Colors.black : const Color(0xFFD1D5DB), fontWeight: selected ? FontWeight.w700 : FontWeight.w500, fontSize: 13)),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(color: const Color(0xFF2C2C2E), borderRadius: BorderRadius.circular(14)),
-                    child: Column(children: [
-                      buildSettingItem(
-                        icon: Icons.fullscreen_exit,
-                        title: '清屏播放',
-                        trailing: Text(_clearScreen ? '已开启' : '进入', style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          setState(() => _clearScreen = !_clearScreen);
-                        },
-                      ),
-                      const Divider(height: 1, indent: 54, color: Colors.white10),
-                      buildSettingItem(
-                        icon: Icons.picture_in_picture_alt,
-                        title: '小窗模式',
-                        trailing: Switch(
-                          value: miniWindow,
-                          activeColor: Colors.white,
-                          activeTrackColor: const Color(0xFF4C8DFF),
-                          inactiveTrackColor: const Color(0xFF3A3A3C),
-                          onChanged: (value) async {
-                            setSheet(() => miniWindow = value);
-                            Navigator.pop(ctx);
-                            if (value) {
-                              await _enterPictureInPicture();
-                            }
-                          },
-                        ),
-                      ),
-                      const Divider(height: 1, indent: 54, color: Colors.white10),
-                      buildSettingItem(
-                        icon: Icons.download_outlined,
-                        title: '离线缓存',
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 15, color: Color(0xFF71717A)),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _downloadCurrent();
-                        },
-                      ),
-                      const Divider(height: 1, indent: 54, color: Colors.white10),
-                      buildSettingItem(
-                        icon: Icons.cast,
-                        title: '投屏',
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 15, color: Color(0xFF71717A)),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _openCastDialog();
-                        },
-                      ),
-                    ]),
-                  ),
+                  Text(t, style: const TextStyle(fontSize: 14, color: Color(0xFF8C9199))),
+                  if (withArrow) ...[
+                    const SizedBox(width: 2),
+                    const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFFB8BDC4)),
+                  ],
                 ],
+              );
+
+          Widget switcher(bool value, ValueChanged<bool> onChanged) {
+            return GestureDetector(
+              onTap: () => onChanged(!value),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 44,
+                height: 24,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: value ? const Color(0xFFFF6B2C) : const Color(0xFFD8DCE1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 180),
+                  alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 2, offset: const Offset(0, 1))],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFFF7F8FA),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            padding: EdgeInsets.only(top: 8, left: 12, right: 12, bottom: 16 + MediaQuery.of(ctx).padding.bottom),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(width: 36, height: 4, margin: const EdgeInsets.only(top: 4, bottom: 12), decoration: BoxDecoration(color: const Color(0xFFD9DCE1), borderRadius: BorderRadius.circular(2))),
+                    Container(
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Column(
+                        children: [
+                          row(
+                            icon: Icons.schedule_rounded,
+                            title: '当前倍速',
+                            trailing: rightText('设置默认倍速', withArrow: true),
+                            onTap: () {},
+                          ),
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(color: const Color(0xFFF2F3F5), borderRadius: BorderRadius.circular(8)),
+                            child: Row(
+                              children: options.map((s) {
+                                final selected = (s - current).abs() < 0.01;
+                                final label = s == 1.0 ? '1x' : (s == 2.0 ? '2x' : (s == 3.0 ? '3x' : '${s}x'));
+                                return Expanded(
+                                  child: GestureDetector(
+                                    onTap: () async {
+                                      setSheet(() => current = s);
+                                      _feedRate = s;
+                                      await c.setPlaybackSpeed(s);
+                                    },
+                                    child: Container(
+                                      height: 34,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: selected ? Colors.white : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                        boxShadow: selected
+                                            ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 3, offset: const Offset(0, 1))]
+                                            : null,
+                                      ),
+                                      child: Text(
+                                        label,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: selected ? const Color(0xFF111111) : const Color(0xFF8C9199),
+                                          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                          row(
+                            icon: Icons.fullscreen_exit_rounded,
+                            title: '清屏播放',
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              setState(() => _clearScreen = !_clearScreen);
+                            },
+                          ),
+                          row(
+                            icon: Icons.download_rounded,
+                            title: '下载到本地',
+                            trailing: arrow(),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _downloadCurrent();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      child: Column(
+                        children: [
+                          row(
+                            icon: Icons.cast_rounded,
+                            title: '投屏',
+                            trailing: arrow(),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _openCastDialog();
+                            },
+                          ),
+                          row(
+                            icon: Icons.volume_off_rounded,
+                            title: '静音进短剧',
+                            trailing: switcher(muteOnEnter, (v) => setSheet(() => muteOnEnter = v)),
+                            onTap: () => setSheet(() => muteOnEnter = !muteOnEnter),
+                          ),
+                          row(
+                            icon: Icons.favorite_border_rounded,
+                            title: '不感兴趣',
+                            trailing: arrow(),
+                            onTap: () => Navigator.pop(ctx),
+                          ),
+                          row(
+                            icon: Icons.headphones_rounded,
+                            title: '听视频',
+                            trailing: arrow(),
+                            onTap: () => Navigator.pop(ctx),
+                          ),
+                          row(
+                            icon: Icons.subtitles_outlined,
+                            title: '弹幕',
+                            trailing: switcher(danmakuOn, (v) => setSheet(() => danmakuOn = v)),
+                            onTap: () => setSheet(() => danmakuOn = !danmakuOn),
+                          ),
+                          row(
+                            icon: Icons.settings_outlined,
+                            title: '弹幕设置',
+                            trailing: arrow(),
+                            onTap: () => Navigator.pop(ctx),
+                          ),
+                          row(
+                            icon: Icons.text_fields_rounded,
+                            title: '字体大小',
+                            trailing: rightText('标准', withArrow: true),
+                            onTap: () => Navigator.pop(ctx),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
