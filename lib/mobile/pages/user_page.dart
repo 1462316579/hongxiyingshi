@@ -21,12 +21,14 @@ class _UserPageState extends State<UserPage> {
   bool _emailEnabled = false;
   bool _portraitEnabled = false;
   bool _avatarUploading = false;
+  String _bgImage = '';
 
   @override
   void initState() {
     super.initState();
     Session.instance.addListener(_refresh);
     _loadConfig();
+    _loadBgConfig();
   }
 
   @override
@@ -62,6 +64,17 @@ class _UserPageState extends State<UserPage> {
     } catch (_) {
       if (mounted) setState(() => _loadingConfig = false);
     }
+  }
+
+  Future<void> _loadBgConfig() async {
+    try {
+      final data = await _api.fetchAdvertConfig(platform: 'mobile');
+      final cfg = data['config'];
+      final map = cfg is Map ? Map<String, dynamic>.from(cfg) : <String, dynamic>{};
+      final bg = (map['bg_image'] ?? data['bg_image'] ?? '').toString().trim();
+      if (!mounted) return;
+      setState(() => _bgImage = bg);
+    } catch (_) {}
   }
 
   Future<void> _bindField({
@@ -441,166 +454,217 @@ class _UserPageState extends State<UserPage> {
     final nickname = user?.nickname ?? legacy?.nickname ?? '';
     final gender = user?.gender ?? '';
     final birthday = user?.birthday ?? '';
+    final bgUrl = _api.imageUrl(_bgImage);
+    final hasBg = bgUrl.isNotEmpty;
+    final topColor = hasBg ? Colors.white : Theme.of(context).colorScheme.onSurface;
 
     return GlassScaffold(
-      child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.arrow_back_ios,
-                      color: Theme.of(context).colorScheme.onSurface,
-                      size: 22,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const Expanded(
-                    child: Center(
-                      child: Text(
-                        '账户与安全',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 280,
+            width: double.infinity,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (hasBg)
+                  Image.network(
+                    bgUrl,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF2B3245), Color(0xFF4A556F)],
                         ),
                       ),
                     ),
+                  )
+                else
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Theme.of(context).colorScheme.primary.withValues(alpha: 0.18),
+                          Theme.of(context).colorScheme.surface,
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-            Expanded(
-              child: _loadingConfig
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        Center(
-                          child: GestureDetector(
-                            onTap: _portraitEnabled ? _pickAvatar : null,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 72,
-                                  height: 72,
-                                  child: ClipOval(
-                                    child: avatar.isEmpty
-                                        ? const DefaultAvatarImage()
-                                        : Image.network(
-                                            _api.imageUrl(avatar),
-                                            fit: BoxFit.cover,
-                                            errorBuilder:
-                                                (context, error, stackTrace) {
-                                                  return const DefaultAvatarImage();
-                                                },
-                                          ),
-                                  ),
-                                ),
-                                if (_avatarUploading)
-                                  const SizedBox(
-                                    width: 72,
-                                    height: 72,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
-                              ],
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: hasBg ? 0.28 : 0.0),
+                        Colors.black.withValues(alpha: hasBg ? 0.10 : 0.0),
+                        Colors.black.withValues(alpha: hasBg ? 0.45 : 0.05),
+                      ],
+                    ),
+                  ),
+                ),
+                SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              icon: Icon(Icons.arrow_back_ios, color: topColor, size: 22),
+                              onPressed: () => Navigator.of(context).pop(),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        _divider(),
-                        _tile(
-                          '昵称',
-                          nickname.isEmpty ? '未设置' : nickname,
-                          onTap: () => _editNickname(nickname),
-                        ),
-                        _divider(),
-                        _tile(
-                          '性别',
-                          gender.isEmpty ? '保密' : gender,
-                          onTap: () =>
-                              _editGender(gender.isEmpty ? '保密' : gender),
-                        ),
-                        _divider(),
-                        _tile(
-                          '生日',
-                          birthday.isEmpty ? '未设置' : birthday,
-                          onTap: () => _editBirthday(birthday),
-                        ),
-                        if (_phoneEnabled) ...[
-                          _divider(),
-                          _tile(
-                            '手机号',
-                            phone.isEmpty ? '未绑定' : phone,
-                            trailingText: phone.isEmpty ? '绑定' : '已绑定',
-                            trailingColor: phone.isEmpty
-                                ? Colors.blue
-                                : Colors.grey,
-                            onTap: () => _bindField(
-                              title: '手机号',
-                              field: 'phone',
-                              current: phone,
-                            ),
-                          ),
-                        ],
-                        if (_emailEnabled) ...[
-                          _divider(),
-                          _tile(
-                            '邮箱',
-                            email.isEmpty ? '未绑定' : email,
-                            trailingText: email.isEmpty ? '绑定' : '已绑定',
-                            trailingColor: email.isEmpty
-                                ? Colors.blue
-                                : Colors.grey,
-                            onTap: () => _bindField(
-                              title: '邮箱',
-                              field: 'email',
-                              current: email,
-                            ),
-                          ),
-                        ],
-                        if (Session.instance.isLoggedIn) ...[
-                          const SizedBox(height: 24),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: SizedBox(
-                              width: double.infinity,
-                              height: 48,
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.red,
-                                  side: const BorderSide(
-                                    color: Colors.redAccent,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                onPressed: () async {
-                                  await Session.instance.logout();
-                                  if (!context.mounted) return;
-                                  Navigator.of(context)
-                                      .popUntil((route) => route.isFirst);
-                                },
-                                child: const Text(
-                                  '退出登录',
-                                  style: TextStyle(fontSize: 16),
+                            Expanded(
+                              child: Center(
+                                child: Text(
+                                  '账户与安全',
+                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: topColor),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
+                            const SizedBox(width: 48),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: _portraitEnabled ? _pickAvatar : null,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 84,
+                              height: 84,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.92), width: 2),
+                                boxShadow: [
+                                  BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 4)),
+                                ],
+                              ),
+                              child: ClipOval(
+                                child: avatar.isEmpty
+                                    ? const DefaultAvatarImage()
+                                    : Image.network(
+                                        _api.imageUrl(avatar),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) => const DefaultAvatarImage(),
+                                      ),
+                              ),
+                            ),
+                            if (_avatarUploading)
+                              const SizedBox(
+                                width: 84,
+                                height: 84,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        nickname.isNotEmpty ? nickname : (user?.username ?? '未登录'),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: hasBg ? Colors.white : Theme.of(context).colorScheme.onSurface,
+                          shadows: hasBg ? const [Shadow(color: Colors.black38, blurRadius: 6)] : null,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Expanded(
+            child: _loadingConfig
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    children: [
+                      _divider(),
+                      _tile(
+                        '昵称',
+                        nickname.isEmpty ? '未设置' : nickname,
+                        onTap: () => _editNickname(nickname),
+                      ),
+                      _divider(),
+                      _tile(
+                        '性别',
+                        gender.isEmpty ? '保密' : gender,
+                        onTap: () => _editGender(gender.isEmpty ? '保密' : gender),
+                      ),
+                      _divider(),
+                      _tile(
+                        '生日',
+                        birthday.isEmpty ? '未设置' : birthday,
+                        onTap: () => _editBirthday(birthday),
+                      ),
+                      if (_phoneEnabled) ...[
+                        _divider(),
+                        _tile(
+                          '手机号',
+                          phone.isEmpty ? '未绑定' : phone,
+                          trailingText: phone.isEmpty ? '绑定' : '已绑定',
+                          trailingColor: phone.isEmpty ? Colors.blue : Colors.grey,
+                          onTap: () => _bindField(
+                            title: '手机号',
+                            field: 'phone',
+                            current: phone,
+                          ),
+                        ),
+                      ],
+                      if (_emailEnabled) ...[
+                        _divider(),
+                        _tile(
+                          '邮箱',
+                          email.isEmpty ? '未绑定' : email,
+                          trailingText: email.isEmpty ? '绑定' : '已绑定',
+                          trailingColor: email.isEmpty ? Colors.blue : Colors.grey,
+                          onTap: () => _bindField(
+                            title: '邮箱',
+                            field: 'email',
+                            current: email,
+                          ),
+                        ),
+                      ],
+                      if (Session.instance.isLoggedIn) ...[
+                        const SizedBox(height: 24),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.red,
+                                side: const BorderSide(color: Colors.redAccent),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () async {
+                                await Session.instance.logout();
+                                if (!context.mounted) return;
+                                Navigator.of(context).popUntil((route) => route.isFirst);
+                              },
+                              child: const Text('退出登录', style: TextStyle(fontSize: 16)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
+        ],
       ),
     );
   }
