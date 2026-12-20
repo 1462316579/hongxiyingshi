@@ -877,6 +877,22 @@ class MobileApi {
     return Paged<Map<String, dynamic>>.fromJson(data, (j) => j);
   }
 
+  Future<Map<String, int>> fetchUnreadMessageCounts() async {
+    final data = await _client.get('/v1/user/messages/unread-count');
+    final map = asMap(data);
+    int pick(String k) => asInt(map[k]);
+    return {
+      'total': pick('total') > 0 ? pick('total') : pick('count'),
+      'reply': pick('reply'),
+      'like': pick('like'),
+      'system': pick('system'),
+    };
+  }
+
+  Future<void> markAllMessagesRead() async {
+    await _client.post('/v1/user/messages/read-all', data: const {});
+  }
+
   Future<Paged<Map<String, dynamic>>> fetchUserFeedback({
     int page = 1,
     int limit = 20,

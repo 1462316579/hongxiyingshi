@@ -43,6 +43,7 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isLoading = false;
   late final AdsManager _ads = AdsManager.instance;
   int _historyRequestGeneration = 0;
+  int _unreadMsgCount = 0;
 
   @override
   void initState() {
@@ -74,16 +75,29 @@ class _ProfilePageState extends State<ProfilePage> {
     super.dispose();
   }
 
+  Future<void> _loadUnreadCount() async {
+    if (!Session.instance.isLoggedIn) {
+      if (mounted) setState(() => _unreadMsgCount = 0);
+      return;
+    }
+    try {
+      final counts = await MobileApi.instance.fetchUnreadMessageCounts();
+      if (!mounted) return;
+      setState(() => _unreadMsgCount = counts['total'] ?? 0);
+    } catch (_) {}
+  }
+
   Future<void> _loadUserData() async {
     final generation = ++_historyRequestGeneration;
     // 未登录时直接展示登录入口，不阻塞页面
     if (!Session.instance.isLoggedIn) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() { _isLoading = false; _unreadMsgCount = 0; });
       try {
         await UserStore().loadWatchHistory();
       } catch (_) {}
       return;
     }
+    _loadUnreadCount();
     try {
       await UserStore().loadWatchHistory();
       await Session.instance.refreshProfile();
@@ -199,7 +213,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _goMessageCenter() {
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const MessagesPage()));
+        .push(MaterialPageRoute(builder: (_) => const MessagesPage()))
+        .then((_) => _loadUnreadCount());
   }
 
   void _showComingSoon(String label) {
@@ -276,9 +291,29 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             const Expanded(child: SizedBox()),
             IconButton(
-              icon: Icon(AppIcons.notifications, color: iconColor),
               tooltip: '消息中心',
               onPressed: _goMessageCenter,
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(AppIcons.notifications, color: iconColor),
+                  if (_unreadMsgCount > 0)
+                    Positioned(
+                      right: -6,
+                      top: -4,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(color: const Color(0xFFFF3B30), borderRadius: BorderRadius.circular(8)),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _unreadMsgCount > 99 ? '99+' : '$_unreadMsgCount',
+                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, height: 1),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             IconButton(
               icon: CustomIcons.icon(

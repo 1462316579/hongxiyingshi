@@ -25,11 +25,56 @@ String _formatTimestamp(dynamic value) {
       '${date.day.toString().padLeft(2, '0')}';
 }
 
+String _formatCount(int n) {
+  if (n <= 0) return '';
+  if (n > 99) return '99+';
+  return '$n';
+}
+
 /// 消息中心：公告、回复、收到的赞、系统通知和反馈记录。
-class MessagesPage extends StatelessWidget {
+class MessagesPage extends StatefulWidget {
   const MessagesPage({super.key, this.initialTab = 0});
 
   final int initialTab;
+
+  @override
+  State<MessagesPage> createState() => _MessagesPageState();
+}
+
+class _MessagesPageState extends State<MessagesPage> {
+  final _api = MobileApi.instance;
+  Map<String, int> _unread = const {'total': 0, 'reply': 0, 'like': 0, 'system': 0};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUnread();
+  }
+
+  Future<void> _loadUnread() async {
+    try {
+      final counts = await _api.fetchUnreadMessageCounts();
+      if (!mounted) return;
+      setState(() => _unread = counts);
+    } catch (_) {}
+  }
+
+  Future<void> _markAllRead() async {
+    try {
+      await _api.markAllMessagesRead();
+      if (!mounted) return;
+      setState(() => _unread = const {'total': 0, 'reply': 0, 'like': 0, 'system': 0});
+      showGlassMessage(context, '已全部标记为已读');
+    } catch (e) {
+      if (!mounted) return;
+      showGlassMessage(context, '操作失败：$e');
+    }
+  }
+
+  Future<void> _openPage(Widget page) async {
+    await openGlassPage(context, page);
+    _loadUnread();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +84,7 @@ class MessagesPage extends StatelessWidget {
         subtitle: '查看平台公告',
         icon: Icons.campaign_rounded,
         page: const NoticeListPage(),
+        badge: 0,
       ),
       _MessageMenuItem(
         title: '回复我的',
@@ -49,6 +95,7 @@ class MessagesPage extends StatelessWidget {
           title: '回复我的',
           emptyLabel: '暂无回复我的消息',
         ),
+        badge: _unread['reply'] ?? 0,
       ),
       _MessageMenuItem(
         title: '收到的赞',
@@ -59,6 +106,7 @@ class MessagesPage extends StatelessWidget {
           title: '收到的赞',
           emptyLabel: '暂无收到的赞',
         ),
+        badge: _unread['like'] ?? 0,
       ),
       _MessageMenuItem(
         title: '系统通知',
@@ -69,12 +117,14 @@ class MessagesPage extends StatelessWidget {
           title: '系统通知',
           emptyLabel: '暂无系统通知',
         ),
+        badge: _unread['system'] ?? 0,
       ),
       _MessageMenuItem(
         title: '反馈记录',
         subtitle: '查看我的反馈与回复',
         icon: Icons.feedback_outlined,
         page: const FeedbackListPage(),
+        badge: 0,
       ),
     ];
 
@@ -93,13 +143,19 @@ class MessagesPage extends StatelessWidget {
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(width: 12),
-                Text(
-                  '消息中心',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: Theme.of(context).colorScheme.onSurface,
+                Expanded(
+                  child: Text(
+                    '消息中心',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
+                ),
+                TextButton(
+                  onPressed: _markAllRead,
+                  child: const Text('一键已读', style: TextStyle(color: GlassPalette.accent, fontSize: 14, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -111,13 +167,14 @@ class MessagesPage extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final item = items[index];
+                final badgeText = _formatCount(item.badge);
                 return LiquidGlass(
                   radius: GlassPalette.radiusMd,
                   blur: 12,
                   padding: EdgeInsets.zero,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(GlassPalette.radiusMd),
-                    onTap: () => openGlassPage(context, item.page),
+                    onTap: () => _openPage(item.page),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -125,20 +182,43 @@ class MessagesPage extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              color: GlassPalette.accent.withValues(
-                                alpha: 0.14,
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  color: GlassPalette.accent.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                ),
+                                child: Icon(
+                                  item.icon,
+                                  color: GlassPalette.accent,
+                                  size: 20,
+                                ),
                               ),
-                            ),
-                            child: Icon(
-                              item.icon,
-                              color: GlassPalette.accent,
-                              size: 20,
-                            ),
+                              if (badgeText.isNotEmpty)
+                                Positioned(
+                                  right: -6,
+                                  top: -6,
+                                  child: Container(
+                                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFF3B30),
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      badgeText,
+                                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, height: 1),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -169,6 +249,14 @@ class MessagesPage extends StatelessWidget {
                               ],
                             ),
                           ),
+                          if (badgeText.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Text(
+                                badgeText,
+                                style: const TextStyle(color: Color(0xFFFF3B30), fontSize: 12, fontWeight: FontWeight.w600),
+                              ),
+                            ),
                           Icon(
                             Icons.chevron_right_rounded,
                             color: Theme.of(context).colorScheme.onSurface
@@ -194,12 +282,14 @@ class _MessageMenuItem {
     required this.subtitle,
     required this.icon,
     required this.page,
+    this.badge = 0,
   });
 
   final String title;
   final String subtitle;
   final IconData icon;
   final Widget page;
+  final int badge;
 }
 
 class NoticeListPage extends StatefulWidget {
