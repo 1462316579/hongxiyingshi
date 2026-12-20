@@ -1541,8 +1541,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 );
                                               });
                                             },
-                                            activeColor: _primaryColor,
+                                            activeColor: const Color(0xFFFF6B2C),
                                             inactiveColor: Colors.white24,
+                                            thumbColor: const Color(0xFFFF6B2C),
                                           ),
                                         ),
                                         Text(
@@ -1606,8 +1607,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 );
                                               });
                                             },
-                                            activeColor: _primaryColor,
+                                            activeColor: const Color(0xFFFF6B2C),
                                             inactiveColor: Colors.white24,
+                                            thumbColor: const Color(0xFFFF6B2C),
                                           ),
                                         ),
                                         Text(
@@ -1660,8 +1662,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 );
                                               });
                                             },
-                                            activeColor: _primaryColor,
+                                            activeColor: const Color(0xFFFF6B2C),
                                             inactiveColor: Colors.white24,
+                                            thumbColor: const Color(0xFFFF6B2C),
                                           ),
                                         ),
                                         Text(
@@ -1713,8 +1716,9 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                                                 );
                                               });
                                             },
-                                            activeColor: _primaryColor,
+                                            activeColor: const Color(0xFFFF6B2C),
                                             inactiveColor: Colors.white24,
+                                            thumbColor: const Color(0xFFFF6B2C),
                                           ),
                                         ),
                                         Text(
@@ -1761,17 +1765,23 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
             child: Text(label, style: TextStyle(color: Colors.white)),
           ),
           Expanded(
-            child: Slider(
-              value: value,
-              min: min,
-              max: max,
-              onChanged: onChanged,
-              activeColor: _primaryColor,
-              inactiveColor: Colors.white24,
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: const Color(0xFFFF6B2C),
+                inactiveTrackColor: Colors.white24,
+                thumbColor: const Color(0xFFFF6B2C),
+                overlayColor: const Color(0x33FF6B2C),
+              ),
+              child: Slider(
+                value: value,
+                min: min,
+                max: max,
+                onChanged: onChanged,
+              ),
             ),
           ),
           if (suffix != null)
-            Text(suffix, style: TextStyle(color: Colors.white)),
+            Text(suffix, style: const TextStyle(color: Colors.white)),
         ],
       ),
     );
