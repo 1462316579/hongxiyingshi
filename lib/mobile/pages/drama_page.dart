@@ -1319,6 +1319,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       isScrollControlled: true,
       builder: (ctx) {
         double current = _feedRate;
+        bool danmakuOn = true;
         return StatefulBuilder(builder: (ctx, setSheet) {
           Widget row({
             required IconData icon,
@@ -1356,6 +1357,35 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                 ],
               );
 
+
+          Widget switcher(bool value, ValueChanged<bool> onChanged) {
+            return GestureDetector(
+              onTap: () => onChanged(!value),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 44,
+                height: 24,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: value ? const Color(0xFFFF6B2C) : const Color(0xFFD8DCE1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 180),
+                  alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 2, offset: const Offset(0, 1))],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
 
           return Container(
             decoration: const BoxDecoration(
@@ -1454,6 +1484,18 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                               Navigator.pop(ctx);
                               _openCastDialog();
                             },
+                          ),
+                          row(
+                            icon: Icons.subtitles_outlined,
+                            title: '弹幕',
+                            trailing: switcher(danmakuOn, (v) => setSheet(() => danmakuOn = v)),
+                            onTap: () => setSheet(() => danmakuOn = !danmakuOn),
+                          ),
+                          row(
+                            icon: Icons.settings_outlined,
+                            title: '弹幕设置',
+                            trailing: arrow(),
+                            onTap: () => Navigator.pop(ctx),
                           ),
                         ],
                       ),
