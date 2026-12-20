@@ -301,8 +301,9 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
             _showContinueWatch &&
             UserStore().watchHistory.isNotEmpty)
           Positioned(
-            left: 0,
-            bottom: isDesktopPlatform ? 24 : 72,
+            left: 12,
+            right: 12,
+            bottom: isDesktopPlatform ? 24 : 80,
             child: AnimatedSlide(
               offset: _continueWatchSlideOut
                   ? const Offset(-1.1, 0)
@@ -478,69 +479,135 @@ class _MobileShellState extends State<MobileShell> with WidgetsBindingObserver {
 
   Widget _buildContinueWatchBar(BuildContext context) {
     final history = UserStore().watchHistory.first;
+    final title = history.videoTitle.isNotEmpty ? history.videoTitle : '未知内容';
+    final ep = history.episodeIndex >= 0 ? '第${history.episodeIndex + 1}集' : '';
+    final cover = MobileApi.instance.imageUrl(history.videoCover);
+    final hasDuration = history.durationSeconds > 0;
+    final progress = hasDuration
+        ? (history.positionSeconds / history.durationSeconds).clamp(0.0, 1.0)
+        : null;
+
+    void dismiss() {
+      setState(() => _continueWatchSlideOut = true);
+      Future.delayed(const Duration(milliseconds: 400), () {
+        if (mounted) setState(() => _showContinueWatch = false);
+      });
+    }
+
     return Material(
       color: Colors.transparent,
-      child: GlassContainer(
-        borderRadius: 22,
-        blur: true,
-        blurSigma: 14,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                setState(() {
-                  _continueWatchSlideOut = true;
-                });
-                Future.delayed(Duration(milliseconds: 400), () {
-                  if (mounted) setState(() => _showContinueWatch = false);
-                });
-              },
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: 0.10),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.close,
-                  color: Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: 0.6),
-                  size: 18,
-                ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openWatchHistoryDetail(context, history),
+        child: Container(
+          height: 62,
+          decoration: BoxDecoration(
+            color: const Color(0xE61C202A),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
               ),
-            ),
-            SizedBox(width: 10),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => openWatchHistoryDetail(context, history),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width - 60,
-                ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 56,
+                height: 62,
+                child: cover.isNotEmpty
+                    ? Image.network(
+                        cover,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: const Color(0xFF2A2F3A),
+                          child: const Icon(Icons.movie_rounded, color: Colors.white54, size: 22),
+                        ),
+                      )
+                    : Container(
+                        color: const Color(0xFF2A2F3A),
+                        child: const Icon(Icons.movie_rounded, color: Colors.white54, size: 22),
+                      ),
+              ),
+              Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 4,
-                  ),
-                  child: Text(
-                    '继续看《${history.videoTitle.isNotEmpty ? history.videoTitle : '未知'}》',
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            '上次看到',
+                            style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.62), height: 1.2),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              ep.isNotEmpty ? '$title $ep' : title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w600, height: 1.2),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      if (progress != null)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 3,
+                            backgroundColor: Colors.white.withValues(alpha: 0.14),
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4EA3FF)),
+                          ),
+                        )
+                      else
+                        Text(
+                          '点击继续播放',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.45), height: 1.2),
+                        ),
+                    ],
                   ),
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.4),
+                      ),
+                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                    ),
+                    const SizedBox(width: 4),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: dismiss,
+                      child: SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Icon(Icons.close_rounded, color: Colors.white.withValues(alpha: 0.55), size: 18),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
