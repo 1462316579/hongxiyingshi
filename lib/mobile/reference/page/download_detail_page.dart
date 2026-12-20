@@ -10,28 +10,138 @@ import '../services/download_manager.dart';
 import 'download_page.dart';
 
 
-Future<void> _confirmRemoveTask(BuildContext context, DownloadTask task) async {
-  final action = await showDialog<String>(
+Future<String?> showDeleteDownloadSheet(BuildContext context, {int count = 1}) async {
+  return showModalBottomSheet<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('删除下载'),
-      content: const Text('请选择删除方式'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop('list'),
-          child: const Text('仅删除列表'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop('all'),
-          child: const Text('同时删除列表和本地'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('取消'),
-        ),
-      ],
-    ),
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (ctx) {
+      String? mode; // 'list' | 'all'
+      return StatefulBuilder(builder: (ctx, setSheet) {
+        Widget option({
+          required String value,
+          required String title,
+          String? warn,
+        }) {
+          final selected = mode == value;
+          return InkWell(
+            onTap: () => setSheet(() => mode = value),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: selected ? const Color(0xFF1A1A1A) : Colors.white,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: selected ? const Color(0xFF1A1A1A) : const Color(0xFFC9C9C9),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: selected
+                        ? const Icon(Icons.check, size: 14, color: Colors.white)
+                        : null,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(fontSize: 15, color: Color(0xFF333333), height: 1.3),
+                    ),
+                  ),
+                  if (warn != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF1F0),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(warn, style: const TextStyle(fontSize: 12, color: Color(0xFFE5483C))),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+
+        final canConfirm = mode != null;
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.fromLTRB(20, 24, 20, 20 + MediaQuery.of(ctx).padding.bottom),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('删除下载记录', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF1A1A1A))),
+                const SizedBox(height: 12),
+                Text(
+                  count > 1 ? '确认要删除选中的 $count 条下载记录吗？' : '确认要删除选中的下载记录吗？',
+                  style: const TextStyle(fontSize: 15, color: Color(0xFF333333)),
+                ),
+                const SizedBox(height: 20),
+                option(value: 'list', title: '仅删除下载记录（保留本地文件）'),
+                const SizedBox(height: 2),
+                option(value: 'all', title: '同时删除本地文件', warn: '不可恢复'),
+                const SizedBox(height: 26),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xFFF5F5F5),
+                            foregroundColor: const Color(0xFF1A1A1A),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
+                          child: const Text('取消'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: TextButton(
+                          onPressed: canConfirm ? () => Navigator.of(ctx).pop(mode) : null,
+                          style: TextButton.styleFrom(
+                            backgroundColor: canConfirm ? const Color(0xFFFFECE8) : const Color(0xFFF5F5F5),
+                            foregroundColor: canConfirm ? const Color(0xFFE5483C) : const Color(0xFFBFBFBF),
+                            disabledBackgroundColor: const Color(0xFFF5F5F5),
+                            disabledForegroundColor: const Color(0xFFBFBFBF),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
+                          child: const Text('确定'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      });
+    },
   );
+}
+
+Future<void> _confirmRemoveTask(BuildContext context, DownloadTask task) async {
+  final action = await showDeleteDownloadSheet(context);
   if (action == 'list') {
     DownloadManager().removeTask(task, deleteFile: false);
   } else if (action == 'all') {
