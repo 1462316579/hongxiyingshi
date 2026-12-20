@@ -11,6 +11,7 @@ import 'package:castscreen/castscreen.dart';
 import '../reference/page/models/vlc_video_controller.dart';
 
 import '../core/api/mobile_api.dart';
+import '../core/filter_options.dart';
 import '../core/media_control_service.dart';
 import '../core/session.dart';
 import '../reference/services/download_manager.dart';
@@ -23,7 +24,6 @@ import '../reference/models/ads_model.dart';
 import '../core/app_config.dart';
 import '../reference/ads/ads_config.dart';
 import '../theme/glass_theme.dart';
-import '../widgets/filter_edge_fade.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
@@ -131,7 +131,6 @@ class _DramaListCache {
 class _DramaPageState extends State<DramaPage> {
   final _api = MobileApi.instance;
   final PageController _feedController = PageController();
-  final ScrollController _extendScrollController = ScrollController();
   final ScrollController _categoryScrollController = ScrollController();
   late Future<List<dynamic>> _categoriesFuture;
   List<Map<String, dynamic>> _items = const [];
@@ -193,6 +192,9 @@ class _DramaPageState extends State<DramaPage> {
   Map<String, List<String>> _extendOptions = {};
   String _selectedClass = '全部';
   String _selectedSort = 'new';
+  String _selectedArea = '全部';
+  String _selectedLang = '全部';
+  String _selectedYear = '全部';
 
   bool _initialLoaded = false;
 
@@ -233,12 +235,16 @@ class _DramaPageState extends State<DramaPage> {
   @override
   void dispose() {
     _feedController.dispose();
-    _extendScrollController.dispose();
     _categoryScrollController.dispose();
     super.dispose();
   }
 
-  bool get _hasExtendFilter => _selectedClass != '全部' || _selectedSort != 'new';
+  bool get _hasExtendFilter =>
+      _selectedClass != '全部' ||
+      _selectedSort != 'new' ||
+      _selectedArea != '全部' ||
+      _selectedLang != '全部' ||
+      _selectedYear != '全部';
 
   Future<void> _fetchExtends() async {
     if (_selectedCategory <= 0) {
@@ -282,7 +288,10 @@ class _DramaPageState extends State<DramaPage> {
 
   String get _listCacheKey {
     final cls = _selectedClass == '全部' ? '' : _selectedClass;
-    return '${_selectedCategory}|${_keyword.trim()}|$cls|$_selectedSort|$_isFeedMode|$_hasExtendFilter';
+    final area = _selectedArea == '全部' ? '' : _selectedArea;
+    final year = _selectedYear == '全部' ? '' : _selectedYear;
+    final lang = _selectedLang == '全部' ? '' : _selectedLang;
+    return '${_selectedCategory}|${_keyword.trim()}|$cls|$area|$year|$lang|$_selectedSort|$_isFeedMode|$_hasExtendFilter';
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -310,6 +319,9 @@ class _DramaPageState extends State<DramaPage> {
           page: page,
           limit: 20,
           className: _selectedClass == '全部' ? '' : _selectedClass,
+          area: _selectedArea == '全部' ? '' : _selectedArea,
+          year: _selectedYear == '全部' ? '' : _selectedYear,
+          lang: _selectedLang == '全部' ? '' : _selectedLang,
           sort: _selectedSort,
         );
       } else {
@@ -349,6 +361,9 @@ class _DramaPageState extends State<DramaPage> {
   void _resetExtends() {
     _selectedClass = '全部';
     _selectedSort = 'new';
+    _selectedArea = '全部';
+    _selectedLang = '全部';
+    _selectedYear = '全部';
   }
 
   bool get _isFeedMode => _selectedCategory == 0 && _keyword.isEmpty;
@@ -637,64 +652,197 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   Widget _buildExtendSelector() {
-    final hasOptions = _extendOptions.values.any((v) => v.isNotEmpty);
-    if (!hasOptions) return const SizedBox.shrink();
-    Widget chip(String text, bool selected, VoidCallback onTap) {
-      return GlassPill(
-        label: text,
-        selected: selected,
-        compact: true,
-        onTap: onTap,
-      );
-    }
+    if (_selectedCategory <= 0) return const SizedBox.shrink();
 
-    Widget row(
-      String key,
+    final hasOptions = _extendOptions.values.any((v) => v.isNotEmpty);
+    const sorts = kVodSortOptions;
+
+    bool chipActive(String selected, String value) => selected == value && value != '全部';
+
+    Widget filterGroup(
+      StateSetter setSheetState,
+      String title,
+      List<MapEntry<String, String>> options,
       String selected,
-      List<String> options,
-      ValueChanged<String> onChanged,
+      ValueChanged<String> onSelect,
     ) {
-      final all = ['全部', ...options.where((e) => e != '全部')];
-      return FilterEdgeFade(
-        child: SingleChildScrollView(
-          controller: key == 'class' ? _extendScrollController : null,
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 14, bottom: 8),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              for (final opt in all)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: chip(opt, selected == opt && opt != '全部', () {
-                    if (selected != opt) onChanged(opt);
-                  }),
+              for (final option in options)
+                GlassPill(
+                  label: option.value,
+                  selected: chipActive(selected, option.key),
+                  compact: true,
+                  onTap: () => onSelect(option.key),
                 ),
             ],
           ),
+        ],
+      );
+    }
+
+    List<MapEntry<String, String>> allOptions(List<String> options) => [
+      const MapEntry('全部', '全部'),
+      for (final option in options.where((e) => e != '全部'))
+        MapEntry(option, option),
+    ];
+
+    void apply(StateSetter setSheetState, VoidCallback mutate) {
+      setSheetState(mutate);
+      setState(() {});
+      _load(refresh: true);
+    }
+
+    Future<void> openFilterSheet() async {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.66,
+                ),
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          '全部筛选',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () => apply(setSheetState, () {
+                            _selectedArea = '全部';
+                            _selectedClass = '全部';
+                            _selectedLang = '全部';
+                            _selectedYear = '全部';
+                            _selectedSort = 'new';
+                          }),
+                          child: const Text('重置'),
+                        ),
+                      ],
+                    ),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          filterGroup(
+                            setSheetState,
+                            '排序',
+                            [for (final entry in sorts) MapEntry(entry.$1, entry.$2)],
+                            _selectedSort,
+                            (value) => apply(setSheetState, () => _selectedSort = value),
+                          ),
+                          if ((_extendOptions['class'] ?? []).isNotEmpty)
+                            filterGroup(
+                              setSheetState,
+                              '类型',
+                              allOptions(_extendOptions['class']!),
+                              _selectedClass,
+                              (value) => apply(setSheetState, () => _selectedClass = value),
+                            ),
+                          if ((_extendOptions['area'] ?? []).isNotEmpty)
+                            filterGroup(
+                              setSheetState,
+                              '地区',
+                              allOptions(_extendOptions['area']!),
+                              _selectedArea,
+                              (value) => apply(setSheetState, () => _selectedArea = value),
+                            ),
+                          if ((_extendOptions['year'] ?? []).isNotEmpty)
+                            filterGroup(
+                              setSheetState,
+                              '年份',
+                              allOptions(_extendOptions['year']!),
+                              _selectedYear,
+                              (value) => apply(setSheetState, () => _selectedYear = value),
+                            ),
+                          if ((_extendOptions['lang'] ?? []).isNotEmpty)
+                            filterGroup(
+                              setSheetState,
+                              '语言',
+                              allOptions(_extendOptions['lang']!),
+                              _selectedLang,
+                              (value) => apply(setSheetState, () => _selectedLang = value),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       );
     }
 
+    final activeLabels = <String>[
+      if (_selectedClass != '全部') _selectedClass,
+      if (_selectedArea != '全部') _selectedArea,
+      if (_selectedYear != '全部') _selectedYear,
+      if (_selectedLang != '全部') _selectedLang,
+      if (_selectedSort != 'new')
+        sorts.firstWhere((entry) => entry.$1 == _selectedSort, orElse: () => (_selectedSort, _selectedSort)).$2,
+    ];
+
+    // Keep selector hidden only when there are no options at all (same as video behavior context),
+    // but still show sort-capable filter when options exist.
+    if (!hasOptions && activeLabels.isEmpty && _selectedSort == 'new') {
+      // no-op: still render filter row for consistency? video shows when selected type exists.
+    }
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(6, 0, 10, 4),
+      child: Row(
         children: [
-          if ((_extendOptions['class'] ?? []).isNotEmpty)
-            row('class', _selectedClass, _extendOptions['class']!, (v) {
-              setState(() => _selectedClass = v);
-              _load(refresh: true);
-            }),
+          Expanded(
+            child: Text(
+              activeLabels.isEmpty ? '全部' : activeLabels.join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.filter_list_rounded, size: 18),
+            label: Text(activeLabels.isEmpty ? '筛选' : '筛选 ${activeLabels.length}'),
+            onPressed: openFilterSheet,
+          ),
         ],
       ),
     );
   }
 
   Widget _buildTopBar({required bool dark}) {
-    final fg = dark ? Colors.white : Theme.of(context).colorScheme.onSurface;
-    final fill = dark
-        ? Colors.black.withValues(alpha: .35)
-        : const Color(0xFFF2F3F5);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: GestureDetector(
