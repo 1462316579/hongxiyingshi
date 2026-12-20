@@ -374,7 +374,7 @@ class LiveLine {
   final String url;
 }
 
-/// 直播播放器(基于 video_player,横屏沉浸,支持多线路切换)。
+/// 直播播放器（基于 media_kit，横屏沉浸，支持多线路切换）。
 class LivePlayerPage extends StatefulWidget {
   const LivePlayerPage({super.key, required this.title, required this.lines});
 

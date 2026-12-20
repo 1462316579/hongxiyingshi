@@ -29,4 +29,4 @@ flutter run --dart-define=API_BASE_URL=http://域名/api
 
 - 默认目标平台：Android / iOS。
 - API 基于 `maccms-go` 的 `/api/v1/*`
-- 视频播放使用 `video_player`；当播放源需要解析时调用 `/v1/parse`。
+- 视频播放仅使用 `media_kit`；当播放源需要解析时调用 `/v1/parse`。
