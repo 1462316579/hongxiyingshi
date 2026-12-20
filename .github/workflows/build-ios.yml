@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           # iOS uses huijing_ads_plugin; flutter_unionad conflicts with CSJ/BUAdSDK on iOS.
-          rm -rf ios/.symlinks/plugins/flutter_unionad
+          rm -rf ios/.symlinks/plugins/flutter_unionad ios/.symlinks/plugins/adareasdk_ios_plugin
           # Remove plugin registration from flutter generated files for iOS.
           python3 - <<'PY'
           import json, pathlib
@@ -75,17 +75,17 @@ jobs:
               data = json.loads(p.read_text())
               for k, v in data.items():
                   if isinstance(v, list):
-                      data[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') == 'flutter_unionad')]
+                      data[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') in {'flutter_unionad', 'adareasdk_ios_plugin'})]
               # also handle nested "plugins" structure
               plugins = data.get('plugins')
               if isinstance(plugins, dict):
                   for k, v in plugins.items():
                       if isinstance(v, list):
-                          plugins[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') == 'flutter_unionad')]
+                          plugins[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') in {'flutter_unionad', 'adareasdk_ios_plugin'})]
               p.write_text(json.dumps(data))
           pf = pathlib.Path('.flutter-plugins')
           if pf.exists():
-              lines = [l for l in pf.read_text().splitlines() if not l.startswith('flutter_unionad=')]
+              lines = [l for l in pf.read_text().splitlines() if not l.startswith(('flutter_unionad=', 'adareasdk_ios_plugin='))]
               pf.write_text('\n'.join(lines) + ('\n' if lines else ''))
           PY
           # Neutralize flutter_unionad iOS podspec to prevent Ads-CN-Beta pod install.
@@ -151,21 +151,21 @@ jobs:
               data = json.loads(p.read_text())
               for k, v in data.items():
                   if isinstance(v, list):
-                      data[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') == 'flutter_unionad')]
+                      data[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') in {'flutter_unionad', 'adareasdk_ios_plugin'})]
               plugins = data.get('plugins')
               if isinstance(plugins, dict):
                   for k, v in plugins.items():
                       if isinstance(v, list):
-                          plugins[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') == 'flutter_unionad')]
+                          plugins[k] = [x for x in v if not (isinstance(x, dict) and x.get('name') in {'flutter_unionad', 'adareasdk_ios_plugin'})]
               p.write_text(json.dumps(data))
           for path in [pathlib.Path('ios/Runner/GeneratedPluginRegistrant.m'), pathlib.Path('ios/Runner/GeneratedPluginRegistrant.swift')]:
               if path.exists():
                   txt = path.read_text()
                   # remove whole conditional blocks referencing flutter_unionad
-                  txt = re.sub(r'(?ms)^#if __has_include\(<flutter_unionad/.*?^#endif\n?', '', txt)
-                  txt = re.sub(r'(?ms)^#if canImport\(flutter_unionad\).*?^#endif\n?', '', txt)
-                  txt = re.sub(r'^.*flutter_unionad.*\n?', '', txt, flags=re.MULTILINE)
-                  txt = re.sub(r'^.*FlutterUnionadPlugin.*\n?', '', txt, flags=re.MULTILINE)
+                  txt = re.sub(r'(?ms)^#if __has_include\(<(?:flutter_unionad|adareasdk_ios_plugin)/.*?^#endif\n?', '', txt)
+                  txt = re.sub(r'(?ms)^#if canImport\(<(?:flutter_unionad|adareasdk_ios_plugin)\).*?^#endif\n?', '', txt)
+                  txt = re.sub(r'^.*(?:flutter_unionad|adareasdk_ios_plugin|FlutterUnionadPlugin|AdareasdkIosPlugin).*\n?', '', txt, flags=re.MULTILINE)
+                  txt = re.sub(r'^.*(?:FlutterUnionadPlugin|AdareasdkIosPlugin).*\n?', '', txt, flags=re.MULTILINE)
                   # collapse orphaned #else/#endif leftovers
                   txt = re.sub(r'(?m)^#else\s*\n#endif\s*\n?', '', txt)
                   path.write_text(txt)

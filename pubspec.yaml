@@ -84,8 +84,6 @@ dependencies:
   # 雨枫/Adarea 广告 SDK
   yf_plugin:
     path: plugins/yf_plugin
-  adareasdk_ios_plugin:
-    path: plugins/adareasdk_ios_plugin
 
   # Ad-Mill/HJ 聚合广告 SDK
   flutter_ads_plugin:
