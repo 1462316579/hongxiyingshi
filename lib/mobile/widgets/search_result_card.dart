@@ -16,6 +16,8 @@ class SearchResultCard extends StatelessWidget {
     this.actor = '',
     this.actionLabel = '立即播放',
     this.onAction,
+    this.downloadLabel = '下载',
+    this.onDownload,
   });
 
   final String title;
@@ -30,6 +32,8 @@ class SearchResultCard extends StatelessWidget {
   final String actor;
   final String actionLabel;
   final VoidCallback? onAction;
+  final String downloadLabel;
+  final VoidCallback? onDownload;
 
   String _normalizeRemarks(String raw) {
     final t = raw.trim();
@@ -89,158 +93,194 @@ class SearchResultCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1F1F1F) : Colors.white;
-    final titleColor = isDark ? Colors.white : const Color(0xFF111827);
-    final subColor = isDark ? Colors.white70 : const Color(0xFF6B7280);
+    final titleColor = isDark ? Colors.white : const Color(0xFF111111);
+    final subColor = isDark ? Colors.white70 : const Color(0xFF8E939A);
     final tagBg = isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF2F3F5);
-    const accent = Color(0xFF2F7BFF);
+    final tagColor = isDark ? Colors.white70 : const Color(0xFF7A7F87);
+    final downloadBg = isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF4F5F7);
+    final downloadFg = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    const accent = Color(0xFF3276F5);
     final remark = _normalizeRemarks(remarks);
     final metaParts = <String>[
+      if (typeName.trim().isNotEmpty) typeName.trim(),
       if (area.trim().isNotEmpty) area.trim(),
       if (year.trim().isNotEmpty) year.trim(),
-      if (typeName.trim().isNotEmpty) typeName.trim(),
     ];
+    // De-dup while preserving order (some sources repeat type/area).
+    final seen = <String>{};
+    final tags = <String>[];
+    for (final m in metaParts) {
+      if (seen.add(m)) tags.add(m);
+    }
     final directorText = _normalizePeople(director);
     final actorText = _normalizePeople(actor);
+
+    Widget pillButton({
+      required String label,
+      required VoidCallback? onPressed,
+      required Color bg,
+      required Color fg,
+      required Widget icon,
+    }) {
+      return Expanded(
+        child: SizedBox(
+          height: 42,
+          child: TextButton(
+            onPressed: onPressed,
+            style: TextButton.styleFrom(
+              backgroundColor: bg,
+              foregroundColor: fg,
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+              textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                icon,
+                const SizedBox(width: 6),
+                Text(label),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Material(
         color: cardBg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(
-                  width: 108,
-                  child: AspectRatio(
-                    aspectRatio: 3 / 4.1,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (imageUrl.isNotEmpty)
-                            CachedNetworkImage(
-                              imageUrl: imageUrl,
-                              fit: BoxFit.cover,
-                              fadeInDuration: Duration.zero,
-                              fadeOutDuration: Duration.zero,
-                              placeholder: (_, _) => Container(color: tagBg),
-                              errorWidget: (_, _, _) => Container(
-                                color: tagBg,
-                                alignment: Alignment.center,
-                                child: Icon(Icons.image_not_supported_outlined,
-                                    color: subColor, size: 28),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 102,
+                      height: 142,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (imageUrl.isNotEmpty)
+                              CachedNetworkImage(
+                                imageUrl: imageUrl,
+                                fit: BoxFit.cover,
+                                fadeInDuration: Duration.zero,
+                                fadeOutDuration: Duration.zero,
+                                placeholder: (_, __) => Container(color: tagBg),
+                                errorWidget: (_, __, ___) => Container(
+                                  color: tagBg,
+                                  alignment: Alignment.center,
+                                  child: Icon(Icons.image_not_supported_outlined,
+                                      color: subColor, size: 28),
+                                ),
+                              )
+                            else
+                              Container(color: tagBg),
+                            if (remark.isNotEmpty)
+                              Positioned(
+                                right: 5,
+                                bottom: 4,
+                                child: Text(
+                                  remark,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    height: 1,
+                                    shadows: [
+                                      Shadow(color: Color(0xD9000000), blurRadius: 3, offset: Offset(0, 1)),
+                                      Shadow(color: Color(0xE6000000), blurRadius: 1, offset: Offset(0, 0)),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            )
-                          else
-                            Container(color: tagBg),
-                          if (remark.isNotEmpty)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              child: Container(
-                                padding: const EdgeInsets.fromLTRB(6, 18, 6, 6),
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [Colors.transparent, Color(0xB3000000)],
-                                  ),
-                                ),
-                                child: Align(
-                                  alignment: Alignment.bottomLeft,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0x66000000),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      remark,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w500),
-                                    ),
-                                  ),
-                                ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: _highlight(
+                                title,
+                                TextStyle(color: titleColor, fontSize: 16, fontWeight: FontWeight.w500, height: 1.35),
+                                accent,
                               ),
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (tags.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: tags
+                                  .map((t) => Container(
+                                        height: 22,
+                                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(color: tagBg, borderRadius: BorderRadius.circular(4)),
+                                        child: Text(t, style: TextStyle(color: tagColor, fontSize: 12, height: 1.1)),
+                                      ))
+                                  .toList(),
+                            ),
+                          ],
+                          if (directorText.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text('导演：$directorText',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: subColor, fontSize: 13, height: 1.5)),
+                          ],
+                          if (actorText.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text('主演：$actorText',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: subColor, fontSize: 13, height: 1.5)),
+                          ],
                         ],
                       ),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 136),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text.rich(
-                          TextSpan(
-                            children: _highlight(
-                              title,
-                              TextStyle(color: titleColor, fontSize: 16, fontWeight: FontWeight.w600, height: 1.25),
-                              accent,
-                            ),
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (metaParts.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: metaParts
-                                .map((t) => Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(color: tagBg, borderRadius: BorderRadius.circular(6)),
-                                      child: Text(t, style: TextStyle(color: subColor, fontSize: 11, height: 1.2)),
-                                    ))
-                                .toList(),
-                          ),
-                        ],
-                        if (directorText.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text('导演：$directorText', maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: subColor, fontSize: 12, height: 1.3)),
-                        ],
-                        if (actorText.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text('主演：$actorText', maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: subColor, fontSize: 12, height: 1.3)),
-                        ],
-                        const SizedBox(height: 10),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: SizedBox(
-                            height: 34,
-                            child: ElevatedButton(
-                              onPressed: onAction ?? onTap,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: accent,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(horizontal: 18),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                                textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                              ),
-                              child: Text(actionLabel),
-                            ),
-                          ),
-                        ),
-                      ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    pillButton(
+                      label: actionLabel,
+                      onPressed: onAction ?? onTap,
+                      bg: accent,
+                      fg: Colors.white,
+                      icon: const Icon(Icons.play_arrow_rounded, size: 20, color: Colors.white),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    pillButton(
+                      label: downloadLabel,
+                      onPressed: onDownload ?? onTap,
+                      bg: downloadBg,
+                      fg: downloadFg,
+                      icon: Icon(Icons.download_rounded, size: 18, color: downloadFg),
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -138,76 +138,98 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final fg = Theme.of(context).colorScheme.onSurface;
-    final body = Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: Icon(Icons.arrow_back_ios_new_rounded, color: fg),
-              ),
-              Expanded(
-                child: SizedBox(
-                  height: 40,
-                  child: TextField(
-                    controller: _controller,
-                    autofocus: true,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: _submit,
-                    style: TextStyle(color: fg, fontSize: 14),
-                    decoration: InputDecoration(
-                      hintText: '搜索你想看的影片',
-                      hintStyle: TextStyle(
-                        color: fg.withValues(alpha: 0.45),
-                        fontSize: 14,
-                      ),
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        size: 20,
-                        color: fg.withValues(alpha: 0.55),
-                      ),
-                      suffixIcon: ListenableBuilder(
-                        listenable: _controller,
-                        builder: (context, _) => _controller.text.isEmpty
-                            ? const SizedBox.shrink()
-                            : IconButton(
-                                onPressed: () {
-                                  _controller.clear();
-                                  setState(() {
-                                    _query = '';
-                                    _results = const [];
-                                    _total = 0;
-                                    _error = null;
-                                    _page = 0;
-                                    _pages = 0;
-                                  });
-                                },
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: fg.withValues(alpha: 0.7),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pageBg = isDark ? const Color(0xFF121212) : const Color(0xFFF5F6F8);
+    final body = ColoredBox(
+      color: pageBg,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).maybePop(),
+                  behavior: HitTestBehavior.opaque,
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Icon(Icons.arrow_back_ios_new_rounded, color: fg, size: 20),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Container(
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFECEEF1),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search_rounded, size: 18, color: isDark ? Colors.white54 : const Color(0xFF8A8F99)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _controller,
+                            autofocus: true,
+                            textInputAction: TextInputAction.search,
+                            onSubmitted: _submit,
+                            style: TextStyle(color: fg, fontSize: 16),
+                            decoration: InputDecoration(
+                              hintText: '搜索你想看的影片',
+                              hintStyle: TextStyle(color: fg.withValues(alpha: 0.45), fontSize: 16),
+                              isDense: true,
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                        ListenableBuilder(
+                          listenable: _controller,
+                          builder: (context, _) => _controller.text.isEmpty
+                              ? const SizedBox(width: 0)
+                              : GestureDetector(
+                                  onTap: () {
+                                    _controller.clear();
+                                    setState(() {
+                                      _query = '';
+                                      _results = const [];
+                                      _total = 0;
+                                      _error = null;
+                                      _page = 0;
+                                      _pages = 0;
+                                    });
+                                  },
+                                  child: Container(
+                                    width: 18,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      color: isDark ? Colors.white38 : const Color(0xFF9A9FA8),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                  ),
                                 ),
-                              ),
-                      ),
-                      filled: true,
-                      fillColor: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : const Color(0xFFF2F3F5),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide.none,
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                GestureDetector(
+                  onTap: () => _submit(),
+                  behavior: HitTestBehavior.opaque,
+                  child: const Text('搜索', style: TextStyle(color: Color(0xFF2E76F5), fontSize: 15, fontWeight: FontWeight.w500)),
+                ),
+              ],
+            ),
           ),
-        ),
-        Expanded(child: _buildBody()),
-      ],
+          Expanded(child: _buildBody()),
+        ],
+      ),
     );
     if (!widget.standalone) return body;
     return GlassScaffold(child: SafeArea(child: body));
