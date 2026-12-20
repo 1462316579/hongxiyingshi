@@ -319,7 +319,6 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
                 ],
               ),
             ),
-            if (_loading) const LinearProgressIndicator(minHeight: 2),
             Expanded(
               child: _keyword.isEmpty && _items.isEmpty && !_loading
                   ? _buildHot(fg)

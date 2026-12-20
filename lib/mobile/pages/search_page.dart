@@ -206,7 +206,6 @@ class _SearchPageState extends State<SearchPage> {
             ],
           ),
         ),
-        if (_loading) const LinearProgressIndicator(minHeight: 2),
         Expanded(child: _buildBody()),
       ],
     );
