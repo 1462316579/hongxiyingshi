@@ -34,7 +34,7 @@ import 'drama_player_page.dart';
 
 part 'drama_detail_page.dart';
 
-Future<String> _resolveDramaPlayUrl(
+Future<ResolvedPlay> _resolveDramaPlayUrl(
   BuildContext context, {
   required MobileApi api,
   required String rawUrl,
@@ -58,7 +58,7 @@ Future<String> _resolveDramaPlayUrl(
       mid: 13,
     );
     final v = (resolved ?? '').trim();
-    if (isValidPlayUrl(v)) return v;
+    if (isValidPlayUrl(v)) return ResolvedPlay(url: v);
   } catch (_) {}
 
   try {
@@ -71,11 +71,11 @@ Future<String> _resolveDramaPlayUrl(
       mid: 13,
     );
     final u = parsed.url.trim();
-    if (isValidPlayUrl(u)) return u;
+    if (isValidPlayUrl(u)) return parsed;
   } catch (_) {}
 
-  if (isValidPlayUrl(raw)) return raw;
-  return '';
+  if (isValidPlayUrl(raw)) return ResolvedPlay(url: raw);
+  return const ResolvedPlay();
 }
 
 /// 短剧模块：分类、搜索、分页列表与短剧详情。
@@ -1051,12 +1051,13 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
       _videoError = null;
     });
     try {
-      final resolvedUrl = await _resolveDramaPlayUrl(
+      final resolvedPlay = await _resolveDramaPlayUrl(
         context,
         api: widget.api,
         rawUrl: source.episodes[episodeIndex].url,
         source: source,
       );
+      final resolvedUrl = resolvedPlay.url.trim();
       if (!mounted || generation != _playGeneration) return;
       if (!isValidPlayUrl(resolvedUrl)) {
         setState(() {
@@ -1073,8 +1074,9 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         await controller.open(
           resolvedUrl,
           headers: {
-            if (source.referer.isNotEmpty) 'Referer': source.referer,
             'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
+            if (source.referer.isNotEmpty) 'Referer': source.referer,
+            ...resolvedPlay.headers,
           },
           play: false,
           start: seekTo > 3 ? Duration(seconds: seekTo) : null,
@@ -1542,12 +1544,13 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
             duration: Duration(seconds: 1),
           ),
         );
-      final resolvedUrl = await _resolveDramaPlayUrl(
+      final resolvedPlay = await _resolveDramaPlayUrl(
         context,
         api: widget.api,
         rawUrl: ep.url,
         source: source,
       );
+      final resolvedUrl = resolvedPlay.url.trim();
       if (resolvedUrl.isEmpty) {
         throw Exception('无法获取下载地址');
       }
@@ -1556,7 +1559,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         vodName: widget.item.name,
         vodPic: widget.item.pic,
         url: resolvedUrl,
-        referer: '',
+        referer: resolvedPlay.headers['Referer'] ?? resolvedPlay.headers['referer'] ?? source.referer,
         episode: ep.name.isNotEmpty ? ep.name : '第${ei + 1}集',
         forceFormat:
             resolvedUrl.toLowerCase().split('?').first.endsWith('.m3u8')

@@ -883,19 +883,20 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
             duration: Duration(seconds: 1),
           ),
         );
-      final resolvedUrl = await _resolveDramaPlayUrl(
+      final resolvedPlay = await _resolveDramaPlayUrl(
         context,
         api: widget.api,
         rawUrl: ep.url,
         source: source,
       );
+      final resolvedUrl = resolvedPlay.url.trim();
       if (resolvedUrl.isEmpty) throw Exception('无法获取下载地址');
       DownloadManager().addAndStartTask(
         vodId: widget.detail.item.id.toString(),
         vodName: widget.detail.item.name,
         vodPic: widget.detail.item.pic,
         url: resolvedUrl,
-        referer: '',
+        referer: resolvedPlay.headers['Referer'] ?? resolvedPlay.headers['referer'] ?? source.referer,
         episode: ep.name.isNotEmpty ? ep.name : '第${widget.episodeIndex + 1}集',
         forceFormat:
             resolvedUrl.toLowerCase().split('?').first.endsWith('.m3u8')
@@ -993,12 +994,13 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
       _error = null;
     });
     try {
-      final resolvedUrl = await _resolveDramaPlayUrl(
+      final resolvedPlay = await _resolveDramaPlayUrl(
         context,
         api: widget.api,
         rawUrl: source.episodes[widget.episodeIndex].url,
         source: source,
       );
+      final resolvedUrl = resolvedPlay.url.trim();
       if (!mounted || generation != _playGeneration) return;
       if (!isValidPlayUrl(resolvedUrl)) {
         setState(() {
@@ -1023,8 +1025,9 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         await controller.open(
           resolvedUrl,
           headers: {
-            if (source.referer.isNotEmpty) 'Referer': source.referer,
             'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36',
+            if (source.referer.isNotEmpty) 'Referer': source.referer,
+            ...resolvedPlay.headers,
           },
           play: false,
           start: seekTo > 3 ? Duration(seconds: seekTo) : null,
