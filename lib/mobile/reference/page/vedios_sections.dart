@@ -96,17 +96,14 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
           final replies = repliesRaw is List ? repliesRaw : const [];
 
           Widget avatar() {
-            final has =
-                portraitUrl.isNotEmpty &&
-                portraitUrl != 'null' &&
-                (portraitUrl.startsWith('http://') ||
-                    portraitUrl.startsWith('https://'));
+            final has = portraitUrl.isNotEmpty && portraitUrl != 'null';
             return CircleAvatar(
               radius: 18,
               backgroundColor: Colors.grey.withValues(alpha: 0.2),
               backgroundImage: has
                   ? CachedNetworkImageProvider(portraitUrl)
                   : null,
+              onBackgroundImageError: has ? (_, __) {} : null,
               child: has
                   ? null
                   : const Icon(
@@ -2718,17 +2715,14 @@ extension _VideoDetailPageSections on _VideoDetailPageState {
                             '')
                         .toString(),
                   );
-                  final has =
-                      portrait.isNotEmpty &&
-                      portrait != 'null' &&
-                      (portrait.startsWith('http://') ||
-                          portrait.startsWith('https://'));
+                  final has = portrait.isNotEmpty && portrait != 'null';
                   return CircleAvatar(
                     radius: 16,
                     backgroundColor: Colors.grey.withValues(alpha: 0.18),
                     backgroundImage: has
                         ? CachedNetworkImageProvider(portrait)
                         : null,
+                    onBackgroundImageError: has ? (_, __) {} : null,
                     child: has ? null : const Icon(Icons.person, size: 16),
                   );
                 },
