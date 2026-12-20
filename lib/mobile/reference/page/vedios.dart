@@ -1213,7 +1213,6 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
     return code;
   }
-  }
 
   /// 只接受 http/https；其它协议由播放器自行处理。
   bool _isHttpUrl(String url) {
