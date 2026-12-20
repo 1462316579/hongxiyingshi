@@ -340,16 +340,6 @@ class _SearchPageState extends State<SearchPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-          child: Text(
-            '「$_query」共 $_total 个结果',
-            style: const TextStyle(
-              fontSize: 11.5,
-              color: GlassPalette.inkFaint,
-            ),
-          ),
-        ),
         Expanded(
           child: ListView.builder(
             controller: _scrollController,
