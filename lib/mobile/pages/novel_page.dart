@@ -2010,7 +2010,6 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   return ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    leading: const SizedBox(width: 24),
                     title: Text(
                       label,
                       textAlign: TextAlign.center,
@@ -2026,10 +2025,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                       textAlign: TextAlign.center,
                       style: TextStyle(color: sheetSub, fontSize: 12),
                     ),
-                    trailing: selected
-                        ? const Icon(Icons.check, color: GlassPalette.accent)
-                        : const SizedBox(width: 24),
-                    onTap: () => Navigator.of(ctx).pop(i),
+                      onTap: () => Navigator.of(ctx).pop(i),
                   );
                 },
               ),

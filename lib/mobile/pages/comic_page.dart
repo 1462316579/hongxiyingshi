@@ -1494,7 +1494,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
             ListTile(
               dense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-              leading: const SizedBox(width: 24),
               title: Text(
                 _sources[i].label,
                 textAlign: TextAlign.center,
@@ -1510,9 +1509,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: GlassPalette.inkSoft, fontSize: 12),
               ),
-              trailing: i == _sourceIndex
-                  ? const Icon(Icons.check, color: GlassPalette.accent)
-                  : const SizedBox(width: 24),
               onTap: () => Navigator.of(context).pop(i),
             ),
         ],

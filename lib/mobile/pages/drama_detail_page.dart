@@ -212,9 +212,6 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
                       fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
-                  trailing: i == current
-                      ? const Icon(Icons.check, color: GlassPalette.accent)
-                      : const SizedBox(width: 24),
                   leading: const SizedBox(width: 24),
                   onTap: () => Navigator.of(ctx).pop(i),
                 ),
