@@ -1985,6 +1985,7 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
               child: Text(
                 '切换来源（${_sources.length}）',
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: sheetText,
                   fontSize: 16,
@@ -2004,27 +2005,30 @@ class _NovelReaderPageState extends State<NovelReaderPage> {
                   final selected = i == _sourceIndex;
                   final label = source.label.isNotEmpty
                       ? source.label
-                      : (source.from.isNotEmpty ? source.from : '来源${i + 1}');
+                      : '来源${i + 1}';
                   final count = source.chapters.length;
                   return ListTile(
                     dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                    leading: const SizedBox(width: 24),
                     title: Text(
                       label,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: selected ? GlassPalette.accent : sheetText,
                         fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                       ),
                     ),
                     subtitle: Text(
-                      '${count > 0 ? '$count章' : '章节未知'}${source.from.isNotEmpty ? ' · ${source.from}' : ''}',
+                      count > 0 ? '$count章' : '章节未知',
+                      textAlign: TextAlign.center,
                       style: TextStyle(color: sheetSub, fontSize: 12),
                     ),
                     trailing: selected
                         ? const Icon(Icons.check, color: GlassPalette.accent)
-                        : null,
+                        : const SizedBox(width: 24),
                     onTap: () => Navigator.of(ctx).pop(i),
                   );
                 },

@@ -20,6 +20,7 @@ class ContentChapterSource {
     required this.chapters,
     this.ps = '0',
     this.parse = '',
+    this.name = '',
   });
 
   final String sid;
@@ -30,12 +31,14 @@ class ContentChapterSource {
   final List<ContentChapter> chapters;
   final String ps;
   final String parse;
+  final String name;
 
   bool get needsParse => ps == '1' || ps.toLowerCase() == 'true';
 
-  /// 线路显示名：优先备注，其次来源标识，最后按下标兜底。
+  /// 线路显示名：优先 name/show/note，其次来源标识，最后按下标兜底。
   String get label {
-    if (note.isNotEmpty) return note;
+    if (name.isNotEmpty && name.toLowerCase() != 'direct') return name;
+    if (note.isNotEmpty && note.toLowerCase() != 'direct') return note;
     if (from.isNotEmpty && from.toLowerCase() != 'direct') return from;
     return '线路$order';
   }
@@ -54,6 +57,9 @@ List<ContentChapterSource> parseChapterSources(
     final source = sources[i];
     final chapters = parseChapterString(_asString(source['url']), fallbackUnit);
     if (chapters.isEmpty) continue;
+    final name = _asString(source['name']).isNotEmpty
+        ? _asString(source['name'])
+        : _asString(source['show']);
     result.add(
       ContentChapterSource(
         sid: _asString(source['sid']),
@@ -66,6 +72,7 @@ List<ContentChapterSource> parseChapterSources(
         chapters: chapters,
         ps: _asString(source['ps'], '0'),
         parse: _asString(source['parse']),
+        name: name,
       ),
     );
   }

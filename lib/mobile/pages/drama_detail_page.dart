@@ -168,35 +168,58 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                '切换播放源',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          decoration: BoxDecoration(
+            color: const Color(0xF21A1A1A),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(99),
                 ),
               ),
-            ),
-            for (var i = 0; i < detail.playSources.length; i++)
-              ListTile(
-                title: Text(
-                  detail.playSources[i].show,
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  '切换播放源',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: i == current ? GlassPalette.accent : Colors.white,
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                trailing: i == current
-                    ? const Icon(Icons.check, color: GlassPalette.accent)
-                    : null,
-                onTap: () => Navigator.of(ctx).pop(i),
               ),
-            const SizedBox(height: 8),
-          ],
+              for (var i = 0; i < detail.playSources.length; i++)
+                ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  title: Text(
+                    detail.playSources[i].show,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: i == current ? GlassPalette.accent : Colors.white,
+                      fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                  trailing: i == current
+                      ? const Icon(Icons.check, color: GlassPalette.accent)
+                      : const SizedBox(width: 24),
+                  leading: const SizedBox(width: 24),
+                  onTap: () => Navigator.of(ctx).pop(i),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -211,7 +234,7 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
       _activeIndex = newIndex;
       _currentPositionSeconds = 0;
     });
-    if (_pageController.hasClients && newIndex != _activeIndex) {
+    if (_pageController.hasClients) {
       _pageController.jumpToPage(newIndex);
     }
   }

@@ -1476,17 +1476,43 @@ class _ComicReaderPageState extends State<ComicReaderPage> {
       context,
       builder: (context) => Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: Text(
+              '切换来源',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: GlassPalette.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
           for (var i = 0; i < _sources.length; i++)
             ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              leading: const SizedBox(width: 24),
               title: Text(
                 _sources[i].label,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: i == _sourceIndex
                       ? GlassPalette.accent
-                      : GlassPalette.inkSoft,
+                      : GlassPalette.ink,
+                  fontWeight: i == _sourceIndex ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
+              subtitle: Text(
+                '${_sources[i].chapters.length}话',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: GlassPalette.inkSoft, fontSize: 12),
+              ),
+              trailing: i == _sourceIndex
+                  ? const Icon(Icons.check, color: GlassPalette.accent)
+                  : const SizedBox(width: 24),
               onTap: () => Navigator.of(context).pop(i),
             ),
         ],
