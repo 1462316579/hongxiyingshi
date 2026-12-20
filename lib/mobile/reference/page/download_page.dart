@@ -426,11 +426,33 @@ class _DownloadPageState extends State<DownloadPage> {
                       IconButton(
                         icon: Icon(Icons.delete),
                         tooltip: '删除该内容所有下载',
-                        onPressed: () {
-                          DownloadManager().removeTasksByVodId(
-                            task.vodId,
-                            mid: task.mid,
+                        onPressed: () async {
+                          final action = await showDialog<String>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('删除下载'),
+                              content: const Text('请选择删除方式'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(ctx).pop('list'),
+                                  child: const Text('仅删除列表'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.of(ctx).pop('all'),
+                                  child: const Text('同时删除列表和本地'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                  child: const Text('取消'),
+                                ),
+                              ],
+                            ),
                           );
+                          if (action == 'list') {
+                            DownloadManager().removeTasksByVodId(task.vodId, mid: task.mid, deleteFile: false);
+                          } else if (action == 'all') {
+                            DownloadManager().removeTasksByVodId(task.vodId, mid: task.mid, deleteFile: true);
+                          }
                         },
                         padding: EdgeInsets.zero,
                         constraints: BoxConstraints(),

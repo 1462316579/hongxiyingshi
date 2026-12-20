@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -122,14 +121,14 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  void removeTask(DownloadTask task) {
+  void removeTask(DownloadTask task, {bool deleteFile = true}) {
     final key = _taskKey(task);
     _cancelTokens[key]?.cancel();
     _cancelTokens.remove(key);
     _autoRetrying.remove(key);
     _retryAttempts.remove(key);
     // 删除本地文件或目录
-    if (task.savePath.isNotEmpty) {
+    if (deleteFile && task.savePath.isNotEmpty) {
       try {
         final p = task.savePath;
         final type = FileSystemEntity.typeSync(p, followLinks: false);
@@ -216,28 +215,24 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
   String _categoryFolder(DownloadTask task) {
     if (task.contentType == 'comic' || task.mid == 12) return '漫画';
     if (task.contentType == 'novel' || task.mid == 2) return '小说';
+    if (task.contentType == 'drama' || task.mid == 13) return '短剧';
     return '视频';
   }
 
-  Future<String> _getSaveDir() async {
+  Future<String> _getSaveDir(DownloadTask task) async {
+    final category = _categoryFolder(task);
     if (Platform.isAndroid) {
       final granted = await _ensureAndroidStorageAccess();
-      String appName = '世界羽联';
-      try {
-        final info = await PackageInfo.fromPlatform();
-        if (info.appName.trim().isNotEmpty) appName = info.appName;
-      } catch (_) {}
-      final safeName = _safeFolderName(appName);
+      final publicRoot = Directory('/storage/emulated/0/Download/$category');
 
       // 优先公共下载目录（有权限时）
       if (granted) {
         try {
-          final root = Directory('/storage/emulated/0/Download/$safeName');
-          if (!await root.exists()) await root.create(recursive: true);
-          final test = File('${root.path}/.write_test');
+          if (!await publicRoot.exists()) await publicRoot.create(recursive: true);
+          final test = File('${publicRoot.path}/.write_test');
           await test.writeAsString('ok');
           await test.delete();
-          return root.path;
+          return publicRoot.path;
         } catch (_) {}
       }
 
@@ -246,7 +241,7 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
         final external = await getExternalStorageDirectory();
         final base = external?.path;
         if (base != null && base.isNotEmpty) {
-          final root = Directory('$base/downloads');
+          final root = Directory('$base/downloads/$category');
           if (!await root.exists()) await root.create(recursive: true);
           return root.path;
         }
@@ -255,22 +250,20 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
       // 最后回退：应用文档目录
       try {
         final d = await getApplicationDocumentsDirectory();
-        final path = '${d.path}/ovofun_downloads';
+        final path = '${d.path}/ovofun_downloads/$category';
         await Directory(path).create(recursive: true);
         return path;
       } catch (_) {}
 
-      // 最后再尝试请求权限一次并提示
       final retried = await _ensureAndroidStorageAccess();
       if (retried) {
-        final root = Directory('/storage/emulated/0/Download/$safeName');
-        if (!await root.exists()) await root.create(recursive: true);
-        return root.path;
+        if (!await publicRoot.exists()) await publicRoot.create(recursive: true);
+        return publicRoot.path;
       }
       throw StateError('未获得存储权限，无法写入下载目录。请在系统设置中允许存储/文件权限后重试');
     }
     final d = await getApplicationDocumentsDirectory();
-    final path = '${d.path}/ovofun_downloads';
+    final path = '${d.path}/ovofun_downloads/$category';
     await Directory(path).create(recursive: true);
     return path;
   }
@@ -294,12 +287,11 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
     _cancelTokens[key] = cancelToken;
     final dio = Dio();
     try {
-      final saveDir = await _getSaveDir();
-      final category = _categoryFolder(task);
+      final saveDir = await _getSaveDir(task);
       final titleFolder = _safeFolderName(
         task.vodName.isNotEmpty ? task.vodName : task.vodId,
       );
-      final vodDir = Directory('$saveDir/$category/$titleFolder');
+      final vodDir = Directory('$saveDir/$titleFolder');
       if (!await vodDir.exists()) {
         await vodDir.create(recursive: true);
       }
@@ -877,12 +869,12 @@ class DownloadManager extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// 批量删除某个内容下所有任务及本地文件。
-  void removeTasksByVodId(String vodId, {int? mid}) {
+  void removeTasksByVodId(String vodId, {int? mid, bool deleteFile = true}) {
     final toRemove = _tasks
         .where((t) => t.vodId == vodId && (mid == null || t.mid == mid))
         .toList();
     for (var t in toRemove) {
-      removeTask(t);
+      removeTask(t, deleteFile: deleteFile);
     }
     notifyListeners();
   }
