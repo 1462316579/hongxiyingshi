@@ -2223,7 +2223,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
                     if (tabIndex == 0) {
                       final text = _commentController.text.trim();
                       if (text.isEmpty) return;
-                      try { await widget.api.postComment(widget.item.id, content: text, mid: AppConfig.dramaMid); _commentController.clear(); if (mounted) showGlassMessage(context, '评论已提交'); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('评论失败：$e'))); }
+                      try { await widget.api.addComment(widget.item.id, text, mid: AppConfig.dramaMid); _commentController.clear(); if (mounted) showGlassMessage(context, '评论已提交'); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('评论失败：$e'))); }
                     } else {
                       final text = reviewController.text.trim();
                       if (text.isEmpty) return;

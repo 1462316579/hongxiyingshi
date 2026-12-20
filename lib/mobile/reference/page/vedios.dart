@@ -3405,9 +3405,9 @@ class _VideoDetailPageState extends State<VideoDetailPage>
     }
     if (_isCreatingWatchRoom) return;
 
-    final displayName = user.nickname.isNotEmpty
-        ? user.nickname
-        : user.username;
+    final displayName = (user?.nickname.isNotEmpty == true)
+        ? user!.nickname
+        : (user?.username ?? '我');
     final nameController = TextEditingController(text: '$displayName的一起看');
     final passwordController = TextEditingController();
 

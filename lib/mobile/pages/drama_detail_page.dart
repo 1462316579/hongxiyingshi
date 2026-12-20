@@ -1172,7 +1172,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                         final text = _commentController.text.trim();
                         if (text.isEmpty) return;
                         try {
-                          await widget.api.postComment(widget.detail.item.id, content: text, mid: AppConfig.dramaMid);
+                          await widget.api.addComment(widget.detail.item.id, text, mid: AppConfig.dramaMid);
                           _commentController.clear();
                           if (mounted) showGlassMessage(context, '评论已提交');
                         } catch (e) {
@@ -1181,9 +1181,11 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                       } else {
                         final text = reviewController.text.trim();
                         if (text.isEmpty) return;
+                        if (reviewScore == null) { if (mounted) showGlassMessage(context, '请先选择评分'); return; }
                         try {
-                          await widget.api.submitScoreResult(vodId: widget.detail.item.id, score: reviewScore, content: text, mid: AppConfig.dramaMid);
+                          await widget.api.submitScoreResult(vodId: widget.detail.item.id, score: reviewScore!, content: text, mid: AppConfig.dramaMid);
                           reviewController.clear();
+                          reviewScore = null;
                           reviewsLoaded = false;
                           await loadReviews(setSheet);
                           if (mounted) showGlassMessage(context, '剧评已提交');
