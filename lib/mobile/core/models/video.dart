@@ -178,13 +178,22 @@ class PlaySource {
           parseUrl.isNotEmpty);
 
   factory PlaySource.fromJson(Map<String, dynamic> json) {
+    final code = asString(json['source'] ?? json['player']);
+    final note = asString(json['note']);
+    final showRaw = asString(json['show'] ?? json['name']);
+    String show = showRaw.isNotEmpty ? showRaw : (note.isNotEmpty ? note : code);
+    // Avoid exposing raw source codes when no friendly name exists.
+    if (show.isNotEmpty && show == code && note.isEmpty) {
+      show = '';
+    }
+    if (show.isEmpty) show = code.isNotEmpty ? code : '线路';
     return PlaySource(
-      code: asString(json['source'] ?? json['player']),
-      show: asString(json['show'] ?? json['source'] ?? json['player'], '线路'),
+      code: code,
+      show: show,
       type: asString(json['type']),
       parseUrl: asString(json['url'] ?? json['parse']),
       referer: asString(json['referer']),
-      note: asString(json['note']),
+      note: note,
       ps: asInt(json['ps']),
       episodes: asList(json['episodes'])
           .whereType<Map>()

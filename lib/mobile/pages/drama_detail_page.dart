@@ -167,55 +167,71 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     final selected = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
+        top: false,
         child: Container(
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-          decoration: BoxDecoration(
-            color: const Color(0xF21A1A1A),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text(
-                  '切换播放源',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              for (var i = 0; i < detail.playSources.length; i++)
-                ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  title: Text(
-                    detail.playSources[i].show,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 14, 16, 10),
+                  child: Text(
+                    '选择播放源',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: i == current ? GlassPalette.accent : Colors.white,
-                      fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
-                    ),
+                    style: TextStyle(color: Color(0xFF999999), fontSize: 15, fontWeight: FontWeight.w500),
                   ),
-                  leading: const SizedBox(width: 24),
-                  onTap: () => Navigator.of(ctx).pop(i),
                 ),
-            ],
+                const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: detail.playSources.length,
+                    separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                    itemBuilder: (_, i) {
+                      final source = detail.playSources[i];
+                      final active = i == current;
+                      final name = (source.show.isNotEmpty && source.show != source.code)
+                          ? source.show
+                          : (source.note.isNotEmpty ? source.note : '线路${i + 1}');
+                      return InkWell(
+                        onTap: () => Navigator.of(ctx).pop(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: active ? const Color(0xFF1677FF) : const Color(0xFF222222),
+                                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '共${source.episodes.length}集',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 13, color: Color(0xFF888888)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         ),
       ),
@@ -1215,7 +1231,8 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
                 fit: _controller!.value.aspectRatio >= 1
                     ? BoxFit.contain
                     : BoxFit.cover,
-                aspectRatio: _controller!.value.aspectRatio,
+                // 竖屏短剧不强制默认16:9比例，避免压扁；横屏按真实比例contain
+                aspectRatio: _controller!.value.aspectRatio >= 1 ? _controller!.value.aspectRatio : 0,
               ),
             )
           else

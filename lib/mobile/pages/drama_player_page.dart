@@ -1308,7 +1308,7 @@ class _PlayerPageState extends State<DramaPlayerPage> {
         );
       case PlayerAspectMode.fill:
         return SizedBox.expand(
-          child: controller.buildView(fit: BoxFit.fill, aspectRatio: validAspect),
+          child: controller.buildView(fit: BoxFit.cover, aspectRatio: 0),
         );
       case PlayerAspectMode.cover:
         return SizedBox.expand(

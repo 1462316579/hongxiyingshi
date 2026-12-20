@@ -1223,9 +1223,12 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   void _onVideoChanged(VlcVideoController controller) {
     if (!mounted || !identical(controller, _controller)) return;
     if (controller.value.hasError) {
+      controller.pause();
+      if (_videoError != null && !_videoLoading) return;
       setState(() {
         _videoLoading = false;
         _isPlaying = false;
+        _userPaused = false;
         _videoError = '播放失败';
       });
       return;
@@ -1743,55 +1746,71 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     final selected = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
+        top: false,
         child: Container(
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-          decoration: BoxDecoration(
-            color: const Color(0xF21A1A1A),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text(
-                  '切换播放源',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              for (var i = 0; i < detail.playSources.length; i++)
-                ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  title: Text(
-                    detail.playSources[i].show,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 14, 16, 10),
+                  child: Text(
+                    '选择播放源',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: i == current ? GlassPalette.accent : Colors.white,
-                      fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
-                    ),
+                    style: TextStyle(color: Color(0xFF999999), fontSize: 15, fontWeight: FontWeight.w500),
                   ),
-                  leading: const SizedBox(width: 24),
-                  onTap: () => Navigator.of(ctx).pop(i),
                 ),
-            ],
+                const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: detail.playSources.length,
+                    separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                    itemBuilder: (_, i) {
+                      final source = detail.playSources[i];
+                      final active = i == current;
+                      final name = (source.show.isNotEmpty && source.show != source.code)
+                          ? source.show
+                          : (source.note.isNotEmpty ? source.note : '线路${i + 1}');
+                      return InkWell(
+                        onTap: () => Navigator.of(ctx).pop(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: active ? const Color(0xFF1677FF) : const Color(0xFF222222),
+                                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '共${source.episodes.length}集',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 13, color: Color(0xFF888888)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         ),
       ),
@@ -1815,7 +1834,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
           return;
         }
         final c = _controller;
-        if (c == null || !c.value.isInitialized) return;
+        if (c == null || !c.value.isInitialized || _videoError != null) return;
         if (c.value.isPlaying) {
           c.pause();
           setState(() => _userPaused = true);
@@ -1856,7 +1875,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
               child: _controller!.buildView(
                 // 竖屏短剧流始终铺满屏幕，避免元数据宽高比异常时被压成横条
                 fit: BoxFit.cover,
-                aspectRatio: _controller!.value.aspectRatio,
+                aspectRatio: 0,
                 showBuffering: false,
               ),
             ),
@@ -2140,9 +2159,37 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
           ),
           if (_videoLoading) const Center(child: AppLoadingGif(size: 56)),
           if (_videoError != null)
-            const Positioned.fill(
+            Positioned.fill(
               child: Center(
-                child: Text('播放失败', style: TextStyle(color: Colors.white70)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: Colors.white70, size: 44),
+                    const SizedBox(height: 10),
+                    const Text('播放失败', style: TextStyle(color: Colors.white70, fontSize: 14)),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _videoError = null;
+                              _userPaused = false;
+                            });
+                            _syncPlayback();
+                          },
+                          child: const Text('重试', style: TextStyle(color: Colors.white)),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: _switchSource,
+                          child: const Text('换源', style: TextStyle(color: Color(0xFF1677FF))),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
