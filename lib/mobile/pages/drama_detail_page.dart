@@ -747,6 +747,8 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
   String? _error;
   bool _danmaku = true;
   int _lastHistorySaveSecond = -1;
+  int _lastDanmakuSecond = -1;
+  List<Map<String, dynamic>> _danmakuItems = const [];
   bool _isPlaying = false;
   bool _userPaused = false;
   final _speed = DramaSpeedController();
@@ -1141,6 +1143,56 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     return false;
   }
 
+  Future<void> _fetchDanmaku() async {
+    try {
+      final raw = await widget.api.fetchDanmaku(widget.detail.item.id, episodeIndex: widget.episodeIndex);
+      final items = <Map<String, dynamic>>[];
+      for (final item in raw) {
+        final text = (item['content'] ?? item['text'] ?? '').toString();
+        if (text.trim().isEmpty) continue;
+        final t = item['time'];
+        final sec = t is num ? t.toInt() : int.tryParse(t?.toString() ?? '') ?? 0;
+        items.add({
+          'time': sec,
+          'text': text,
+          'color': _parseDanmakuColor(item['color']?.toString()),
+          'type': _parseDanmakuType(item['mode'], item['position']),
+          'sent': false,
+        });
+      }
+      if (!mounted) return;
+      setState(() {
+        _danmakuItems = items;
+        _lastDanmakuSecond = -1;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      _danmakuItems = const [];
+    }
+  }
+
+  void _emitDanmakuForSecond(int sec) {
+    if (!_danmaku || !widget.danmakuOn) return;
+    final dc = _danmakuController;
+    if (dc == null || sec == _lastDanmakuSecond) return;
+    _lastDanmakuSecond = sec;
+    for (final item in _danmakuItems) {
+      if (item['sent'] == true) continue;
+      final t = item['time'] as int? ?? 0;
+      if (t != sec) continue;
+      item['sent'] = true;
+      final text = (item['text'] ?? '').toString();
+      if (text.isEmpty) continue;
+      try {
+        dc.addDanmaku(DanmakuContentItem(
+          text,
+          color: (item['color'] as Color?) ?? Colors.white,
+          type: (item['type'] as DanmakuItemType?) ?? DanmakuItemType.scroll,
+        ));
+      } catch (_) {}
+    }
+  }
+
   Future<void> _sync() async {
     if (!_memberAllowed()) {
       if (mounted) {
@@ -1155,6 +1207,10 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
     final old = _controller;
     _controller = null;
     _isPlaying = false;
+    _danmakuItems = const [];
+    _lastDanmakuSecond = -1;
+    _danmakuController?.clear();
+    _danmakuController?.pause();
     if (old != null) {
       _saveWatchProgress(old);
       await old.disposeSafely();
@@ -1224,6 +1280,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         _isPlaying = false;
         _userPaused = false;
       });
+      _fetchDanmaku();
       if (mounted &&
           generation == _playGeneration &&
           widget.isActive &&
@@ -1339,6 +1396,7 @@ class _DramaEpisodeViewState extends State<_DramaEpisodeView> {
         _danmakuController?.pause();
       }
     }
+    _emitDanmakuForSecond(pos);
     widget.onPositionChanged?.call(pos);
     if (pos - _lastHistorySaveSecond >= 5 || c.value.isCompleted) {
       _saveWatchProgress(c);

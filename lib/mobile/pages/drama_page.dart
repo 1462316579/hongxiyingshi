@@ -35,6 +35,31 @@ import 'drama_player_page.dart';
 
 part 'drama_detail_page.dart';
 
+Color _parseDanmakuColor(String? colorStr) {
+  final raw = (colorStr ?? '').trim();
+  if (raw.isEmpty) return Colors.white;
+  try {
+    if (raw.startsWith('#')) {
+      final hex = raw.substring(1);
+      if (hex.length == 6) return Color(int.parse('FF$hex', radix: 16));
+      if (hex.length == 8) return Color(int.parse(hex, radix: 16));
+    }
+    final n = int.tryParse(raw);
+    if (n != null) return Color(0xFF000000 | (n & 0xFFFFFF));
+  } catch (_) {}
+  return Colors.white;
+}
+
+DanmakuItemType _parseDanmakuType(dynamic mode, dynamic position) {
+  final p = (position ?? '').toString();
+  if (p == 'top') return DanmakuItemType.top;
+  if (p == 'bottom') return DanmakuItemType.bottom;
+  final m = mode is int ? mode : int.tryParse(mode?.toString() ?? '');
+  if (m == 1) return DanmakuItemType.top;
+  if (m == 2) return DanmakuItemType.bottom;
+  return DanmakuItemType.scroll;
+}
+
 Future<ResolvedPlay> _resolveDramaPlayUrl(
   BuildContext context, {
   required MobileApi api,
@@ -1038,6 +1063,10 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
     final oldController = _controller;
     _controller = null;
     _isPlaying = false;
+    _danmakuItems = const [];
+    _lastDanmakuSecond = -1;
+    _danmakuController?.clear();
+    _danmakuController?.pause();
     if (oldController != null) {
       _saveWatchProgress(oldController);
       await oldController.disposeSafely();
@@ -1102,6 +1131,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         _isPlaying = false;
         _userPaused = false;
       });
+      _fetchDanmaku();
       await controller.setPlaybackSpeed(_speed.currentSpeed);
       if (seekTo > 0) {
         await controller.seekTo(Duration(seconds: seekTo));
@@ -1250,6 +1280,7 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
         _danmakuController?.pause();
       }
     }
+    _emitDanmakuForSecond(pos);
     if (pos - _lastHistorySaveSecond >= 5 || controller.value.isCompleted) {
       _saveWatchProgress(controller);
     }
@@ -1326,6 +1357,58 @@ class _DramaFeedCardState extends State<_DramaFeedCard> {
   double _danmakuFontSize = 18.0;
   double _danmakuStrokeWidth = 1.0;
   double _danmakuDuration = 10.0;
+  List<Map<String, dynamic>> _danmakuItems = const [];
+  int _lastDanmakuSecond = -1;
+
+  Future<void> _fetchDanmaku() async {
+    try {
+      final raw = await widget.api.fetchDanmaku(widget.item.id, episodeIndex: (_episodeIndexOverride ?? widget.initialEpisodeIndex));
+      final items = <Map<String, dynamic>>[];
+      for (final item in raw) {
+        final text = (item['content'] ?? item['text'] ?? '').toString();
+        if (text.trim().isEmpty) continue;
+        final t = item['time'];
+        final sec = t is num ? t.toInt() : int.tryParse(t?.toString() ?? '') ?? 0;
+        items.add({
+          'time': sec,
+          'text': text,
+          'color': _parseDanmakuColor(item['color']?.toString()),
+          'type': _parseDanmakuType(item['mode'], item['position']),
+          'sent': false,
+        });
+      }
+      if (!mounted) return;
+      setState(() {
+        _danmakuItems = items;
+        _lastDanmakuSecond = -1;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      _danmakuItems = const [];
+    }
+  }
+
+  void _emitDanmakuForSecond(int sec) {
+    if (!_danmaku || !_danmakuOn || _clearScreen) return;
+    final dc = _danmakuController;
+    if (dc == null || sec == _lastDanmakuSecond) return;
+    _lastDanmakuSecond = sec;
+    for (final item in _danmakuItems) {
+      if (item['sent'] == true) continue;
+      final t = item['time'] as int? ?? 0;
+      if (t != sec) continue;
+      item['sent'] = true;
+      final text = (item['text'] ?? '').toString();
+      if (text.isEmpty) continue;
+      try {
+        dc.addDanmaku(DanmakuContentItem(
+          text,
+          color: (item['color'] as Color?) ?? Colors.white,
+          type: (item['type'] as DanmakuItemType?) ?? DanmakuItemType.scroll,
+        ));
+      } catch (_) {}
+    }
+  }
 
   void _syncDanmakuOption() {
     final dc = _danmakuController;
