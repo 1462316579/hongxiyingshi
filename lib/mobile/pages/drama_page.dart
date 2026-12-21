@@ -31,7 +31,6 @@ import '../widgets/poster_card.dart';
 import '../widgets/state_views.dart';
 import '../widgets/app_loading_gif.dart';
 import '../widgets/drama_speed.dart';
-import 'detail_page.dart';
 import '../utils/sniff_webview.dart';
 import 'module_search_page.dart';
 import 'drama_player_page.dart';
@@ -639,7 +638,7 @@ class _DramaPageState extends State<DramaPage> {
                                     video: item,
                                     onTap: () => openGlassPage(
                                       context,
-                                      DetailPage(vodId: item.id),
+                                      DramaDetailPage(vodId: item.id),
                                     ),
                                   );
                                 },
