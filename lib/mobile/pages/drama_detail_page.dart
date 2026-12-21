@@ -285,80 +285,268 @@ class _DramaDetailPageState extends State<DramaDetailPage> {
     if (detail == null || detail.playSources.isEmpty) return;
     final source = detail
         .playSources[_sourceIndex.clamp(0, detail.playSources.length - 1)];
+    final total = source.episodes.length;
+    int tabIndex = 1; // 0简介 1选集
+    int rangeStart = (((_activeIndex) ~/ 30) * 30) + 1;
+    bool favorite = false;
+    try {
+      favorite = await _api.isFavorite(detail.item.id, mid: AppConfig.dramaMid);
+    } catch (_) {}
+
+    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * .5,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(18),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final ranges = <int>[for (int i = 1; i <= total; i += 30) i];
+          if (ranges.isEmpty) ranges.add(1);
+          if (!ranges.contains(rangeStart)) rangeStart = ranges.first;
+          final end = (rangeStart + 29).clamp(1, total == 0 ? 1 : total);
+          final count = total == 0 ? 0 : (end - rangeStart + 1);
+
+          Widget tab(String label, int idx) {
+            final selected = tabIndex == idx;
+            return GestureDetector(
+              onTap: () => setSheet(() => tabIndex = idx),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(
-                  '选集 · ${source.episodes.length}集',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
+                  label,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    color: selected ? const Color(0xFF111111) : const Color(0xFF999999),
                   ),
                 ),
               ),
-              Expanded(
-                child: GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.1,
+            );
+          }
+
+          final intro = detail.content.trim().isNotEmpty
+              ? detail.content.trim()
+              : (detail.blurb.trim().isNotEmpty ? detail.blurb.trim() : '暂无简介');
+
+          return Container(
+            height: MediaQuery.of(sheetContext).size.height * 0.68,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 8, bottom: 10),
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD8D8D8),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  itemCount: source.episodes.length,
-                  itemBuilder: (context, index) {
-                    final selected = index == _activeIndex;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        Navigator.of(sheetContext).pop();
-                        _pageController.animateToPage(
-                          index,
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOut,
-                        );
-                      },
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? GlassPalette.accent.withValues(alpha: 0.2)
-                              : Colors.white.withValues(alpha: .08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: selected
-                                ? GlassPalette.accent
-                                : Colors.transparent,
-                          ),
-                        ),
-                        child: Text(
-                          '${index + 1}',
-                          style: TextStyle(
-                            color: selected
-                                ? GlassPalette.accent
-                                : Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          detail.item.pic,
+                          width: 54,
+                          height: 72,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 54,
+                            height: 72,
+                            color: const Color(0xFFF2F2F2),
+                            child: const Icon(Icons.movie, color: Colors.black26),
                           ),
                         ),
                       ),
-                    );
-                  },
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    detail.item.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF111111),
+                                    ),
+                                  ),
+                                ),
+                                const Icon(Icons.chevron_right, color: Colors.black45, size: 20),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '全$total集',
+                              style: const TextStyle(fontSize: 13, color: Color(0xFF999999)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(children: [tab('简介', 0), const SizedBox(width: 24), tab('选集', 1)]),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: tabIndex == 0
+                      ? ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                          children: [
+                            Text(
+                              intro,
+                              style: const TextStyle(fontSize: 15, height: 1.65, color: Color(0xFF222222)),
+                            ),
+                          ],
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+                          children: [
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final r in ranges)
+                                    GestureDetector(
+                                      onTap: () => setSheet(() => rangeStart = r),
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(right: 28, top: 6, bottom: 10),
+                                        child: Text(
+                                          '$r-${(r + 29).clamp(1, total == 0 ? 1 : total)}',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: r == rangeStart ? FontWeight.w700 : FontWeight.w400,
+                                            color: r == rangeStart ? const Color(0xFF111111) : const Color(0xFF999999),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: count,
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 6,
+                                mainAxisSpacing: 10,
+                                crossAxisSpacing: 10,
+                                childAspectRatio: 1.0,
+                              ),
+                              itemBuilder: (context, i) {
+                                final ep = rangeStart + i;
+                                final actualIndex = ep - 1;
+                                final selected = actualIndex == _activeIndex;
+                                return GestureDetector(
+                                  onTap: () {
+                                    Navigator.of(sheetContext).pop();
+                                    _pageController.animateToPage(
+                                      actualIndex,
+                                      duration: const Duration(milliseconds: 250),
+                                      curve: Curves.easeOut,
+                                    );
+                                  },
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: selected ? const Color(0xFFFFF0E5) : const Color(0xFFF5F6F8),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        Text(
+                                          '$ep',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                                            color: selected ? const Color(0xFFF58220) : const Color(0xFF222222),
+                                          ),
+                                        ),
+                                        if (selected)
+                                          const Positioned(
+                                            top: 4,
+                                            right: 5,
+                                            child: Icon(Icons.graphic_eq, size: 12, color: Color(0xFFF58220)),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(top: BorderSide(color: Color(0xFFF0F0F0))),
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 200,
+                        height: 44,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFF58220),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () async {
+                            if (!Session.instance.isLoggedIn) {
+                              if (!mounted) return;
+                              LoginPage.open(context);
+                              return;
+                            }
+                            final next = !favorite;
+                            setSheet(() => favorite = next);
+                            try {
+                              await _api.toggleFavorite(
+                                vodId: detail.item.id,
+                                favorite: next,
+                                mid: AppConfig.dramaMid,
+                              );
+                            } catch (_) {
+                              if (ctx.mounted) setSheet(() => favorite = !next);
+                            }
+                          },
+                          icon: Icon(favorite ? Icons.star : Icons.star_border, size: 20),
+                          label: Text(
+                            favorite ? '已收藏' : '收藏',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

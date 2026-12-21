@@ -13,6 +13,8 @@ class VideoItem {
     this.lang = '',
     this.typeId = 0,
     this.level = 0,
+    this.seriesName,
+    this.seasonNum,
   });
 
   final int id;
@@ -25,6 +27,12 @@ class VideoItem {
   final String lang;
   final int typeId;
   final int level;
+
+  /// 基础剧名（如 持械入宋）
+  final String? seriesName;
+
+  /// 季数（如 1、2、3…）
+  final int? seasonNum;
 
   bool get hasScore => score > 0;
 
@@ -46,6 +54,12 @@ class VideoItem {
       lang: asString(json['vod_lang']),
       typeId: asInt(json['type_id']),
       level: asInt(json['vod_level']),
+      seriesName: asString(json['series_name']).isNotEmpty
+          ? asString(json['series_name'])
+          : null,
+      seasonNum: asInt(json['season_num']) > 0
+          ? asInt(json['season_num'])
+          : null,
     );
   }
 

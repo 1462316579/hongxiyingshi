@@ -639,7 +639,7 @@ class _DramaPageState extends State<DramaPage> {
                                     video: item,
                                     onTap: () => openGlassPage(
                                       context,
-                                      DramaDetailPage(vodId: item.id),
+                                      DetailPage(vodId: item.id),
                                     ),
                                   );
                                 },
@@ -681,7 +681,11 @@ class _DramaPageState extends State<DramaPage> {
             padding: const EdgeInsets.only(top: 14, bottom: 8),
             child: Text(
               title,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
+              ),
             ),
           ),
           Wrap(
@@ -714,54 +718,49 @@ class _DramaPageState extends State<DramaPage> {
     }
 
     Future<void> openFilterSheet() async {
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (sheetContext) => StatefulBuilder(
+      var draftArea = _selectedArea;
+      var draftClass = _selectedClass;
+      var draftLang = _selectedLang;
+      var draftYear = _selectedYear;
+      var draftSort = _selectedSort;
+      final applied = await showGlassSheet<bool>(
+        context,
+        builder: (context) => StatefulBuilder(
           builder: (context, setSheetState) {
-            return SafeArea(
-              child: Container(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.66,
-                ),
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
+            void applyDraft(VoidCallback mutate) {
+              setSheetState(mutate);
+            }
+            return SizedBox(
+              height: MediaQuery.of(context).size.height * 0.66,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Text(
+                        '筛选',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: GlassPalette.ink,
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () => applyDraft(() {
+                          draftArea = '全部';
+                          draftClass = '全部';
+                          draftLang = '全部';
+                          draftYear = '全部';
+                          draftSort = 'new';
+                        }),
+                        child: const Text('重置'),
+                      ),
+                    ],
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
+                  Expanded(
+                    child: ListView(
                       children: [
-                        const Text(
-                          '全部筛选',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: () => apply(setSheetState, () {
-                            _selectedArea = '全部';
-                            _selectedClass = '全部';
-                            _selectedLang = '全部';
-                            _selectedYear = '全部';
-                            _selectedSort = 'new';
-                          }),
-                          child: const Text('重置'),
-                        ),
-                      ],
-                    ),
-                    Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        children: [
                           filterGroup(
                             setSheetState,
                             '排序',
@@ -769,66 +768,69 @@ class _DramaPageState extends State<DramaPage> {
                               for (final entry in sorts)
                                 MapEntry(entry.$1, entry.$2),
                             ],
-                            _selectedSort,
-                            (value) => apply(
-                              setSheetState,
-                              () => _selectedSort = value,
-                            ),
+                            draftSort,
+                            (value) => applyDraft(() => draftSort = value),
                           ),
                           if ((_extendOptions['class'] ?? []).isNotEmpty)
                             filterGroup(
                               setSheetState,
                               '类型',
                               allOptions(_extendOptions['class']!),
-                              _selectedClass,
-                              (value) => apply(
-                                setSheetState,
-                                () => _selectedClass = value,
-                              ),
+                              draftClass,
+                              (value) => applyDraft(() => draftClass = value),
                             ),
                           if ((_extendOptions['area'] ?? []).isNotEmpty)
                             filterGroup(
                               setSheetState,
                               '地区',
                               allOptions(_extendOptions['area']!),
-                              _selectedArea,
-                              (value) => apply(
-                                setSheetState,
-                                () => _selectedArea = value,
-                              ),
+                              draftArea,
+                              (value) => applyDraft(() => draftArea = value),
                             ),
                           if ((_extendOptions['year'] ?? []).isNotEmpty)
                             filterGroup(
                               setSheetState,
                               '年份',
                               allOptions(_extendOptions['year']!),
-                              _selectedYear,
-                              (value) => apply(
-                                setSheetState,
-                                () => _selectedYear = value,
-                              ),
+                              draftYear,
+                              (value) => applyDraft(() => draftYear = value),
                             ),
                           if ((_extendOptions['lang'] ?? []).isNotEmpty)
                             filterGroup(
                               setSheetState,
                               '语言',
                               allOptions(_extendOptions['lang']!),
-                              _selectedLang,
-                              (value) => apply(
-                                setSheetState,
-                                () => _selectedLang = value,
-                              ),
+                              draftLang,
+                              (value) => applyDraft(() => draftLang = value),
                             ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: GradientButton(
+                        label: '确定',
+                        icon: Icons.check_rounded,
+                        onTap: () => Navigator.of(context).pop(true),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            );
+              );
           },
         ),
       );
+      if (applied == true) {
+        setState(() {
+          _selectedArea = draftArea;
+          _selectedClass = draftClass;
+          _selectedLang = draftLang;
+          _selectedYear = draftYear;
+          _selectedSort = draftSort;
+        });
+        _load(refresh: true);
+      }
     }
 
     final activeLabels = <String>[
@@ -851,26 +853,35 @@ class _DramaPageState extends State<DramaPage> {
       // no-op: still render filter row for consistency? video shows when selected type exists.
     }
 
+    final color = activeLabels.isEmpty
+        ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72)
+        : const Color(0xFF2E76F5);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 10, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              activeLabels.isEmpty ? '全部' : activeLabels.join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12),
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: openFilterSheet,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.tune_rounded, size: 18, color: color),
+                const SizedBox(width: 6),
+                Text(
+                  activeLabels.isEmpty ? '筛选' : '筛选 ${activeLabels.length}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+              ],
             ),
           ),
-          TextButton.icon(
-            icon: const Icon(Icons.filter_list_rounded, size: 18),
-            label: Text(
-              activeLabels.isEmpty ? '筛选' : '筛选 ${activeLabels.length}',
-            ),
-            onPressed: openFilterSheet,
-          ),
-        ],
+        ),
       ),
     );
   }

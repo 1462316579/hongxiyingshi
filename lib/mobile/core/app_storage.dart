@@ -16,6 +16,7 @@ class AppStorage {
   static const _kDramaParse = 'idsfun.parse.drama';
   static const _kNovelParse = 'idsfun.parse.novel';
   static const _kMangaParse = 'idsfun.parse.manga';
+  static const _kSearchHistoryPrefix = 'idsfun.search_history.';
 
   SharedPreferences? _prefs;
 
@@ -36,6 +37,14 @@ class AppStorage {
   String? _tryGetString(String key) {
     try {
       return _store.getString(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<String>? _tryGetStringList(String key) {
+    try {
+      return _store.getStringList(key);
     } catch (_) {
       return null;
     }
@@ -86,6 +95,24 @@ class AppStorage {
   bool get dramaParseEnabled => _store.getBool(_kDramaParse) ?? false;
   bool get novelParseEnabled => _store.getBool(_kNovelParse) ?? false;
   bool get mangaParseEnabled => _store.getBool(_kMangaParse) ?? false;
+
+  /// 搜索历史：按模块隔离，最多保留 12 条，最新在前。
+  List<String> searchHistory({String scope = 'vod'}) {
+    return _tryGetStringList('$_kSearchHistoryPrefix$scope') ?? const [];
+  }
+
+  Future<void> addSearchHistory(String keyword, {String scope = 'vod'}) async {
+    final value = keyword.trim();
+    if (value.isEmpty) return;
+    final history = searchHistory(scope: scope).where((item) => item != value).toList();
+    history.insert(0, value);
+    if (history.length > 12) history.removeRange(12, history.length);
+    await _store.setStringList('$_kSearchHistoryPrefix$scope', history);
+  }
+
+  Future<void> clearSearchHistory({String scope = 'vod'}) async {
+    await _store.remove('$_kSearchHistoryPrefix$scope');
+  }
 
   Future<void> setParseEnabled({
     required bool vod,

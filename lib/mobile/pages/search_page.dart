@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api/mobile_api.dart';
+import '../core/app_storage.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
 import '../theme/glass_theme.dart';
@@ -29,6 +30,7 @@ class _SearchPageState extends State<SearchPage> {
 
   List<VideoItem> _results = const [];
   List<Map<String, dynamic>> _hotItems = const [];
+  List<String> _history = const [];
   String _query = '';
   int _page = 0;
   int _pages = 0;
@@ -42,6 +44,7 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _history = AppStorage.instance.searchHistory(scope: 'vod');
     _loadHot();
   }
 
@@ -82,6 +85,8 @@ class _SearchPageState extends State<SearchPage> {
     }
     _controller.text = keyword;
     _query = keyword;
+    await AppStorage.instance.addSearchHistory(keyword, scope: 'vod');
+    setState(() => _history = AppStorage.instance.searchHistory(scope: 'vod'));
     _page = 0;
     _pages = 0;
     _results = const [];
@@ -263,23 +268,88 @@ class _SearchPageState extends State<SearchPage> {
     return GlassScaffold(child: SafeArea(child: body));
   }
 
+  Widget _buildHistory(Color fg) {
+    if (_history.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '搜索历史',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: fg),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () async {
+                  await AppStorage.instance.clearSearchHistory(scope: 'vod');
+                  if (!mounted) return;
+                  setState(() => _history = const []);
+                },
+                child: const Text('清空', style: TextStyle(fontSize: 13)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _history
+                .map(
+                  (word) => GestureDetector(
+                    onTap: () {
+                      _controller.text = word;
+                      _submit(word);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: fg.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(word, style: TextStyle(fontSize: 13, color: fg)),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBody() {
     final fg = Theme.of(context).colorScheme.onSurface;
     if (_loading && _results.isEmpty) return const SizedBox.shrink();
 
     if (_query.isEmpty) {
-      if (_loadingHot) return const Center(child: CircularProgressIndicator());
+      final history = _buildHistory(fg);
+      if (_loadingHot) {
+        return Column(
+          children: [history, const Expanded(child: Center(child: CircularProgressIndicator()))],
+        );
+      }
       if (_hotItems.isEmpty) {
-        return Center(
-          child: Text(
-            '输入关键词搜索视频',
-            style: TextStyle(color: fg.withValues(alpha: 0.55)),
-          ),
+        return Column(
+          children: [
+            history,
+            Expanded(
+              child: Center(
+                child: Text(
+                  '输入关键词搜索视频',
+                  style: TextStyle(color: fg.withValues(alpha: 0.55)),
+                ),
+              ),
+            ),
+          ],
         );
       }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          history,
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Row(

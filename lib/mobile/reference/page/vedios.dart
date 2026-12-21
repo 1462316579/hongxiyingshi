@@ -2793,239 +2793,275 @@ class _VideoDetailPageState extends State<VideoDetailPage>
         backgroundColor: Colors.transparent,
         isScrollControlled: true,
         builder: (context) {
+          int tabIndex = 1; // 0简介 1选集
+          int rangeStart = (((_currentEpisodeIndex) ~/ 30) * 30) + 1;
           return StatefulBuilder(
-            builder: (context, setState) {
-              return Container(
-                height: MediaQuery.of(context).size.height * 0.7,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    topRight: Radius.circular(16),
+            builder: (context, setSheet) {
+              final episodes = _currentPlayFromIndex < _playUrlsList.length
+                  ? _playUrlsList[_currentPlayFromIndex]
+                  : <Map<String, String>>[];
+              final total = episodes.length;
+              final ranges = <int>[for (int i = 1; i <= total; i += 30) i];
+              if (ranges.isEmpty) ranges.add(1);
+              if (!ranges.contains(rangeStart)) rangeStart = ranges.first;
+              final end = (rangeStart + 29).clamp(1, total == 0 ? 1 : total);
+              final count = total == 0 ? 0 : (end - rangeStart + 1);
+
+              Widget tab(String label, int idx) {
+                final selected = tabIndex == idx;
+                return GestureDetector(
+                  onTap: () => setSheet(() => tabIndex = idx),
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                        color: selected ? const Color(0xFF111111) : const Color(0xFF999999),
+                      ),
+                    ),
                   ),
+                );
+              }
+
+              final intro = (() {
+                final c = (_videoDetail?['vod_content'] ?? '').toString().replaceAll(RegExp(r'<[^>]+>'), '').trim();
+                final b = (_videoDetail?['vod_blurb'] ?? '').toString().trim();
+                if (c.isNotEmpty) return c;
+                if (b.isNotEmpty) return b;
+                return '暂无简介';
+              })();
+
+              return Container(
+                height: MediaQuery.of(context).size.height * 0.72,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
                 ),
                 child: Column(
                   children: [
-                    // 标题栏
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '选择播放源和剧集',
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              AppIcons.close,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
+                    Container(
+                      margin: const EdgeInsets.only(top: 8, bottom: 10),
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD8D8D8),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    Divider(color: Colors.grey.withValues(alpha: 0.3)),
-
-                    // 播放源选择1
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '播放源:',
-                            style: TextStyle(color: Colors.black, fontSize: 16),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              (_videoDetail?['vod_pic'] ?? '').toString(),
+                              width: 54,
+                              height: 72,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                width: 54,
+                                height: 72,
+                                color: const Color(0xFFF2F2F2),
+                                child: const Icon(Icons.movie, color: Colors.black26),
+                              ),
+                            ),
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 12),
                           Expanded(
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: List.generate(
-                                  _playFromList.length,
-                                  (index) => Padding(
-                                    padding: const EdgeInsets.only(right: 10),
-                                    child: GestureDetector(
-                                      onTap: () {
-                                        setState(() {
-                                          _currentPlayFromIndex = index;
-                                        });
-                                      },
-                                      child: Container(
-                                        width: 70,
-                                        alignment: Alignment.center,
-                                        padding: EdgeInsets.symmetric(
-                                          vertical: 8,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _currentPlayFromIndex == index
-                                              ? _primaryColor
-                                              : Colors.grey[200],
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          _playFromList[index],
-                                          style: TextStyle(
-                                            color:
-                                                _currentPlayFromIndex == index
-                                                ? Colors.white
-                                                : Colors.black87,
-                                            fontWeight: FontWeight.w500,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: 16),
-
-                    // 排序控制
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '剧集列表:',
-                            style: TextStyle(color: Colors.black, fontSize: 16),
-                          ),
-                          Row(
-                            children: [
-                              Text(
-                                '排序:',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.grey.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _isReverseSort = !_isReverseSort;
-                                  });
-                                },
-                                child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    Text(
-                                      _isReverseSort ? '倒序' : '正序',
-                                      style: TextStyle(
-                                        color: Colors.black,
-                                        fontSize: 14,
+                                    Expanded(
+                                      child: Text(
+                                        (_videoDetail?['vod_name'] ?? '').toString(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF111111),
+                                        ),
                                       ),
                                     ),
-                                    Icon(
-                                      _isReverseSort
-                                          ? AppIcons.arrowDown
-                                          : AppIcons.arrowUp,
-                                      color: Colors.black,
-                                      size: 14,
-                                    ),
+                                    const Icon(Icons.chevron_right, color: Colors.black45, size: 20),
                                   ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 6),
+                                Text(
+                                  '全$total集',
+                                  style: const TextStyle(fontSize: 13, color: Color(0xFF999999)),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(height: 8),
-
-                    // 剧集列表
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(children: [tab('简介', 0), const SizedBox(width: 24), tab('选集', 1)]),
+                    ),
+                    const SizedBox(height: 8),
                     Expanded(
-                      child: _currentPlayFromIndex < _playUrlsList.length
-                          ? GridView.builder(
-                              padding: EdgeInsets.all(16),
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: Responsive.gridCount(
-                                      context,
-                                      compact: 5,
-                                      itemWidth: 150,
-                                    ),
-                                    childAspectRatio: 1.5,
-                                    crossAxisSpacing: 8,
-                                    mainAxisSpacing: 8,
-                                  ),
-                              itemCount:
-                                  _playUrlsList[_currentPlayFromIndex].length,
-                              itemBuilder: (context, index) {
-                                final actualIndex = _isReverseSort
-                                    ? _playUrlsList[_currentPlayFromIndex]
-                                              .length -
-                                          1 -
-                                          index
-                                    : index;
-                                final episode =
-                                    _playUrlsList[_currentPlayFromIndex][actualIndex];
-                                final isSelected =
-                                    _currentEpisodeIndex == actualIndex;
-
-                                return ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: isSelected
-                                        ? _primaryColor
-                                        : Colors.grey.withValues(alpha: 0.3),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-                                  onPressed: () {
-                                    Navigator.pop(context);
-                                    if (_currentEpisodeIndex != actualIndex) {
-                                      _switchEpisode(actualIndex);
-                                    }
-                                  },
-                                  child: Text(
-                                    episode['name'] ?? '第${actualIndex + 1}集',
-                                    style: TextStyle(
-                                      color: isSelected
-                                          ? Colors.white
-                                          : Colors.black87,
-                                      fontSize: 13,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                );
-                              },
+                      child: tabIndex == 0
+                          ? ListView(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                              children: [
+                                Text(
+                                  intro,
+                                  style: const TextStyle(fontSize: 15, height: 1.65, color: Color(0xFF222222)),
+                                ),
+                              ],
                             )
-                          : Center(
-                              child: Text(
-                                '无可用剧集',
-                                style: TextStyle(color: Colors.black),
+                          : ListView(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+                              children: [
+                                if (_playFromList.length > 1)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: Row(
+                                        children: List.generate(_playFromList.length, (index) {
+                                          final selected = _currentPlayFromIndex == index;
+                                          return Padding(
+                                            padding: const EdgeInsets.only(right: 8),
+                                            child: ChoiceChip(
+                                              label: Text(_playFromList[index]),
+                                              selected: selected,
+                                              onSelected: (_) {
+                                                setSheet(() {
+                                                  _currentPlayFromIndex = index;
+                                                  rangeStart = (((_currentEpisodeIndex) ~/ 30) * 30) + 1;
+                                                });
+                                                setState(() {
+                                                  _currentPlayFromIndex = index;
+                                                });
+                                              },
+                                            ),
+                                          );
+                                        }),
+                                      ),
+                                    ),
+                                  ),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      for (final r in ranges)
+                                        GestureDetector(
+                                          onTap: () => setSheet(() => rangeStart = r),
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(right: 28, top: 6, bottom: 10),
+                                            child: Text(
+                                              '$r-${(r + 29).clamp(1, total == 0 ? 1 : total)}',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: r == rangeStart ? FontWeight.w700 : FontWeight.w400,
+                                                color: r == rangeStart ? const Color(0xFF111111) : const Color(0xFF999999),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: count,
+                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 6,
+                                    mainAxisSpacing: 10,
+                                    crossAxisSpacing: 10,
+                                    childAspectRatio: 1.0,
+                                  ),
+                                  itemBuilder: (context, i) {
+                                    final ep = rangeStart + i;
+                                    final actualIndex = _isReverseSort ? (total - ep) : (ep - 1);
+                                    final selected = actualIndex == _currentEpisodeIndex;
+                                    final label = '$ep';
+                                    return GestureDetector(
+                                      onTap: () {
+                                        Navigator.pop(context);
+                                        if (actualIndex >= 0 && actualIndex < total) {
+                                          if (_currentEpisodeIndex != actualIndex) {
+                                            _switchEpisode(actualIndex);
+                                          }
+                                        }
+                                      },
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: selected ? const Color(0xFFFFF0E5) : const Color(0xFFF5F6F8),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Stack(
+                                          alignment: Alignment.center,
+                                          children: [
+                                            Text(
+                                              label,
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                                                color: selected ? const Color(0xFFF58220) : const Color(0xFF222222),
+                                              ),
+                                            ),
+                                            if (selected)
+                                              const Positioned(
+                                                top: 4,
+                                                right: 5,
+                                                child: Icon(Icons.graphic_eq, size: 12, color: Color(0xFFF58220)),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                    ),
+                    SafeArea(
+                      top: false,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          border: Border(top: BorderSide(color: Color(0xFFF0F0F0))),
+                        ),
+                        child: Center(
+                          child: SizedBox(
+                            width: 200,
+                            height: 44,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFF58220),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              onPressed: () async {
+                                await _toggleFavorite();
+                                setSheet(() {});
+                              },
+                              icon: Icon(_isFavorited ? Icons.star : Icons.star_border, size: 20),
+                              label: Text(
+                                _isFavorited ? '已收藏' : '收藏',
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                               ),
                             ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

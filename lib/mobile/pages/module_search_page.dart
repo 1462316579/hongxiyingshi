@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api/mobile_api.dart';
+import '../core/app_storage.dart';
 import '../core/models/json_utils.dart';
 import '../core/models/video.dart';
 import '../core/navigation.dart';
@@ -27,6 +28,7 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
   final _scrollController = ScrollController();
   List<Map<String, dynamic>> _items = const [];
   List<Map<String, dynamic>> _hotItems = const [];
+  List<String> _history = const [];
   bool _loading = false;
   bool _loadingMore = false;
   bool _loadingHot = false;
@@ -38,8 +40,11 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _history = AppStorage.instance.searchHistory(scope: 'mid${widget.mid}');
     _loadHot();
   }
+
+  String get _historyScope => 'mid${widget.mid}';
 
   Future<void> _loadHot() async {
     setState(() => _loadingHot = true);
@@ -74,6 +79,10 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
     final keyword = value.trim();
     if (keyword.isEmpty) return;
     final nextPage = loadMore ? _page + 1 : 1;
+    if (!loadMore) {
+      await AppStorage.instance.addSearchHistory(keyword, scope: _historyScope);
+      _history = AppStorage.instance.searchHistory(scope: _historyScope);
+    }
     setState(() {
       _loading = !loadMore;
       _loadingMore = loadMore;
@@ -119,6 +128,58 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
         });
       }
     }
+  }
+
+  Widget _buildHistory(Color fg) {
+    if (_history.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '搜索历史',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: fg),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () async {
+                  await AppStorage.instance.clearSearchHistory(scope: _historyScope);
+                  if (!mounted) return;
+                  setState(() => _history = const []);
+                },
+                child: const Text('清空', style: TextStyle(fontSize: 13)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _history
+                .map(
+                  (word) => GestureDetector(
+                    onTap: () {
+                      _controller.text = word;
+                      _search(word);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: fg.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(word, style: TextStyle(fontSize: 13, color: fg)),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildHot(Color fg) {
@@ -321,7 +382,13 @@ class _ModuleSearchPageState extends State<ModuleSearchPage> {
             ),
             Expanded(
               child: _keyword.isEmpty && _items.isEmpty && !_loading
-                  ? _buildHot(fg)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHistory(fg),
+                        Expanded(child: _buildHot(fg)),
+                      ],
+                    )
                   : _items.isEmpty && !_loading
                   ? Center(
                       child: Text(
