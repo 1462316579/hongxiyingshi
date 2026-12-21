@@ -868,15 +868,22 @@ class _DramaPageState extends State<DramaPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.tune_rounded, size: 18, color: color),
-                const SizedBox(width: 6),
-                Text(
-                  activeLabels.isEmpty ? '筛选' : '筛选 ${activeLabels.length}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: color,
+                if (activeLabels.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 260),
+                    child: Text(
+                      activeLabels.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
