@@ -538,8 +538,7 @@ class _DramaPageState extends State<DramaPage> {
   }
 
   Widget _buildCategoryGrid(BuildContext context) {
-    // 分类页使用固定深色渐变背景，文字/图标按暗色样式显示
-    const dark = true;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       bottom: false,
       child: Column(
